@@ -8,19 +8,50 @@ QMAKE_PROJECT_DEPTH = 0
 
 CONFIG += c++17
 
+DEFINES += _BUILDING
+INCLUDEPATH += $$PWD/Ext/x86_64/QxOrm/include
+include($$PWD/Ext/x86_64/QxOrm/QxOrm.pri)
+CONFIG(debug, debug|release) {
+    LIBS += -L$$PWD/Ext/x86_64/QxOrm/lib -lQxOrmd
+} else {
+    LIBS += -L$$PWD/Ext/x86_64/QxOrm/lib -lQxOrm
+}
+
+
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    Database/Base/APo.cpp \
+    Database/Po/CalibDataPo.cpp \
+    Database/Po/ItemGroupPo.cpp \
+    Database/Po/ItemPo.cpp \
+    Database/Po/PeakValuePo.cpp \
+    Database/Po/RangePo.cpp \
+    Public/Widgets/NetWorkEdit.cpp \
+    Public/Widgets/ToggleButton.cpp \
     main.cpp \
     MainWindow.cpp
 
 HEADERS += \
-    MainWindow.h
+    Database/Base/APo.h \
+    Database/Base/DbUtil.h \
+    Database/Base/export.h \
+    Database/Po/CalibDataPo.h \
+    Database/Po/ItemGroupPo.h \
+    Database/Po/ItemPo.h \
+    Database/Po/PeakValuePo.h \
+    Database/Po/RangePo.h \
+    MainWindow.h \
+    Public/Utils/MacrosLog.h \
+    Public/Utils/Singleton.h \
+    Public/Widgets/NetWorkEdit.h \
+    Public/Widgets/ToggleButton.h
 
 FORMS += \
-    MainWindow.ui
+    MainWindow.ui \
+    Public/Widgets/NetWorkEdit.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
