@@ -14,7 +14,7 @@ class APP_DLL_EXPORT CalibDataPo : public APo {
   double m_calcDensity; /** 计算浓度 **/
   double m_offset;      /** 偏差 **/
 
-  ItemPtr m_itemPtr; /** 项目 **/
+  ItemPtr m_itemPtr; /** 所属项目 **/
 };
 
 QX_REGISTER_HPP_PO(CalibDataPo, APo, 0)

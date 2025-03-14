@@ -16,13 +16,47 @@ typedef QVector<PeakValuePtr> PeakValuePtrVect;
 
 class APP_DLL_EXPORT ItemGroupPo : public APo {
   QX_PERSISTABLE_HPP(ItemGroupPo)
+
+ public:
+  //峰值算法
+  enum PeakAlgor { PCM_Area, PCM_Mean };
+
+  //样本类型
+  enum SampleType {
+    None,                //无
+    WholeBlood,          //全血
+    Serum,               //血清
+    Plasma,              //血浆
+    Hair,                //毛发
+    Urine,               //尿液
+    Feces,               //粪便
+    CerebrospinalFluid,  //脑脊液
+    JointFluid,          //关节液
+    Tears,               //泪液
+    Semen,               //精液
+    ProstateFluid,       //前列腺液
+    VaginalSecretions,   //阴道分泌物
+    Sputum,              //痰液
+    Saliva,              //唾液
+    SerosalFluid,        //浆膜腔积液
+    Others               //其他
+  };
+
  public:
   QString m_code; /** 项目代号 **/
   QString m_name; /** 项目名称 **/
 
-  QString m_batchNumber;  /** 批次 **/
+  QString m_batchNumber;  /** 批次号 **/
   quint32 m_serialNumber; /** 试剂序列 **/
   QDate m_expiration;     /** 过期时间 **/
+
+  bool m_isRemoveBase;      /** 是否去除本底 **/
+  quint32 m_incubationTime; /** 孵育时间 **/
+  PeakAlgor m_peakAlgor;    /** 峰值算法 **/
+
+  SampleType m_sampleType1; /** 样本类型1 **/
+  SampleType m_sampleType2; /** 样本类型2 **/
+  SampleType m_sampleType3; /** 样本类型3 **/
 
   ItemPoPtrVect m_itemPtrVect;         /** 项目列表 1->n **/
   PeakValuePtrVect m_peakValuePtrVect; /** 峰值列表 1->n **/

@@ -2,6 +2,9 @@
 
 #include <QxOrm_Impl.h>
 
+#include "Database/Po/CalibDataPo.h"
+#include "Database/Po/RangePo.h"
+
 QX_REGISTER_CPP_PO(ItemPo)
 //用于将某个C++类声明为可以持久化的对象
 QX_PERSISTABLE_CPP(ItemPo)
@@ -16,7 +19,7 @@ void register_class(QxClass<ItemPo> &t) {
   t.data(&ItemPo::m_unit, "unit");
   t.data(&ItemPo::m_decimal, "decimal");
   t.data(&ItemPo::m_calcType, "calc_type");
-  t.data(&ItemPo::m_sampleType, "sample_type");
+  // t.data(&ItemPo::m_sampleType, "sample_type");
   t.data(&ItemPo::m_calibMethon, "calib_methon");
   t.data(&ItemPo::m_lineMin, "line_min");
   t.data(&ItemPo::m_lineMax, "line_max");

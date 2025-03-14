@@ -29,6 +29,8 @@ SOURCES += \
     Database/Po/ItemPo.cpp \
     Database/Po/PeakValuePo.cpp \
     Database/Po/RangePo.cpp \
+    MVD/Delegate/ItemGroupDelegate.cpp \
+    MVD/Model/ItemGroupModel.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
     main.cpp \
@@ -43,6 +45,8 @@ HEADERS += \
     Database/Po/ItemPo.h \
     Database/Po/PeakValuePo.h \
     Database/Po/RangePo.h \
+    MVD/Delegate/ItemGroupDelegate.h \
+    MVD/Model/ItemGroupModel.h \
     MainWindow.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \

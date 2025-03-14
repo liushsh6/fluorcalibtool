@@ -31,25 +31,6 @@ class APP_DLL_EXPORT ItemPo : public APo {
     CT_X3X1,
     CT_X3X2
   };
-  //样本类型
-  enum SampleType {
-    WholeBlood,          //全血
-    Serum,               //血清
-    Plasma,              //血浆
-    Hair,                //毛发
-    Urine,               //尿液
-    Feces,               //粪便
-    CerebrospinalFluid,  //脑脊液
-    JointFluid,          //关节液
-    Tears,               //泪液
-    Semen,               //精液
-    ProstateFluid,       //前列腺液
-    VaginalSecretions,   //阴道分泌物
-    Sputum,              //痰液
-    Saliva,              //唾液
-    SerosalFluid,        //浆膜腔积液
-    Others               //其他
-  };
 
   // 定标类型
   enum CalibrationMethon {
@@ -70,13 +51,13 @@ class APP_DLL_EXPORT ItemPo : public APo {
   quint8 m_decimal;         /** 小数位数 **/
   CalculateType m_calcType; /** 幅值计算类型 **/
 
-  SampleType m_sampleType;         /** 样本类型 **/
+  // SampleType m_sampleType;         /** 样本类型 **/
   CalibrationMethon m_calibMethon; /** 定标方法 **/
 
   double m_lineMin; /** 线性最小值 **/
   double m_lineMax; /** 线性最大值 **/
 
-  ItemGroupPtr m_itemGroupPtr; /** 项目组 **/
+  ItemGroupPtr m_itemGroupPtr; /** 所属项目组 **/
 
   RangePtrVect m_rangePtrVect;         /** 范围标准 1->n **/
   CalibDataPtrVect m_calibDataPtrVect; /** 定标数据 1->n **/

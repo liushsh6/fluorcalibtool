@@ -18,7 +18,7 @@ class APP_DLL_EXPORT PeakValuePo : public APo {
   quint32 m_endPos;    /** 结束位 **/
   quint32 m_number;    /** 取值数量 **/
 
-  ItemGroupPtr m_itemGroupPtr; /** 项目组 **/
+  ItemGroupPtr m_itemGroupPtr; /** 所属项目组 **/
 };
 
 QX_REGISTER_HPP_PO(PeakValuePo, APo, 0)
