@@ -9,14 +9,30 @@ QMAKE_PROJECT_DEPTH = 0
 CONFIG += c++17
 
 DEFINES += _BUILDING
-INCLUDEPATH += $$PWD/Ext/x86_64/QxOrm/include
-include($$PWD/Ext/x86_64/QxOrm/QxOrm.pri)
-CONFIG(debug, debug|release) {
-    LIBS += -L$$PWD/Ext/x86_64/QxOrm/lib -lQxOrmd
-} else {
-    LIBS += -L$$PWD/Ext/x86_64/QxOrm/lib -lQxOrm
+INCLUDEPATH += $$PWD/Ext/QxOrm/include
+include($$PWD/Ext/QxOrm/QxOrm.pri)
+
+# linux only
+unix:!macx{
+    CONFIG(debug, debug|release) {
+        LIBS += -L$$PWD/Ext/QxOrm/lib/linux -lQxOrmd
+    } else {
+        LIBS += -L$$PWD/Ext/QxOrm/lib/linux -lQxOrm
+    }
 }
 
+# windows only
+win32 {
+    CONFIG(debug, debug|release) {
+        LIBS += -L$$PWD/Ext/QxOrm/lib/win32 -lQxOrmd
+    } else {
+        LIBS += -L$$PWD/Ext/QxOrm/lib/win32 -lQxOrm
+    }
+}
+
+!contains(DEFINES, _QX_NO_PRECOMPILED_HEADER) {
+    PRECOMPILED_HEADER = Database/Base/precompiled.h
+}
 
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -40,6 +56,7 @@ HEADERS += \
     Database/Base/APo.h \
     Database/Base/DbUtil.h \
     Database/Base/export.h \
+    Database/Base/precompiled.h \
     Database/Po/CalibDataPo.h \
     Database/Po/ItemGroupPo.h \
     Database/Po/ItemPo.h \
