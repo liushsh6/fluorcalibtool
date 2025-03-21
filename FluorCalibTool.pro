@@ -49,6 +49,12 @@ SOURCES += \
     MVD/Model/ItemGroupModel.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
+    Widgets/BaseInfoWgt.cpp \
+    Widgets/CalibPageWgt.cpp \
+    Widgets/CardPageWgt.cpp \
+    Widgets/EditPageWgt.cpp \
+    Widgets/HomePageWgt.cpp \
+    Widgets/ItemWgt.cpp \
     main.cpp \
     MainWindow.cpp
 
@@ -68,13 +74,28 @@ HEADERS += \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
     Public/Widgets/NetWorkEdit.h \
-    Public/Widgets/ToggleButton.h
+    Public/Widgets/ToggleButton.h \
+    Widgets/BaseInfoWgt.h \
+    Widgets/CalibPageWgt.h \
+    Widgets/CardPageWgt.h \
+    Widgets/EditPageWgt.h \
+    Widgets/HomePageWgt.h \
+    Widgets/ItemWgt.h
 
 FORMS += \
     MainWindow.ui \
-    Public/Widgets/NetWorkEdit.ui
+    Public/Widgets/NetWorkEdit.ui \
+    Widgets/BaseInfoWgt.ui \
+    Widgets/CalibPageWgt.ui \
+    Widgets/CardPageWgt.ui \
+    Widgets/EditPageWgt.ui \
+    Widgets/HomePageWgt.ui \
+    Widgets/ItemWgt.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
+
+RESOURCES += \
+    res.qrc

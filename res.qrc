@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/">
+        <file>Res/main/calib.svg</file>
+        <file>Res/main/card.svg</file>
+        <file>Res/main/edit.svg</file>
+        <file>Res/main/home.svg</file>
+    </qresource>
+</RCC>
