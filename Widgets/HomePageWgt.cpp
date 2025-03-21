@@ -1,14 +1,81 @@
 #include "HomePageWgt.h"
+
+#include <QDateTime>
+#include <QMessageBox>
+
+#include "Database/Po/ItemPo.h"
+#include "Database/Po/PeakValuePo.h"
+#include "MVD/Delegate/EnumDelegate.h"
+#include "MVD/Delegate/LineEditDelegate.h"
+#include "Public/Common/GlobalData.h"
+#include "Widgets/NewProjectDlg.h"
 #include "ui_HomePageWgt.h"
 
 HomePageWgt::HomePageWgt(QWidget *parent)
-    : QWidget(parent)
-    , ui(new Ui::HomePageWgt)
-{
-    ui->setupUi(this);
+    : QWidget(parent), ui(new Ui::HomePageWgt) {
+  ui->setupUi(this);
+
+  m_model = new IGroupModel(this);
+  ui->tableView->setModel(m_model);
+  auto *hHeader = ui->tableView->horizontalHeader();
+  hHeader->setSectionResizeMode(7, QHeaderView::Stretch);
+
+  auto *delegateDevType = new EnumDelegate(
+      {{ItemGroupPo::DT_Fluor, QString::fromLocal8Bit("半自动荧光")}});
+
+  ui->tableView->setItemDelegateForColumn(0, delegateDevType);
+  ui->tableView->setItemDelegateForColumn(1, new LineEditDelegate());
+  ui->tableView->setItemDelegateForColumn(4, new LineEditDelegate());
+  ui->tableView->setItemDelegateForColumn(5, new LineEditDelegate());
+
+  m_model->fetchAll();
+
+  QItemSelectionModel *selectionModel = ui->tableView->selectionModel();
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &HomePageWgt::onSelectionChanged);
 }
 
-HomePageWgt::~HomePageWgt()
-{
-    delete ui;
+HomePageWgt::~HomePageWgt() { delete ui; }
+
+void HomePageWgt::on_btnAdd_clicked() {
+  NewProjectDlg dlg;
+  if (dlg.exec() == QDialog::Accepted) {
+    auto poPtr = dlg.getData();
+    m_model->pushBack(poPtr);
+    ui->tableView->selectRow(0);
+  }
+}
+
+void HomePageWgt::on_btnDel_clicked() {
+  QModelIndexList selectedRows =
+      ui->tableView->selectionModel()->selectedRows();
+  if (!selectedRows.isEmpty()) {
+    auto rst = QMessageBox::question(this, "删除提示",
+                                     "你是否要删除选中数据，删除后无法恢复?");
+    if (rst == QMessageBox::Yes) {
+      int row = selectedRows.first().row();
+      m_model->remove(row);
+    }
+  }
+}
+
+void HomePageWgt::on_btnSave_clicked() { m_model->save(); }
+
+void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
+                                     const QItemSelection &deselected) {
+  Q_UNUSED(deselected);
+
+  if (!selected.indexes().isEmpty()) {
+    QModelIndex index = selected.indexes().first();  // 获取选中的第一个索引
+    int row = index.row();
+    if (row != -1) {
+      auto ptr = m_model->atRow(row);
+      GlobalData::instance().setItemGroup(ptr);
+      GlobalData::instance().mainWindow()->setWindowTitle(ptr->m_batchNumber);
+    } else {
+      GlobalData::instance().setItemGroup(nullptr);
+      GlobalData::instance().mainWindow()->setWindowTitle("");
+    }
+    GlobalData::instance().mainWindow()->enNavButton(row != -1);
+  }
 }

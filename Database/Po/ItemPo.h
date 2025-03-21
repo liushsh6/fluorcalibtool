@@ -19,7 +19,7 @@ class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
 
  public:
-  //计算类型
+  // 计算类型
   enum CalculateType {
     CT_X1,
     CT_X2,
@@ -48,10 +48,9 @@ class APP_DLL_EXPORT ItemPo : public APo {
  public:
   QString m_name;           /** 项目名称 **/
   QString m_unit;           /** 单位 **/
-  quint8 m_decimal;         /** 小数位数 **/
+  quint32 m_decimal;        /** 小数位数 **/
   CalculateType m_calcType; /** 幅值计算类型 **/
 
-  // SampleType m_sampleType;         /** 样本类型 **/
   CalibrationMethon m_calibMethon; /** 定标方法 **/
 
   double m_lineMin; /** 线性最小值 **/

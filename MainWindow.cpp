@@ -3,15 +3,39 @@
 #include <QxModelView/QxModel.h>
 #include <QxOrm_Impl.h>
 
+#include "Public/Common/GlobalData.h"
+
+// PAGE
 #include "Widgets/CalibPageWgt.h"
 #include "Widgets/CardPageWgt.h"
 #include "Widgets/EditPageWgt.h"
 #include "Widgets/HomePageWgt.h"
 #include "ui_MainWindow.h"
 
+// PO
+#include "Database/Po/CalibDataPo.h"
+#include "Database/Po/ItemGroupPo.h"
+#include "Database/Po/ItemPo.h"
+#include "Database/Po/PeakValuePo.h"
+#include "Database/Po/RangePo.h"
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
+
+  GlobalData::instance().setMainWindow(this);
+
+  qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");
+  qx::QxSqlDatabase::getSingleton()->setDatabaseName("./database.db");
+  qx::QxSqlDatabase::getSingleton()->setHostName("localhost");
+  qx::QxSqlDatabase::getSingleton()->setUserName("root");
+  qx::QxSqlDatabase::getSingleton()->setPassword("");
+
+  qx::dao::create_table<ItemGroupPo>();
+  qx::dao::create_table<ItemPo>();
+  qx::dao::create_table<CalibDataPo>();
+  qx::dao::create_table<PeakValuePo>();
+  qx::dao::create_table<RangePo>();
 
   ui->stackedWidget->addWidget(new HomePageWgt());
   ui->stackedWidget->addWidget(new EditPageWgt());
@@ -25,6 +49,16 @@ MainWindow::MainWindow(QWidget *parent)
   m_navBtnGroup->addButton(ui->tbtnCard, 3);
   connect(m_navBtnGroup, &QButtonGroup::idClicked, ui->stackedWidget,
           &QStackedWidget::setCurrentIndex);
+
+  ui->tbtnEdit->setEnabled(false);
+  ui->tbtnCalib->setEnabled(false);
+  ui->tbtnCard->setEnabled(false);
 }
 
 MainWindow::~MainWindow() { delete ui; }
+
+void MainWindow::enNavButton(bool en) {
+  ui->tbtnEdit->setEnabled(en);
+  ui->tbtnCalib->setEnabled(en);
+  ui->tbtnCard->setEnabled(en);
+}

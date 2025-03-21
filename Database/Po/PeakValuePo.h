@@ -10,13 +10,14 @@ class APP_DLL_EXPORT PeakValuePo : public APo {
   QX_PERSISTABLE_HPP(PeakValuePo)
 
  public:
-  enum PeakType { PT_X1, PT_X2, PT_X3, PT_X4 };
+  enum PeakType { PT_C, PT_T1, PT_T2, PT_T3 };
 
  public:
   PeakType m_peakType; /** 峰值类型 **/
   quint32 m_startPos;  /** 起始位 **/
   quint32 m_endPos;    /** 结束位 **/
   quint32 m_number;    /** 取值数量 **/
+  quint32 m_defauPos;  /** 默认位置 **/
 
   ItemGroupPtr m_itemGroupPtr; /** 所属项目组 **/
 };

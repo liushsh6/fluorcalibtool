@@ -17,6 +17,8 @@ class MainWindow : public QMainWindow {
   MainWindow(QWidget *parent = nullptr);
   ~MainWindow();
 
+  void enNavButton(bool en);
+
  private slots:
 
  private:

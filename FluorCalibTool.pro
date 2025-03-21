@@ -45,16 +45,19 @@ SOURCES += \
     Database/Po/ItemPo.cpp \
     Database/Po/PeakValuePo.cpp \
     Database/Po/RangePo.cpp \
-    MVD/Delegate/ItemGroupDelegate.cpp \
-    MVD/Model/ItemGroupModel.cpp \
+    MVD/Delegate/ButtonDelegate.cpp \
+    MVD/Delegate/EnumDelegate.cpp \
+    MVD/Delegate/LineEditDelegate.cpp \
+    MVD/Model/IGroupModel.cpp \
+    Public/Common/GlobalData.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
-    Widgets/BaseInfoWgt.cpp \
     Widgets/CalibPageWgt.cpp \
     Widgets/CardPageWgt.cpp \
     Widgets/EditPageWgt.cpp \
     Widgets/HomePageWgt.cpp \
     Widgets/ItemWgt.cpp \
+    Widgets/NewProjectDlg.cpp \
     main.cpp \
     MainWindow.cpp
 
@@ -68,29 +71,32 @@ HEADERS += \
     Database/Po/ItemPo.h \
     Database/Po/PeakValuePo.h \
     Database/Po/RangePo.h \
-    MVD/Delegate/ItemGroupDelegate.h \
-    MVD/Model/ItemGroupModel.h \
+    MVD/Delegate/ButtonDelegate.h \
+    MVD/Delegate/EnumDelegate.h \
+    MVD/Delegate/LineEditDelegate.h \
+    MVD/Model/IGroupModel.h \
     MainWindow.h \
+    Public/Common/GlobalData.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
     Public/Widgets/NetWorkEdit.h \
     Public/Widgets/ToggleButton.h \
-    Widgets/BaseInfoWgt.h \
     Widgets/CalibPageWgt.h \
     Widgets/CardPageWgt.h \
     Widgets/EditPageWgt.h \
     Widgets/HomePageWgt.h \
-    Widgets/ItemWgt.h
+    Widgets/ItemWgt.h \
+    Widgets/NewProjectDlg.h
 
 FORMS += \
     MainWindow.ui \
     Public/Widgets/NetWorkEdit.ui \
-    Widgets/BaseInfoWgt.ui \
     Widgets/CalibPageWgt.ui \
     Widgets/CardPageWgt.ui \
     Widgets/EditPageWgt.ui \
     Widgets/HomePageWgt.ui \
-    Widgets/ItemWgt.ui
+    Widgets/ItemWgt.ui \
+    Widgets/NewProjectDlg.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

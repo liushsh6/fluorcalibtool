@@ -15,11 +15,15 @@ template <>
 void register_class(QxClass<ItemGroupPo> &t) {
   t.setName("t_item_group");
 
+  t.data(&ItemGroupPo::m_deviceType, "device_type");
+
   t.data(&ItemGroupPo::m_code, "code");
   t.data(&ItemGroupPo::m_name, "name");
+
   t.data(&ItemGroupPo::m_batchNumber, "batch_number");
   t.data(&ItemGroupPo::m_serialNumber, "serial_number");
   t.data(&ItemGroupPo::m_expiration, "expiration");
+
   t.data(&ItemGroupPo::m_isRemoveBase, "is_remove_base");
   t.data(&ItemGroupPo::m_incubationTime, "incubation_time");
   t.data(&ItemGroupPo::m_peakAlgor, "peak_calc_methon");
@@ -30,6 +34,7 @@ void register_class(QxClass<ItemGroupPo> &t) {
   t.data(&ItemGroupPo::m_bottomThreshold, "bottom_threshold");
 
   t.data(&ItemGroupPo::m_sampleType, "sample_type");
+  t.data(&ItemGroupPo::m_collectingPoints, "collecting_points");
 
   t.relationOneToMany(&ItemGroupPo::m_itemPtrVect, "list_item", "item_id");
   t.relationOneToMany(&ItemGroupPo::m_peakValuePtrVect, "list_peak_value",
