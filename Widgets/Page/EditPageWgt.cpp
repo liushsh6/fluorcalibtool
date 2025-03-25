@@ -1,0 +1,220 @@
+#include "EditPageWgt.h"
+
+#include <QChartView>
+#include <QGraphicsPixmapItem>
+#include <QGraphicsProxyWidget>
+#include <QStandardItemModel>
+#include <QTableWidget>
+
+#include "Database/Po/PeakValuePo.h"
+#include "MVD/Delegate/SpinBoxDelegate.h"
+#include "Public/Common/GlobalData.h"
+#include "Widgets/Reagent/ItemWgt.h"
+#include "ui_EditPageWgt.h"
+
+EditPageWgt::EditPageWgt(QWidget *parent)
+    : QWidget(parent), ui(new Ui::EditPageWgt) {
+  ui->setupUi(this);
+
+  ui->splitter->setSizes({250, 1000});
+
+  m_peakTypeToStr = {
+      {PeakValuePo::PT_C, "C"},
+      {PeakValuePo::PT_C, "T1"},
+      {PeakValuePo::PT_C, "T2"},
+      {PeakValuePo::PT_C, "T3"},
+  };
+
+  m_peakModel = new QStandardItemModel(4, 4, this);
+
+  m_peakModel->setHeaderData(0, Qt::Vertical, QString("C"));
+  m_peakModel->setHeaderData(1, Qt::Vertical, QString("T1"));
+  m_peakModel->setHeaderData(2, Qt::Vertical, QString("T2"));
+  m_peakModel->setHeaderData(3, Qt::Vertical, QString("T3"));
+
+  m_peakModel->setHeaderData(0, Qt::Horizontal, QString::fromLocal8Bit("起始"));
+  m_peakModel->setHeaderData(1, Qt::Horizontal, QString::fromLocal8Bit("结束"));
+  m_peakModel->setHeaderData(2, Qt::Horizontal,
+                             QString::fromLocal8Bit("取值数"));
+  m_peakModel->setHeaderData(3, Qt::Horizontal,
+                             QString::fromLocal8Bit("默认值"));
+
+  ui->tableView->setModel(m_peakModel);
+  ui->tableView->setItemDelegate(new SpinBoxDelegate());
+  ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+
+  ui->tableView->hideColumn(3);
+
+  // [1]
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("无"), ItemGroupPo::None);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("全血"),
+                           ItemGroupPo::WholeBlood);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("血清"), ItemGroupPo::Serum);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("血浆"), ItemGroupPo::Plasma);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("毛发"), ItemGroupPo::Hair);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("尿液"), ItemGroupPo::Urine);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("粪便"), ItemGroupPo::Feces);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("脑脊液"),
+                           ItemGroupPo::CerebrospinalFluid);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("关节液"),
+                           ItemGroupPo::JointFluid);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("泪液"), ItemGroupPo::Tears);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("精液"), ItemGroupPo::Semen);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("前列腺液"),
+                           ItemGroupPo::ProstateFluid);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("阴道分泌物"),
+                           ItemGroupPo::VaginalSecretions);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("痰液"), ItemGroupPo::Sputum);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("唾液"), ItemGroupPo::Saliva);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("浆膜腔积液"),
+                           ItemGroupPo::SerosalFluid);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("其他"), ItemGroupPo::Others);
+
+  // [2]
+  ui->cbbPeakType->addItem(QString::fromLocal8Bit("峰值法"),
+                           ItemGroupPo::PCM_Area);
+  ui->cbbPeakType->addItem(QString::fromLocal8Bit("均值法"),
+                           ItemGroupPo::PCM_Mean);
+
+  // [3]
+  m_cardTypeBtns = new QButtonGroup(this);
+  m_cardTypeBtns->setExclusive(false);
+  m_cardTypeBtns->addButton(ui->cbxC, PeakValuePo::PT_C);
+  m_cardTypeBtns->addButton(ui->cbxT1, PeakValuePo::PT_T1);
+  m_cardTypeBtns->addButton(ui->cbxT2, PeakValuePo::PT_T2);
+  m_cardTypeBtns->addButton(ui->cbxT3, PeakValuePo::PT_T3);
+
+  connect(m_cardTypeBtns,
+          QOverload<QAbstractButton *, bool>::of(&QButtonGroup::buttonToggled),
+          this, &EditPageWgt::onCardTypeBtnClicked);
+
+  // m_scene = new QGraphicsScene(this);
+  // ui->graphicsView->setScene(m_scene);
+
+  // QPixmap pm("/home/sjl/Pictures/inks/drawing.png");
+  // pm = pm.scaled(pm.width() / 2, pm.height() / 2);
+  // auto *pitem = new QGraphicsPixmapItem(pm);
+  // pitem->setPos(0, 0);
+  // m_scene->addItem(pitem);
+
+  // auto *wp1 = new QGraphicsProxyWidget();
+  // wp1->setWidget(new ItemWgt);
+  // wp1->setPos(250, -30);
+  // m_scene->addItem(wp1);
+
+  // auto *wp2 = new QGraphicsProxyWidget();
+  // wp2->setWidget(new ItemWgt);
+  // wp2->setPos(250, 150);
+  // m_scene->addItem(wp2);
+
+  // auto *wp3 = new QGraphicsProxyWidget();
+  // wp3->setWidget(new ItemWgt);
+  // wp3->setPos(250, 330);
+  // m_scene->addItem(wp3);
+}
+
+EditPageWgt::~EditPageWgt() { delete ui; }
+
+void EditPageWgt::showEvent(QShowEvent *e) {
+  qDebug() << "onShow()";
+
+  auto igPtr = GlobalData::instance().getItemGroup();
+
+  // [1]
+  ui->cbbDevType->setCurrentIndex(igPtr->m_deviceType);
+  ui->letBatch->setText(igPtr->m_batchNumber);
+  ui->sbxSerial->setValue(igPtr->m_serialNumber);
+  ui->detExpire->setDate(igPtr->m_expiration);
+  ui->letCode->setText(igPtr->m_code);
+  ui->letName->setText(igPtr->m_name);
+  ui->sbxColle->setValue(igPtr->m_collectingPoints);
+
+  // [2]
+  auto stIdx = ui->cbbSampType->findData(igPtr->m_sampleType);
+  ui->cbbSampType->setCurrentIndex(stIdx);
+  auto ptIdx = ui->cbbPeakType->findData(igPtr->m_peakAlgor);
+  ui->cbbPeakType->setCurrentIndex(ptIdx);
+  ui->tableView->setColumnHidden(3, ui->cbbPeakType->currentData().toBool());
+
+  ui->cbxIsRmBottom->setChecked(igPtr->m_isRemoveBase);
+  ui->cbxIsTop->setChecked(igPtr->m_isToTop);
+  ui->cbxIsBootom->setChecked(igPtr->m_isToBottom);
+  ui->cbbTopType->setCurrentIndex(igPtr->m_topPeakType);
+  ui->cbbBottomType->setCurrentIndex(igPtr->m_bottomPeakType);
+  ui->sbxTopThreshold->setValue(igPtr->m_topThreshold);
+  ui->sbxBottomThreshold->setValue(igPtr->m_bottomThreshold);
+
+  // [3]
+  // m_peakModel->clear();
+  m_cardTypeBtns->blockSignals(true);
+  ui->cbxC->setChecked(false);
+  ui->cbxT1->setChecked(false);
+  ui->cbxT2->setChecked(false);
+  ui->cbxT3->setChecked(false);
+  ui->tableView->setRowHidden(0, true);
+  ui->tableView->setRowHidden(1, true);
+  ui->tableView->setRowHidden(2, true);
+  ui->tableView->setRowHidden(3, true);
+  for (auto peakPtr : igPtr->m_peakValuePtrVect) {
+    m_cardTypeBtns->button(peakPtr->m_peakType)->setChecked(true);
+
+    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 0),
+                         peakPtr->m_startPos);
+    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 1),
+                         peakPtr->m_endPos);
+    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 2),
+                         peakPtr->m_number);
+    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 3),
+                         peakPtr->m_defauPos);
+    ui->tableView->setRowHidden(peakPtr->m_peakType, false);
+
+    // m_peakModel->appendRow(list);
+  }
+  m_cardTypeBtns->blockSignals(false);
+  qDebug() << igPtr->m_peakValuePtrVect.size();
+
+  // [4]
+
+  QWidget::showEvent(e);
+}
+
+void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
+  qDebug() << btn << checked;
+
+  if (btn == ui->cbxT1) {
+    m_cardTypeBtns->blockSignals(true);
+    ui->cbxT1->setChecked(true);
+    m_cardTypeBtns->blockSignals(false);
+    return;
+  } else if (btn == ui->cbxT2) {
+    if (checked == false && ui->cbxT3->isChecked()) {
+      m_cardTypeBtns->blockSignals(true);
+      ui->cbxT2->setChecked(true);
+      m_cardTypeBtns->blockSignals(false);
+      return;
+    }
+  } else if (btn == ui->cbxT3) {
+    if (checked == true && !ui->cbxT2->isChecked()) {
+      m_cardTypeBtns->blockSignals(true);
+      ui->cbxT3->setChecked(false);
+      m_cardTypeBtns->blockSignals(false);
+      return;
+    }
+  }
+
+  ui->tableView->setRowHidden(m_cardTypeBtns->id(btn), !checked);
+}
+
+void EditPageWgt::on_cbxIsTop_toggled(bool checked) {
+  ui->cbbTopType->setEnabled(checked);
+  ui->sbxTopThreshold->setEnabled(checked);
+}
+
+void EditPageWgt::on_cbxIsBootom_toggled(bool checked) {
+  ui->cbbBottomType->setEnabled(checked);
+  ui->sbxBottomThreshold->setEnabled(checked);
+}
+
+void EditPageWgt::on_cbbPeakType_currentIndexChanged(int index) {
+  ui->tableView->setColumnHidden(3, index);
+}

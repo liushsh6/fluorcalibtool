@@ -6,10 +6,10 @@
 #include "Public/Common/GlobalData.h"
 
 // PAGE
-#include "Widgets/CalibPageWgt.h"
-#include "Widgets/CardPageWgt.h"
-#include "Widgets/EditPageWgt.h"
-#include "Widgets/HomePageWgt.h"
+#include "Widgets/Page/CalibPageWgt.h"
+#include "Widgets/Page/CardPageWgt.h"
+#include "Widgets/Page/EditPageWgt.h"
+#include "Widgets/Page/HomePageWgt.h"
 #include "ui_MainWindow.h"
 
 // PO
@@ -22,6 +22,8 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
+
+  resize(1500, 950);
 
   GlobalData::instance().setMainWindow(this);
 

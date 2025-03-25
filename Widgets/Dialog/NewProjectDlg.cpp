@@ -37,7 +37,7 @@ ItemGroupPtr NewProjectDlg::getData() {
   item1->m_itemGroupPtr = itemGroup;
 
   PeakValuePtr peak(new PeakValuePo);
-  peak->m_peakType = PeakValuePo::PT_C;
+  peak->m_peakType = PeakValuePo::PT_T1;
   peak->m_startPos = 0;
   peak->m_defauPos = 50;
   peak->m_endPos = 100;

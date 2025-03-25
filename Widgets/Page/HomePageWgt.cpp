@@ -8,7 +8,7 @@
 #include "MVD/Delegate/EnumDelegate.h"
 #include "MVD/Delegate/LineEditDelegate.h"
 #include "Public/Common/GlobalData.h"
-#include "Widgets/NewProjectDlg.h"
+#include "Widgets/Dialog/NewProjectDlg.h"
 #include "ui_HomePageWgt.h"
 
 HomePageWgt::HomePageWgt(QWidget *parent)
@@ -22,6 +22,9 @@ HomePageWgt::HomePageWgt(QWidget *parent)
 
   auto *delegateDevType = new EnumDelegate(
       {{ItemGroupPo::DT_Fluor, QString::fromLocal8Bit("半自动荧光")}});
+
+  ui->btnSave->hide();
+  ui->tableView->setEditTriggers(QTableView::NoEditTriggers);
 
   ui->tableView->setItemDelegateForColumn(0, delegateDevType);
   ui->tableView->setItemDelegateForColumn(1, new LineEditDelegate());

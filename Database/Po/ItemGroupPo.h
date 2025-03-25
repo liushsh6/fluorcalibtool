@@ -45,6 +45,8 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
     Others               // 其他
   };
 
+  enum PeakType { PT_C, PT_T1, PT_T2, PT_T3 };
+
  public:
   DeviceType m_deviceType; /** 适用机型 **/
 
@@ -59,10 +61,12 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
   quint32 m_incubationTime = 100;   /** 孵育时间 **/
   PeakAlgor m_peakAlgor = PCM_Area; /** 峰值算法 **/
 
-  bool m_isToTop = false;        /** 是否冲顶 **/
-  quint32 m_topThreshold = 6000; /** 冲顶阈值 **/
-  bool m_isToBottom = false;     /** 是否加样 **/
-  quint32 m_bottomThreshold = 0; /** 加样阈值 **/
+  bool m_isToTop = false;            /** 是否冲顶 **/
+  quint32 m_topThreshold = 6000;     /** 冲顶阈值 **/
+  PeakType m_topPeakType = PT_T1;    /** 冲顶峰值类别 **/
+  bool m_isToBottom = false;         /** 是否加样 **/
+  quint32 m_bottomThreshold = 0;     /** 加样阈值 **/
+  PeakType m_bottomPeakType = PT_T1; /** 加样峰值类别 **/
 
   SampleType m_sampleType = None; /** 样本类型 **/
   quint32 m_collectingPoints;     /** 采集点数 **/

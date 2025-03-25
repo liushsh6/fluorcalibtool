@@ -1,4 +1,4 @@
-QT       += core gui
+QT       += core gui charts
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -48,16 +48,17 @@ SOURCES += \
     MVD/Delegate/ButtonDelegate.cpp \
     MVD/Delegate/EnumDelegate.cpp \
     MVD/Delegate/LineEditDelegate.cpp \
+    MVD/Delegate/SpinBoxDelegate.cpp \
     MVD/Model/IGroupModel.cpp \
     Public/Common/GlobalData.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
-    Widgets/CalibPageWgt.cpp \
-    Widgets/CardPageWgt.cpp \
-    Widgets/EditPageWgt.cpp \
-    Widgets/HomePageWgt.cpp \
-    Widgets/ItemWgt.cpp \
-    Widgets/NewProjectDlg.cpp \
+    Widgets/Page/CalibPageWgt.cpp \
+    Widgets/Page/CardPageWgt.cpp \
+    Widgets/Page/EditPageWgt.cpp \
+    Widgets/Page/HomePageWgt.cpp \
+    Widgets/Reagent/ItemWgt.cpp \
+    Widgets/Dialog/NewProjectDlg.cpp \
     main.cpp \
     MainWindow.cpp
 
@@ -74,6 +75,7 @@ HEADERS += \
     MVD/Delegate/ButtonDelegate.h \
     MVD/Delegate/EnumDelegate.h \
     MVD/Delegate/LineEditDelegate.h \
+    MVD/Delegate/SpinBoxDelegate.h \
     MVD/Model/IGroupModel.h \
     MainWindow.h \
     Public/Common/GlobalData.h \
@@ -81,22 +83,22 @@ HEADERS += \
     Public/Utils/Singleton.h \
     Public/Widgets/NetWorkEdit.h \
     Public/Widgets/ToggleButton.h \
-    Widgets/CalibPageWgt.h \
-    Widgets/CardPageWgt.h \
-    Widgets/EditPageWgt.h \
-    Widgets/HomePageWgt.h \
-    Widgets/ItemWgt.h \
-    Widgets/NewProjectDlg.h
+    Widgets/Page/CalibPageWgt.h \
+    Widgets/Page/CardPageWgt.h \
+    Widgets/Page/EditPageWgt.h \
+    Widgets/Page/HomePageWgt.h \
+    Widgets/Reagent/ItemWgt.h \
+    Widgets/Dialog/NewProjectDlg.h
 
 FORMS += \
     MainWindow.ui \
     Public/Widgets/NetWorkEdit.ui \
-    Widgets/CalibPageWgt.ui \
-    Widgets/CardPageWgt.ui \
-    Widgets/EditPageWgt.ui \
-    Widgets/HomePageWgt.ui \
-    Widgets/ItemWgt.ui \
-    Widgets/NewProjectDlg.ui
+    Widgets/Page/CalibPageWgt.ui \
+    Widgets/Page/CardPageWgt.ui \
+    Widgets/Page/EditPageWgt.ui \
+    Widgets/Page/HomePageWgt.ui \
+    Widgets/Reagent/ItemWgt.ui \
+    Widgets/Dialog/NewProjectDlg.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

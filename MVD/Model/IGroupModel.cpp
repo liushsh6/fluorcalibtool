@@ -111,18 +111,27 @@ bool IGroupModel::setData(const QModelIndex &index, const QVariant &value,
 
 void IGroupModel::pushBack(ItemGroupPtr poPtr) {
   this->beginInsertRows(QModelIndex(), 0, 0);
-  // 内存中插入一条数据
-  m_model.push_back(poPtr);
 
   // 刷入数据库
   qx::dao::insert_with_all_relation(poPtr);
+
+  // 内存中插入一条数据
+  m_model.push_back(poPtr);
 
   this->endInsertRows();
 }
 
 void IGroupModel::remove(int row) {
   this->beginRemoveRows(QModelIndex(), 0, 0);
-  m_model.erase(m_model.begin() + (m_model.size() - 1 - row));
+
+  auto index = m_model.size() - 1 - row;
+
+  // 刷新数据库
+  qx::dao::delete_by_id(m_model.at(index));
+
+  // 内存中删除一条数据
+  m_model.erase(m_model.begin() + index);
+
   this->endRemoveRows();
 }
 
@@ -131,13 +140,13 @@ ItemGroupPtr IGroupModel::atRow(int row) {
 }
 
 void IGroupModel::fetchAll() {
-  this->beginInsertRows(QModelIndex(), 0, 0);
+  this->beginResetModel();
   // 查出全部数据
   qx_query query;
   // query.orderDesc("id");
   qx::dao::fetch_by_query_with_all_relation(query, m_model);
 
-  this->endInsertRows();
+  this->endResetModel();
 }
 
 void IGroupModel::save() {
