@@ -35,6 +35,8 @@ class EditPageWgt : public QWidget {
 
   void on_cbbPeakType_currentIndexChanged(int index);
 
+  void on_btnSave_clicked();
+
  private:
   Ui::EditPageWgt *ui;
   QGraphicsScene *m_scene;

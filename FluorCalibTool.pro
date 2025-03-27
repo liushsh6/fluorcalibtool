@@ -1,4 +1,4 @@
-QT       += core gui charts
+QT       += core gui charts network
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -51,8 +51,10 @@ SOURCES += \
     MVD/Delegate/SpinBoxDelegate.cpp \
     MVD/Model/IGroupModel.cpp \
     Public/Common/GlobalData.cpp \
+    Public/Common/Socket.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
+    Widgets/Dialog/InstrConnDlg.cpp \
     Widgets/Page/CalibPageWgt.cpp \
     Widgets/Page/CardPageWgt.cpp \
     Widgets/Page/EditPageWgt.cpp \
@@ -79,10 +81,12 @@ HEADERS += \
     MVD/Model/IGroupModel.h \
     MainWindow.h \
     Public/Common/GlobalData.h \
+    Public/Common/Socket.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
     Public/Widgets/NetWorkEdit.h \
     Public/Widgets/ToggleButton.h \
+    Widgets/Dialog/InstrConnDlg.h \
     Widgets/Page/CalibPageWgt.h \
     Widgets/Page/CardPageWgt.h \
     Widgets/Page/EditPageWgt.h \
@@ -93,6 +97,7 @@ HEADERS += \
 FORMS += \
     MainWindow.ui \
     Public/Widgets/NetWorkEdit.ui \
+    Widgets/Dialog/InstrConnDlg.ui \
     Widgets/Page/CalibPageWgt.ui \
     Widgets/Page/CardPageWgt.ui \
     Widgets/Page/EditPageWgt.ui \

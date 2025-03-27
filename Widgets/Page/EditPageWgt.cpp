@@ -202,7 +202,36 @@ void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
     }
   }
 
-  ui->tableView->setRowHidden(m_cardTypeBtns->id(btn), !checked);
+  auto btnId = m_cardTypeBtns->id(btn);
+  ui->tableView->setRowHidden(btnId, !checked);
+  auto igPtr = GlobalData::instance().getItemGroup();
+  if (checked) {  // false ->true
+    PeakValuePtr peakPtr(new PeakValuePo);
+    peakPtr->m_peakType = PeakValuePo::PeakType(btnId);
+    peakPtr->m_startPos = 0;
+    peakPtr->m_defauPos = 50;
+    peakPtr->m_endPos = 100;
+    peakPtr->m_number = 20;
+
+    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 0),
+                         peakPtr->m_startPos);
+    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 1),
+                         peakPtr->m_endPos);
+    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 2),
+                         peakPtr->m_number);
+    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 3),
+                         peakPtr->m_defauPos);
+
+    igPtr->m_peakValuePtrVect << peakPtr;
+  } else {  // true -> false
+    for (auto peakPtr : igPtr->m_peakValuePtrVect) {
+      if (peakPtr->m_peakType == btnId) {
+        igPtr->m_peakValuePtrVect.removeOne(peakPtr);
+        break;
+      }
+    }
+  }
+  qDebug() << igPtr->m_peakValuePtrVect.size();
 }
 
 void EditPageWgt::on_cbxIsTop_toggled(bool checked) {
@@ -217,4 +246,36 @@ void EditPageWgt::on_cbxIsBootom_toggled(bool checked) {
 
 void EditPageWgt::on_cbbPeakType_currentIndexChanged(int index) {
   ui->tableView->setColumnHidden(3, index);
+}
+
+void EditPageWgt::on_btnSave_clicked() {
+  auto igPtr = GlobalData::instance().getItemGroup();
+
+  // [1]
+  igPtr->m_deviceType = (ItemGroupPo::DeviceType)ui->cbbDevType->currentIndex();
+  igPtr->m_batchNumber = ui->letBatch->text();
+  igPtr->m_serialNumber = ui->sbxSerial->value();
+  igPtr->m_expiration = ui->detExpire->date();
+  igPtr->m_code = ui->letCode->text();
+  igPtr->m_name = ui->letName->text();
+  igPtr->m_collectingPoints = ui->sbxColle->value();
+
+  // [2]
+  igPtr->m_sampleType =
+      (ItemGroupPo::SampleType)ui->cbbSampType->currentData().toInt();
+  igPtr->m_peakAlgor =
+      (ItemGroupPo::PeakAlgor)ui->cbbPeakType->currentData().toInt();
+
+  igPtr->m_isRemoveBase = ui->cbxIsRmBottom->isChecked();
+  igPtr->m_isToTop = ui->cbxIsTop->isChecked();
+  igPtr->m_isToBottom = ui->cbxIsBootom->isChecked();
+  igPtr->m_topPeakType = (ItemGroupPo::PeakType)ui->cbbTopType->currentIndex();
+  igPtr->m_bottomPeakType =
+      (ItemGroupPo::PeakType)ui->cbbBottomType->currentIndex();
+  igPtr->m_topThreshold = ui->sbxTopThreshold->value();
+  igPtr->m_bottomThreshold = ui->sbxBottomThreshold->value();
+
+  // [3]
+
+  qx::dao::save_with_all_relation(igPtr);
 }

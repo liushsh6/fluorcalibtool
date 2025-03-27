@@ -206,13 +206,14 @@
     <property name="title">
      <string>文件</string>
     </property>
-    <addaction name="action"/>
-    <addaction name="action_4"/>
+    <addaction name="actionSaveAll"/>
+    <addaction name="actionExit"/>
    </widget>
    <widget class="QMenu" name="menu_3">
     <property name="title">
      <string>工具</string>
     </property>
+    <addaction name="actionInstr"/>
    </widget>
    <widget class="QMenu" name="menu_4">
     <property name="title">
@@ -223,7 +224,7 @@
    <addaction name="menu_3"/>
    <addaction name="menu_4"/>
   </widget>
-  <action name="action">
+  <action name="actionSaveAll">
    <property name="text">
     <string>保存全部</string>
    </property>
@@ -234,7 +235,7 @@
     <enum>QAction::NoRole</enum>
    </property>
   </action>
-  <action name="action_2">
+  <action name="actionInstr">
    <property name="text">
     <string>荧光分析仪</string>
    </property>
@@ -242,7 +243,7 @@
     <enum>QAction::NoRole</enum>
    </property>
   </action>
-  <action name="action_3">
+  <action name="actionCardBoard">
    <property name="text">
     <string>刷卡版</string>
    </property>
@@ -250,7 +251,7 @@
     <enum>QAction::NoRole</enum>
    </property>
   </action>
-  <action name="action_4">
+  <action name="actionExit">
    <property name="text">
     <string>退出</string>
    </property>
@@ -258,7 +259,7 @@
     <enum>QAction::NoRole</enum>
    </property>
   </action>
-  <action name="action_5">
+  <action name="actionAbout">
    <property name="text">
     <string>关于</string>
    </property>

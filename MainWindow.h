@@ -21,6 +21,8 @@ class MainWindow : public QMainWindow {
 
  private slots:
 
+  void on_actionInstr_triggered();
+
  private:
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;

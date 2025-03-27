@@ -6,6 +6,7 @@
 #include "Public/Common/GlobalData.h"
 
 // PAGE
+#include "Widgets/Dialog/InstrConnDlg.h"
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/CardPageWgt.h"
 #include "Widgets/Page/EditPageWgt.h"
@@ -23,7 +24,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
 
-  resize(1500, 950);
+  // resize(1500, 950);
 
   GlobalData::instance().setMainWindow(this);
 
@@ -64,3 +65,5 @@ void MainWindow::enNavButton(bool en) {
   ui->tbtnCalib->setEnabled(en);
   ui->tbtnCard->setEnabled(en);
 }
+
+void MainWindow::on_actionInstr_triggered() { InstrConnDlg::instance().exec(); }
