@@ -27,11 +27,16 @@ class InstrConnDlg : public QDialog, public Singleton<InstrConnDlg> {
   ~InstrConnDlg();
 
  private slots:
+  void stateChanged(QAbstractSocket::SocketState sta);
+  void errorOccurred(QAbstractSocket::SocketError err);
+
+ private slots:
   void on_btnConnect_clicked();
+
+  void on_btnTest_clicked();
 
  private:
   Ui::InstrConnDlg *ui;
-  // QTcpSocket *m_socket;
 };
 
 #endif  // INSTRCONNDLG_H

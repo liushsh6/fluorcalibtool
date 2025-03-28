@@ -1,6 +1,7 @@
 #ifndef EDITPAGEWGT_H
 #define EDITPAGEWGT_H
 
+#include <QAbstractSocket>
 #include <QButtonGroup>
 #include <QChartGlobal>
 #include <QGraphicsScene>
@@ -9,6 +10,7 @@
 #include <QWidget>
 
 #include "Database/Po/PeakValuePo.h"
+#include "Public/Common/Socket.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -26,16 +28,22 @@ class EditPageWgt : public QWidget {
 
   void showEvent(QShowEvent *e) override;
 
+ private:
+  void createChart();
+  void createSocket();
+  void createDataGui();
+
+ private slots:
+  void stateChanged(QAbstractSocket::SocketState sta);
+  void readyFrame(Instr instruction, QByteArray data);
+
  private slots:
   void onCardTypeBtnClicked(QAbstractButton *btn, bool checked);
-
   void on_cbxIsTop_toggled(bool checked);
-
   void on_cbxIsBootom_toggled(bool checked);
-
   void on_cbbPeakType_currentIndexChanged(int index);
-
   void on_btnSave_clicked();
+  void on_btnStartMeasure_clicked();
 
  private:
   Ui::EditPageWgt *ui;

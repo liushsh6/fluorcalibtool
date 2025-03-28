@@ -1,12 +1,14 @@
 #ifndef SOCKET_H
 #define SOCKET_H
 
+#include <QTcpServer>
 #include <QTcpSocket>
 
 #include "Public/Utils/Singleton.h"
 
 enum Instr : uint {
   None = 0x0000,
+  Test = 0x0001,
   Continuous_Measurement = 0x1001,
   Calibration_Measurement = 0x1002,
 };
@@ -30,6 +32,8 @@ class Socket : public QObject, public Singleton<Socket> {
   void write(Instr instr, QByteArray data);
 
  signals:
+  void errorOccurred(QAbstractSocket::SocketError sta);
+  void stateChanged(QAbstractSocket::SocketState sta);
   void readyFrame(Instr instruction, QByteArray data);
 
  private slots:

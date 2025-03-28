@@ -4,6 +4,10 @@ Socket::Socket(QObject *parent) : QObject{parent} {
   m_socket = new QTcpSocket(this);
 
   connect(m_socket, &QTcpSocket::readyRead, this, &Socket::readReady);
+  connect(m_socket, SIGNAL(stateChanged(QAbstractSocket::SocketState)), this,
+          SIGNAL(stateChanged(QAbstractSocket::SocketState)));
+  connect(m_socket, SIGNAL(errorOccurred(QAbstractSocket::SocketError)), this,
+          SIGNAL(errorOccurred(QAbstractSocket::SocketError)));
 }
 
 void Socket::connectToHost(const QString &hostName, quint16 port,
@@ -82,7 +86,7 @@ void Socket::readReady() {
       case Sta_Data: {
         m_data[m_index++] = byte;
         if (m_index >= m_lenght) {
-          qDebug() << QString::number(m_instr, 16) << m_data;
+          qDebug() << QString::number(m_instr, 16);
           emit readyFrame(static_cast<Instr>(m_instr), m_data);
           m_curState = Sta_Head;
         }

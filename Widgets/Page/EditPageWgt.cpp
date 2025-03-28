@@ -3,90 +3,28 @@
 #include <QChartView>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsProxyWidget>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QSplineSeries>
 #include <QStandardItemModel>
 #include <QTableWidget>
 
 #include "Database/Po/PeakValuePo.h"
 #include "MVD/Delegate/SpinBoxDelegate.h"
 #include "Public/Common/GlobalData.h"
+#include "Public/Common/Socket.h"
 #include "Widgets/Reagent/ItemWgt.h"
 #include "ui_EditPageWgt.h"
 
 EditPageWgt::EditPageWgt(QWidget *parent)
     : QWidget(parent), ui(new Ui::EditPageWgt) {
   ui->setupUi(this);
-
   ui->splitter->setSizes({250, 1000});
 
-  m_peakTypeToStr = {
-      {PeakValuePo::PT_C, "C"},
-      {PeakValuePo::PT_C, "T1"},
-      {PeakValuePo::PT_C, "T2"},
-      {PeakValuePo::PT_C, "T3"},
-  };
-
-  m_peakModel = new QStandardItemModel(4, 4, this);
-
-  m_peakModel->setHeaderData(0, Qt::Vertical, QString("C"));
-  m_peakModel->setHeaderData(1, Qt::Vertical, QString("T1"));
-  m_peakModel->setHeaderData(2, Qt::Vertical, QString("T2"));
-  m_peakModel->setHeaderData(3, Qt::Vertical, QString("T3"));
-
-  m_peakModel->setHeaderData(0, Qt::Horizontal, QString::fromLocal8Bit("起始"));
-  m_peakModel->setHeaderData(1, Qt::Horizontal, QString::fromLocal8Bit("结束"));
-  m_peakModel->setHeaderData(2, Qt::Horizontal,
-                             QString::fromLocal8Bit("取值数"));
-  m_peakModel->setHeaderData(3, Qt::Horizontal,
-                             QString::fromLocal8Bit("默认值"));
-
-  ui->tableView->setModel(m_peakModel);
-  ui->tableView->setItemDelegate(new SpinBoxDelegate());
-  ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-
-  ui->tableView->hideColumn(3);
-
-  // [1]
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("无"), ItemGroupPo::None);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("全血"),
-                           ItemGroupPo::WholeBlood);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("血清"), ItemGroupPo::Serum);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("血浆"), ItemGroupPo::Plasma);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("毛发"), ItemGroupPo::Hair);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("尿液"), ItemGroupPo::Urine);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("粪便"), ItemGroupPo::Feces);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("脑脊液"),
-                           ItemGroupPo::CerebrospinalFluid);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("关节液"),
-                           ItemGroupPo::JointFluid);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("泪液"), ItemGroupPo::Tears);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("精液"), ItemGroupPo::Semen);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("前列腺液"),
-                           ItemGroupPo::ProstateFluid);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("阴道分泌物"),
-                           ItemGroupPo::VaginalSecretions);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("痰液"), ItemGroupPo::Sputum);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("唾液"), ItemGroupPo::Saliva);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("浆膜腔积液"),
-                           ItemGroupPo::SerosalFluid);
-  ui->cbbSampType->addItem(QString::fromLocal8Bit("其他"), ItemGroupPo::Others);
-
-  // [2]
-  ui->cbbPeakType->addItem(QString::fromLocal8Bit("峰值法"),
-                           ItemGroupPo::PCM_Area);
-  ui->cbbPeakType->addItem(QString::fromLocal8Bit("均值法"),
-                           ItemGroupPo::PCM_Mean);
-
-  // [3]
-  m_cardTypeBtns = new QButtonGroup(this);
-  m_cardTypeBtns->setExclusive(false);
-  m_cardTypeBtns->addButton(ui->cbxC, PeakValuePo::PT_C);
-  m_cardTypeBtns->addButton(ui->cbxT1, PeakValuePo::PT_T1);
-  m_cardTypeBtns->addButton(ui->cbxT2, PeakValuePo::PT_T2);
-  m_cardTypeBtns->addButton(ui->cbxT3, PeakValuePo::PT_T3);
-
-  connect(m_cardTypeBtns,
-          QOverload<QAbstractButton *, bool>::of(&QButtonGroup::buttonToggled),
-          this, &EditPageWgt::onCardTypeBtnClicked);
+  this->createChart();
+  this->createSocket();
+  this->createDataGui();
 
   // m_scene = new QGraphicsScene(this);
   // ui->graphicsView->setScene(m_scene);
@@ -176,6 +114,135 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   // [4]
 
   QWidget::showEvent(e);
+}
+
+void EditPageWgt::createChart() {
+  QChart *chart = new QChart();
+  chart->setTitle(QString::fromLocal8Bit("原始数据"));
+
+  // chart->createDefaultAxes();
+  // chart->axes(Qt::Horizontal).first()->setRange(0, 600);
+  // chart->axes(Qt::Vertical).first()->setRange(0, 65535);
+
+  ui->chartView->setChart(chart);
+}
+
+void EditPageWgt::createSocket() {
+  ui->lblNetSta->setStyleSheet("background-color:red");
+  connect(&Socket::instance(), &Socket::stateChanged, this,
+          &EditPageWgt::stateChanged);
+  connect(&Socket::instance(), &Socket::readyFrame, this,
+          &EditPageWgt::readyFrame);
+}
+
+void EditPageWgt::createDataGui() {
+  m_peakTypeToStr = {
+      {PeakValuePo::PT_C, "C"},
+      {PeakValuePo::PT_C, "T1"},
+      {PeakValuePo::PT_C, "T2"},
+      {PeakValuePo::PT_C, "T3"},
+  };
+
+  m_peakModel = new QStandardItemModel(4, 4, this);
+
+  m_peakModel->setHeaderData(0, Qt::Vertical, QString("C"));
+  m_peakModel->setHeaderData(1, Qt::Vertical, QString("T1"));
+  m_peakModel->setHeaderData(2, Qt::Vertical, QString("T2"));
+  m_peakModel->setHeaderData(3, Qt::Vertical, QString("T3"));
+
+  m_peakModel->setHeaderData(0, Qt::Horizontal, QString::fromLocal8Bit("起始"));
+  m_peakModel->setHeaderData(1, Qt::Horizontal, QString::fromLocal8Bit("结束"));
+  m_peakModel->setHeaderData(2, Qt::Horizontal,
+                             QString::fromLocal8Bit("取值数"));
+  m_peakModel->setHeaderData(3, Qt::Horizontal,
+                             QString::fromLocal8Bit("默认值"));
+
+  ui->tableView->setModel(m_peakModel);
+  ui->tableView->setItemDelegate(new SpinBoxDelegate());
+  ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+
+  ui->tableView->hideColumn(3);
+
+  // [1]
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("无"), ItemGroupPo::None);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("全血"),
+                           ItemGroupPo::WholeBlood);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("血清"), ItemGroupPo::Serum);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("血浆"), ItemGroupPo::Plasma);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("毛发"), ItemGroupPo::Hair);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("尿液"), ItemGroupPo::Urine);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("粪便"), ItemGroupPo::Feces);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("脑脊液"),
+                           ItemGroupPo::CerebrospinalFluid);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("关节液"),
+                           ItemGroupPo::JointFluid);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("泪液"), ItemGroupPo::Tears);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("精液"), ItemGroupPo::Semen);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("前列腺液"),
+                           ItemGroupPo::ProstateFluid);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("阴道分泌物"),
+                           ItemGroupPo::VaginalSecretions);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("痰液"), ItemGroupPo::Sputum);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("唾液"), ItemGroupPo::Saliva);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("浆膜腔积液"),
+                           ItemGroupPo::SerosalFluid);
+  ui->cbbSampType->addItem(QString::fromLocal8Bit("其他"), ItemGroupPo::Others);
+
+  // [2]
+  ui->cbbPeakType->addItem(QString::fromLocal8Bit("峰值法"),
+                           ItemGroupPo::PCM_Area);
+  ui->cbbPeakType->addItem(QString::fromLocal8Bit("均值法"),
+                           ItemGroupPo::PCM_Mean);
+
+  // [3]
+  m_cardTypeBtns = new QButtonGroup(this);
+  m_cardTypeBtns->setExclusive(false);
+  m_cardTypeBtns->addButton(ui->cbxC, PeakValuePo::PT_C);
+  m_cardTypeBtns->addButton(ui->cbxT1, PeakValuePo::PT_T1);
+  m_cardTypeBtns->addButton(ui->cbxT2, PeakValuePo::PT_T2);
+  m_cardTypeBtns->addButton(ui->cbxT3, PeakValuePo::PT_T3);
+
+  connect(m_cardTypeBtns,
+          QOverload<QAbstractButton *, bool>::of(&QButtonGroup::buttonToggled),
+          this, &EditPageWgt::onCardTypeBtnClicked);
+}
+
+void EditPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
+  if (QAbstractSocket::ConnectedState == sta) {
+    ui->lblNetSta->setStyleSheet("background-color:green");
+    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器已连接"));
+  }
+}
+
+void EditPageWgt::on_btnStartMeasure_clicked() {
+  ui->chartView->chart()->removeAllSeries();
+
+  QJsonObject obj;
+  obj.insert("times", ui->sbxTimes->value());
+  obj.insert("count", ui->sbxColle->value());
+
+  QJsonDocument doc(obj);
+
+  Socket::instance().write(Continuous_Measurement,
+                           doc.toJson(QJsonDocument::Compact));
+}
+
+void EditPageWgt::readyFrame(Instr instruction, QByteArray data) {
+  if (instruction == Continuous_Measurement) {
+    auto chart = ui->chartView->chart();
+    QByteArray buf = QByteArray::fromHex(data);
+    QLineSeries *series = new QLineSeries(chart);
+    for (int i = 0; i < buf.size(); i += 2) {
+      uint16_t yDat = ((uchar)buf.at(i) << 8) + (uchar)buf.at(i + 1);
+      // qDebug() << yDat << (uchar)buf.at(i) << (uchar)buf.at(i + 1);
+      series->append(i, yDat);
+    }
+    chart->addSeries(series);
+
+    chart->createDefaultAxes();
+    chart->axes(Qt::Horizontal).first()->setRange(0, 600);
+    chart->axes(Qt::Vertical).first()->setRange(0, 65535);
+  }
 }
 
 void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
