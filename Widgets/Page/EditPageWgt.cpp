@@ -13,7 +13,8 @@
 #include "Database/Po/PeakValuePo.h"
 #include "MVD/Delegate/SpinBoxDelegate.h"
 #include "Public/Common/GlobalData.h"
-#include "Public/Common/Socket.h"
+#include "Public/NetWork/Protocol/ContiMeas.h"
+#include "Public/NetWork/TcpSocket.h"
 #include "Widgets/Reagent/ItemWgt.h"
 #include "ui_EditPageWgt.h"
 
@@ -129,10 +130,10 @@ void EditPageWgt::createChart() {
 
 void EditPageWgt::createSocket() {
   ui->lblNetSta->setStyleSheet("background-color:red");
-  connect(&Socket::instance(), &Socket::stateChanged, this,
+  connect(&TcpSocket::instance(), &TcpSocket::stateChanged, this,
           &EditPageWgt::stateChanged);
-  connect(&Socket::instance(), &Socket::readyFrame, this,
-          &EditPageWgt::readyFrame);
+  connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
+          &EditPageWgt::frameReady);
 }
 
 void EditPageWgt::createDataGui() {
@@ -211,37 +212,47 @@ void EditPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
   if (QAbstractSocket::ConnectedState == sta) {
     ui->lblNetSta->setStyleSheet("background-color:green");
     ui->lblNetSta->setText(QString::fromLocal8Bit("仪器已连接"));
+  } else if (QAbstractSocket::UnconnectedState == sta) {
+    ui->lblNetSta->setStyleSheet("background-color:red");
+    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器未连接"));
   }
 }
 
 void EditPageWgt::on_btnStartMeasure_clicked() {
+  if (!TcpSocket::instance().isConnection()) {
+    QMessageBox::warning(this, QString::fromLocal8Bit("警告"),
+                         QString::fromLocal8Bit("请先连接仪器"));
+    return;
+  }
+
   ui->chartView->chart()->removeAllSeries();
 
-  QJsonObject obj;
-  obj.insert("times", ui->sbxTimes->value());
-  obj.insert("count", ui->sbxColle->value());
-
-  QJsonDocument doc(obj);
-
-  Socket::instance().write(Continuous_Measurement,
-                           doc.toJson(QJsonDocument::Compact));
+  ContiMeasRqs rqs;
+  rqs.m_count = ui->sbxColle->value();
+  rqs.m_times = ui->sbxTimes->value();
+  TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure, rqs.toJson());
 }
 
-void EditPageWgt::readyFrame(Instr instruction, QByteArray data) {
-  if (instruction == Continuous_Measurement) {
+void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
+  if (instruction == Instruction::ContinuousMeasure) {
     auto chart = ui->chartView->chart();
-    QByteArray buf = QByteArray::fromHex(data);
-    QLineSeries *series = new QLineSeries(chart);
-    for (int i = 0; i < buf.size(); i += 2) {
-      uint16_t yDat = ((uchar)buf.at(i) << 8) + (uchar)buf.at(i + 1);
-      // qDebug() << yDat << (uchar)buf.at(i) << (uchar)buf.at(i + 1);
-      series->append(i, yDat);
-    }
-    chart->addSeries(series);
 
-    chart->createDefaultAxes();
-    chart->axes(Qt::Horizontal).first()->setRange(0, 600);
-    chart->axes(Qt::Vertical).first()->setRange(0, 65535);
+    ContiMeasRpy rpy;
+    if (rpy.jsonFrom(buf)) {
+      QLineSeries *series = new QLineSeries(chart);
+      for (int i = 0; i < rpy.m_data.size(); i += 2) {
+        uint16_t yDat =
+            ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
+        // qDebug() << yDat << (uchar)rpy.m_data.at(i) << (uchar)rpy.m_data.at(i
+        // + 1);
+        series->append(i, yDat);
+      }
+      chart->addSeries(series);
+
+      chart->createDefaultAxes();
+      chart->axes(Qt::Horizontal).first()->setRange(0, 600);
+      chart->axes(Qt::Vertical).first()->setRange(0, 65535);
+    }
   }
 }
 

@@ -11,13 +11,15 @@ class ChartView : public QChartView {
   ChartView(QWidget* parent = nullptr) : QChartView(parent) {
     // 初始化垂直线和文本标签
     m_verticalLine = new QGraphicsLineItem();
-    m_verticalLine->setPen(QPen(Qt::blue, 1, Qt::DashLine));
+    m_verticalLine->setPen(QPen(Qt::red, 1));
     m_verticalLine->hide();
+    m_verticalLine->setZValue(100);
     chart()->scene()->addItem(m_verticalLine);
 
     m_coordText = new QGraphicsTextItem();
-    m_coordText->setDefaultTextColor(Qt::blue);
+    m_coordText->setDefaultTextColor(Qt::black);
     m_coordText->hide();
+    m_coordText->setZValue(101);
     chart()->scene()->addItem(m_coordText);
   }
 
@@ -25,7 +27,7 @@ class ChartView : public QChartView {
   void mouseMoveEvent(QMouseEvent* event) override {
     // 获取鼠标在图表坐标系中的位置
     QPointF mousePos = mapToScene(event->pos());
-    QPointF chartPos = chart()->mapToValue(mousePos);
+    QPointF chartPos = chart()->mapToValue(event->pos());
 
     if (chart()->axes(Qt::Horizontal).size() == 0 ||
         chart()->axes(Qt::Vertical).size() == 0)
@@ -38,38 +40,23 @@ class ChartView : public QChartView {
         qobject_cast<QValueAxis*>(chart()->axes(Qt::Vertical).first());
     if (!xAxis || !yAxis) return;  // 确保轴存在
 
-    qreal xMin = xAxis->min();
-    qreal xMax = xAxis->max();
-    qreal yMin = yAxis->min();
-    qreal yMax = yAxis->max();
+    m_verticalLine->setLine(event->x(), 0, event->x(), this->height());
 
-    // 如果鼠标在图表范围内，显示垂直线和坐标
-    if (chartPos.x() >= xMin && chartPos.x() <= xMax) {
-      // 创建垂直线（从 Y 轴底部到顶部）
-      QLineF line(chartPos.x(), yMin, chartPos.x(), yMax);
-
-      // 转换线条的起点和终点到场景坐标
-      QPointF start = chart()->mapToPosition(line.p1());
-      QPointF end = chart()->mapToPosition(line.p2());
-      QLineF sceneLine(start.x(), start.y(), end.x(), end.y());
-
-      qDebug() << start << end << line;
-
-      m_verticalLine->setLine(sceneLine);
-      m_verticalLine->show();
-
-      // 更新文本标签位置
-      m_coordText->setPlainText(QString("X: %1").arg(chartPos.x(), 0, 'f', 2));
-      QPointF textPos = chart()->mapToPosition(QPointF(chartPos.x(), yMax));
-      m_coordText->setPos(textPos.x() + 5, textPos.y() + 5);
-      m_coordText->show();
-    } else {
-      m_verticalLine->hide();
-      m_coordText->hide();
-    }
+    // 更新文本标签位置
+    m_coordText->setPlainText(QString("X: %1").arg(chartPos.x(), 0, 'f', 2));
+    // QPointF textPos = chart()->mapToPosition(mousePos);
+    // m_coordText->setPos(textPos.x() + 5, textPos.y() + 5);
+    m_coordText->setPos(mousePos.x() + 5, mousePos.y() - 5);
 
     QChartView::mouseMoveEvent(event);
   }
+
+  void enterEvent(QEvent* event) override {
+    m_coordText->show();
+    m_verticalLine->show();
+    QChartView::enterEvent(event);
+  }
+
   void leaveEvent(QEvent* event) override {
     // 鼠标离开时隐藏元素
     m_verticalLine->hide();

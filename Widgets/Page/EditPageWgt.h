@@ -10,7 +10,7 @@
 #include <QWidget>
 
 #include "Database/Po/PeakValuePo.h"
-#include "Public/Common/Socket.h"
+#include "Public/NetWork/Frame/InstrDef.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -35,7 +35,7 @@ class EditPageWgt : public QWidget {
 
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
-  void readyFrame(Instr instruction, QByteArray data);
+  void frameReady(Instruction instruction, QByteArray data);
 
  private slots:
   void onCardTypeBtnClicked(QAbstractButton *btn, bool checked);

@@ -51,7 +51,7 @@ SOURCES += \
     MVD/Delegate/SpinBoxDelegate.cpp \
     MVD/Model/IGroupModel.cpp \
     Public/Common/GlobalData.cpp \
-    Public/Common/Socket.cpp \
+    Public/NetWork/TcpSocket.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
     Widgets/Dialog/InstrConnDlg.cpp \
@@ -82,7 +82,12 @@ HEADERS += \
     MVD/Model/IGroupModel.h \
     MainWindow.h \
     Public/Common/GlobalData.h \
-    Public/Common/Socket.h \
+    Public/NetWork/Frame/CDFactory.h \
+    Public/NetWork/Frame/ICmdData.h \
+    Public/NetWork/Frame/InstrDef.h \
+    Public/NetWork/Protocol/ContiMeas.h \
+    Public/NetWork/Protocol/HandShake.h \
+    Public/NetWork/TcpSocket.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
     Public/Widgets/NetWorkEdit.h \

@@ -1,6 +1,7 @@
 #include "InstrConnDlg.h"
 
-#include "Public/Common/Socket.h"
+#include "Public/NetWork/Protocol/HandShake.h"
+#include "Public/NetWork/TcpSocket.h"
 #include "ui_InstrConnDlg.h"
 
 InstrConnDlg::InstrConnDlg(QWidget *parent)
@@ -10,20 +11,23 @@ InstrConnDlg::InstrConnDlg(QWidget *parent)
   ui->ip->setText("192.168.3.55");
   ui->lblNetSta->setStyleSheet("background-color:red");
 
-  connect(&Socket::instance(),
+  connect(&TcpSocket::instance(),
           SIGNAL(stateChanged(QAbstractSocket::SocketState)), this,
           SLOT(stateChanged(QAbstractSocket::SocketState)));
-  connect(&Socket::instance(), &Socket::errorOccurred, this,
+  connect(&TcpSocket::instance(), &TcpSocket::errorOccurred, this,
           &InstrConnDlg::errorOccurred);
 }
 
 InstrConnDlg::~InstrConnDlg() { delete ui; }
 
 void InstrConnDlg::stateChanged(QAbstractSocket::SocketState sta) {
-  LOG_DEBUG << sta;
+  // LOG_DEBUG << sta;
   if (QAbstractSocket::ConnectedState == sta) {
     ui->lblNetSta->setStyleSheet("background-color:green");
     ui->lblNetSta->setText(QString::fromLocal8Bit("仪器已连接"));
+  } else if (QAbstractSocket::UnconnectedState == sta) {
+    ui->lblNetSta->setStyleSheet("background-color:red");
+    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器未连接"));
   }
 }
 
@@ -36,9 +40,10 @@ void InstrConnDlg::errorOccurred(QAbstractSocket::SocketError err) {
 }
 
 void InstrConnDlg::on_btnConnect_clicked() {
-  Socket::instance().connectToHost(ui->ip->text(), 10087);
+  TcpSocket::instance().connectToHost(ui->ip->text());
 }
 
 void InstrConnDlg::on_btnTest_clicked() {
-  Socket::instance().write(Test, "test");
+  // HandShakeRqs rqs;
+  // TcpSocket::instance().sendFrame(Instruction::HandShake, rqs.toJson());
 }

@@ -1,22 +1,28 @@
-#include "Socket.h"
+#include "TcpSocket.h"
 
-Socket::Socket(QObject *parent) : QObject{parent} {
+#include "Public/NetWork/Protocol/HandShake.h"
+
+TcpSocket::TcpSocket(QObject *parent) : QObject{parent} {
   m_socket = new QTcpSocket(this);
-
-  connect(m_socket, &QTcpSocket::readyRead, this, &Socket::readReady);
+  connect(m_socket, SIGNAL(readyRead()), this, SLOT(readReady()));
   connect(m_socket, SIGNAL(stateChanged(QAbstractSocket::SocketState)), this,
-          SIGNAL(stateChanged(QAbstractSocket::SocketState)));
+          SLOT(slotStateChanged(QAbstractSocket::SocketState)));
   connect(m_socket, SIGNAL(errorOccurred(QAbstractSocket::SocketError)), this,
           SIGNAL(errorOccurred(QAbstractSocket::SocketError)));
+
+  m_timer.setInterval(3000);
+  m_timer.setSingleShot(true);
+  connect(&m_timer, SIGNAL(timeout()), this, SLOT(timeout()));
 }
 
-void Socket::connectToHost(const QString &hostName, quint16 port,
-                           QIODevice::OpenMode mode,
-                           QAbstractSocket::NetworkLayerProtocol protocol) {
-  m_socket->connectToHost(hostName, port, mode, protocol);
+void TcpSocket::connectToHost(const QString &hostName) {
+  m_socket->connectToHost(hostName, 10087, QTcpSocket::ReadWrite,
+                          QTcpSocket::AnyIPProtocol);
 }
 
-void Socket::write(Instr instr, QByteArray data) {
+bool TcpSocket::sendFrame(Instruction instr, QByteArray data) {
+  if (!m_socket->isOpen()) return false;
+
   QByteArray buf;
   buf.append(':');
 
@@ -34,9 +40,13 @@ void Socket::write(Instr instr, QByteArray data) {
   buf.append(data);
 
   m_socket->write(buf);
+
+  return true;
 }
 
-void Socket::readReady() {
+bool TcpSocket::isConnection() { return m_socket->isOpen() && m_isConnect; }
+
+void TcpSocket::readReady() {
   QByteArray rBuffer = m_socket->readAll();
   qDebug() << rBuffer;
 
@@ -48,7 +58,7 @@ void Socket::readReady() {
       case Sta_Head: {
         if (byte == ':') {
           m_curState = Sta_Instr;
-          m_instr = None;
+          m_instr = static_cast<uint>(Instruction::Unknown);
           m_data.clear();
 
           m_index = 1;
@@ -87,11 +97,43 @@ void Socket::readReady() {
         m_data[m_index++] = byte;
         if (m_index >= m_lenght) {
           qDebug() << QString::number(m_instr, 16);
-          emit readyFrame(static_cast<Instr>(m_instr), m_data);
+          handFrame(static_cast<Instruction>(m_instr), m_data);
           m_curState = Sta_Head;
         }
 
       } break;
     }
   }
+}
+
+void TcpSocket::timeout() {
+  m_isConnect = false;
+  emit stateChanged(QAbstractSocket::UnconnectedState);
+}
+
+void TcpSocket::slotStateChanged(QAbstractSocket::SocketState sta) {
+  if (QAbstractSocket::ConnectedState == sta) {
+    m_isConnect = true;
+  }
+  emit stateChanged(sta);
+}
+
+void TcpSocket::handFrame(Instruction instr, QByteArray data) {
+  if (instr == Instruction::HandShake) {
+    HandShakeRpy rpy;
+    if (rpy.jsonFrom(data)) {
+      if (rpy.m_reply == "ok") {
+        m_isConnect = true;
+        m_timer.stop();
+        return;
+      }
+    }
+  }
+
+  // m_cmdData = cdt::CDFactory::instance().create(instr);
+  // if (m_cmdData != nullptr) {
+  //   QJsonDocument doc = QJsonDocument::fromJson(data);
+  //   m_cmdData->jsonFrom(doc.object());
+  // }
+  emit frameReady(instr, data);
 }
