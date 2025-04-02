@@ -1,6 +1,8 @@
 #include "CalibPageWgt.h"
 
 #include "Common/GlobalEnum.h"
+#include "NetWork/Protocol/CalibMeas.h"
+#include "Public/NetWork/TcpSocket.h"
 #include "ui_CalibPageWgt.h"
 
 CalibPageWgt::CalibPageWgt(QWidget *parent)
@@ -30,3 +32,11 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
 CalibPageWgt::~CalibPageWgt() { delete ui; }
 
 void CalibPageWgt::on_btnStartMeasure_clicked() {}
+
+void CalibPageWgt::on_pushButton_clicked() {
+  CalibMeasRqs rqs;
+  rqs.m_calibType = ECalibrateMethod::FivePointLogic;
+  rqs.m_solbVect = {1.1, 1.2, 1.3, 1.4, 1.5, 0.9, -11, -8.9, 98.2};
+  TcpSocket::instance().sendFrame(Instruction::CalibrationMeasure,
+                                  rqs.toJson());
+}

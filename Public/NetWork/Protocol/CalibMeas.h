@@ -7,13 +7,19 @@
 class CalibMeasRqs : public cdt::ICmdData {
  public:
   ECalibrateMethod m_calibType;
-  std::vector<double> m_slobVect;
+  QVector<double> m_solbVect;
 
  public:
   QByteArray toJson() override {
+    QVariantList solbList;
+    for (auto value : m_solbVect) {
+      solbList.append(value);
+    }
+    LOG_DEBUG << solbList;
+
     QVariantMap obj;
-    // obj.insert("times", m_times);
-    // obj.insert("count", m_count);
+    obj.insert("calibType", (int)m_calibType);
+    obj.insert("solbVect", solbList);
 
     return construct(obj);
   }
@@ -21,15 +27,51 @@ class CalibMeasRqs : public cdt::ICmdData {
   bool jsonFrom(QByteArray buf) override {
     auto obj = construct(buf);
 
-    // if (obj.contains("times")) {
-    //   m_times = obj.value("times").toInt();
-    // } else
-    //   return false;
+    if (obj.contains("calibType")) {
+      m_calibType =
+          static_cast<ECalibrateMethod>(obj.value("calibType").toInt());
+    } else
+      return false;
 
-    // if (obj.contains("count")) {
-    //   m_count = obj.value("count").toInt();
-    // } else
-    //   return false;
+    if (obj.contains("solbVect")) {
+      m_solbVect.clear();
+      const auto& jsArr = obj.value("solbVect").toJsonArray();
+      for (const auto& val : jsArr) {
+        m_solbVect.push_back(val.toDouble());
+      }
+    } else
+      return false;
+
+    return true;
+  }
+};
+
+class CalibMeasRpy : public cdt::ICmdData {
+ public:
+  double m_solb;
+  QByteArray m_data;
+
+ public:
+  QByteArray toJson() override {
+    QVariantMap obj;
+    obj.insert("solb", m_solb);
+    obj.insert("data", QString(m_data.toHex()));
+
+    return construct(obj);
+  }
+
+  bool jsonFrom(QByteArray buf) override {
+    auto obj = construct(buf);
+
+    if (obj.contains("solb")) {
+      m_solb = obj.value("solb").toDouble();
+    } else
+      return false;
+
+    if (obj.contains("data")) {
+      m_data = QByteArray::fromHex(obj.value("data").toString().toLocal8Bit());
+    } else
+      return false;
 
     return true;
   }

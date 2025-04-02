@@ -20,6 +20,8 @@ class CalibPageWgt : public QWidget {
  private slots:
   void on_btnStartMeasure_clicked();
 
+  void on_pushButton_clicked();
+
  private:
   Ui::CalibPageWgt *ui;
 };
