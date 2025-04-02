@@ -30,6 +30,12 @@ win32 {
     }
 }
 
+CONFIG (debug, debug|release) {
+    DEFINES += LOG_LEVEL=0
+} else {
+    DEFINES += LOG_LEVEL=1
+}
+
 !contains(DEFINES, _QX_NO_PRECOMPILED_HEADER) {
     PRECOMPILED_HEADER = Database/Base/precompiled.h
 }
@@ -37,6 +43,9 @@ win32 {
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
+
+INCLUDEPATH += Public
+
 
 SOURCES += \
     Database/Base/APo.cpp \
@@ -50,8 +59,25 @@ SOURCES += \
     MVD/Delegate/LineEditDelegate.cpp \
     MVD/Delegate/SpinBoxDelegate.cpp \
     MVD/Model/IGroupModel.cpp \
+    Public/CalAlgo/Abs/ACalAlgo.cpp \
+    Public/CalAlgo/Alg/AlgUtil.cpp \
+    Public/CalAlgo/Alg/CurveFitting.cpp \
+    Public/CalAlgo/Alg/Matrix.cpp \
+    Public/CalAlgo/Alg/Scale.cpp \
+    Public/CalAlgo/Detail/CalDetail.cpp \
+    Public/CalAlgo/Linear/Linear1P.cpp \
+    Public/CalAlgo/Linear/Linear2P.cpp \
+    Public/CalAlgo/Nonlinear/Agent/NonlinearAgent.cpp \
+    Public/CalAlgo/Nonlinear/Impl/Exp5P.cpp \
+    Public/CalAlgo/Nonlinear/Impl/Logic4P.cpp \
+    Public/CalAlgo/Nonlinear/Impl/Logic5P.cpp \
+    Public/CalAlgo/Nonlinear/Impl/Poly5P.cpp \
+    Public/CalAlgo/Srv/CalAlgoAgent.cpp \
+    Public/CalAlgo/Srv/CalAlgoFactory.cpp \
+    Public/CalAlgo/Srv/CalAlgoSrv.cpp \
     Public/Common/GlobalData.cpp \
     Public/NetWork/TcpSocket.cpp \
+    Public/Utils/Logger.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
     Widgets/Dialog/InstrConnDlg.cpp \
@@ -81,13 +107,35 @@ HEADERS += \
     MVD/Delegate/SpinBoxDelegate.h \
     MVD/Model/IGroupModel.h \
     MainWindow.h \
+    Public/CalAlgo/Abs/ACalAlgo.h \
+    Public/CalAlgo/Abs/ICalAlgo.h \
+    Public/CalAlgo/Abs/ICalAlgoCreator.h \
+    Public/CalAlgo/Alg/AlgUtil.h \
+    Public/CalAlgo/Alg/BaseType.h \
+    Public/CalAlgo/Alg/CurveFitting.h \
+    Public/CalAlgo/Alg/Matrix.h \
+    Public/CalAlgo/Alg/Scale.h \
+    Public/CalAlgo/Detail/CalDetail.h \
+    Public/CalAlgo/Linear/Linear1P.h \
+    Public/CalAlgo/Linear/Linear2P.h \
+    Public/CalAlgo/Nonlinear/Agent/NonlinearAgent.h \
+    Public/CalAlgo/Nonlinear/Impl/Exp5P.h \
+    Public/CalAlgo/Nonlinear/Impl/Logic4P.h \
+    Public/CalAlgo/Nonlinear/Impl/Logic5P.h \
+    Public/CalAlgo/Nonlinear/Impl/Poly5P.h \
+    Public/CalAlgo/Srv/CalAlgoAgent.h \
+    Public/CalAlgo/Srv/CalAlgoFactory.h \
+    Public/CalAlgo/Srv/CalAlgoSrv.h \
     Public/Common/GlobalData.h \
+    Public/Common/GlobalEnum.h \
     Public/NetWork/Frame/CDFactory.h \
     Public/NetWork/Frame/ICmdData.h \
     Public/NetWork/Frame/InstrDef.h \
+    Public/NetWork/Protocol/CalibMeas.h \
     Public/NetWork/Protocol/ContiMeas.h \
     Public/NetWork/Protocol/HandShake.h \
     Public/NetWork/TcpSocket.h \
+    Public/Utils/Logger.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
     Public/Widgets/NetWorkEdit.h \

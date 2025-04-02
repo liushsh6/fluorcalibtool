@@ -136,7 +136,7 @@ toggle->setLeftText("Option 1");
 toggle->setRightText("Option 2");
 toggle->setGeometry(50, 50, 200, 50);
 connect(toggle, &ToggleButton::toggled, [=](bool isLeftSelected) {
-    qDebug() << (isLeftSelected ? "Left option selected" : "Right option
+    LOG_DEBUG << (isLeftSelected ? "Left option selected" : "Right option
 selected");
 });
 

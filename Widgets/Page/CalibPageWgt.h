@@ -17,6 +17,9 @@ class CalibPageWgt : public QWidget {
   explicit CalibPageWgt(QWidget *parent = nullptr);
   ~CalibPageWgt();
 
+ private slots:
+  void on_btnStartMeasure_clicked();
+
  private:
   Ui::CalibPageWgt *ui;
 };

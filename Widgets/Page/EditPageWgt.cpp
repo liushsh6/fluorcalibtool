@@ -55,8 +55,6 @@ EditPageWgt::EditPageWgt(QWidget *parent)
 EditPageWgt::~EditPageWgt() { delete ui; }
 
 void EditPageWgt::showEvent(QShowEvent *e) {
-  qDebug() << "onShow()";
-
   auto igPtr = GlobalData::instance().getItemGroup();
 
   // [1]
@@ -110,7 +108,6 @@ void EditPageWgt::showEvent(QShowEvent *e) {
     // m_peakModel->appendRow(list);
   }
   m_cardTypeBtns->blockSignals(false);
-  qDebug() << igPtr->m_peakValuePtrVect.size();
 
   // [4]
 
@@ -243,7 +240,8 @@ void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
       for (int i = 0; i < rpy.m_data.size(); i += 2) {
         uint16_t yDat =
             ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
-        // qDebug() << yDat << (uchar)rpy.m_data.at(i) << (uchar)rpy.m_data.at(i
+        // LOG_DEBUG << yDat << (uchar)rpy.m_data.at(i) <<
+        // (uchar)rpy.m_data.at(i
         // + 1);
         series->append(i, yDat);
       }
@@ -257,8 +255,6 @@ void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
 }
 
 void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
-  qDebug() << btn << checked;
-
   if (btn == ui->cbxT1) {
     m_cardTypeBtns->blockSignals(true);
     ui->cbxT1->setChecked(true);
@@ -282,6 +278,8 @@ void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
 
   auto btnId = m_cardTypeBtns->id(btn);
   ui->tableView->setRowHidden(btnId, !checked);
+
+#if 0
   auto igPtr = GlobalData::instance().getItemGroup();
   if (checked) {  // false ->true
     PeakValuePtr peakPtr(new PeakValuePo);
@@ -310,6 +308,7 @@ void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
     }
   }
   qDebug() << igPtr->m_peakValuePtrVect.size();
+#endif
 }
 
 void EditPageWgt::on_cbxIsTop_toggled(bool checked) {
@@ -354,6 +353,56 @@ void EditPageWgt::on_btnSave_clicked() {
   igPtr->m_bottomThreshold = ui->sbxBottomThreshold->value();
 
   // [3]
+  struct CompareByType {
+    bool operator()(const PeakValuePtr ptrA, const PeakValuePtr ptrB) const {
+      return ptrA->m_peakType < ptrB->m_peakType;
+    }
+  };
 
-  qx::dao::save_with_all_relation(igPtr);
+  std::set<PeakValuePtr, CompareByType> viewSet;
+  for (int i = 0; i < m_peakModel->rowCount(); i++) {
+    // LOG_DEBUG << i << ui->tableView->isRowHidden(i);
+
+    if (ui->tableView->isRowHidden(i)) continue;
+
+    PeakValuePtr ptr(new PeakValuePo());
+    ptr->m_peakType = static_cast<PeakValuePo::PeakType>(i);
+    ptr->m_startPos = m_peakModel->data(m_peakModel->index(i, 0)).toUInt();
+    ptr->m_endPos = m_peakModel->data(m_peakModel->index(i, 1)).toUInt();
+    ptr->m_number = m_peakModel->data(m_peakModel->index(i, 2)).toUInt();
+    ptr->m_defauPos = m_peakModel->data(m_peakModel->index(i, 3)).toUInt();
+    viewSet.insert(ptr);
+  }
+
+  std::set<PeakValuePtr, CompareByType> memSet;
+  for (const auto &obj :
+       GlobalData::instance().getItemGroup()->m_peakValuePtrVect)
+    memSet.insert(obj);
+
+  std::vector<PeakValuePtr> onlyInView, onlyInMem;
+  std::set_difference(viewSet.begin(), viewSet.end(), memSet.begin(),
+                      memSet.end(), std::back_inserter(onlyInView),
+                      CompareByType());
+  std::set_difference(memSet.begin(), memSet.end(), viewSet.begin(),
+                      viewSet.end(), std::back_inserter(onlyInMem),
+                      CompareByType());
+
+  for (auto &value : viewSet) {
+    LOG_DEBUG << "view set:" << value->m_peakType;
+  }
+  for (auto &value : memSet) {
+    LOG_DEBUG << "mem set:" << value->m_peakType;
+  }
+
+  for (auto ptr : onlyInView) {
+    LOG_DEBUG << "only In View" << ptr->m_peakType;
+  }
+
+  for (auto ptr : onlyInMem) {
+    LOG_DEBUG << "only In Mem" << ptr->m_peakType;
+  }
+
+  qx::dao::delete_by_id(onlyInMem);
+
+  // qx::dao::save_with_all_relation(igPtr);
 }

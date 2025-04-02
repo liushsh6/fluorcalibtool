@@ -4,5 +4,6 @@
         <file>Res/main/card.svg</file>
         <file>Res/main/edit.svg</file>
         <file>Res/main/home.svg</file>
+        <file>Res/csszxsw.png</file>
     </qresource>
 </RCC>

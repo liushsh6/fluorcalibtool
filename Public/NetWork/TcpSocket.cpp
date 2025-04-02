@@ -48,11 +48,11 @@ bool TcpSocket::isConnection() { return m_socket->isOpen() && m_isConnect; }
 
 void TcpSocket::readReady() {
   QByteArray rBuffer = m_socket->readAll();
-  qDebug() << rBuffer;
+  LOG_DEBUG << rBuffer;
 
   for (int i = 0; i < rBuffer.size(); i++) {
     unsigned char byte = rBuffer.at(i);
-    // qDebug() << m_curState << byte;
+    // LOG_DEBUG << m_curState << byte;
 
     switch (m_curState) {
       case Sta_Head: {
@@ -78,7 +78,7 @@ void TcpSocket::readReady() {
           m_instr |= (nibble << (4 - m_index) * 4);
           m_index++;
         }
-        // qDebug() << nibble << QString::number(m_instr, 16);
+        // LOG_DEBUG << nibble << QString::number(m_instr, 16);
       } break;
       case Sta_Length: {
         quint8 nibble = (byte >= 'A') ? (byte - 'A' + 10) : (byte - '0');
@@ -96,7 +96,7 @@ void TcpSocket::readReady() {
       case Sta_Data: {
         m_data[m_index++] = byte;
         if (m_index >= m_lenght) {
-          qDebug() << QString::number(m_instr, 16);
+          LOG_DEBUG << QString::number(m_instr, 16);
           handFrame(static_cast<Instruction>(m_instr), m_data);
           m_curState = Sta_Head;
         }

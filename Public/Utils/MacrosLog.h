@@ -15,11 +15,11 @@
 #ifdef LOG_LEVEL
 #if LOG_LEVEL == 0
 #define LOG_I          (QDebug(QtWarningMsg))
-#define SHOW_DEBUG(x)  (QDebug(QtDebugMsg) << qPrintable(QString("D[%1:%2]").arg(__FILE__).arg(__LINE__)) << (x))
-#define LOG_DEBUG      (QDebug(QtDebugMsg) << qPrintable(QString("D[%1:%2]").arg(__FILE__).arg(__LINE__)))
-#define LOG_INFO       (QDebug(QtWarningMsg) << qPrintable(QString("I[%1:%2]").arg(__FILE__).arg(__LINE__)))
-#define LOG_WARN       (QDebug(QtCriticalMsg) << qPrintable(QString("W[%1:%2]").arg(__FILE__).arg(__LINE__)))
-#define LOG_FATA       (QDebug(QtFatalMsg) << qPrintable(QString("F[%1:%2]").arg(__FILE__).arg(__LINE__)))
+#define SHOW_DEBUG(x)  (QDebug(QtDebugMsg) << qPrintable(QString("D[%1:%2]").arg(__FILENAME__).arg(__LINE__)) << (x))
+#define LOG_DEBUG      (QDebug(QtDebugMsg) << qPrintable(QString("D[%1:%2]").arg(__FILENAME__).arg(__LINE__)))
+#define LOG_INFO       (QDebug(QtWarningMsg) << qPrintable(QString("I[%1:%2]").arg(__FILENAME__).arg(__LINE__)))
+#define LOG_WARN       (QDebug(QtCriticalMsg) << qPrintable(QString("W[%1:%2]").arg(__FILENAME__).arg(__LINE__)))
+#define LOG_FATA       (QDebug(QtFatalMsg) << qPrintable(QString("F[%1:%2]").arg(__FILENAME__).arg(__LINE__)))
 #elif LOG_LEVEL == 1
 #define SHOW_DEBUG(x)
 #define LOG_I      (QDebug(QtWarningMsg))
