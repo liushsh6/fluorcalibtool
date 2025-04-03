@@ -39,6 +39,14 @@ class CalibPageWgt : public QWidget {
 
   void frameReady(Instruction instruction, QByteArray buf);
 
+  void on_cbbCalibType_currentIndexChanged(int index);
+
+  void on_btnCalcCalibCurve_clicked();
+
+  void on_btnAddRow_clicked();
+
+  void on_btnDelRow_clicked();
+
  private:
   Ui::CalibPageWgt *ui;
 
@@ -46,6 +54,7 @@ class CalibPageWgt : public QWidget {
   QStandardItemModel *m_rangeModelT2;
   QStandardItemModel *m_rangeModelT3;
   QStandardItemModel *m_calibModel;
+  QStandardItemModel *m_verifyModel;
 
   struct ItemWidget {
     QString m_name;

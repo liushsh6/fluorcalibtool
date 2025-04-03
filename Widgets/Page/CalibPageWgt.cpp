@@ -24,6 +24,9 @@ CalibPageWgt::~CalibPageWgt() { delete ui; }
 void CalibPageWgt::showEvent(QShowEvent *e) {
   auto igPtr = GlobalData::instance().getItemGroup();
 
+  auto cbbIdx = ui->cbbCalibType->findData((char)igPtr->m_calibMethon);
+  ui->cbbCalibType->setCurrentIndex(cbbIdx);
+
   LOG_INFO << "item size:" << igPtr->m_itemPtrVect.size();
 
   while (ui->toolBox->count() > 1) {
@@ -85,7 +88,7 @@ void CalibPageWgt::createDataGui() {
     model->setHeaderData(2, Qt::Horizontal, QString::fromLocal8Bit("标签"));
   }
 
-  m_calibModel = new QStandardItemModel(1, 6, this);
+  m_calibModel = new QStandardItemModel(5, 6, this);
   m_calibModel->setHeaderData(0, Qt::Horizontal,
                               QString::fromLocal8Bit("T1反应度"));
   m_calibModel->setHeaderData(1, Qt::Horizontal,
@@ -101,6 +104,16 @@ void CalibPageWgt::createDataGui() {
   ui->tableViewCalib->setItemDelegate(new DoubleSpinBoxDelegate());
   ui->tableViewCalib->setModel(m_calibModel);
   ui->tableViewCalib->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
+
+  m_verifyModel = new QStandardItemModel(5, 2, this);
+  m_verifyModel->setHeaderData(0, Qt::Horizontal,
+                               QString::fromLocal8Bit("反应度"));
+  m_verifyModel->setHeaderData(1, Qt::Horizontal,
+                               QString::fromLocal8Bit("溶度"));
+  ui->tableViewVerify->setItemDelegate(new DoubleSpinBoxDelegate());
+  ui->tableViewVerify->setModel(m_verifyModel);
+  ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 
   // [2]
@@ -144,4 +157,21 @@ void CalibPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
 
 void CalibPageWgt::frameReady(Instruction instruction, QByteArray buf) {
   // ok
+}
+
+void CalibPageWgt::on_cbbCalibType_currentIndexChanged(int index) {
+  auto calibType =
+      (ECalibrateMethod)ui->cbbCalibType->itemData(index).value<char>();
+}
+
+void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
+  // calc
+}
+
+void CalibPageWgt::on_btnAddRow_clicked() {
+  //+1
+}
+
+void CalibPageWgt::on_btnDelRow_clicked() {
+  //-1
 }
