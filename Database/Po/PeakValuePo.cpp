@@ -3,7 +3,7 @@
 #include <QxOrm_Impl.h>
 
 QX_REGISTER_CPP_PO(PeakValuePo)
-//用于将某个C++类声明为可以持久化的对象
+// 用于将某个C++类声明为可以持久化的对象
 QX_PERSISTABLE_CPP(PeakValuePo)
 
 namespace qx {
@@ -16,6 +16,8 @@ void register_class(QxClass<PeakValuePo> &t) {
   t.data(&PeakValuePo::m_startPos, "start_pos");
   t.data(&PeakValuePo::m_endPos, "end_pos");
   t.data(&PeakValuePo::m_number, "number");
+
+  t.data(&PeakValuePo::m_isDelete, "is_delete");
 
   t.relationManyToOne(&PeakValuePo::m_itemGroupPtr, "peak_value_id");
 }

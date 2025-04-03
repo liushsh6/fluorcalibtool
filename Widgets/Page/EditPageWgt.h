@@ -34,6 +34,8 @@ class EditPageWgt : public QWidget {
   void createSocket();
   void createDataGui();
 
+  void updateViewToModel();
+
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
   void frameReady(Instruction instruction, QByteArray data);
@@ -54,8 +56,6 @@ class EditPageWgt : public QWidget {
   QStandardItemModel *m_peakModel;
 
   int m_testTimes;
-
-  QMap<PeakValuePo::PeakType, QString> m_peakTypeToStr;
 };
 
 #endif  // EDITPAGEWGT_H

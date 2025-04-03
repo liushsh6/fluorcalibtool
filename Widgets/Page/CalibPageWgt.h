@@ -6,6 +6,7 @@
 #include <QTcpSocket>
 #include <QWidget>
 
+#include "Database/Po/ItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
 
 QT_CHARTS_USE_NAMESPACE
@@ -20,6 +21,9 @@ class CalibPageWgt : public QWidget {
  public:
   explicit CalibPageWgt(QWidget *parent = nullptr);
   ~CalibPageWgt();
+
+  void showEvent(QShowEvent *e) override;
+  void hideEvent(QHideEvent *e) override;
 
  private:
   void createSocket();
@@ -42,6 +46,14 @@ class CalibPageWgt : public QWidget {
   QStandardItemModel *m_rangeModelT2;
   QStandardItemModel *m_rangeModelT3;
   QStandardItemModel *m_calibModel;
+
+  struct ItemWidget {
+    QString m_name;
+    QIcon m_icon;
+    QWidget *m_toolBox;
+    QWidget *m_tabWidget;
+  };
+  QMap<ItemPo::ItemType, ItemWidget> m_itemWidgetMap;
 };
 
 #endif  // CALIBPAGEWGT_H

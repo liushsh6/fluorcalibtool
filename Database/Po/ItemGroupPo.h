@@ -4,6 +4,7 @@
 #include <QObject>
 
 #include "../Base/APo.h"
+#include "Public/Common/GlobalEnum.h"
 
 class ItemPo;
 class PeakValuePo;
@@ -70,6 +71,8 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
 
   SampleType m_sampleType = None; /** 样本类型 **/
   quint32 m_collectingPoints;     /** 采集点数 **/
+
+  ECalibrateMethod m_calibMethon; /** 定标方法 **/
 
   ItemPoPtrVect m_itemPtrVect;         /** 项目列表 1->n **/
   PeakValuePtrVect m_peakValuePtrVect; /** 峰值列表 1->n **/

@@ -1,6 +1,8 @@
 #include "CalibPageWgt.h"
 
+#include "Common/GlobalData.h"
 #include "Common/GlobalEnum.h"
+#include "Database/Po/ItemPo.h"
 #include "MVD/Delegate/DoubleSpinBoxDelegate.h"
 #include "MVD/Delegate/SpinBoxDelegate.h"
 #include "NetWork/Protocol/CalibMeas.h"
@@ -19,6 +21,30 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
 
 CalibPageWgt::~CalibPageWgt() { delete ui; }
 
+void CalibPageWgt::showEvent(QShowEvent *e) {
+  auto igPtr = GlobalData::instance().getItemGroup();
+
+  LOG_INFO << "item size:" << igPtr->m_itemPtrVect.size();
+
+  while (ui->toolBox->count() > 1) {
+    ui->toolBox->removeItem(1);
+    ui->tabWidget->removeTab(1);
+  }
+
+  for (auto itemPtr : igPtr->m_itemPtrVect) {
+    if (itemPtr->m_itemType != ItemPo::IT_T1 && !itemPtr->m_isDelete) {
+      const auto &wgtSet = m_itemWidgetMap.value(itemPtr->m_itemType);
+      ui->tabWidget->insertTab(itemPtr->m_itemType, wgtSet.m_tabWidget,
+                               wgtSet.m_icon, wgtSet.m_name);
+      ui->toolBox->addItem(wgtSet.m_toolBox, wgtSet.m_icon, wgtSet.m_name);
+    }
+  }
+
+  QWidget::showEvent(e);
+}
+
+void CalibPageWgt::hideEvent(QHideEvent *e) { QWidget::hideEvent(e); }
+
 void CalibPageWgt::createSocket() {
   ui->lblNetSta->setStyleSheet("background-color:red");
   connect(&TcpSocket::instance(), &TcpSocket::stateChanged, this,
@@ -28,6 +54,16 @@ void CalibPageWgt::createSocket() {
 }
 
 void CalibPageWgt::createDataGui() {
+  m_itemWidgetMap = {{ItemPo::IT_T1,
+                      {QString::fromLocal8Bit("项目T1"), QIcon(),
+                       ui->toolBox->widget(0), ui->tabWidget->widget(0)}},
+                     {ItemPo::IT_T2,
+                      {QString::fromLocal8Bit("项目T2"), QIcon(),
+                       ui->toolBox->widget(1), ui->tabWidget->widget(1)}},
+                     {ItemPo::IT_T3,
+                      {QString::fromLocal8Bit("项目T3"), QIcon(),
+                       ui->toolBox->widget(2), ui->tabWidget->widget(2)}}};
+
   // [1]
   m_rangeModelT1 = new QStandardItemModel(1, 3, this);
   m_rangeModelT2 = new QStandardItemModel(1, 3, this);

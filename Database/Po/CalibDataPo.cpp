@@ -3,7 +3,7 @@
 #include <QxOrm_Impl.h>
 
 QX_REGISTER_CPP_PO(CalibDataPo)
-//用于将某个C++类声明为可以持久化的对象
+// 用于将某个C++类声明为可以持久化的对象
 QX_PERSISTABLE_CPP(CalibDataPo)
 
 namespace qx {

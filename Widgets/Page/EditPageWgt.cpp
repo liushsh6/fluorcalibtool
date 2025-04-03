@@ -10,6 +10,7 @@
 #include <QStandardItemModel>
 #include <QTableWidget>
 
+#include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
 #include "MVD/Delegate/SpinBoxDelegate.h"
 #include "Public/Common/GlobalData.h"
@@ -57,6 +58,8 @@ EditPageWgt::~EditPageWgt() { delete ui; }
 void EditPageWgt::showEvent(QShowEvent *e) {
   auto igPtr = GlobalData::instance().getItemGroup();
 
+  LOG_INFO << "peak size:" << igPtr->m_peakValuePtrVect.size();
+
   // [1]
   ui->cbbDevType->setCurrentIndex(igPtr->m_deviceType);
   ui->letBatch->setText(igPtr->m_batchNumber);
@@ -82,18 +85,10 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   ui->sbxBottomThreshold->setValue(igPtr->m_bottomThreshold);
 
   // [3]
-  // m_peakModel->clear();
   m_cardTypeBtns->blockSignals(true);
-  ui->cbxC->setChecked(false);
-  ui->cbxT1->setChecked(false);
-  ui->cbxT2->setChecked(false);
-  ui->cbxT3->setChecked(false);
-  ui->tableView->setRowHidden(0, true);
-  ui->tableView->setRowHidden(1, true);
-  ui->tableView->setRowHidden(2, true);
-  ui->tableView->setRowHidden(3, true);
   for (auto peakPtr : igPtr->m_peakValuePtrVect) {
-    m_cardTypeBtns->button(peakPtr->m_peakType)->setChecked(true);
+    m_cardTypeBtns->button(peakPtr->m_peakType)
+        ->setChecked(!peakPtr->m_isDelete);
 
     m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 0),
                          peakPtr->m_startPos);
@@ -103,19 +98,15 @@ void EditPageWgt::showEvent(QShowEvent *e) {
                          peakPtr->m_number);
     m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 3),
                          peakPtr->m_defauPos);
-    ui->tableView->setRowHidden(peakPtr->m_peakType, false);
-
-    // m_peakModel->appendRow(list);
+    ui->tableView->setRowHidden(peakPtr->m_peakType, peakPtr->m_isDelete);
   }
   m_cardTypeBtns->blockSignals(false);
-
-  // [4]
 
   QWidget::showEvent(e);
 }
 
 void EditPageWgt::hideEvent(QHideEvent *e) {
-  /* xxx */
+  updateViewToModel();
   QWidget::hideEvent(e);
 }
 
@@ -140,13 +131,6 @@ void EditPageWgt::createSocket() {
 }
 
 void EditPageWgt::createDataGui() {
-  m_peakTypeToStr = {
-      {PeakValuePo::PT_C, "C"},
-      {PeakValuePo::PT_C, "T1"},
-      {PeakValuePo::PT_C, "T2"},
-      {PeakValuePo::PT_C, "T3"},
-  };
-
   m_peakModel = new QStandardItemModel(4, 4, this);
 
   m_peakModel->setHeaderData(0, Qt::Vertical, QString("C"));
@@ -209,6 +193,54 @@ void EditPageWgt::createDataGui() {
   connect(m_cardTypeBtns,
           QOverload<QAbstractButton *, bool>::of(&QButtonGroup::buttonToggled),
           this, &EditPageWgt::onCardTypeBtnClicked);
+}
+
+void EditPageWgt::updateViewToModel() {
+  auto igPtr = GlobalData::instance().getItemGroup();
+
+  // [1]
+  igPtr->m_deviceType = (ItemGroupPo::DeviceType)ui->cbbDevType->currentIndex();
+  igPtr->m_batchNumber = ui->letBatch->text();
+  igPtr->m_serialNumber = ui->sbxSerial->value();
+  igPtr->m_expiration = ui->detExpire->date();
+  igPtr->m_code = ui->letCode->text();
+  igPtr->m_name = ui->letName->text();
+  igPtr->m_collectingPoints = ui->sbxColle->value();
+
+  // [2]
+  igPtr->m_sampleType =
+      (ItemGroupPo::SampleType)ui->cbbSampType->currentData().toInt();
+  igPtr->m_peakAlgor =
+      (ItemGroupPo::PeakAlgor)ui->cbbPeakType->currentData().toInt();
+
+  igPtr->m_isRemoveBase = ui->cbxIsRmBottom->isChecked();
+  igPtr->m_isToTop = ui->cbxIsTop->isChecked();
+  igPtr->m_isToBottom = ui->cbxIsBootom->isChecked();
+  igPtr->m_topPeakType = (ItemGroupPo::PeakType)ui->cbbTopType->currentIndex();
+  igPtr->m_bottomPeakType =
+      (ItemGroupPo::PeakType)ui->cbbBottomType->currentIndex();
+  igPtr->m_topThreshold = ui->sbxTopThreshold->value();
+  igPtr->m_bottomThreshold = ui->sbxBottomThreshold->value();
+
+  if (igPtr->m_peakValuePtrVect.size() != 4) return;
+
+  for (int i = 0; i < m_peakModel->rowCount(); i++) {
+    auto peakPtr = igPtr->m_peakValuePtrVect[i];
+
+    //[1]
+    peakPtr->m_peakType = static_cast<PeakValuePo::PeakType>(i);
+    peakPtr->m_startPos = m_peakModel->data(m_peakModel->index(i, 0)).toUInt();
+    peakPtr->m_endPos = m_peakModel->data(m_peakModel->index(i, 1)).toUInt();
+    peakPtr->m_number = m_peakModel->data(m_peakModel->index(i, 2)).toUInt();
+    peakPtr->m_defauPos = m_peakModel->data(m_peakModel->index(i, 3)).toUInt();
+    peakPtr->m_isDelete = ui->tableView->isRowHidden(i);
+
+    //[2]
+    if (i > 0) {
+      auto itemPtr = igPtr->m_itemPtrVect[i - 1];
+      itemPtr->m_isDelete = ui->tableView->isRowHidden(i);
+    }
+  }
 }
 
 void EditPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
@@ -341,83 +373,8 @@ void EditPageWgt::on_cbbPeakType_currentIndexChanged(int index) {
 }
 
 void EditPageWgt::on_btnSave_clicked() {
+  updateViewToModel();
+
   auto igPtr = GlobalData::instance().getItemGroup();
-
-  // [1]
-  igPtr->m_deviceType = (ItemGroupPo::DeviceType)ui->cbbDevType->currentIndex();
-  igPtr->m_batchNumber = ui->letBatch->text();
-  igPtr->m_serialNumber = ui->sbxSerial->value();
-  igPtr->m_expiration = ui->detExpire->date();
-  igPtr->m_code = ui->letCode->text();
-  igPtr->m_name = ui->letName->text();
-  igPtr->m_collectingPoints = ui->sbxColle->value();
-
-  // [2]
-  igPtr->m_sampleType =
-      (ItemGroupPo::SampleType)ui->cbbSampType->currentData().toInt();
-  igPtr->m_peakAlgor =
-      (ItemGroupPo::PeakAlgor)ui->cbbPeakType->currentData().toInt();
-
-  igPtr->m_isRemoveBase = ui->cbxIsRmBottom->isChecked();
-  igPtr->m_isToTop = ui->cbxIsTop->isChecked();
-  igPtr->m_isToBottom = ui->cbxIsBootom->isChecked();
-  igPtr->m_topPeakType = (ItemGroupPo::PeakType)ui->cbbTopType->currentIndex();
-  igPtr->m_bottomPeakType =
-      (ItemGroupPo::PeakType)ui->cbbBottomType->currentIndex();
-  igPtr->m_topThreshold = ui->sbxTopThreshold->value();
-  igPtr->m_bottomThreshold = ui->sbxBottomThreshold->value();
-
-  // [3]
-  struct CompareByType {
-    bool operator()(const PeakValuePtr ptrA, const PeakValuePtr ptrB) const {
-      return ptrA->m_peakType < ptrB->m_peakType;
-    }
-  };
-
-  std::set<PeakValuePtr, CompareByType> viewSet;
-  for (int i = 0; i < m_peakModel->rowCount(); i++) {
-    // LOG_DEBUG << i << ui->tableView->isRowHidden(i);
-
-    if (ui->tableView->isRowHidden(i)) continue;
-
-    PeakValuePtr ptr(new PeakValuePo());
-    ptr->m_peakType = static_cast<PeakValuePo::PeakType>(i);
-    ptr->m_startPos = m_peakModel->data(m_peakModel->index(i, 0)).toUInt();
-    ptr->m_endPos = m_peakModel->data(m_peakModel->index(i, 1)).toUInt();
-    ptr->m_number = m_peakModel->data(m_peakModel->index(i, 2)).toUInt();
-    ptr->m_defauPos = m_peakModel->data(m_peakModel->index(i, 3)).toUInt();
-    viewSet.insert(ptr);
-  }
-
-  std::set<PeakValuePtr, CompareByType> memSet;
-  for (const auto &obj :
-       GlobalData::instance().getItemGroup()->m_peakValuePtrVect)
-    memSet.insert(obj);
-
-  std::vector<PeakValuePtr> onlyInView, onlyInMem;
-  std::set_difference(viewSet.begin(), viewSet.end(), memSet.begin(),
-                      memSet.end(), std::back_inserter(onlyInView),
-                      CompareByType());
-  std::set_difference(memSet.begin(), memSet.end(), viewSet.begin(),
-                      viewSet.end(), std::back_inserter(onlyInMem),
-                      CompareByType());
-
-  for (auto &value : viewSet) {
-    LOG_DEBUG << "view set:" << value->m_peakType;
-  }
-  for (auto &value : memSet) {
-    LOG_DEBUG << "mem set:" << value->m_peakType;
-  }
-
-  for (auto ptr : onlyInView) {
-    LOG_DEBUG << "only In View" << ptr->m_peakType;
-  }
-
-  for (auto ptr : onlyInMem) {
-    LOG_DEBUG << "only In Mem" << ptr->m_peakType;
-  }
-
-  qx::dao::delete_by_id(onlyInMem);
-
-  // qx::dao::save_with_all_relation(igPtr);
+  qx::dao::save_with_all_relation(igPtr);
 }

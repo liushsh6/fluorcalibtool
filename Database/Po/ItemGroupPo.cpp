@@ -35,6 +35,7 @@ void register_class(QxClass<ItemGroupPo> &t) {
 
   t.data(&ItemGroupPo::m_sampleType, "sample_type");
   t.data(&ItemGroupPo::m_collectingPoints, "collecting_points");
+  t.data(&ItemGroupPo::m_calibMethon, "calib_methon");
 
   t.relationOneToMany(&ItemGroupPo::m_itemPtrVect, "list_item", "item_id");
   t.relationOneToMany(&ItemGroupPo::m_peakValuePtrVect, "list_peak_value",

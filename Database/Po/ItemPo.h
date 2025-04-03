@@ -19,6 +19,8 @@ class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
 
  public:
+  enum ItemType { IT_T1 = 0, IT_T2, IT_T3 };
+
   // 计算类型
   enum CalculateType {
     CT_X1,
@@ -32,29 +34,18 @@ class APP_DLL_EXPORT ItemPo : public APo {
     CT_X3X2
   };
 
-  // 定标类型
-  enum CalibrationMethon {
-    FactorMethod = 0,    // 因数法
-    OnePointLinear = 1,  // 1点线性法
-    TwoPointLinear = 2,  // 2点线性法
-    FivePointLogic = 3,  // 5点非线性逻辑法
-
-    FourPointLogic = 4,  // 4点非线性逻辑法
-    FivePointExp = 5,    // 5点非线性指数法
-    FivePointPoly = 6,   // 5点非线性多项式法
-    Unknown = -1,
-  };
-
  public:
+  ItemType m_itemType; /** 项目类型 **/
+
   QString m_name;           /** 项目名称 **/
   QString m_unit;           /** 单位 **/
   quint32 m_decimal;        /** 小数位数 **/
   CalculateType m_calcType; /** 幅值计算类型 **/
 
-  CalibrationMethon m_calibMethon; /** 定标方法 **/
-
   double m_lineMin; /** 线性最小值 **/
   double m_lineMax; /** 线性最大值 **/
+
+  bool m_isDelete;
 
   ItemGroupPtr m_itemGroupPtr; /** 所属项目组 **/
 

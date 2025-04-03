@@ -55,12 +55,12 @@
        <item row="1" column="0" colspan="2">
         <widget class="QToolBox" name="toolBox">
          <property name="currentIndex">
-          <number>0</number>
+          <number>2</number>
          </property>
          <property name="tabSpacing">
           <number>6</number>
          </property>
-         <widget class="QWidget" name="page_1">
+         <widget class="QWidget" name="pageT1">
           <property name="geometry">
            <rect>
             <x>0</x>
@@ -248,7 +248,7 @@
            </item>
           </layout>
          </widget>
-         <widget class="QWidget" name="page_2">
+         <widget class="QWidget" name="pageT2">
           <property name="geometry">
            <rect>
             <x>0</x>
@@ -436,7 +436,7 @@
            </item>
           </layout>
          </widget>
-         <widget class="QWidget" name="page_3">
+         <widget class="QWidget" name="pageT3">
           <property name="geometry">
            <rect>
             <x>0</x>

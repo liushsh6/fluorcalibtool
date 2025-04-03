@@ -19,6 +19,8 @@ class APP_DLL_EXPORT PeakValuePo : public APo {
   quint32 m_number;    /** 取值数量 **/
   quint32 m_defauPos;  /** 默认位置 **/
 
+  bool m_isDelete;
+
   ItemGroupPtr m_itemGroupPtr; /** 所属项目组 **/
 };
 
