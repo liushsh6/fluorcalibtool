@@ -24,7 +24,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
 
-  // resize(1500, 950);
+  resize(1450, 900);
 
   GlobalData::instance().setMainWindow(this);
 

@@ -27,6 +27,7 @@ class EditPageWgt : public QWidget {
   ~EditPageWgt();
 
   void showEvent(QShowEvent *e) override;
+  void hideEvent(QHideEvent *e) override;
 
  private:
   void createChart();
@@ -51,6 +52,8 @@ class EditPageWgt : public QWidget {
 
   QButtonGroup *m_cardTypeBtns;
   QStandardItemModel *m_peakModel;
+
+  int m_testTimes;
 
   QMap<PeakValuePo::PeakType, QString> m_peakTypeToStr;
 };

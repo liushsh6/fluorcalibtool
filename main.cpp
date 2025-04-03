@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
   // qInstallMessageHandler(messageHandler);
 
   MainWindow w;
-  // w.show();
-  w.showMaximized();
+  w.show();
+  // w.showMaximized();
   return a.exec();
 }

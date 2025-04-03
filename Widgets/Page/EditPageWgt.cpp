@@ -114,9 +114,15 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
 }
 
+void EditPageWgt::hideEvent(QHideEvent *e) {
+  /* xxx */
+  QWidget::hideEvent(e);
+}
+
 void EditPageWgt::createChart() {
   QChart *chart = new QChart();
   chart->setTitle(QString::fromLocal8Bit("原始数据"));
+  chart->legend()->hide();
 
   // chart->createDefaultAxes();
   // chart->axes(Qt::Horizontal).first()->setRange(0, 600);
@@ -222,7 +228,11 @@ void EditPageWgt::on_btnStartMeasure_clicked() {
     return;
   }
 
+  m_testTimes = 0;
   ui->chartView->chart()->removeAllSeries();
+  ui->widgetA->setEnabled(false);
+  ui->groupBoxDataCollect->setEnabled(false);
+  ui->groupBoxReagentCard->setEnabled(false);
 
   ContiMeasRqs rqs;
   rqs.m_count = ui->sbxColle->value();
@@ -240,9 +250,6 @@ void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
       for (int i = 0; i < rpy.m_data.size(); i += 2) {
         uint16_t yDat =
             ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
-        // LOG_DEBUG << yDat << (uchar)rpy.m_data.at(i) <<
-        // (uchar)rpy.m_data.at(i
-        // + 1);
         series->append(i, yDat);
       }
       chart->addSeries(series);
@@ -250,6 +257,14 @@ void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
       chart->createDefaultAxes();
       chart->axes(Qt::Horizontal).first()->setRange(0, 600);
       chart->axes(Qt::Vertical).first()->setRange(0, 65535);
+
+      m_testTimes++;
+      ui->lblCurTimes->setText(QString::number(m_testTimes));
+      if (m_testTimes >= ui->sbxTimes->value()) {
+        ui->widgetA->setEnabled(true);
+        ui->groupBoxDataCollect->setEnabled(true);
+        ui->groupBoxReagentCard->setEnabled(true);
+      }
     }
   }
 }

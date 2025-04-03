@@ -35,7 +35,7 @@ class CalibMeasRqs : public cdt::ICmdData {
 
     if (obj.contains("solbVect")) {
       m_solbVect.clear();
-      const auto& jsArr = obj.value("solbVect").toJsonArray();
+      const auto& jsArr = obj.value("solbVect").toList();
       for (const auto& val : jsArr) {
         m_solbVect.push_back(val.toDouble());
       }

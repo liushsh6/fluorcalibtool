@@ -45,7 +45,7 @@ CONFIG (debug, debug|release) {
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 INCLUDEPATH += Public
-
+INCLUDEPATH += Public/Utils/magic_enum
 
 SOURCES += \
     Database/Base/APo.cpp \
@@ -55,6 +55,7 @@ SOURCES += \
     Database/Po/PeakValuePo.cpp \
     Database/Po/RangePo.cpp \
     MVD/Delegate/ButtonDelegate.cpp \
+    MVD/Delegate/DoubleSpinBoxDelegate.cpp \
     MVD/Delegate/EnumDelegate.cpp \
     MVD/Delegate/LineEditDelegate.cpp \
     MVD/Delegate/SpinBoxDelegate.cpp \
@@ -102,6 +103,7 @@ HEADERS += \
     Database/Po/PeakValuePo.h \
     Database/Po/RangePo.h \
     MVD/Delegate/ButtonDelegate.h \
+    MVD/Delegate/DoubleSpinBoxDelegate.h \
     MVD/Delegate/EnumDelegate.h \
     MVD/Delegate/LineEditDelegate.h \
     MVD/Delegate/SpinBoxDelegate.h \
@@ -138,6 +140,15 @@ HEADERS += \
     Public/Utils/Logger.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
+    Public/Utils/magic_enum/magic_enum.hpp \
+    Public/Utils/magic_enum/magic_enum_all.hpp \
+    Public/Utils/magic_enum/magic_enum_containers.hpp \
+    Public/Utils/magic_enum/magic_enum_flags.hpp \
+    Public/Utils/magic_enum/magic_enum_format.hpp \
+    Public/Utils/magic_enum/magic_enum_fuse.hpp \
+    Public/Utils/magic_enum/magic_enum_iostream.hpp \
+    Public/Utils/magic_enum/magic_enum_switch.hpp \
+    Public/Utils/magic_enum/magic_enum_utility.hpp \
     Public/Widgets/NetWorkEdit.h \
     Public/Widgets/ToggleButton.h \
     Widgets/Dialog/InstrConnDlg.h \
