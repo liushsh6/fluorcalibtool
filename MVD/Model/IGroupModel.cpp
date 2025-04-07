@@ -1,5 +1,7 @@
 ﻿#include "IGroupModel.h"
 
+#include "Database/Po/ItemPo.h"
+
 IGroupModel::IGroupModel(QObject *parent) : QAbstractTableModel{parent} {}
 
 int IGroupModel::rowCount(const QModelIndex &parent) const {
@@ -114,6 +116,9 @@ void IGroupModel::pushBack(ItemGroupPtr poPtr) {
 
   // 刷入数据库
   qx::dao::insert_with_all_relation(poPtr);
+  qx::dao::save_with_all_relation(poPtr->m_itemPtrVect);
+  // for (auto itemPtr : poPtr->m_itemPtrVect) {
+  // }
 
   // 内存中插入一条数据
   m_model.push_back(poPtr);
@@ -151,5 +156,5 @@ void IGroupModel::fetchAll() {
 
 void IGroupModel::save() {
   // 保存全部数据
-  qx::dao::save(m_model);
+  qx::dao::save_with_all_relation(m_model);
 }

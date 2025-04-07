@@ -118,8 +118,8 @@ void EditPageWgt::createChart() {
   // 添加坐标轴
   auto axisX = new QValueAxis();
   auto axisY = new QValueAxis();
-  axisX->setTitleText("Ad");
-  axisY->setTitleText("No.");
+  axisX->setTitleText("No.");
+  axisY->setTitleText("Ad");
   chart->addAxis(axisX, Qt::AlignBottom);
   chart->addAxis(axisY, Qt::AlignLeft);
 
@@ -383,7 +383,6 @@ void EditPageWgt::on_cbbPeakType_currentIndexChanged(int index) {
 
 void EditPageWgt::on_btnSave_clicked() {
   updateViewToModel();
-
   auto igPtr = GlobalData::instance().getItemGroup();
   qx::dao::save_with_all_relation(igPtr);
 }

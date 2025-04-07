@@ -14,8 +14,8 @@ void register_class(QxClass<CalibDataPo> &t) {
 
   t.data(&CalibDataPo::m_reaction, "reaction");
   t.data(&CalibDataPo::m_density, "density");
-  t.data(&CalibDataPo::m_calcDensity, "calc_density");
-  t.data(&CalibDataPo::m_offset, "offset");
+  // t.data(&CalibDataPo::m_calcDensity, "calc_density");
+  // t.data(&CalibDataPo::m_offset, "offset");
 
   t.relationManyToOne(&CalibDataPo::m_itemPtr, "calib_data_id");
 }

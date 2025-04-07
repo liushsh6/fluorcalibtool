@@ -2,7 +2,9 @@
 #define CALIBPAGEWGT_H
 
 #include <QChartGlobal>
+#include <QChartView>
 #include <QStandardItemModel>
+#include <QTableView>
 #include <QTcpSocket>
 #include <QWidget>
 
@@ -26,20 +28,25 @@ class CalibPageWgt : public QWidget {
   void hideEvent(QHideEvent *e) override;
 
  private:
+  void createChart();
   void createSocket();
   void createDataGui();
 
   void setItemEditData(const ItemPtr itemPtr);
+  void setRangeAdd(QTableView *view, QStandardItemModel *model);
+  void setRangeSub(QTableView *view);
 
- private slots:
-  void on_btnStartMeasure_clicked();
-
-  void on_pushButton_clicked();
+  void updateViewToModel();
 
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
 
   void frameReady(Instruction instruction, QByteArray buf);
+
+ private slots:
+  void on_btnStartMeasure_clicked();
+
+  void on_pushButton_clicked();
 
   void on_cbbCalibType_currentIndexChanged(int index);
 
@@ -48,6 +55,20 @@ class CalibPageWgt : public QWidget {
   void on_btnAddRow_clicked();
 
   void on_btnDelRow_clicked();
+
+  void on_btnAddT1_clicked();
+
+  void on_btnMinusT1_clicked();
+
+  void on_btnAddT2_clicked();
+
+  void on_btnMinusT2_clicked();
+
+  void on_btnAddT3_clicked();
+
+  void on_btnMinusT3_clicked();
+
+  void on_btnSave_clicked();
 
  private:
   Ui::CalibPageWgt *ui;
@@ -63,6 +84,7 @@ class CalibPageWgt : public QWidget {
     QIcon m_icon;
     QWidget *m_toolBox;
     QWidget *m_tabWidget;
+    QChartView *m_chartView;
   };
   QMap<ItemPo::ItemType, ItemWidget> m_itemWidgetMap;
 };

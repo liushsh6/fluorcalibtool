@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1214</width>
-    <height>683</height>
+    <height>791</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -52,8 +52,27 @@
          </layout>
         </widget>
        </item>
+       <item row="3" column="0" colspan="2">
+        <widget class="QPushButton" name="btnSave">
+         <property name="text">
+          <string>  保存</string>
+         </property>
+        </widget>
+       </item>
        <item row="1" column="0" colspan="2">
         <widget class="QToolBox" name="toolBox">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>600</height>
+          </size>
+         </property>
          <property name="currentIndex">
           <number>0</number>
          </property>
@@ -65,8 +84,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>238</width>
-            <height>420</height>
+            <width>251</width>
+            <height>478</height>
            </rect>
           </property>
           <attribute name="label">
@@ -212,18 +231,41 @@
               </widget>
              </item>
              <item>
-              <widget class="QDoubleSpinBox" name="dsbxLineMaxT1"/>
+              <widget class="QDoubleSpinBox" name="dsbxLineMaxT1">
+               <property name="maximum">
+                <double>9999.000000000000000</double>
+               </property>
+              </widget>
              </item>
             </layout>
            </item>
            <item row="5" column="0" colspan="2">
             <widget class="QGroupBox" name="groupBox_3">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>0</height>
+              </size>
+             </property>
              <property name="title">
               <string>区间范围</string>
              </property>
              <layout class="QGridLayout" name="gridLayout_2">
               <item row="0" column="0" colspan="2">
-               <widget class="QTableView" name="tableVRangeT1"/>
+               <widget class="QTableView" name="tableVRangeT1">
+                <property name="minimumSize">
+                 <size>
+                  <width>0</width>
+                  <height>0</height>
+                 </size>
+                </property>
+               </widget>
               </item>
               <item row="1" column="0">
                <widget class="QPushButton" name="btnAddT1">
@@ -249,8 +291,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>238</width>
-            <height>420</height>
+            <width>251</width>
+            <height>478</height>
            </rect>
           </property>
           <attribute name="label">
@@ -396,12 +438,22 @@
               </widget>
              </item>
              <item>
-              <widget class="QDoubleSpinBox" name="dsbxLineMaxT2"/>
+              <widget class="QDoubleSpinBox" name="dsbxLineMaxT2">
+               <property name="maximum">
+                <double>9999.000000000000000</double>
+               </property>
+              </widget>
              </item>
             </layout>
            </item>
            <item row="5" column="0" colspan="2">
             <widget class="QGroupBox" name="groupBox_8">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
              <property name="title">
               <string>区间范围</string>
              </property>
@@ -433,8 +485,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>238</width>
-            <height>420</height>
+            <width>251</width>
+            <height>478</height>
            </rect>
           </property>
           <attribute name="label">
@@ -580,12 +632,22 @@
               </widget>
              </item>
              <item>
-              <widget class="QDoubleSpinBox" name="dsbxLineMaxT3"/>
+              <widget class="QDoubleSpinBox" name="dsbxLineMaxT3">
+               <property name="maximum">
+                <double>9999.000000000000000</double>
+               </property>
+              </widget>
              </item>
             </layout>
            </item>
            <item row="5" column="0" colspan="2">
             <widget class="QGroupBox" name="groupBox_9">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
              <property name="title">
               <string>区间范围</string>
              </property>
@@ -614,13 +676,6 @@
          </widget>
         </widget>
        </item>
-       <item row="3" column="0" colspan="2">
-        <widget class="QPushButton" name="btnSave">
-         <property name="text">
-          <string>  保存</string>
-         </property>
-        </widget>
-       </item>
        <item row="2" column="0" colspan="2">
         <spacer name="verticalSpacer_2">
          <property name="orientation">
@@ -628,8 +683,8 @@
          </property>
          <property name="sizeHint" stdset="0">
           <size>
-           <width>254</width>
-           <height>1</height>
+           <width>20</width>
+           <height>40</height>
           </size>
          </property>
         </spacer>
@@ -782,7 +837,7 @@
                <number>0</number>
               </property>
               <item row="0" column="0">
-               <widget class="ChartView" name="chartView_4"/>
+               <widget class="ChartView" name="chartViewT1"/>
               </item>
               <item row="1" column="0">
                <widget class="QLabel" name="label_3">
@@ -811,7 +866,7 @@
                <number>0</number>
               </property>
               <item row="0" column="0">
-               <widget class="ChartView" name="chartView_3"/>
+               <widget class="ChartView" name="chartViewT2"/>
               </item>
               <item row="1" column="0">
                <widget class="QLabel" name="label_4">
@@ -840,7 +895,7 @@
                <number>0</number>
               </property>
               <item row="0" column="0">
-               <widget class="ChartView" name="chartView_2"/>
+               <widget class="ChartView" name="chartViewT3"/>
               </item>
               <item row="1" column="0">
                <widget class="QLabel" name="label_5">
