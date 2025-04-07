@@ -70,6 +70,12 @@ class CalibPageWgt : public QWidget {
 
   void on_btnSave_clicked();
 
+  void on_cbbDecimalT1_currentIndexChanged(int index);
+
+  void on_cbbDecimalT2_currentIndexChanged(int index);
+
+  void on_cbbDecimalT3_currentIndexChanged(int index);
+
  private:
   Ui::CalibPageWgt *ui;
 

@@ -837,7 +837,7 @@
                <number>0</number>
               </property>
               <item row="0" column="0">
-               <widget class="ChartView" name="chartViewT1"/>
+               <widget class="QChartView" name="chartViewT1"/>
               </item>
               <item row="1" column="0">
                <widget class="QLabel" name="label_3">
@@ -866,7 +866,7 @@
                <number>0</number>
               </property>
               <item row="0" column="0">
-               <widget class="ChartView" name="chartViewT2"/>
+               <widget class="QChartView" name="chartViewT2"/>
               </item>
               <item row="1" column="0">
                <widget class="QLabel" name="label_4">
@@ -895,7 +895,7 @@
                <number>0</number>
               </property>
               <item row="0" column="0">
-               <widget class="ChartView" name="chartViewT3"/>
+               <widget class="QChartView" name="chartViewT3"/>
               </item>
               <item row="1" column="0">
                <widget class="QLabel" name="label_5">
@@ -990,6 +990,11 @@
    <class>ChartView</class>
    <extends>QGraphicsView</extends>
    <header>Widgets/Graphics/ChartView.h</header>
+  </customwidget>
+  <customwidget>
+   <class>QChartView</class>
+   <extends>QGraphicsView</extends>
+   <header>QtCharts/qchartview.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

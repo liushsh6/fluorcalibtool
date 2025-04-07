@@ -1,9 +1,9 @@
 #include "DoubleSpinBoxDelegate.h"
 
-#include <QDoubleSpinBox>
-
 DoubleSpinBoxDelegate::DoubleSpinBoxDelegate(QObject *parent)
     : QStyledItemDelegate{parent} {}
+
+void DoubleSpinBoxDelegate::setDecimals(int dec) { m_decimals = dec; }
 
 QWidget *DoubleSpinBoxDelegate::createEditor(QWidget *parent,
                                              const QStyleOptionViewItem &option,
@@ -18,6 +18,7 @@ void DoubleSpinBoxDelegate::setEditorData(QWidget *editor,
                                           const QModelIndex &index) const {
   auto value = index.model()->data(index).toDouble();
   QDoubleSpinBox *lineEdit = static_cast<QDoubleSpinBox *>(editor);
+  lineEdit->setDecimals(m_decimals);
   lineEdit->setValue(value);
 }
 
@@ -25,6 +26,7 @@ void DoubleSpinBoxDelegate::setModelData(QWidget *editor,
                                          QAbstractItemModel *model,
                                          const QModelIndex &index) const {
   QDoubleSpinBox *lineEdit = static_cast<QDoubleSpinBox *>(editor);
+  lineEdit->setDecimals(m_decimals);
   auto value = lineEdit->value();
   model->setData(index, value);
 }

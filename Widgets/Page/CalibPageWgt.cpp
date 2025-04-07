@@ -53,7 +53,11 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
 
   qApp->processEvents();
 
-  LOG_DEBUG << "DDDDD" << m_calibModel->rowCount();
+  for (int row = 0; row < m_calibModel->rowCount(); ++row) {
+    for (int col = 0; col < m_calibModel->columnCount(); ++col) {
+      m_calibModel->item(row, col)->setEditable(false);
+    }
+  }
 
   if (igPtr->m_itemPtrVect.first()->m_calibDataPtrVect.size() != 0) {
     for (int i = 0; i < igPtr->m_itemPtrVect.size(); i++) {
@@ -62,6 +66,8 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
         auto &calibDataPtrVect = igPtr->m_itemPtrVect.at(i)->m_calibDataPtrVect;
         if (j >= calibDataPtrVect.size()) break;
 
+        m_calibModel->item(j, col)->setEditable(true);
+        m_calibModel->item(j, col + 1)->setEditable(true);
         m_calibModel->setData(m_calibModel->index(j, col),
                               calibDataPtrVect.at(j)->m_reaction);
         m_calibModel->setData(m_calibModel->index(j, col + 1),
@@ -78,6 +84,8 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
     ui->toolBox->removeItem(1);
     ui->tabWidget->removeTab(1);
   }
+
+  // qApp->processEvents();
 
   for (auto itemPtr : igPtr->m_itemPtrVect) {
     if (itemPtr->m_itemType != ItemPo::IT_T1 && !itemPtr->m_isDelete) {
@@ -183,8 +191,8 @@ void CalibPageWgt::createDataGui() {
   ui->tableVRangeT3->setModel(m_rangeModelT3);
 
   for (auto *view : {ui->tableVRangeT1, ui->tableVRangeT2, ui->tableVRangeT3}) {
-    view->setItemDelegateForColumn(0, new SpinBoxDelegate());
-    view->setItemDelegateForColumn(1, new SpinBoxDelegate());
+    view->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
+    view->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
     view->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
   }
 
@@ -207,7 +215,12 @@ void CalibPageWgt::createDataGui() {
                               QString::fromLocal8Bit("T3反应度"));
   m_calibModel->setHeaderData(5, Qt::Horizontal,
                               QString::fromLocal8Bit("T3溶度"));
-  ui->tableViewCalib->setItemDelegate(new DoubleSpinBoxDelegate());
+  ui->tableViewCalib->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
+  ui->tableViewCalib->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
+  ui->tableViewCalib->setItemDelegateForColumn(2, new DoubleSpinBoxDelegate());
+  ui->tableViewCalib->setItemDelegateForColumn(3, new DoubleSpinBoxDelegate());
+  ui->tableViewCalib->setItemDelegateForColumn(4, new DoubleSpinBoxDelegate());
+  ui->tableViewCalib->setItemDelegateForColumn(5, new DoubleSpinBoxDelegate());
   ui->tableViewCalib->setModel(m_calibModel);
   ui->tableViewCalib->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
@@ -569,4 +582,61 @@ void CalibPageWgt::on_btnSave_clicked() {
 
   updateViewToModel();
   qx::dao::save_with_all_relation(igPtr->m_itemPtrVect);
+}
+
+void CalibPageWgt::on_cbbDecimalT1_currentIndexChanged(int index) {
+  ui->dsbxLineMinT1->setDecimals(index);
+  ui->dsbxLineMaxT1->setDecimals(index);
+  auto sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableVRangeT1->itemDelegateForColumn(0));
+  sbx->setDecimals(index);
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableVRangeT1->itemDelegateForColumn(1));
+  sbx->setDecimals(index);
+
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableViewCalib->itemDelegateForColumn(0));
+  sbx->setDecimals(index);
+
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableViewCalib->itemDelegateForColumn(1));
+  sbx->setDecimals(index);
+}
+
+void CalibPageWgt::on_cbbDecimalT2_currentIndexChanged(int index) {
+  ui->dsbxLineMinT2->setDecimals(index);
+  ui->dsbxLineMaxT2->setDecimals(index);
+  auto sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableVRangeT2->itemDelegateForColumn(0));
+  sbx->setDecimals(index);
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableVRangeT2->itemDelegateForColumn(1));
+  sbx->setDecimals(index);
+
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableViewCalib->itemDelegateForColumn(2));
+  sbx->setDecimals(index);
+
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableViewCalib->itemDelegateForColumn(3));
+  sbx->setDecimals(index);
+}
+
+void CalibPageWgt::on_cbbDecimalT3_currentIndexChanged(int index) {
+  ui->dsbxLineMinT3->setDecimals(index);
+  ui->dsbxLineMaxT3->setDecimals(index);
+  auto sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableVRangeT3->itemDelegateForColumn(0));
+  sbx->setDecimals(index);
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableVRangeT3->itemDelegateForColumn(1));
+  sbx->setDecimals(index);
+
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableViewCalib->itemDelegateForColumn(4));
+  sbx->setDecimals(index);
+
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableViewCalib->itemDelegateForColumn(5));
+  sbx->setDecimals(index);
 }
