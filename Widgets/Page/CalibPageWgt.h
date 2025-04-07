@@ -29,6 +29,8 @@ class CalibPageWgt : public QWidget {
   void createSocket();
   void createDataGui();
 
+  void setItemEditData(const ItemPtr itemPtr);
+
  private slots:
   void on_btnStartMeasure_clicked();
 

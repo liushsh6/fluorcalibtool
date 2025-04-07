@@ -112,12 +112,21 @@ void EditPageWgt::hideEvent(QHideEvent *e) {
 
 void EditPageWgt::createChart() {
   QChart *chart = new QChart();
-  chart->setTitle(QString::fromLocal8Bit("原始数据"));
   chart->legend()->hide();
+  chart->setTitle(QString::fromLocal8Bit("原始数据"));
 
-  // chart->createDefaultAxes();
-  // chart->axes(Qt::Horizontal).first()->setRange(0, 600);
-  // chart->axes(Qt::Vertical).first()->setRange(0, 65535);
+  // 添加坐标轴
+  auto axisX = new QValueAxis();
+  auto axisY = new QValueAxis();
+  axisX->setTitleText("Ad");
+  axisY->setTitleText("No.");
+  chart->addAxis(axisX, Qt::AlignBottom);
+  chart->addAxis(axisY, Qt::AlignLeft);
+
+  axisX->setRange(0, ui->sbxColle->value());
+  axisY->setRange(0, 65535);
+  axisX->setTickCount(9);
+  axisY->setTickCount(9);
 
   ui->chartView->setChart(chart);
 }
@@ -275,6 +284,8 @@ void EditPageWgt::on_btnStartMeasure_clicked() {
 void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
   if (instruction == Instruction::ContinuousMeasure) {
     auto chart = ui->chartView->chart();
+    auto axisX = chart->axes(Qt::Horizontal).first();
+    auto axisY = chart->axes(Qt::Vertical).first();
 
     ContiMeasRpy rpy;
     if (rpy.jsonFrom(buf)) {
@@ -282,13 +293,11 @@ void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
       for (int i = 0; i < rpy.m_data.size(); i += 2) {
         uint16_t yDat =
             ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
-        series->append(i, yDat);
+        series->append(i / 2, yDat);
       }
       chart->addSeries(series);
-
-      chart->createDefaultAxes();
-      chart->axes(Qt::Horizontal).first()->setRange(0, 600);
-      chart->axes(Qt::Vertical).first()->setRange(0, 65535);
+      series->attachAxis(axisX);
+      series->attachAxis(axisY);
 
       m_testTimes++;
       ui->lblCurTimes->setText(QString::number(m_testTimes));
@@ -377,4 +386,10 @@ void EditPageWgt::on_btnSave_clicked() {
 
   auto igPtr = GlobalData::instance().getItemGroup();
   qx::dao::save_with_all_relation(igPtr);
+}
+
+void EditPageWgt::on_sbxColle_valueChanged(int arg1) {
+  auto chart = ui->chartView->chart();
+  auto axisX = chart->axes(Qt::Horizontal).first();
+  axisX->setRange(0, arg1);
 }

@@ -3,6 +3,7 @@
 #include "Common/GlobalData.h"
 #include "Common/GlobalEnum.h"
 #include "Database/Po/ItemPo.h"
+#include "Database/Po/RangePo.h"
 #include "MVD/Delegate/DoubleSpinBoxDelegate.h"
 #include "MVD/Delegate/SpinBoxDelegate.h"
 #include "NetWork/Protocol/CalibMeas.h"
@@ -36,11 +37,14 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
 
   for (auto itemPtr : igPtr->m_itemPtrVect) {
     if (itemPtr->m_itemType != ItemPo::IT_T1 && !itemPtr->m_isDelete) {
+      //[1]
       const auto &wgtSet = m_itemWidgetMap.value(itemPtr->m_itemType);
       ui->tabWidget->insertTab(itemPtr->m_itemType, wgtSet.m_tabWidget,
                                wgtSet.m_icon, wgtSet.m_name);
       ui->toolBox->addItem(wgtSet.m_toolBox, wgtSet.m_icon, wgtSet.m_name);
     }
+    //[2]
+    setItemEditData(itemPtr);
   }
 
   QWidget::showEvent(e);
@@ -57,6 +61,26 @@ void CalibPageWgt::createSocket() {
 }
 
 void CalibPageWgt::createDataGui() {
+  ui->cbbCalcT1->addItem("C", ItemPo::CT_C);
+
+  ui->cbbCalcT1->addItem("T1", ItemPo::CT_T1);
+  ui->cbbCalcT1->addItem("C/T1", ItemPo::CT_C_T1);
+  ui->cbbCalcT1->addItem("T1/C", ItemPo::CT_T1_C);
+
+  ui->cbbCalcT1->addItem("T2", ItemPo::CT_T2);
+  ui->cbbCalcT1->addItem("C/T2", ItemPo::CT_C_T2);
+  ui->cbbCalcT1->addItem("T2/C", ItemPo::CT_T2_C);
+  ui->cbbCalcT1->addItem("T1/T2", ItemPo::CT_T1_T2);
+  ui->cbbCalcT1->addItem("T2/T1", ItemPo::CT_T2_T1);
+
+  ui->cbbCalcT1->addItem("T3", ItemPo::CT_T3);
+  ui->cbbCalcT1->addItem("C/T3", ItemPo::CT_C_T3);
+  ui->cbbCalcT1->addItem("T3/C", ItemPo::CT_T3_C);
+  ui->cbbCalcT1->addItem("T1/T3", ItemPo::CT_T1_T3);
+  ui->cbbCalcT1->addItem("T3/T1", ItemPo::CT_T3_T1);
+  ui->cbbCalcT1->addItem("T2/T3", ItemPo::CT_T2_T3);
+  ui->cbbCalcT1->addItem("T3/T2", ItemPo::CT_T3_T2);
+
   m_itemWidgetMap = {{ItemPo::IT_T1,
                       {QString::fromLocal8Bit("项目T1"), QIcon(),
                        ui->toolBox->widget(0), ui->tabWidget->widget(0)}},
@@ -68,9 +92,9 @@ void CalibPageWgt::createDataGui() {
                        ui->toolBox->widget(2), ui->tabWidget->widget(2)}}};
 
   // [1]
-  m_rangeModelT1 = new QStandardItemModel(1, 3, this);
-  m_rangeModelT2 = new QStandardItemModel(1, 3, this);
-  m_rangeModelT3 = new QStandardItemModel(1, 3, this);
+  m_rangeModelT1 = new QStandardItemModel(6, 3, this);
+  m_rangeModelT2 = new QStandardItemModel(6, 3, this);
+  m_rangeModelT3 = new QStandardItemModel(6, 3, this);
 
   ui->tableVRangeT1->setModel(m_rangeModelT1);
   ui->tableVRangeT2->setModel(m_rangeModelT2);
@@ -133,6 +157,37 @@ void CalibPageWgt::createDataGui() {
                             static_cast<char>(ECalibrateMethod::FivePointExp));
   ui->cbbCalibType->addItem(QString::fromLocal8Bit("5点非线性多项式法"),
                             static_cast<char>(ECalibrateMethod::FivePointPoly));
+}
+
+void CalibPageWgt::setItemEditData(const ItemPtr itemPtr) {
+  switch (itemPtr->m_itemType) {
+    case ItemPo::IT_T1: {
+      ui->letNameT1->setText(itemPtr->m_name);
+      ui->letUnitT1->setText(itemPtr->m_unit);
+      ui->cbbDecimalT1->setCurrentIndex(itemPtr->m_decimal);
+      ui->cbbCalcT1->setCurrentIndex(itemPtr->m_calcType);
+      ui->dsbxLineMinT1->setValue(itemPtr->m_lineMin);
+      ui->dsbxLineMaxT1->setValue(itemPtr->m_lineMax);
+
+      int i = 0;
+      for (const auto &rangePo : itemPtr->m_rangePtrVect) {
+        ui->tableVRangeT1->setRowHidden(i, rangePo->m_isDelete);
+        m_rangeModelT1->setData(m_rangeModelT1->index(i, 0),
+                                rangePo->m_minValue);
+        m_rangeModelT1->setData(m_rangeModelT1->index(i, 1),
+                                rangePo->m_maxValue);
+        m_rangeModelT1->setData(m_rangeModelT1->index(i, 2), rangePo->m_label);
+        i++;
+      }
+
+    } break;
+    case ItemPo::IT_T2: {
+    } break;
+    case ItemPo::IT_T3: {
+    } break;
+    default:
+      break;
+  }
 }
 
 void CalibPageWgt::on_btnStartMeasure_clicked() {}

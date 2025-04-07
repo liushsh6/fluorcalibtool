@@ -48,6 +48,8 @@ class EditPageWgt : public QWidget {
   void on_btnSave_clicked();
   void on_btnStartMeasure_clicked();
 
+  void on_sbxColle_valueChanged(int arg1);
+
  private:
   Ui::EditPageWgt *ui;
   QGraphicsScene *m_scene;

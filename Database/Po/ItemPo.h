@@ -23,15 +23,25 @@ class APP_DLL_EXPORT ItemPo : public APo {
 
   // 计算类型
   enum CalculateType {
-    CT_X1,
-    CT_X2,
-    CT_X1X2,
-    CT_X2X1,
-    CT_X3,
-    CT_X1X3,
-    CT_X2X3,
-    CT_X3X1,
-    CT_X3X2
+    CT_C = 0,
+
+    CT_T1,
+    CT_C_T1,
+    CT_T1_C,
+
+    CT_T2,
+    CT_C_T2,
+    CT_T2_C,
+    CT_T1_T2,
+    CT_T2_T1,
+
+    CT_T3,
+    CT_C_T3,
+    CT_T3_C,
+    CT_T1_T3,
+    CT_T3_T1,
+    CT_T2_T3,
+    CT_T3_T2,
   };
 
  public:

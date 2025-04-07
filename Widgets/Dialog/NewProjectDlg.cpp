@@ -33,11 +33,12 @@ ItemGroupPtr NewProjectDlg::getData() {
   //[0]
   for (int i = 0; i < 3; i++) {
     ItemPtr item(new ItemPo);
+    item->m_name = QString("T%1").arg(i + 1);
     item->m_itemType = static_cast<ItemPo::ItemType>(i);
     item->m_lineMin = 0;
     item->m_lineMax = 100;
     item->m_decimal = 2;
-    item->m_calcType = ItemPo::CT_X1;
+    item->m_calcType = ItemPo::CT_C;
     item->m_isDelete = (i != 0);
     item->m_itemGroupPtr = itemGroup;
 
@@ -46,6 +47,7 @@ ItemGroupPtr NewProjectDlg::getData() {
       range->m_minValue = 0;
       range->m_maxValue = 10;
       range->m_itemPtr = item;
+      range->m_isDelete = (j != 0);
       item->m_rangePtrVect << range;
     }
 
