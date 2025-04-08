@@ -8,9 +8,12 @@
 #include "MVD/Delegate/DoubleSpinBoxDelegate.h"
 #include "MVD/Delegate/SpinBoxDelegate.h"
 #include "NetWork/Protocol/CalibMeas.h"
+#include "Public/CalAlgo/Abs/ICalAlgo.h"
 #include "Public/CalAlgo/Detail/CalDetail.h"
 #include "Public/CalAlgo/Srv/CalAlgoAgent.h"
 #include "Public/NetWork/TcpSocket.h"
+#include "Public/QrCode/CalibrateParam.h"
+#include "magic_enum.hpp"
 #include "ui_CalibPageWgt.h"
 
 CalibPageWgt::CalibPageWgt(QWidget *parent)
@@ -50,6 +53,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
 
   auto cbbIdx = ui->cbbCalibType->findData((char)igPtr->m_calibMethon);
   ui->cbbCalibType->setCurrentIndex(cbbIdx);
+  ui->cbbVerifyItemSel->setCurrentIndex(0);
 
   qApp->processEvents();
 
@@ -61,17 +65,30 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
 
   if (igPtr->m_itemPtrVect.first()->m_calibDataPtrVect.size() != 0) {
     for (int i = 0; i < igPtr->m_itemPtrVect.size(); i++) {
-      auto col = igPtr->m_itemPtrVect.at(i)->m_itemType * 2;
+      auto col = int(igPtr->m_itemPtrVect.at(i)->m_itemType) * 2;
       for (int j = 0; j < m_calibModel->rowCount(); j++) {
         auto &calibDataPtrVect = igPtr->m_itemPtrVect.at(i)->m_calibDataPtrVect;
-        if (j >= calibDataPtrVect.size()) break;
 
         m_calibModel->item(j, col)->setEditable(true);
         m_calibModel->item(j, col + 1)->setEditable(true);
+
+        if (j >= calibDataPtrVect.size()) continue;
+
         m_calibModel->setData(m_calibModel->index(j, col),
                               calibDataPtrVect.at(j)->m_reaction);
         m_calibModel->setData(m_calibModel->index(j, col + 1),
                               calibDataPtrVect.at(j)->m_density);
+      }
+    }
+  } else {
+    for (int i = 0; i < igPtr->m_itemPtrVect.size(); i++) {
+      if (!igPtr->m_itemPtrVect.at(i)->m_isDelete) {
+        auto col = int(igPtr->m_itemPtrVect.at(i)->m_itemType) * 2;
+
+        for (int row = 0; row < m_calibModel->rowCount(); ++row) {
+          m_calibModel->item(row, col)->setEditable(true);
+          m_calibModel->item(row, col + 1)->setEditable(true);
+        }
       }
     }
   }
@@ -83,9 +100,8 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   while (ui->toolBox->count() > 1) {
     ui->toolBox->removeItem(1);
     ui->tabWidget->removeTab(1);
+    ui->cbbVerifyItemSel->removeItem(1);
   }
-
-  // qApp->processEvents();
 
   for (auto itemPtr : igPtr->m_itemPtrVect) {
     if (itemPtr->m_itemType != ItemPo::IT_T1 && !itemPtr->m_isDelete) {
@@ -94,6 +110,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
       ui->tabWidget->insertTab(itemPtr->m_itemType, wgtSet.m_tabWidget,
                                wgtSet.m_icon, wgtSet.m_name);
       ui->toolBox->addItem(wgtSet.m_toolBox, wgtSet.m_icon, wgtSet.m_name);
+      ui->cbbVerifyItemSel->addItem(wgtSet.m_icon, wgtSet.m_name);
       // LOG_DEBUG << wgtSet.m_name;
     }
     //[2]
@@ -109,6 +126,10 @@ void CalibPageWgt::hideEvent(QHideEvent *e) {
 }
 
 void CalibPageWgt::createChart() {
+  ui->chartViewT1->setRenderHint(QPainter::Antialiasing);
+  ui->chartViewT2->setRenderHint(QPainter::Antialiasing);
+  ui->chartViewT3->setRenderHint(QPainter::Antialiasing);
+
   //[0]
   QChart *chart = new QChart();
   chart->legend()->hide();
@@ -230,7 +251,10 @@ void CalibPageWgt::createDataGui() {
                                QString::fromLocal8Bit("反应度"));
   m_verifyModel->setHeaderData(1, Qt::Horizontal,
                                QString::fromLocal8Bit("溶度"));
-  ui->tableViewVerify->setItemDelegate(new DoubleSpinBoxDelegate());
+  ui->tableViewVerify->setItemDelegateForColumn(0,
+                                                new DoubleSpinBoxDelegate(2));
+  ui->tableViewVerify->setItemDelegateForColumn(1,
+                                                new DoubleSpinBoxDelegate(2));
   ui->tableViewVerify->setModel(m_verifyModel);
   ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
@@ -337,6 +361,79 @@ void CalibPageWgt::setRangeSub(QTableView *view) {
   }
 }
 
+void CalibPageWgt::updateGraphics(const ItemPtr itemPtr) {
+  QVector<double> x1Value, y1Value;
+  for (auto calibDataPtr : itemPtr->m_calibDataPtrVect) {
+    x1Value.push_back(calibDataPtr->m_density);
+    y1Value.push_back(calibDataPtr->m_reaction);
+  }
+
+  /** RCPair: <反应度，浓度> **/
+  // std::vector<ICalAlgo::RCPair> rcVect;
+  // for (std::size_t rcIndex = 0;
+  //      (rcIndex < x1Value.size() && rcIndex < y1Value.size()); ++rcIndex) {
+  //   rcVect.emplace_back(
+  //       std::make_pair(y1Value.at(rcIndex), x1Value.at(rcIndex)));
+  // }
+
+  double xMinValue;
+  double xMaxValue;
+  double yMinValue;
+  double yMaxValue;
+  xMinValue = *std::min_element(x1Value.begin(), x1Value.end());
+  xMaxValue = *std::max_element(x1Value.begin(), x1Value.end());
+  yMinValue = *std::min_element(y1Value.begin(), y1Value.end());
+  yMaxValue = *std::max_element(y1Value.begin(), y1Value.end());
+
+  auto calPtr = CalAlgoAgent::instance().create(
+      (ECalibrateMethod)ui->cbbCalibType->currentData().toInt());
+  auto paramVect = CalibrateParam::cvtBytes2Param(itemPtr->m_calParam);
+  if (!calPtr->init(paramVect)) {
+    LOG_INFO << "no algorithm!";
+    return;
+  }
+
+  auto chart = m_itemWidgetMap[itemPtr->m_itemType].m_chartView->chart();
+  auto axisX = chart->axes(Qt::Horizontal).first();
+  auto axisY = chart->axes(Qt::Vertical).first();
+
+  uint pointCount = 50;
+
+  // 重新计算y轴范围
+  const double &upperY = yMaxValue;
+  const double &lowerY = yMinValue;
+  double intervalY = (upperY - lowerY) / pointCount;
+  axisY->setRange(lowerY - 5 * intervalY, upperY + 5 * intervalY);
+
+  // 重新计算x轴范围
+  const double &upperX = xMaxValue;
+  const double &lowerX = xMinValue;
+  double intervalX = (upperX - lowerX) / pointCount;
+  axisX->setRange(lowerX - 2 * intervalX, upperX + 2 * intervalX);
+
+  chart->series().clear();
+  QLineSeries *series = new QLineSeries(chart);
+  for (int i = 0; i <= pointCount; i++) {
+    double y = 0.0f;
+    double x = lowerX + i * intervalX;
+    if (calPtr->calcR(x, y)) {
+      series->append(x, y);
+    }
+    LOG_DEBUG << x << y;
+  }
+  chart->addSeries(series);
+  series->attachAxis(axisX);
+  series->attachAxis(axisY);
+
+  QScatterSeries *series2 = new QScatterSeries(chart);
+  for (int i = 0; i < x1Value.size(); i++) {
+    series2->append(x1Value.at(i), y1Value.at(i));
+  }
+  chart->addSeries(series2);
+  series2->attachAxis(axisX);
+  series2->attachAxis(axisY);
+}
+
 void CalibPageWgt::updateViewToModel() {
   auto igPtr = GlobalData::instance().getItemGroup();
   igPtr->m_calibMethon =
@@ -425,6 +522,18 @@ void CalibPageWgt::updateViewToModel() {
       itemPtr->m_calibDataPtrVect << calibPtr;
     }
   }
+}
+
+QString CalibPageWgt::calParaStr(const std::vector<double> &paraVect,
+                                 const std::vector<QString> &paramNameVect) {
+  QStringList paramList;
+  for (std::size_t index = 0;
+       (index < paraVect.size() && index < paramNameVect.size()); ++index) {
+    double value = paraVect.at(index);
+    QString name = paramNameVect.at(index);
+    paramList.append(QString("%1:%2").arg(name).arg(value));
+  }
+  return paramList.join(", ");
 }
 
 void CalibPageWgt::on_btnStartMeasure_clicked() {}
@@ -516,7 +625,74 @@ void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
   auto calibType =
       (ECalibrateMethod)ui->cbbCalibType->currentData().value<char>();
   auto calibPtr = CalAlgoAgent::instance().create(calibType);
-  int pointNum = CalDetail::pointSize(calibType);
+  // int pointNum = CalDetail::pointSize(calibType);
+
+  static std::vector<std::pair<double, double>> rcPairVectT1, rcPairVectT2,
+      rcPairVectT3;
+  for (int i = 0; i < m_calibModel->rowCount(); i++) {
+    auto c1 = m_calibModel->data(m_calibModel->index(i, 0)).toDouble();
+    auto c2 = m_calibModel->data(m_calibModel->index(i, 1)).toDouble();
+    auto c3 = m_calibModel->data(m_calibModel->index(i, 2)).toDouble();
+    auto c4 = m_calibModel->data(m_calibModel->index(i, 3)).toDouble();
+    auto c5 = m_calibModel->data(m_calibModel->index(i, 4)).toDouble();
+    auto c6 = m_calibModel->data(m_calibModel->index(i, 5)).toDouble();
+
+    rcPairVectT1.push_back({c1, c2});
+    rcPairVectT2.push_back({c3, c4});
+    rcPairVectT3.push_back({c5, c6});
+  }
+
+  auto igPtr = GlobalData::instance().getItemGroup();
+
+  QMap<ItemPo::ItemType, ItemPtr> itemPtrMap;
+  for (auto itemPtr : igPtr->m_itemPtrVect) {
+    if (!itemPtr->m_isDelete) itemPtrMap[itemPtr->m_itemType] = itemPtr;
+  }
+
+  switch (itemPtrMap.count()) {
+    case 3:
+      if (!calibPtr->init(rcPairVectT3)) {
+        QMessageBox::warning(this, QString::fromLocal8Bit("提示"),
+                             QString::fromLocal8Bit("项目T3标定失败!"));
+      } else {
+        auto itemPtr = itemPtrMap.value(ItemPo::IT_T1);
+        const auto &params = calibPtr->paramVect();
+
+        auto text =
+            calParaStr(params, CalDetail::paramNameVect(calibPtr->calMethod()));
+        itemPtr->m_calParam =
+            CalibrateParam::cvtParam2Bytes(calibPtr->paramVect());
+        ui->lblParamsShowT3->setText(text);
+      }
+    case 2:
+      if (!calibPtr->init(rcPairVectT2)) {
+        QMessageBox::warning(this, QString::fromLocal8Bit("提示"),
+                             QString::fromLocal8Bit("项目T2标定失败!"));
+      } else {
+        auto itemPtr = itemPtrMap.value(ItemPo::IT_T1);
+        const auto &params = calibPtr->paramVect();
+        auto text =
+            calParaStr(params, CalDetail::paramNameVect(calibPtr->calMethod()));
+        itemPtr->m_calParam =
+            CalibrateParam::cvtParam2Bytes(calibPtr->paramVect());
+        ui->lblParamsShowT2->setText(text);
+      }
+    case 1:
+      if (!calibPtr->init(rcPairVectT1)) {
+        QMessageBox::warning(this, QString::fromLocal8Bit("提示"),
+                             QString::fromLocal8Bit("项目T1标定失败!"));
+      } else {
+        auto itemPtr = itemPtrMap.value(ItemPo::IT_T1);
+        const auto &params = calibPtr->paramVect();
+        auto text =
+            calParaStr(params, CalDetail::paramNameVect(calibPtr->calMethod()));
+        itemPtr->m_calParam =
+            CalibrateParam::cvtParam2Bytes(calibPtr->paramVect());
+        ui->lblParamsShowT1->setText(text);
+        updateGraphics(itemPtr);
+      }
+      break;
+  }
 }
 
 void CalibPageWgt::on_btnAddRow_clicked() {
@@ -639,4 +815,16 @@ void CalibPageWgt::on_cbbDecimalT3_currentIndexChanged(int index) {
   sbx = static_cast<DoubleSpinBoxDelegate *>(
       ui->tableViewCalib->itemDelegateForColumn(5));
   sbx->setDecimals(index);
+}
+
+void CalibPageWgt::on_cbbVerifyItemSel_currentIndexChanged(int index) {
+  static std::array<QComboBox *, 3> cbbDecArr = {
+      ui->cbbDecimalT1, ui->cbbDecimalT2, ui->cbbDecimalT3};
+
+  auto sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableViewVerify->itemDelegateForColumn(0));
+  sbx->setDecimals(cbbDecArr[index]->currentIndex());
+  sbx = static_cast<DoubleSpinBoxDelegate *>(
+      ui->tableViewVerify->itemDelegateForColumn(1));
+  sbx->setDecimals(cbbDecArr[index]->currentIndex());
 }

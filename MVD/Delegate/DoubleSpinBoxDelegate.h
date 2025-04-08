@@ -8,6 +8,7 @@ class DoubleSpinBoxDelegate : public QStyledItemDelegate {
   Q_OBJECT
  public:
   explicit DoubleSpinBoxDelegate(QObject *parent = nullptr);
+  DoubleSpinBoxDelegate(int dec, QObject *parent = nullptr);
 
   void setDecimals(int dec);
 

@@ -334,37 +334,6 @@ void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
 
   auto btnId = m_cardTypeBtns->id(btn);
   ui->tableView->setRowHidden(btnId, !checked);
-
-#if 0
-  auto igPtr = GlobalData::instance().getItemGroup();
-  if (checked) {  // false ->true
-    PeakValuePtr peakPtr(new PeakValuePo);
-    peakPtr->m_peakType = PeakValuePo::PeakType(btnId);
-    peakPtr->m_startPos = 0;
-    peakPtr->m_defauPos = 50;
-    peakPtr->m_endPos = 100;
-    peakPtr->m_number = 20;
-
-    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 0),
-                         peakPtr->m_startPos);
-    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 1),
-                         peakPtr->m_endPos);
-    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 2),
-                         peakPtr->m_number);
-    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 3),
-                         peakPtr->m_defauPos);
-
-    igPtr->m_peakValuePtrVect << peakPtr;
-  } else {  // true -> false
-    for (auto peakPtr : igPtr->m_peakValuePtrVect) {
-      if (peakPtr->m_peakType == btnId) {
-        igPtr->m_peakValuePtrVect.removeOne(peakPtr);
-        break;
-      }
-    }
-  }
-  qDebug() << igPtr->m_peakValuePtrVect.size();
-#endif
 }
 
 void EditPageWgt::on_cbxIsTop_toggled(bool checked) {

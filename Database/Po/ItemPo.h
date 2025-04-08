@@ -55,6 +55,16 @@ class APP_DLL_EXPORT ItemPo : public APo {
   double m_lineMin; /** 线性最小值 **/
   double m_lineMax; /** 线性最大值 **/
 
+  /** @brief: 定标参数，多个double组成的blob **/
+  QByteArray m_calParam;
+
+  // /* 定标参数，严格遵守顺序 */
+  // double m_k = 1;   // K
+  // double m_a = 0;   // a
+  // double m_b = 0;   // b
+  // double m_c = 0;   // c
+  // double m_r0 = 0;  // B/R0
+
   bool m_isDelete;
 
   ItemGroupPtr m_itemGroupPtr; /** 所属项目组 **/

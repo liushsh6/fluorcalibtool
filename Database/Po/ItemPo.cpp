@@ -24,6 +24,8 @@ void register_class(QxClass<ItemPo> &t) {
   t.data(&ItemPo::m_lineMin, "line_min");
   t.data(&ItemPo::m_lineMax, "line_max");
 
+  t.data(&ItemPo::m_calParam, "cal_param");
+
   t.data(&ItemPo::m_isDelete, "is_delete");
 
   t.relationManyToOne(&ItemPo::m_itemGroupPtr, "item_id");

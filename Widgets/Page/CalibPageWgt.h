@@ -36,7 +36,11 @@ class CalibPageWgt : public QWidget {
   void setRangeAdd(QTableView *view, QStandardItemModel *model);
   void setRangeSub(QTableView *view);
 
+  void updateGraphics(const ItemPtr itemPtr);
   void updateViewToModel();
+
+  QString calParaStr(const std::vector<double> &paraVect,
+                     const std::vector<QString> &paramNameVect);
 
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
@@ -75,6 +79,8 @@ class CalibPageWgt : public QWidget {
   void on_cbbDecimalT2_currentIndexChanged(int index);
 
   void on_cbbDecimalT3_currentIndexChanged(int index);
+
+  void on_cbbVerifyItemSel_currentIndexChanged(int index);
 
  private:
   Ui::CalibPageWgt *ui;

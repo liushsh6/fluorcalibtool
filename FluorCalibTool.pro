@@ -78,6 +78,7 @@ SOURCES += \
     Public/CalAlgo/Srv/CalAlgoSrv.cpp \
     Public/Common/GlobalData.cpp \
     Public/NetWork/TcpSocket.cpp \
+    Public/QrCode/CalibrateParam.cpp \
     Public/Utils/Logger.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
@@ -137,6 +138,7 @@ HEADERS += \
     Public/NetWork/Protocol/ContiMeas.h \
     Public/NetWork/Protocol/HandShake.h \
     Public/NetWork/TcpSocket.h \
+    Public/QrCode/CalibrateParam.h \
     Public/Utils/Logger.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \

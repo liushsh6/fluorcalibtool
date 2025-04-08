@@ -3,6 +3,11 @@
 DoubleSpinBoxDelegate::DoubleSpinBoxDelegate(QObject *parent)
     : QStyledItemDelegate{parent} {}
 
+DoubleSpinBoxDelegate::DoubleSpinBoxDelegate(int dec, QObject *parent)
+    : QStyledItemDelegate{parent} {
+  m_decimals = dec;
+}
+
 void DoubleSpinBoxDelegate::setDecimals(int dec) { m_decimals = dec; }
 
 QWidget *DoubleSpinBoxDelegate::createEditor(QWidget *parent,
