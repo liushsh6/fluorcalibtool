@@ -10,6 +10,8 @@
 
 #include "Database/Po/ItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
+#include "Widgets/Reagent/ItemEditWgt.h"
+#include "Widgets/Reagent/ItemGraphWgt.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -36,11 +38,12 @@ class CalibPageWgt : public QWidget {
   void setRangeAdd(QTableView *view, QStandardItemModel *model);
   void setRangeSub(QTableView *view);
 
-  void updateGraphics(const ItemPtr itemPtr);
   void updateViewToModel();
 
   QString calParaStr(const std::vector<double> &paraVect,
                      const std::vector<QString> &paramNameVect);
+
+  void getItemData(ItemPtr itemPtr);
 
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
@@ -50,8 +53,6 @@ class CalibPageWgt : public QWidget {
  private slots:
   void on_btnStartMeasure_clicked();
 
-  void on_pushButton_clicked();
-
   void on_cbbCalibType_currentIndexChanged(int index);
 
   void on_btnCalcCalibCurve_clicked();
@@ -60,25 +61,9 @@ class CalibPageWgt : public QWidget {
 
   void on_btnDelRow_clicked();
 
-  void on_btnAddT1_clicked();
-
-  void on_btnMinusT1_clicked();
-
-  void on_btnAddT2_clicked();
-
-  void on_btnMinusT2_clicked();
-
-  void on_btnAddT3_clicked();
-
-  void on_btnMinusT3_clicked();
-
   void on_btnSave_clicked();
 
   void on_cbbDecimalT1_currentIndexChanged(int index);
-
-  void on_cbbDecimalT2_currentIndexChanged(int index);
-
-  void on_cbbDecimalT3_currentIndexChanged(int index);
 
   void on_cbbVerifyItemSel_currentIndexChanged(int index);
 
@@ -91,14 +76,12 @@ class CalibPageWgt : public QWidget {
   QStandardItemModel *m_calibModel;
   QStandardItemModel *m_verifyModel;
 
-  struct ItemWidget {
+  struct ItemWgt {
     QString m_name;
-    QIcon m_icon;
-    QWidget *m_toolBox;
-    QWidget *m_tabWidget;
-    QChartView *m_chartView;
+    ItemEditWgt *m_toolWgt;
+    ItemGraphWgt *m_graphWgt;
   };
-  QMap<ItemPo::ItemType, ItemWidget> m_itemWidgetMap;
+  QMap<ItemPo::ItemType, ItemWgt> m_itemWgtMap;
 };
 
 #endif  // CALIBPAGEWGT_H

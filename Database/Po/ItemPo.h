@@ -19,7 +19,7 @@ class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
 
  public:
-  enum ItemType { IT_T1 = 0, IT_T2, IT_T3 };
+  enum ItemType { IT_T1 = 0, IT_T2, IT_T3, IT_Unknow };
 
   // 计算类型
   enum CalculateType {
@@ -42,6 +42,7 @@ class APP_DLL_EXPORT ItemPo : public APo {
     CT_T3_T1,
     CT_T2_T3,
     CT_T3_T2,
+    CT_Unknow
   };
 
  public:
@@ -57,13 +58,6 @@ class APP_DLL_EXPORT ItemPo : public APo {
 
   /** @brief: 定标参数，多个double组成的blob **/
   QByteArray m_calParam;
-
-  // /* 定标参数，严格遵守顺序 */
-  // double m_k = 1;   // K
-  // double m_a = 0;   // a
-  // double m_b = 0;   // b
-  // double m_c = 0;   // c
-  // double m_r0 = 0;  // B/R0
 
   bool m_isDelete;
 

@@ -1,0 +1,114 @@
+#include "ItemEditWgt.h"
+
+#include "Database/Po/ItemPo.h"
+#include "Database/Po/RangePo.h"
+#include "Middle/Delegate/DoubleSpinBoxDelegate.h"
+#include "ui_ItemEditWgt.h"
+
+ItemEditWgt::ItemEditWgt(QWidget *parent)
+    : QWidget(parent), ui(new Ui::ItemEditWgt) {
+  ui->setupUi(this);
+
+  //[0]
+  ui->cbbCalc->addItem("C", ItemPo::CT_C);
+
+  ui->cbbCalc->addItem("T1", ItemPo::CT_T1);
+  ui->cbbCalc->addItem("C/T1", ItemPo::CT_C_T1);
+  ui->cbbCalc->addItem("T1/C", ItemPo::CT_T1_C);
+
+  ui->cbbCalc->addItem("T2", ItemPo::CT_T2);
+  ui->cbbCalc->addItem("C/T2", ItemPo::CT_C_T2);
+  ui->cbbCalc->addItem("T2/C", ItemPo::CT_T2_C);
+  ui->cbbCalc->addItem("T1/T2", ItemPo::CT_T1_T2);
+  ui->cbbCalc->addItem("T2/T1", ItemPo::CT_T2_T1);
+
+  ui->cbbCalc->addItem("T3", ItemPo::CT_T3);
+  ui->cbbCalc->addItem("C/T3", ItemPo::CT_C_T3);
+  ui->cbbCalc->addItem("T3/C", ItemPo::CT_T3_C);
+  ui->cbbCalc->addItem("T1/T3", ItemPo::CT_T1_T3);
+  ui->cbbCalc->addItem("T3/T1", ItemPo::CT_T3_T1);
+  ui->cbbCalc->addItem("T2/T3", ItemPo::CT_T2_T3);
+  ui->cbbCalc->addItem("T3/T2", ItemPo::CT_T3_T2);
+
+  //[1]
+  m_rangeModel = new QStandardItemModel(6, 3, this);
+  m_rangeModel->setHeaderData(0, Qt::Horizontal,
+                              QString::fromLocal8Bit("最小值"));
+  m_rangeModel->setHeaderData(1, Qt::Horizontal,
+                              QString::fromLocal8Bit("最大值"));
+  m_rangeModel->setHeaderData(2, Qt::Horizontal,
+                              QString::fromLocal8Bit("标签"));
+  ui->tableVRange->setModel(m_rangeModel);
+
+  ui->tableVRange->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
+  ui->tableVRange->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
+  ui->tableVRange->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
+}
+
+ItemEditWgt::~ItemEditWgt() { delete ui; }
+
+void ItemEditWgt::setItemPtr(ItemPtr itemPtr) {
+  m_itemPtr = itemPtr;
+
+  ui->letName->setText(itemPtr->m_name);
+  ui->letUnit->setText(itemPtr->m_unit);
+  ui->cbbDecimal->setCurrentIndex(itemPtr->m_decimal);
+  ui->cbbCalc->setCurrentIndex(itemPtr->m_calcType);
+  ui->dsbxLineMin->setValue(itemPtr->m_lineMin);
+  ui->dsbxLineMax->setValue(itemPtr->m_lineMax);
+
+  int i = 0;
+  for (const auto &rangePo : itemPtr->m_rangePtrVect) {
+    ui->tableVRange->setRowHidden(i, rangePo->m_isDelete);
+    m_rangeModel->setData(m_rangeModel->index(i, 0), rangePo->m_minValue);
+    m_rangeModel->setData(m_rangeModel->index(i, 1), rangePo->m_maxValue);
+    m_rangeModel->setData(m_rangeModel->index(i, 2), rangePo->m_label);
+    i++;
+  }
+}
+
+void ItemEditWgt::saveItem() {
+  m_itemPtr->m_name = ui->letName->text();
+  m_itemPtr->m_unit = ui->letUnit->text();
+  m_itemPtr->m_decimal = ui->cbbDecimal->currentIndex();
+  m_itemPtr->m_calcType =
+      (ItemPo::CalculateType)ui->cbbCalc->currentData().value<int>();
+  m_itemPtr->m_lineMin = ui->dsbxLineMin->value();
+  m_itemPtr->m_lineMax = ui->dsbxLineMax->value();
+
+  for (int i = 0; i < m_itemPtr->m_rangePtrVect.size(); i++) {
+    auto rangePtr = m_itemPtr->m_rangePtrVect.at(i);
+    rangePtr->m_minValue =
+        m_rangeModel->data(m_rangeModel->index(i, 0)).toDouble();
+    rangePtr->m_maxValue =
+        m_rangeModel->data(m_rangeModel->index(i, 1)).toDouble();
+    rangePtr->m_label =
+        m_rangeModel->data(m_rangeModel->index(i, 2)).toString();
+    rangePtr->m_isDelete = ui->tableVRange->isRowHidden(i);
+  }
+}
+
+void ItemEditWgt::on_btnAdd_clicked() {
+  for (int i = 0; i < m_rangeModel->rowCount(); i++) {
+    if (ui->tableVRange->isRowHidden(i)) {
+      ui->tableVRange->setRowHidden(i, false);
+      break;
+    }
+  }
+}
+
+void ItemEditWgt::on_btnMinus_clicked() {
+  for (int i = 5; i > 0; i--) {
+    if (!ui->tableVRange->isRowHidden(i)) {
+      ui->tableVRange->setRowHidden(i, true);
+      break;
+    }
+  }
+}
+
+void ItemEditWgt::on_cbbDecimal_currentIndexChanged(int index) {
+  ui->dsbxLineMin->setDecimals(index);
+  ui->dsbxLineMax->setDecimals(index);
+  emit decimalsChange(index);
+}

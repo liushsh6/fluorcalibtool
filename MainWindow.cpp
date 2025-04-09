@@ -53,9 +53,9 @@ MainWindow::MainWindow(QWidget *parent)
   connect(m_navBtnGroup, &QButtonGroup::idClicked, ui->stackedWidget,
           &QStackedWidget::setCurrentIndex);
 
-  ui->tbtnEdit->setEnabled(false);
-  ui->tbtnCalib->setEnabled(false);
-  ui->tbtnCard->setEnabled(false);
+  // ui->tbtnEdit->setEnabled(false);
+  // ui->tbtnCalib->setEnabled(false);
+  // ui->tbtnCard->setEnabled(false);
 }
 
 MainWindow::~MainWindow() { delete ui; }

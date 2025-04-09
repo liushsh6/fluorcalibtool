@@ -1,0 +1,40 @@
+#ifndef ITEMEDITWGT_H
+#define ITEMEDITWGT_H
+
+#include <QStandardItemModel>
+#include <QWidget>
+
+#include "Database/Po/ItemGroupPo.h"
+
+namespace Ui {
+class ItemEditWgt;
+}
+
+class ItemEditWgt : public QWidget {
+  Q_OBJECT
+
+ public:
+  explicit ItemEditWgt(QWidget *parent = nullptr);
+  ~ItemEditWgt();
+
+  void setItemPtr(ItemPtr itemPtr);
+  void saveItem();
+
+ signals:
+  void decimalsChange(int dec);
+
+ private slots:
+  void on_btnAdd_clicked();
+
+  void on_btnMinus_clicked();
+
+  void on_cbbDecimal_currentIndexChanged(int index);
+
+ private:
+  Ui::ItemEditWgt *ui;
+
+  ItemPtr m_itemPtr;
+  QStandardItemModel *m_rangeModel;
+};
+
+#endif  // ITEMEDITWGT_H

@@ -5,7 +5,7 @@
 #include <QTableView>
 #include <QWidget>
 
-#include "MVD/Model/IGroupModel.h"
+#include "Middle/Model/IGroupModel.h"
 
 namespace Ui {
 class HomePageWgt;

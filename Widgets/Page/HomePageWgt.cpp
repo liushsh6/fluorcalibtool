@@ -5,8 +5,9 @@
 
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
-#include "MVD/Delegate/EnumDelegate.h"
-#include "MVD/Delegate/LineEditDelegate.h"
+#include "Middle/Delegate/EnumDelegate.h"
+#include "Middle/Delegate/LineEditDelegate.h"
+#include "Middle/Service/ReaCardSrv.h"
 #include "Public/Common/GlobalData.h"
 #include "Widgets/Dialog/NewProjectDlg.h"
 #include "ui_HomePageWgt.h"
@@ -73,10 +74,10 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
     int row = index.row();
     if (row != -1) {
       auto ptr = m_model->atRow(row);
-      GlobalData::instance().setItemGroup(ptr);
+      ReaCardSrv::instance().setItemGroup(ptr);
       GlobalData::instance().mainWindow()->setWindowTitle(ptr->m_batchNumber);
     } else {
-      GlobalData::instance().setItemGroup(nullptr);
+      ReaCardSrv::instance().setItemGroup(nullptr);
       GlobalData::instance().mainWindow()->setWindowTitle("");
     }
     GlobalData::instance().mainWindow()->enNavButton(row != -1);

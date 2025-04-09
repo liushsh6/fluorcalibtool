@@ -45,6 +45,7 @@ CONFIG (debug, debug|release) {
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 INCLUDEPATH += Public
+INCLUDEPATH += Public/Utils
 INCLUDEPATH += Public/Utils/magic_enum
 
 SOURCES += \
@@ -54,12 +55,16 @@ SOURCES += \
     Database/Po/ItemPo.cpp \
     Database/Po/PeakValuePo.cpp \
     Database/Po/RangePo.cpp \
-    MVD/Delegate/ButtonDelegate.cpp \
-    MVD/Delegate/DoubleSpinBoxDelegate.cpp \
-    MVD/Delegate/EnumDelegate.cpp \
-    MVD/Delegate/LineEditDelegate.cpp \
-    MVD/Delegate/SpinBoxDelegate.cpp \
-    MVD/Model/IGroupModel.cpp \
+    Middle/Control/MainCtrl.cpp \
+    Middle/Delegate/ButtonDelegate.cpp \
+    Middle/Delegate/DoubleSpinBoxDelegate.cpp \
+    Middle/Delegate/EnumDelegate.cpp \
+    Middle/Delegate/LineEditDelegate.cpp \
+    Middle/Delegate/SpinBoxDelegate.cpp \
+    Middle/Model/IGroupModel.cpp \
+    Middle/Service/ItemGroupSrv.cpp \
+    Middle/Service/ItemSrv.cpp \
+    Middle/Service/ReaCardSrv.cpp \
     Public/CalAlgo/Abs/ACalAlgo.cpp \
     Public/CalAlgo/Alg/AlgUtil.cpp \
     Public/CalAlgo/Alg/CurveFitting.cpp \
@@ -88,8 +93,9 @@ SOURCES += \
     Widgets/Page/CardPageWgt.cpp \
     Widgets/Page/EditPageWgt.cpp \
     Widgets/Page/HomePageWgt.cpp \
-    Widgets/Reagent/ItemWgt.cpp \
+    Widgets/Reagent/ItemEditWgt.cpp \
     Widgets/Dialog/NewProjectDlg.cpp \
+    Widgets/Reagent/ItemGraphWgt.cpp \
     main.cpp \
     MainWindow.cpp
 
@@ -103,13 +109,17 @@ HEADERS += \
     Database/Po/ItemPo.h \
     Database/Po/PeakValuePo.h \
     Database/Po/RangePo.h \
-    MVD/Delegate/ButtonDelegate.h \
-    MVD/Delegate/DoubleSpinBoxDelegate.h \
-    MVD/Delegate/EnumDelegate.h \
-    MVD/Delegate/LineEditDelegate.h \
-    MVD/Delegate/SpinBoxDelegate.h \
-    MVD/Model/IGroupModel.h \
+    Middle/Control/MainCtrl.h \
+    Middle/Delegate/ButtonDelegate.h \
+    Middle/Delegate/DoubleSpinBoxDelegate.h \
+    Middle/Delegate/EnumDelegate.h \
+    Middle/Delegate/LineEditDelegate.h \
+    Middle/Delegate/SpinBoxDelegate.h \
+    Middle/Model/IGroupModel.h \
     MainWindow.h \
+    Middle/Service/ItemGroupSrv.h \
+    Middle/Service/ItemSrv.h \
+    Middle/Service/ReaCardSrv.h \
     Public/CalAlgo/Abs/ACalAlgo.h \
     Public/CalAlgo/Abs/ICalAlgo.h \
     Public/CalAlgo/Abs/ICalAlgoCreator.h \
@@ -159,8 +169,9 @@ HEADERS += \
     Widgets/Page/CardPageWgt.h \
     Widgets/Page/EditPageWgt.h \
     Widgets/Page/HomePageWgt.h \
-    Widgets/Reagent/ItemWgt.h \
-    Widgets/Dialog/NewProjectDlg.h
+    Widgets/Reagent/ItemEditWgt.h \
+    Widgets/Dialog/NewProjectDlg.h \
+    Widgets/Reagent/ItemGraphWgt.h
 
 FORMS += \
     MainWindow.ui \
@@ -170,8 +181,9 @@ FORMS += \
     Widgets/Page/CardPageWgt.ui \
     Widgets/Page/EditPageWgt.ui \
     Widgets/Page/HomePageWgt.ui \
-    Widgets/Reagent/ItemWgt.ui \
-    Widgets/Dialog/NewProjectDlg.ui
+    Widgets/Reagent/ItemEditWgt.ui \
+    Widgets/Dialog/NewProjectDlg.ui \
+    Widgets/Reagent/ItemGraphWgt.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

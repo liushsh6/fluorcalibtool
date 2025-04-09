@@ -12,11 +12,11 @@
 
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
-#include "MVD/Delegate/SpinBoxDelegate.h"
-#include "Public/Common/GlobalData.h"
+#include "Middle/Delegate/SpinBoxDelegate.h"
+#include "Middle/Service/ReaCardSrv.h"
 #include "Public/NetWork/Protocol/ContiMeas.h"
 #include "Public/NetWork/TcpSocket.h"
-#include "Widgets/Reagent/ItemWgt.h"
+#include "magic_enum.hpp"
 #include "ui_EditPageWgt.h"
 
 EditPageWgt::EditPageWgt(QWidget *parent)
@@ -56,7 +56,7 @@ EditPageWgt::EditPageWgt(QWidget *parent)
 EditPageWgt::~EditPageWgt() { delete ui; }
 
 void EditPageWgt::showEvent(QShowEvent *e) {
-  auto igPtr = GlobalData::instance().getItemGroup();
+  auto igPtr = ReaCardSrv::instance().itemGroup();
 
   LOG_INFO << "peak size:" << igPtr->m_peakValuePtrVect.size();
 
@@ -147,6 +147,11 @@ void EditPageWgt::createDataGui() {
   m_peakModel->setHeaderData(2, Qt::Vertical, QString("T2"));
   m_peakModel->setHeaderData(3, Qt::Vertical, QString("T3"));
 
+  m_peakModel->setHeaderData(0, Qt::Vertical, PeakValuePo::PT_C, Qt::UserRole);
+  m_peakModel->setHeaderData(1, Qt::Vertical, PeakValuePo::PT_T1, Qt::UserRole);
+  m_peakModel->setHeaderData(2, Qt::Vertical, PeakValuePo::PT_T2, Qt::UserRole);
+  m_peakModel->setHeaderData(3, Qt::Vertical, PeakValuePo::PT_T3, Qt::UserRole);
+
   m_peakModel->setHeaderData(0, Qt::Horizontal, QString::fromLocal8Bit("起始"));
   m_peakModel->setHeaderData(1, Qt::Horizontal, QString::fromLocal8Bit("结束"));
   m_peakModel->setHeaderData(2, Qt::Horizontal,
@@ -205,7 +210,7 @@ void EditPageWgt::createDataGui() {
 }
 
 void EditPageWgt::updateViewToModel() {
-  auto igPtr = GlobalData::instance().getItemGroup();
+  auto igPtr = ReaCardSrv::instance().itemGroup();
 
   // [1]
   igPtr->m_deviceType = (ItemGroupPo::DeviceType)ui->cbbDevType->currentIndex();
@@ -233,6 +238,8 @@ void EditPageWgt::updateViewToModel() {
 
   if (igPtr->m_peakValuePtrVect.size() != 4) return;
 
+  auto peakMap = ReaCardSrv::instance().peakPtrMap();
+  auto itemMap = ReaCardSrv::instance().itemPtrMap();
   for (int i = 0; i < m_peakModel->rowCount(); i++) {
     auto peakPtr = igPtr->m_peakValuePtrVect[i];
 
@@ -245,9 +252,25 @@ void EditPageWgt::updateViewToModel() {
     peakPtr->m_isDelete = ui->tableView->isRowHidden(i);
 
     //[2]
-    if (i > 0) {
-      auto itemPtr = igPtr->m_itemPtrVect[i - 1];
-      itemPtr->m_isDelete = ui->tableView->isRowHidden(i);
+    auto peakType_ = m_peakModel->headerData(i, Qt::Vertical, Qt::UserRole);
+    auto peakType = static_cast<PeakValuePo::PeakType>(peakType_.toInt());
+    if (peakMap.contains(peakType)) {
+      peakMap[peakType]->m_isDelete = ui->tableView->isRowHidden(i);
+
+      // TODO:判断项目是否存在
+      switch (peakType) {
+        case PeakValuePo::PT_T1:
+          itemMap[ItemPo::IT_T1]->m_isDelete = ui->tableView->isRowHidden(i);
+          break;
+        case PeakValuePo::PT_T2:
+          itemMap[ItemPo::IT_T2]->m_isDelete = ui->tableView->isRowHidden(i);
+          break;
+        case PeakValuePo::PT_T3:
+          itemMap[ItemPo::IT_T3]->m_isDelete = ui->tableView->isRowHidden(i);
+          break;
+        default:
+          break;
+      }
     }
   }
 }
@@ -352,7 +375,7 @@ void EditPageWgt::on_cbbPeakType_currentIndexChanged(int index) {
 
 void EditPageWgt::on_btnSave_clicked() {
   updateViewToModel();
-  auto igPtr = GlobalData::instance().getItemGroup();
+  auto igPtr = ReaCardSrv::instance().itemGroup();
   qx::dao::save_with_all_relation(igPtr);
 }
 
