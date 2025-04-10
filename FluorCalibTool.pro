@@ -81,7 +81,6 @@ SOURCES += \
     Public/CalAlgo/Srv/CalAlgoAgent.cpp \
     Public/CalAlgo/Srv/CalAlgoFactory.cpp \
     Public/CalAlgo/Srv/CalAlgoSrv.cpp \
-    Public/Common/GlobalData.cpp \
     Public/NetWork/TcpSocket.cpp \
     Public/QrCode/CalibrateParam.cpp \
     Public/Utils/Logger.cpp \
@@ -139,7 +138,6 @@ HEADERS += \
     Public/CalAlgo/Srv/CalAlgoAgent.h \
     Public/CalAlgo/Srv/CalAlgoFactory.h \
     Public/CalAlgo/Srv/CalAlgoSrv.h \
-    Public/Common/GlobalData.h \
     Public/Common/GlobalEnum.h \
     Public/NetWork/Frame/CDFactory.h \
     Public/NetWork/Frame/ICmdData.h \

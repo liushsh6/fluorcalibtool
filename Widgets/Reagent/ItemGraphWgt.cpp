@@ -53,7 +53,7 @@ void ItemGraphWgt::setItemPtr(ItemPtr itemPtr, ECalibrateMethod method) {
 
 void ItemGraphWgt::saveItem() {
   m_itemPtr->m_calParam = CalibrateParam::cvtParam2Bytes(m_paramsVect);
-  LOG_DEBUG << m_paramsVect << m_itemPtr->m_calParam.toHex();
+  // LOG_DEBUG << m_paramsVect << m_itemPtr->m_calParam.toHex();
 }
 
 void ItemGraphWgt::setText(ECalibrateMethod method,
@@ -79,8 +79,8 @@ void ItemGraphWgt::setGraph(ECalibrateMethod method,
                             std::vector<double> paramVect) {
   m_paramsVect.assign(paramVect.begin(), paramVect.end());
 
-  LOG_DEBUG << (int)method;
-  LOG_DEBUG << points.size() << paramVect.size();
+  // LOG_DEBUG << (int)method;
+  // LOG_DEBUG << points.size() << paramVect.size();
   if (points.size() == 5 && paramVect.size() == 5) {
     LOG_DEBUG << points.at(0).first << points.at(0).second << points.at(1).first
               << points.at(1).second << points.at(2).first

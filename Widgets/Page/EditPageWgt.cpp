@@ -87,6 +87,8 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   // [3]
   m_cardTypeBtns->blockSignals(true);
   for (auto peakPtr : igPtr->m_peakValuePtrVect) {
+    LOG_DEBUG << peakPtr->m_peakType << !peakPtr->m_isDelete;
+
     m_cardTypeBtns->button(peakPtr->m_peakType)
         ->setChecked(!peakPtr->m_isDelete);
 

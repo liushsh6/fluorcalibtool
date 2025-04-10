@@ -8,7 +8,6 @@
 #include "Middle/Delegate/EnumDelegate.h"
 #include "Middle/Delegate/LineEditDelegate.h"
 #include "Middle/Service/ReaCardSrv.h"
-#include "Public/Common/GlobalData.h"
 #include "Widgets/Dialog/NewProjectDlg.h"
 #include "ui_HomePageWgt.h"
 
@@ -75,11 +74,11 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
     if (row != -1) {
       auto ptr = m_model->atRow(row);
       ReaCardSrv::instance().setItemGroup(ptr);
-      GlobalData::instance().mainWindow()->setWindowTitle(ptr->m_batchNumber);
+      // GlobalData::instance().mainWindow()->setWindowTitle(ptr->m_batchNumber);
     } else {
       ReaCardSrv::instance().setItemGroup(nullptr);
-      GlobalData::instance().mainWindow()->setWindowTitle("");
+      // GlobalData::instance().mainWindow()->setWindowTitle("");
     }
-    GlobalData::instance().mainWindow()->enNavButton(row != -1);
+    // GlobalData::instance().mainWindow()->enNavButton(row != -1);
   }
 }

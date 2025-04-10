@@ -106,7 +106,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
 }
 
 void CalibPageWgt::hideEvent(QHideEvent *e) {
-  updateViewToModel();
+  // updateViewToModel();
 
   while (ui->toolBox->count() > 0) {
     ui->toolBox->removeItem(0);
@@ -222,7 +222,7 @@ void CalibPageWgt::updateViewToModel() {
       m_itemWgtMap[key].m_graphWgt->saveItem();
 
       auto col = int(itemMap[key]->m_itemType) * 2;
-      itemMap[key]->m_calibDataPtrVect.clear();
+      // itemMap[key]->m_calibDataPtrVect.clear();
       for (int row = 0; row < m_calibModel->rowCount(); row++) {
         CalibDataPtr calibPtr(new CalibDataPo);
         calibPtr->m_reaction =
@@ -379,16 +379,50 @@ void CalibPageWgt::on_btnDelRow_clicked() {
 }
 
 void CalibPageWgt::on_btnSave_clicked() {
+  auto igPtr = ReaCardSrv::instance().itemGroup();
+  auto itemMap = ReaCardSrv::instance().itemPtrMap();
+
   // 删除全部旧定标数据
   CalibDataPtrVect calibDataPtrVect;
-  auto igPtr = ReaCardSrv::instance().itemGroup();
   for (const auto &itemPtr : igPtr->m_itemPtrVect) {
     calibDataPtrVect.append(itemPtr->m_calibDataPtrVect);
+    itemPtr->m_calibDataPtrVect.clear();
   }
   qx::dao::delete_by_id(calibDataPtrVect);
 
-  updateViewToModel();
+  igPtr->m_calibMethon =
+      (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
+
+  for (auto key : itemMap.keys()) {
+    if (!itemMap[key]->m_isDelete) {
+      m_itemWgtMap[key].m_toolWgt->saveItem();
+      m_itemWgtMap[key].m_graphWgt->saveItem();
+
+      auto col = int(itemMap[key]->m_itemType) * 2;
+      // itemMap[key]->m_calibDataPtrVect.clear();
+      for (int row = 0; row < m_calibModel->rowCount(); row++) {
+        CalibDataPtr calibPtr(new CalibDataPo);
+        calibPtr->m_reaction =
+            m_calibModel->data(m_calibModel->index(row, col)).toDouble();
+        calibPtr->m_density =
+            m_calibModel->data(m_calibModel->index(row, col + 1)).toDouble();
+        calibPtr->m_itemPtr = itemMap[key];
+
+        itemMap[key]->m_calibDataPtrVect << calibPtr;
+      }
+    }
+  }
+
   qx::dao::save_with_all_relation(igPtr->m_itemPtrVect);
+
+  LOG_DEBUG << igPtr->m_itemPtrVect.size()
+            << igPtr->m_itemPtrVect.first()->m_calibDataPtrVect.size()
+            << igPtr->m_itemPtrVect.first()->m_rangePtrVect.size();
+  for (auto itemPtr : igPtr->m_itemPtrVect) {
+    for (auto calibPtr : itemPtr->m_calibDataPtrVect) {
+      LOG_DEBUG << calibPtr->m_id;
+    }
+  }
 }
 
 void CalibPageWgt::on_cbbDecimalT1_currentIndexChanged(int index) {

@@ -3,8 +3,6 @@
 #include <QxModelView/QxModel.h>
 #include <QxOrm_Impl.h>
 
-#include "Public/Common/GlobalData.h"
-
 // PAGE
 #include "Widgets/Dialog/InstrConnDlg.h"
 #include "Widgets/Page/CalibPageWgt.h"
@@ -26,7 +24,7 @@ MainWindow::MainWindow(QWidget *parent)
 
   resize(1450, 900);
 
-  GlobalData::instance().setMainWindow(this);
+  // GlobalData::instance().setMainWindow(this);
 
   qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");
   qx::QxSqlDatabase::getSingleton()->setDatabaseName("./database.db");
