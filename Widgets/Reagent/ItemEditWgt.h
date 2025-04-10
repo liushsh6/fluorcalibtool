@@ -20,6 +20,8 @@ class ItemEditWgt : public QWidget {
   void setItemPtr(ItemPtr itemPtr);
   void saveItem();
 
+  void getLineRange(double &min, double &max);
+
  signals:
   void decimalsChange(int dec);
 

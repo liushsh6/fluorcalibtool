@@ -89,6 +89,11 @@ void ItemEditWgt::saveItem() {
   }
 }
 
+void ItemEditWgt::getLineRange(double &min, double &max) {
+  min = ui->dsbxLineMin->value();
+  max = ui->dsbxLineMax->value();
+}
+
 void ItemEditWgt::on_btnAdd_clicked() {
   for (int i = 0; i < m_rangeModel->rowCount(); i++) {
     if (ui->tableVRange->isRowHidden(i)) {
@@ -110,5 +115,14 @@ void ItemEditWgt::on_btnMinus_clicked() {
 void ItemEditWgt::on_cbbDecimal_currentIndexChanged(int index) {
   ui->dsbxLineMin->setDecimals(index);
   ui->dsbxLineMax->setDecimals(index);
+
+  auto delegate = ui->tableVRange->itemDelegateForColumn(0);
+  auto sbx = static_cast<DoubleSpinBoxDelegate *>(delegate);
+  if (sbx) sbx->setDecimals(index);
+
+  delegate = ui->tableVRange->itemDelegateForColumn(1);
+  sbx = static_cast<DoubleSpinBoxDelegate *>(delegate);
+  if (sbx) sbx->setDecimals(index);
+
   emit decimalsChange(index);
 }

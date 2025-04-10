@@ -119,13 +119,6 @@
             <string>仪器定标</string>
            </property>
            <layout class="QGridLayout" name="gridLayout_10">
-            <item row="1" column="0">
-             <widget class="QPushButton" name="btnStartMeasure">
-              <property name="text">
-               <string>开始测量</string>
-              </property>
-             </widget>
-            </item>
             <item row="0" column="0">
              <widget class="QLabel" name="lblNetSta">
               <property name="text">
@@ -136,10 +129,10 @@
               </property>
              </widget>
             </item>
-            <item row="2" column="0">
-             <widget class="QPushButton" name="pushButton">
+            <item row="1" column="0">
+             <widget class="QPushButton" name="btnStartMeasure">
               <property name="text">
-               <string>测试</string>
+               <string>开始测量</string>
               </property>
              </widget>
             </item>
@@ -153,7 +146,7 @@
            </property>
            <layout class="QGridLayout" name="gridLayout_3">
             <item row="2" column="1">
-             <widget class="QPushButton" name="pushButton_3">
+             <widget class="QPushButton" name="btnCalcAbs">
               <property name="text">
                <string>计算幅度</string>
               </property>
@@ -167,14 +160,14 @@
              </widget>
             </item>
             <item row="2" column="0">
-             <widget class="QPushButton" name="pushButton_2">
+             <widget class="QPushButton" name="btnCalcSlob">
               <property name="text">
                <string>反算溶度</string>
               </property>
              </widget>
             </item>
             <item row="2" column="2">
-             <widget class="QPushButton" name="pushButton_4">
+             <widget class="QPushButton" name="btnClear">
               <property name="text">
                <string>清空</string>
               </property>
@@ -239,7 +232,7 @@
                <number>0</number>
               </property>
               <item row="0" column="0">
-               <widget class="ChartView" name="chartView"/>
+               <widget class="QChartView" name="chartView"/>
               </item>
              </layout>
             </widget>
@@ -302,9 +295,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>ChartView</class>
+   <class>QChartView</class>
    <extends>QGraphicsView</extends>
-   <header>Widgets/Graphics/ChartView.h</header>
+   <header>QtCharts/qchartview.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

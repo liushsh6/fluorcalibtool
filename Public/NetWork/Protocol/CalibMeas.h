@@ -6,20 +6,14 @@
 
 class CalibMeasRqs : public cdt::ICmdData {
  public:
-  ECalibrateMethod m_calibType;
-  QVector<double> m_solbVect;
+  int m_times;  // 测量次数
+  int m_count;  // 测量数量
 
  public:
   QByteArray toJson() override {
-    QVariantList solbList;
-    for (auto value : m_solbVect) {
-      solbList.append(value);
-    }
-    LOG_DEBUG << solbList;
-
     QVariantMap obj;
-    obj.insert("calibType", (int)m_calibType);
-    obj.insert("solbVect", solbList);
+    obj.insert("times", m_times);
+    obj.insert("count", m_count);
 
     return construct(obj);
   }
@@ -27,18 +21,13 @@ class CalibMeasRqs : public cdt::ICmdData {
   bool jsonFrom(QByteArray buf) override {
     auto obj = construct(buf);
 
-    if (obj.contains("calibType")) {
-      m_calibType =
-          static_cast<ECalibrateMethod>(obj.value("calibType").toInt());
+    if (obj.contains("times")) {
+      m_times = obj.value("times").toInt();
     } else
       return false;
 
-    if (obj.contains("solbVect")) {
-      m_solbVect.clear();
-      const auto& jsArr = obj.value("solbVect").toList();
-      for (const auto& val : jsArr) {
-        m_solbVect.push_back(val.toDouble());
-      }
+    if (obj.contains("count")) {
+      m_count = obj.value("count").toInt();
     } else
       return false;
 

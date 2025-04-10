@@ -28,6 +28,8 @@ class ItemGraphWgt : public QWidget {
                 std::vector<std::pair<double, double>> points,
                 std::vector<double> paramVect);
 
+  auto paramsVect() { return m_paramsVect; }
+
  private:
   QString calParaStr(const std::vector<double> &paraVect,
                      const std::vector<QString> &paramNameVect);

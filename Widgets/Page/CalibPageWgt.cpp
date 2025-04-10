@@ -1,5 +1,9 @@
 #include "CalibPageWgt.h"
 
+#include <QLineSeries>
+#include <QMessageBox>
+#include <QValueAxis>
+
 #include "Common/GlobalEnum.h"
 #include "Database/Po/CalibDataPo.h"
 #include "Database/Po/ItemPo.h"
@@ -21,18 +25,6 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
   ui->setupUi(this);
 
   ui->splitter->setSizes({250, 1000});
-
-  m_itemWgtMap = {
-      {ItemPo::IT_T1,
-       {QString::fromLocal8Bit("项目T1"), new ItemEditWgt(),
-        new ItemGraphWgt()}},
-      {ItemPo::IT_T2,
-       {QString::fromLocal8Bit("项目T2"), new ItemEditWgt(),
-        new ItemGraphWgt()}},
-      {ItemPo::IT_T3,
-       {QString::fromLocal8Bit("项目T3"), new ItemEditWgt(),
-        new ItemGraphWgt()}},
-  };
 
   this->createChart();
   this->createSocket();
@@ -73,7 +65,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
       auto &itemWgt = m_itemWgtMap[key];
       ui->toolBox->addItem(itemWgt.m_toolWgt, itemWgt.m_name);
       ui->tabWidget->addTab(itemWgt.m_graphWgt, itemWgt.m_name);
-      ui->cbbVerifyItemSel->addItem(itemWgt.m_name);
+      ui->cbbVerifyItemSel->addItem(itemWgt.m_name, key);
 
       // 填写项目内容
       itemWgt.m_toolWgt->setItemPtr(itemMap[key]);
@@ -120,7 +112,6 @@ void CalibPageWgt::hideEvent(QHideEvent *e) {
 void CalibPageWgt::createChart() {
   //[0]
   QChart *chart = new QChart();
-  chart->legend()->hide();
   chart->setTitle(QString::fromLocal8Bit("原始数据"));
 
   // 添加坐标轴
@@ -150,6 +141,22 @@ void CalibPageWgt::createSocket() {
 void CalibPageWgt::createDataGui() {
   while (ui->toolBox->count() > 0) {
     ui->toolBox->removeItem(0);
+  }
+
+  m_itemWgtMap = {
+      {ItemPo::IT_T1,
+       {QString::fromLocal8Bit("项目T1"), new ItemEditWgt(),
+        new ItemGraphWgt()}},
+      {ItemPo::IT_T2,
+       {QString::fromLocal8Bit("项目T2"), new ItemEditWgt(),
+        new ItemGraphWgt()}},
+      {ItemPo::IT_T3,
+       {QString::fromLocal8Bit("项目T3"), new ItemEditWgt(),
+        new ItemGraphWgt()}},
+  };
+  for (auto itemWgt : m_itemWgtMap.values()) {
+    connect(itemWgt.m_toolWgt, &ItemEditWgt::decimalsChange, this,
+            &CalibPageWgt::decimalChanged);
   }
 
   //[0]
@@ -189,6 +196,7 @@ void CalibPageWgt::createDataGui() {
   ui->tableViewVerify->setModel(m_verifyModel);
   ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
+  on_btnClear_clicked();
 
   // [2]
   ui->cbbCalibType->addItem(
@@ -237,7 +245,24 @@ void CalibPageWgt::updateViewToModel() {
   }
 }
 
-void CalibPageWgt::on_btnStartMeasure_clicked() {}
+void CalibPageWgt::on_btnStartMeasure_clicked() {
+  auto igPtr = ReaCardSrv::instance().itemGroup();
+
+  if (!TcpSocket::instance().isConnection()) {
+    QMessageBox::warning(this, QString::fromLocal8Bit("警告"),
+                         QString::fromLocal8Bit("请先连接仪器"));
+    return;
+  }
+
+  ui->chartView->chart()->removeAllSeries();
+
+  CalibMeasRqs rqs;
+  rqs.m_times = m_calibModel->rowCount();
+  rqs.m_count = igPtr->m_collectingPoints;
+
+  TcpSocket::instance().sendFrame(Instruction::CalibrationMeasure,
+                                  rqs.toJson());
+}
 
 void CalibPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
   if (QAbstractSocket::ConnectedState == sta) {
@@ -250,7 +275,48 @@ void CalibPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
 }
 
 void CalibPageWgt::frameReady(Instruction instruction, QByteArray buf) {
-  // ok
+  if (instruction == Instruction::CalibrationMeasure) {
+    auto chart = ui->chartView->chart();
+    auto axisX = chart->axes(Qt::Horizontal).first();
+    auto axisY = chart->axes(Qt::Vertical).first();
+
+    CalibMeasRpy rpy;
+    if (rpy.jsonFrom(buf)) {
+      QLineSeries *series = new QLineSeries(chart);
+      for (int i = 0; i < rpy.m_data.size(); i += 2) {
+        uint16_t yDat =
+            ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
+        series->append(i / 2, yDat);
+      }
+      chart->addSeries(series);
+      series->attachAxis(axisX);
+      series->attachAxis(axisY);
+
+      // m_testTimes++;
+      // ui->lblCurTimes->setText(QString::number(m_testTimes));
+      // if (m_testTimes >= ui->sbxTimes->value()) {
+      //     ui->widgetA->setEnabled(true);
+      //     ui->groupBoxDataCollect->setEnabled(true);
+      //     ui->groupBoxReagentCard->setEnabled(true);
+      // }
+    }
+  }
+}
+
+void CalibPageWgt::decimalChanged(int dec) {
+  auto wgt = qobject_cast<ItemEditWgt *>(sender());
+  for (auto key : m_itemWgtMap.keys()) {
+    if (m_itemWgtMap[key].m_toolWgt == wgt) {
+      auto col = int(key) * 2;
+      auto delegate = ui->tableViewCalib->itemDelegateForColumn(col);
+      auto sbx = static_cast<DoubleSpinBoxDelegate *>(delegate);
+      if (sbx) sbx->setDecimals(dec);
+
+      delegate = ui->tableViewCalib->itemDelegateForColumn(col + 1);
+      sbx = static_cast<DoubleSpinBoxDelegate *>(delegate);
+      if (sbx) sbx->setDecimals(dec);
+    }
+  }
 }
 
 void CalibPageWgt::on_cbbCalibType_currentIndexChanged(int index) {
@@ -415,33 +481,14 @@ void CalibPageWgt::on_btnSave_clicked() {
 
   qx::dao::save_with_all_relation(igPtr->m_itemPtrVect);
 
-  LOG_DEBUG << igPtr->m_itemPtrVect.size()
-            << igPtr->m_itemPtrVect.first()->m_calibDataPtrVect.size()
-            << igPtr->m_itemPtrVect.first()->m_rangePtrVect.size();
-  for (auto itemPtr : igPtr->m_itemPtrVect) {
-    for (auto calibPtr : itemPtr->m_calibDataPtrVect) {
-      LOG_DEBUG << calibPtr->m_id;
-    }
-  }
-}
-
-void CalibPageWgt::on_cbbDecimalT1_currentIndexChanged(int index) {
-  // ui->dsbxLineMinT1->setDecimals(index);
-  // ui->dsbxLineMaxT1->setDecimals(index);
-  // auto sbx = static_cast<DoubleSpinBoxDelegate *>(
-  //     ui->tableVRangeT1->itemDelegateForColumn(0));
-  // sbx->setDecimals(index);
-  // sbx = static_cast<DoubleSpinBoxDelegate *>(
-  //     ui->tableVRangeT1->itemDelegateForColumn(1));
-  // sbx->setDecimals(index);
-
-  // sbx = static_cast<DoubleSpinBoxDelegate *>(
-  //     ui->tableViewCalib->itemDelegateForColumn(0));
-  // sbx->setDecimals(index);
-
-  // sbx = static_cast<DoubleSpinBoxDelegate *>(
-  //     ui->tableViewCalib->itemDelegateForColumn(1));
-  // sbx->setDecimals(index);
+  // LOG_DEBUG << igPtr->m_itemPtrVect.size()
+  //           << igPtr->m_itemPtrVect.first()->m_calibDataPtrVect.size()
+  //           << igPtr->m_itemPtrVect.first()->m_rangePtrVect.size();
+  // for (auto itemPtr : igPtr->m_itemPtrVect) {
+  //   for (auto calibPtr : itemPtr->m_calibDataPtrVect) {
+  //     LOG_DEBUG << calibPtr->m_id;
+  //   }
+  // }
 }
 
 void CalibPageWgt::on_cbbVerifyItemSel_currentIndexChanged(int index) {
@@ -454,4 +501,49 @@ void CalibPageWgt::on_cbbVerifyItemSel_currentIndexChanged(int index) {
   // sbx = static_cast<DoubleSpinBoxDelegate *>(
   //     ui->tableViewVerify->itemDelegateForColumn(1));
   // sbx->setDecimals(cbbDecArr[index]->currentIndex());
+}
+
+void CalibPageWgt::on_btnClear_clicked() {
+  for (int i = 0; i < m_verifyModel->rowCount(); i++) {
+    for (int j = 0; j < m_verifyModel->columnCount(); j++) {
+      m_verifyModel->setData(m_verifyModel->index(i, j), 0);
+    }
+  }
+}
+
+void CalibPageWgt::on_btnCalcSlob_clicked() {
+  auto itemType = (ItemPo::ItemType)ui->cbbVerifyItemSel->currentData().toInt();
+  auto method = (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
+  auto calPtr = CalAlgoAgent::instance().create(method);
+  if (calPtr->init(m_itemWgtMap[itemType].m_graphWgt->paramsVect())) {
+    for (int i = 0; i < m_verifyModel->rowCount(); i++) {
+      double y = 0;
+      double x = m_verifyModel->data(m_verifyModel->index(i, 0)).toDouble();
+      if (x == 0) continue;
+      if (calPtr->calcR(x, y)) {
+        m_verifyModel->setData(m_verifyModel->index(i, 1), y);
+      }
+    }
+  }
+}
+
+void CalibPageWgt::on_btnCalcAbs_clicked() {
+  auto itemType = (ItemPo::ItemType)ui->cbbVerifyItemSel->currentData().toInt();
+  auto method = (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
+  auto calPtr = CalAlgoAgent::instance().create(method);
+
+  if (calPtr->init(m_itemWgtMap[itemType].m_graphWgt->paramsVect())) {
+    for (int i = 0; i < m_verifyModel->rowCount(); i++) {
+      double x = 0;
+      double y = m_verifyModel->data(m_verifyModel->index(i, 1)).toDouble();
+      if (y == 0) continue;
+
+      double min, max;
+      m_itemWgtMap[itemType].m_toolWgt->getLineRange(min, max);
+
+      if (calPtr->calcC(y, x, min, max)) {
+        m_verifyModel->setData(m_verifyModel->index(i, 0), x);
+      }
+    }
+  }
 }

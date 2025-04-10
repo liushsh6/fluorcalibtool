@@ -50,6 +50,8 @@ class CalibPageWgt : public QWidget {
 
   void frameReady(Instruction instruction, QByteArray buf);
 
+  void decimalChanged(int dec);
+
  private slots:
   void on_btnStartMeasure_clicked();
 
@@ -63,16 +65,17 @@ class CalibPageWgt : public QWidget {
 
   void on_btnSave_clicked();
 
-  void on_cbbDecimalT1_currentIndexChanged(int index);
-
   void on_cbbVerifyItemSel_currentIndexChanged(int index);
+
+  void on_btnClear_clicked();
+
+  void on_btnCalcSlob_clicked();
+
+  void on_btnCalcAbs_clicked();
 
  private:
   Ui::CalibPageWgt *ui;
 
-  QStandardItemModel *m_rangeModelT1;
-  QStandardItemModel *m_rangeModelT2;
-  QStandardItemModel *m_rangeModelT3;
   QStandardItemModel *m_calibModel;
   QStandardItemModel *m_verifyModel;
 
