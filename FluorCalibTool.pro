@@ -1,4 +1,4 @@
-QT       += core gui charts network
+QT       += core gui charts network serialport
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -10,14 +10,17 @@ CONFIG += c++17
 
 DEFINES += _BUILDING
 INCLUDEPATH += $$PWD/Ext/QxOrm/include
+INCLUDEPATH += $$PWD/Ext/cryptopp564/include
 include($$PWD/Ext/QxOrm/QxOrm.pri)
 
 # linux only
 unix:!macx{
     CONFIG(debug, debug|release) {
         LIBS += -L$$PWD/Ext/QxOrm/lib/linux -lQxOrmd
+        LIBS += -L$$PWD/Ext/cryptopp564/lib/linux -lcryptopp564d
     } else {
         LIBS += -L$$PWD/Ext/QxOrm/lib/linux -lQxOrm
+        LIBS += -L$$PWD/Ext/cryptopp564/lib/linux -lcryptopp564
     }
 }
 
@@ -25,8 +28,10 @@ unix:!macx{
 win32 {
     CONFIG(debug, debug|release) {
         LIBS += -L$$PWD/Ext/QxOrm/lib/win32 -lQxOrmd
+        LIBS += -L$$PWD/Ext/cryptopp564/lib/win32 -lcryptopp564d
     } else {
         LIBS += -L$$PWD/Ext/QxOrm/lib/win32 -lQxOrm
+        LIBS += -L$$PWD/Ext/cryptopp564/lib/win32 -lcryptopp564d
     }
 }
 
@@ -81,6 +86,8 @@ SOURCES += \
     Public/CalAlgo/Srv/CalAlgoAgent.cpp \
     Public/CalAlgo/Srv/CalAlgoFactory.cpp \
     Public/CalAlgo/Srv/CalAlgoSrv.cpp \
+    Public/CardReader/CardReader.cpp \
+    Public/CardReader/HXW523.cpp \
     Public/NetWork/TcpSocket.cpp \
     Public/QrCode/CalibrateParam.cpp \
     Public/Utils/Logger.cpp \
@@ -138,6 +145,8 @@ HEADERS += \
     Public/CalAlgo/Srv/CalAlgoAgent.h \
     Public/CalAlgo/Srv/CalAlgoFactory.h \
     Public/CalAlgo/Srv/CalAlgoSrv.h \
+    Public/CardReader/CardReader.h \
+    Public/CardReader/HXW523.h \
     Public/Common/GlobalEnum.h \
     Public/NetWork/Frame/CDFactory.h \
     Public/NetWork/Frame/ICmdData.h \
@@ -147,6 +156,7 @@ HEADERS += \
     Public/NetWork/Protocol/HandShake.h \
     Public/NetWork/TcpSocket.h \
     Public/QrCode/CalibrateParam.h \
+    Public/Utils/CharCode.h \
     Public/Utils/Logger.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \

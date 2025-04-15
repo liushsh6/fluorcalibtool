@@ -5,6 +5,7 @@
 
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
+#include "Middle/Control/MainCtrl.h"
 #include "Middle/Delegate/EnumDelegate.h"
 #include "Middle/Delegate/LineEditDelegate.h"
 #include "Middle/Service/ReaCardSrv.h"
@@ -58,6 +59,9 @@ void HomePageWgt::on_btnDel_clicked() {
     if (rst == QMessageBox::Yes) {
       int row = selectedRows.first().row();
       m_model->remove(row);
+      if (m_model->rowCount() == 0) {
+        MainCtrl::instance().mainWin()->enNavButton(false);
+      }
     }
   }
 }
@@ -74,11 +78,10 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
     if (row != -1) {
       auto ptr = m_model->atRow(row);
       ReaCardSrv::instance().setItemGroup(ptr);
-      // GlobalData::instance().mainWindow()->setWindowTitle(ptr->m_batchNumber);
     } else {
       ReaCardSrv::instance().setItemGroup(nullptr);
-      // GlobalData::instance().mainWindow()->setWindowTitle("");
     }
-    // GlobalData::instance().mainWindow()->enNavButton(row != -1);
+
+    MainCtrl::instance().mainWin()->enNavButton(row != -1);
   }
 }

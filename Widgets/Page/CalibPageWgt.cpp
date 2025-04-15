@@ -1,5 +1,7 @@
 #include "CalibPageWgt.h"
 
+#include <QBuffer>
+#include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
 #include <QValueAxis>
@@ -8,6 +10,7 @@
 #include "Database/Po/CalibDataPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/RangePo.h"
+#include "Middle/Control/MainCtrl.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/ReaCardSrv.h"
@@ -93,6 +96,43 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
       }
     }
   }
+
+#if 1
+
+  ItemGroupPo po;
+
+  // (*igPtr).m_itemPtrVect.first()->m_calibDataPtrVect.clear();
+
+  LOG_DEBUG << (*igPtr).m_name << (*igPtr).m_itemPtrVect.size()
+            << (*igPtr).m_peakValuePtrVect.size();
+
+  QByteArray byteArr;
+
+  QBuffer buffer1(&byteArr);
+  buffer1.open(QIODevice::WriteOnly);
+  QDataStream in(&buffer1);
+  in.setVersion(QDataStream::Qt_4_0);
+  in << *igPtr;
+  buffer1.close();
+
+  int len0 = byteArr.size();
+  QByteArray data = qCompress(byteArr);
+  int len1 = data.size();
+  data.prepend(QByteArray::number(data.size()));
+  int len2 = data.size();
+
+  LOG_DEBUG << len0 << len1 << len2 << data.toHex();
+
+  QBuffer buffer2(&byteArr);
+  buffer2.open(QIODevice::ReadOnly);
+  QDataStream out(&buffer2);
+  out.setVersion(QDataStream::Qt_4_0);
+  out >> po;
+  buffer2.close();
+
+  LOG_DEBUG << po.m_name << po.m_itemPtrVect.size()
+            << po.m_peakValuePtrVect.size();
+#endif
 
   QWidget::showEvent(e);
 }
@@ -249,12 +289,18 @@ void CalibPageWgt::on_btnStartMeasure_clicked() {
   auto igPtr = ReaCardSrv::instance().itemGroup();
 
   if (!TcpSocket::instance().isConnection()) {
-    QMessageBox::warning(this, QString::fromLocal8Bit("警告"),
-                         QString::fromLocal8Bit("请先连接仪器"));
+    int rst = QMessageBox::question(
+        this, QString::fromLocal8Bit("警告"),
+        QString::fromLocal8Bit("请先连接仪器，是否去连接仪器？"));
+    if (rst == QMessageBox::Yes) {
+      MainCtrl::instance().mainWin()->on_actionInstr_triggered();
+    }
     return;
   }
 
+  m_testTimes = 0;
   ui->chartView->chart()->removeAllSeries();
+  MainCtrl::instance().mainWin()->setEnabled(false);
 
   CalibMeasRqs rqs;
   rqs.m_times = m_calibModel->rowCount();
@@ -288,17 +334,24 @@ void CalibPageWgt::frameReady(Instruction instruction, QByteArray buf) {
             ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
         series->append(i / 2, yDat);
       }
+      series->setName(QString::fromLocal8Bit("溶液%1").arg(m_testTimes + 1));
       chart->addSeries(series);
       series->attachAxis(axisX);
       series->attachAxis(axisY);
 
-      // m_testTimes++;
-      // ui->lblCurTimes->setText(QString::number(m_testTimes));
-      // if (m_testTimes >= ui->sbxTimes->value()) {
-      //     ui->widgetA->setEnabled(true);
-      //     ui->groupBoxDataCollect->setEnabled(true);
-      //     ui->groupBoxReagentCard->setEnabled(true);
-      // }
+      m_testTimes++;
+      if (m_testTimes >= m_calibModel->rowCount()) {
+        MainCtrl::instance().mainWin()->setEnabled(true);
+        // ui->widgetA->setEnabled(true);
+        // ui->groupBoxDataCollect->setEnabled(true);
+        // ui->groupBoxReagentCard->setEnabled(true);
+
+        const auto markers = chart->legend()->markers();
+        for (QLegendMarker *marker : markers) {
+          connect(marker, &QLegendMarker::clicked, this,
+                  &CalibPageWgt::handleMarkerClicked);
+        }
+      }
     }
   }
 }
@@ -315,6 +368,48 @@ void CalibPageWgt::decimalChanged(int dec) {
       delegate = ui->tableViewCalib->itemDelegateForColumn(col + 1);
       sbx = static_cast<DoubleSpinBoxDelegate *>(delegate);
       if (sbx) sbx->setDecimals(dec);
+    }
+  }
+}
+
+void CalibPageWgt::handleMarkerClicked() {
+  auto marker = qobject_cast<QLegendMarker *>(sender());
+  Q_ASSERT(marker);
+
+  switch (marker->type()) {
+    case QLegendMarker::LegendMarkerTypeXY: {
+      marker->series()->setVisible(!marker->series()->isVisible());
+      marker->setVisible(true);
+
+      // Dim the marker, if series is not visible
+      qreal alpha = 1.0;
+
+      if (!marker->series()->isVisible()) alpha = 0.5;
+
+      QColor color;
+      QBrush brush = marker->labelBrush();
+      color = brush.color();
+      color.setAlphaF(alpha);
+      brush.setColor(color);
+      marker->setLabelBrush(brush);
+
+      brush = marker->brush();
+      color = brush.color();
+      color.setAlphaF(alpha);
+      brush.setColor(color);
+      marker->setBrush(brush);
+
+      QPen pen = marker->pen();
+      color = pen.color();
+      color.setAlphaF(alpha);
+      pen.setColor(color);
+      marker->setPen(pen);
+
+      break;
+    }
+    default: {
+      qDebug("Unknown marker type");
+      break;
     }
   }
 }
@@ -489,18 +584,6 @@ void CalibPageWgt::on_btnSave_clicked() {
   //     LOG_DEBUG << calibPtr->m_id;
   //   }
   // }
-}
-
-void CalibPageWgt::on_cbbVerifyItemSel_currentIndexChanged(int index) {
-  // static std::array<QComboBox *, 3> cbbDecArr = {
-  //     ui->cbbDecimalT1, ui->cbbDecimalT2, ui->cbbDecimalT3};
-
-  // auto sbx = static_cast<DoubleSpinBoxDelegate *>(
-  //     ui->tableViewVerify->itemDelegateForColumn(0));
-  // sbx->setDecimals(cbbDecArr[index]->currentIndex());
-  // sbx = static_cast<DoubleSpinBoxDelegate *>(
-  //     ui->tableViewVerify->itemDelegateForColumn(1));
-  // sbx->setDecimals(cbbDecArr[index]->currentIndex());
 }
 
 void CalibPageWgt::on_btnClear_clicked() {

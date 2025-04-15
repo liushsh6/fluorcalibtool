@@ -40,17 +40,14 @@ class CalibPageWgt : public QWidget {
 
   void updateViewToModel();
 
-  QString calParaStr(const std::vector<double> &paraVect,
-                     const std::vector<QString> &paramNameVect);
-
-  void getItemData(ItemPtr itemPtr);
-
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
 
   void frameReady(Instruction instruction, QByteArray buf);
 
   void decimalChanged(int dec);
+
+  void handleMarkerClicked();
 
  private slots:
   void on_btnStartMeasure_clicked();
@@ -65,8 +62,6 @@ class CalibPageWgt : public QWidget {
 
   void on_btnSave_clicked();
 
-  void on_cbbVerifyItemSel_currentIndexChanged(int index);
-
   void on_btnClear_clicked();
 
   void on_btnCalcSlob_clicked();
@@ -78,6 +73,8 @@ class CalibPageWgt : public QWidget {
 
   QStandardItemModel *m_calibModel;
   QStandardItemModel *m_verifyModel;
+
+  int m_testTimes;
 
   struct ItemWgt {
     QString m_name;

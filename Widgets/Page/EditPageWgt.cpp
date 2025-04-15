@@ -12,6 +12,7 @@
 
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
+#include "Middle/Control/MainCtrl.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/ReaCardSrv.h"
 #include "Public/NetWork/Protocol/ContiMeas.h"
@@ -87,7 +88,7 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   // [3]
   m_cardTypeBtns->blockSignals(true);
   for (auto peakPtr : igPtr->m_peakValuePtrVect) {
-    LOG_DEBUG << peakPtr->m_peakType << !peakPtr->m_isDelete;
+    // LOG_DEBUG << peakPtr->m_peakType << !peakPtr->m_isDelete;
 
     m_cardTypeBtns->button(peakPtr->m_peakType)
         ->setChecked(!peakPtr->m_isDelete);
@@ -289,16 +290,21 @@ void EditPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
 
 void EditPageWgt::on_btnStartMeasure_clicked() {
   if (!TcpSocket::instance().isConnection()) {
-    QMessageBox::warning(this, QString::fromLocal8Bit("警告"),
-                         QString::fromLocal8Bit("请先连接仪器"));
+    int rst = QMessageBox::question(
+        this, QString::fromLocal8Bit("警告"),
+        QString::fromLocal8Bit("请先连接仪器，是否去连接仪器？"));
+    if (rst == QMessageBox::Yes) {
+      MainCtrl::instance().mainWin()->on_actionInstr_triggered();
+    }
     return;
   }
 
   m_testTimes = 0;
   ui->chartView->chart()->removeAllSeries();
-  ui->widgetA->setEnabled(false);
-  ui->groupBoxDataCollect->setEnabled(false);
-  ui->groupBoxReagentCard->setEnabled(false);
+  MainCtrl::instance().mainWin()->setEnabled(false);
+  // ui->widgetA->setEnabled(false);
+  // ui->groupBoxDataCollect->setEnabled(false);
+  // ui->groupBoxReagentCard->setEnabled(false);
 
   ContiMeasRqs rqs;
   rqs.m_count = ui->sbxColle->value();
@@ -327,9 +333,10 @@ void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
       m_testTimes++;
       ui->lblCurTimes->setText(QString::number(m_testTimes));
       if (m_testTimes >= ui->sbxTimes->value()) {
-        ui->widgetA->setEnabled(true);
-        ui->groupBoxDataCollect->setEnabled(true);
-        ui->groupBoxReagentCard->setEnabled(true);
+        MainCtrl::instance().mainWin()->setEnabled(true);
+        // ui->widgetA->setEnabled(true);
+        // ui->groupBoxDataCollect->setEnabled(true);
+        // ui->groupBoxReagentCard->setEnabled(true);
       }
     }
   }

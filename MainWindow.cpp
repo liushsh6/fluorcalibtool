@@ -17,6 +17,7 @@
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
 #include "Database/Po/RangePo.h"
+#include "Middle/Control/MainCtrl.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
@@ -24,7 +25,8 @@ MainWindow::MainWindow(QWidget *parent)
 
   resize(1450, 900);
 
-  // GlobalData::instance().setMainWindow(this);
+  MainCtrl::instance().setMainWin(this);
+  this->enNavButton(false);
 
   qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");
   qx::QxSqlDatabase::getSingleton()->setDatabaseName("./database.db");
@@ -54,6 +56,9 @@ MainWindow::MainWindow(QWidget *parent)
   // ui->tbtnEdit->setEnabled(false);
   // ui->tbtnCalib->setEnabled(false);
   // ui->tbtnCard->setEnabled(false);
+
+  // QByteArray buf = "123456";
+  // LOG_DEBUG << "=========" << buf << buf.mid(0, 5) << buf.mid(4, 5) << buf;
 }
 
 MainWindow::~MainWindow() { delete ui; }

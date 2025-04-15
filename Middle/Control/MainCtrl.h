@@ -3,6 +3,7 @@
 
 #include <QObject>
 
+#include "MainWindow.h"
 #include "Singleton.h"
 
 class MainCtrl : public QObject, public Singleton<MainCtrl> {
@@ -11,10 +12,12 @@ class MainCtrl : public QObject, public Singleton<MainCtrl> {
   friend class Singleton<MainCtrl>;
 
  public:
-  // 1
+  void setMainWin(MainWindow *win);
+  MainWindow *mainWin();
 
  private:
-  // 2
+  MainWindow *m_win;
+
  signals:
 };
 

@@ -19,8 +19,7 @@ class MainWindow : public QMainWindow {
 
   void enNavButton(bool en);
 
- private slots:
-
+ public slots:
   void on_actionInstr_triggered();
 
  private:
