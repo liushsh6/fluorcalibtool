@@ -30,15 +30,8 @@ class EditPageWgt : public QWidget {
   void hideEvent(QHideEvent *e) override;
 
  private:
-  void createChart();
-  void createSocket();
   void createDataGui();
-
   void updateViewToModel();
-
- private slots:
-  void stateChanged(QAbstractSocket::SocketState sta);
-  void frameReady(Instruction instruction, QByteArray data);
 
  private slots:
   void onCardTypeBtnClicked(QAbstractButton *btn, bool checked);
@@ -46,9 +39,6 @@ class EditPageWgt : public QWidget {
   void on_cbxIsBootom_toggled(bool checked);
   void on_cbbPeakType_currentIndexChanged(int index);
   void on_btnSave_clicked();
-  void on_btnStartMeasure_clicked();
-
-  void on_sbxColle_valueChanged(int arg1);
 
  private:
   Ui::EditPageWgt *ui;

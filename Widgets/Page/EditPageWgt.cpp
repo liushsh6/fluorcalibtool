@@ -23,35 +23,9 @@
 EditPageWgt::EditPageWgt(QWidget *parent)
     : QWidget(parent), ui(new Ui::EditPageWgt) {
   ui->setupUi(this);
-  ui->splitter->setSizes({250, 1000});
+  ui->splitter->setSizes({290, 1000});
 
-  this->createChart();
-  this->createSocket();
   this->createDataGui();
-
-  // m_scene = new QGraphicsScene(this);
-  // ui->graphicsView->setScene(m_scene);
-
-  // QPixmap pm("/home/sjl/Pictures/inks/drawing.png");
-  // pm = pm.scaled(pm.width() / 2, pm.height() / 2);
-  // auto *pitem = new QGraphicsPixmapItem(pm);
-  // pitem->setPos(0, 0);
-  // m_scene->addItem(pitem);
-
-  // auto *wp1 = new QGraphicsProxyWidget();
-  // wp1->setWidget(new ItemWgt);
-  // wp1->setPos(250, -30);
-  // m_scene->addItem(wp1);
-
-  // auto *wp2 = new QGraphicsProxyWidget();
-  // wp2->setWidget(new ItemWgt);
-  // wp2->setPos(250, 150);
-  // m_scene->addItem(wp2);
-
-  // auto *wp3 = new QGraphicsProxyWidget();
-  // wp3->setWidget(new ItemWgt);
-  // wp3->setPos(250, 330);
-  // m_scene->addItem(wp3);
 }
 
 EditPageWgt::~EditPageWgt() { delete ui; }
@@ -111,35 +85,6 @@ void EditPageWgt::showEvent(QShowEvent *e) {
 void EditPageWgt::hideEvent(QHideEvent *e) {
   updateViewToModel();
   QWidget::hideEvent(e);
-}
-
-void EditPageWgt::createChart() {
-  QChart *chart = new QChart();
-  chart->legend()->hide();
-  chart->setTitle(QString::fromLocal8Bit("原始数据"));
-
-  // 添加坐标轴
-  auto axisX = new QValueAxis();
-  auto axisY = new QValueAxis();
-  axisX->setTitleText("No.");
-  axisY->setTitleText("Ad");
-  chart->addAxis(axisX, Qt::AlignBottom);
-  chart->addAxis(axisY, Qt::AlignLeft);
-
-  axisX->setRange(0, ui->sbxColle->value());
-  axisY->setRange(0, 65535);
-  axisX->setTickCount(9);
-  axisY->setTickCount(9);
-
-  ui->chartView->setChart(chart);
-}
-
-void EditPageWgt::createSocket() {
-  ui->lblNetSta->setStyleSheet("background-color:red");
-  connect(&TcpSocket::instance(), &TcpSocket::stateChanged, this,
-          &EditPageWgt::stateChanged);
-  connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
-          &EditPageWgt::frameReady);
 }
 
 void EditPageWgt::createDataGui() {
@@ -278,70 +223,6 @@ void EditPageWgt::updateViewToModel() {
   }
 }
 
-void EditPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
-  if (QAbstractSocket::ConnectedState == sta) {
-    ui->lblNetSta->setStyleSheet("background-color:green");
-    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器已连接"));
-  } else if (QAbstractSocket::UnconnectedState == sta) {
-    ui->lblNetSta->setStyleSheet("background-color:red");
-    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器未连接"));
-  }
-}
-
-void EditPageWgt::on_btnStartMeasure_clicked() {
-  if (!TcpSocket::instance().isConnection()) {
-    int rst = QMessageBox::question(
-        this, QString::fromLocal8Bit("警告"),
-        QString::fromLocal8Bit("请先连接仪器，是否去连接仪器？"));
-    if (rst == QMessageBox::Yes) {
-      MainCtrl::instance().mainWin()->on_actionInstr_triggered();
-    }
-    return;
-  }
-
-  m_testTimes = 0;
-  ui->chartView->chart()->removeAllSeries();
-  MainCtrl::instance().mainWin()->setEnabled(false);
-  // ui->widgetA->setEnabled(false);
-  // ui->groupBoxDataCollect->setEnabled(false);
-  // ui->groupBoxReagentCard->setEnabled(false);
-
-  ContiMeasRqs rqs;
-  rqs.m_count = ui->sbxColle->value();
-  rqs.m_times = ui->sbxTimes->value();
-  TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure, rqs.toJson());
-}
-
-void EditPageWgt::frameReady(Instruction instruction, QByteArray buf) {
-  if (instruction == Instruction::ContinuousMeasure) {
-    auto chart = ui->chartView->chart();
-    auto axisX = chart->axes(Qt::Horizontal).first();
-    auto axisY = chart->axes(Qt::Vertical).first();
-
-    ContiMeasRpy rpy;
-    if (rpy.jsonFrom(buf)) {
-      QLineSeries *series = new QLineSeries(chart);
-      for (int i = 0; i < rpy.m_data.size(); i += 2) {
-        uint16_t yDat =
-            ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
-        series->append(i / 2, yDat);
-      }
-      chart->addSeries(series);
-      series->attachAxis(axisX);
-      series->attachAxis(axisY);
-
-      m_testTimes++;
-      ui->lblCurTimes->setText(QString::number(m_testTimes));
-      if (m_testTimes >= ui->sbxTimes->value()) {
-        MainCtrl::instance().mainWin()->setEnabled(true);
-        // ui->widgetA->setEnabled(true);
-        // ui->groupBoxDataCollect->setEnabled(true);
-        // ui->groupBoxReagentCard->setEnabled(true);
-      }
-    }
-  }
-}
-
 void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
   if (btn == ui->cbxT1) {
     m_cardTypeBtns->blockSignals(true);
@@ -386,10 +267,4 @@ void EditPageWgt::on_btnSave_clicked() {
   updateViewToModel();
   auto igPtr = ReaCardSrv::instance().itemGroup();
   qx::dao::save_with_all_relation(igPtr);
-}
-
-void EditPageWgt::on_sbxColle_valueChanged(int arg1) {
-  auto chart = ui->chartView->chart();
-  auto axisX = chart->axes(Qt::Horizontal).first();
-  axisX->setRange(0, arg1);
 }

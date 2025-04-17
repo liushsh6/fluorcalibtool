@@ -27,7 +27,7 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
     : QWidget(parent), ui(new Ui::CalibPageWgt) {
   ui->setupUi(this);
 
-  ui->splitter->setSizes({250, 1000});
+  ui->splitter->setSizes({290, 1000});
 
   this->createChart();
   this->createSocket();
@@ -111,7 +111,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   QBuffer buffer1(&byteArr);
   buffer1.open(QIODevice::WriteOnly);
   QDataStream in(&buffer1);
-  in.setVersion(QDataStream::Qt_4_0);
+  in.setVersion(QDataStream::Qt_4_6);
   in << *igPtr;
   buffer1.close();
 
@@ -126,7 +126,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   QBuffer buffer2(&byteArr);
   buffer2.open(QIODevice::ReadOnly);
   QDataStream out(&buffer2);
-  out.setVersion(QDataStream::Qt_4_0);
+  out.setVersion(QDataStream::Qt_4_6);
   out >> po;
   buffer2.close();
 

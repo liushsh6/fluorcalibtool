@@ -55,6 +55,7 @@ INCLUDEPATH += Public/Utils/magic_enum
 
 SOURCES += \
     Database/Base/APo.cpp \
+    Database/Memory/TItemGroupPo.cpp \
     Database/Po/CalibDataPo.cpp \
     Database/Po/ItemGroupPo.cpp \
     Database/Po/ItemPo.cpp \
@@ -78,6 +79,7 @@ SOURCES += \
     Public/CalAlgo/Detail/CalDetail.cpp \
     Public/CalAlgo/Linear/Linear1P.cpp \
     Public/CalAlgo/Linear/Linear2P.cpp \
+    Public/CalAlgo/MeasAlgoSrv.cpp \
     Public/CalAlgo/Nonlinear/Agent/NonlinearAgent.cpp \
     Public/CalAlgo/Nonlinear/Impl/Exp5P.cpp \
     Public/CalAlgo/Nonlinear/Impl/Logic4P.cpp \
@@ -99,6 +101,7 @@ SOURCES += \
     Widgets/Page/CardPageWgt.cpp \
     Widgets/Page/EditPageWgt.cpp \
     Widgets/Page/HomePageWgt.cpp \
+    Widgets/Page/MeasPageWgt.cpp \
     Widgets/Reagent/ItemEditWgt.cpp \
     Widgets/Dialog/NewProjectDlg.cpp \
     Widgets/Reagent/ItemGraphWgt.cpp \
@@ -110,6 +113,7 @@ HEADERS += \
     Database/Base/DbUtil.h \
     Database/Base/export.h \
     Database/Base/precompiled.h \
+    Database/Memory/TItemGroupPo.h \
     Database/Po/CalibDataPo.h \
     Database/Po/ItemGroupPo.h \
     Database/Po/ItemPo.h \
@@ -137,6 +141,7 @@ HEADERS += \
     Public/CalAlgo/Detail/CalDetail.h \
     Public/CalAlgo/Linear/Linear1P.h \
     Public/CalAlgo/Linear/Linear2P.h \
+    Public/CalAlgo/MeasAlgoSrv.h \
     Public/CalAlgo/Nonlinear/Agent/NonlinearAgent.h \
     Public/CalAlgo/Nonlinear/Impl/Exp5P.h \
     Public/CalAlgo/Nonlinear/Impl/Logic4P.h \
@@ -177,6 +182,7 @@ HEADERS += \
     Widgets/Page/CardPageWgt.h \
     Widgets/Page/EditPageWgt.h \
     Widgets/Page/HomePageWgt.h \
+    Widgets/Page/MeasPageWgt.h \
     Widgets/Reagent/ItemEditWgt.h \
     Widgets/Dialog/NewProjectDlg.h \
     Widgets/Reagent/ItemGraphWgt.h
@@ -189,6 +195,7 @@ FORMS += \
     Widgets/Page/CardPageWgt.ui \
     Widgets/Page/EditPageWgt.ui \
     Widgets/Page/HomePageWgt.ui \
+    Widgets/Page/MeasPageWgt.ui \
     Widgets/Reagent/ItemEditWgt.ui \
     Widgets/Dialog/NewProjectDlg.ui \
     Widgets/Reagent/ItemGraphWgt.ui

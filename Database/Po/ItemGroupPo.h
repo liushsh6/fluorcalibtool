@@ -20,7 +20,7 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
 
  public:
   // 适用机型
-  enum DeviceType { DT_Fluor };
+  enum DeviceType { DT_Fluor, DT_HandHeld };
 
   // 峰值算法
   enum PeakAlgor { PCM_Area, PCM_Mean };

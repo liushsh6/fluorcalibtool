@@ -9,6 +9,7 @@
 #include "Widgets/Page/CardPageWgt.h"
 #include "Widgets/Page/EditPageWgt.h"
 #include "Widgets/Page/HomePageWgt.h"
+#include "Widgets/Page/MeasPageWgt.h"
 #include "ui_MainWindow.h"
 
 // PO
@@ -42,14 +43,16 @@ MainWindow::MainWindow(QWidget *parent)
 
   ui->stackedWidget->addWidget(new HomePageWgt());
   ui->stackedWidget->addWidget(new EditPageWgt());
+  ui->stackedWidget->addWidget(new MeasPageWgt());
   ui->stackedWidget->addWidget(new CalibPageWgt());
   ui->stackedWidget->addWidget(new CardPageWgt());
 
   m_navBtnGroup = new QButtonGroup(this);
   m_navBtnGroup->addButton(ui->tbtnHome, 0);
   m_navBtnGroup->addButton(ui->tbtnEdit, 1);
-  m_navBtnGroup->addButton(ui->tbtnCalib, 2);
-  m_navBtnGroup->addButton(ui->tbtnCard, 3);
+  m_navBtnGroup->addButton(ui->tbtnMeasure, 2);
+  m_navBtnGroup->addButton(ui->tbtnCalib, 3);
+  m_navBtnGroup->addButton(ui->tbtnCard, 4);
   connect(m_navBtnGroup, &QButtonGroup::idClicked, ui->stackedWidget,
           &QStackedWidget::setCurrentIndex);
 
@@ -67,6 +70,7 @@ void MainWindow::enNavButton(bool en) {
   ui->tbtnEdit->setEnabled(en);
   ui->tbtnCalib->setEnabled(en);
   ui->tbtnCard->setEnabled(en);
+  ui->tbtnMeasure->setEnabled(en);
 }
 
 void MainWindow::on_actionInstr_triggered() { InstrConnDlg::instance().exec(); }

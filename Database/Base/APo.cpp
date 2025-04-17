@@ -9,8 +9,8 @@ void register_class(QxClass<APo>& t) {
 
   pData = t.id(&APo::m_id, "id");
 
-  pData = t.data(&APo::m_createTime, "create_time");
-  pData = t.data(&APo::m_updateTime, "update_time");
+  // pData = t.data(&APo::m_createTime, "create_time");
+  // pData = t.data(&APo::m_updateTime, "update_time");
 }
 }  // namespace qx
 

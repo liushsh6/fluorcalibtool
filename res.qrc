@@ -5,5 +5,6 @@
         <file>Res/main/edit.svg</file>
         <file>Res/main/home.svg</file>
         <file>Res/csszxsw.png</file>
+        <file>Res/main/measure.svg</file>
     </qresource>
 </RCC>
