@@ -60,7 +60,8 @@ MainWindow::MainWindow(QWidget *parent)
   // ui->tbtnCalib->setEnabled(false);
   // ui->tbtnCard->setEnabled(false);
 
-  // QByteArray buf = "123456";
+  QByteArray buf = "123456";
+  LOG_DEBUG << buf.left(2);
   // LOG_DEBUG << "=========" << buf << buf.mid(0, 5) << buf.mid(4, 5) << buf;
 }
 

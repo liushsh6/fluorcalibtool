@@ -1,6 +1,6 @@
 #include "CardReader.h"
 
-#include "MacrosLog.h"
+#include "Utils/MacrosLog.h"
 
 CardReader::CardReader(QObject *parent) : QObject{parent} {
   m_hxw523 = new HXW523(this);
@@ -22,6 +22,13 @@ CardReader::CardReader(QObject *parent) : QObject{parent} {
 bool CardReader::open(QString dev) { return m_hxw523->open(dev); }
 
 bool CardReader::writeData(QByteArray buf) {
+  LOG_DEBUG << "write data:" << buf.size() << buf.toHex();
+
+  if (m_isExec) {
+    LOG_WARN << "Command is executing...";
+    return false;
+  }
+
   int bufSize = buf.size() + 3;
   quint32 blockCnt = (bufSize / 16) + ((bufSize % 16) > 0);
   if (blockCnt > m_canUseBlockVect.size()) {
@@ -33,59 +40,189 @@ bool CardReader::writeData(QByteArray buf) {
   buf.prepend(QByteArray::number(buf.size()));
 
   int sector = -1;
+  QByteArray data;
   for (quint32 i = 0; i < blockCnt; i++) {
     int secTemp = m_canUseBlockVect.at(i) / 4;
     if (secTemp != sector) {
       sector = secTemp;
 
-      QByteArray data;
-
       data.clear();
       m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
 
-      data.append(m_canUseBlockVect.at(i));
+      data.clear();
+      data.resize(8);
+      data[0] = m_canUseBlockVect.at(i);
+      data[1] = 0x00;
+      data[2] = 0xff;
+      data[3] = 0xff;
+      data[4] = 0xff;
+      data[5] = 0xff;
+      data[6] = 0xff;
+      data[7] = 0xff;
       m_cmdQueue.enqueue({HXW523::ECC_Authentication, data});
     }
 
-    m_cmdQueue.enqueue({HXW523::ECC_WriteBlock, buf.mid(i * 16, 16)});
+    data.clear();
+    data.append(m_canUseBlockVect.at(i));
+    data.append(buf.mid(i * 16, 16));
+    m_cmdQueue.enqueue({HXW523::ECC_WriteBlock, data});
   }
 
+  m_isExec = true;
   this->executeCmdQueue();
 
   return true;
 }
 
-void CardReader::readData() {}
+bool CardReader::readData() {
+  if (m_isExec) {
+    LOG_WARN << "Command is executing...";
+    return false;
+  }
 
-void CardReader::readUid() {
-  QByteArray buf;
-  m_hxw523->sendCmd(HXW523::ECC_GetUid, buf);
+  QByteArray data;
+
+  data.clear();
+  m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
+
+  data.resize(8);
+  data[0] = m_canUseBlockVect.at(0);
+  data[1] = 0x00;
+  data[2] = 0xff;
+  data[3] = 0xff;
+  data[4] = 0xff;
+  data[5] = 0xff;
+  data[6] = 0xff;
+  data[7] = 0xff;
+  m_cmdQueue.enqueue({HXW523::ECC_Authentication, data});
+
+  data.clear();
+  data.append(0x01);
+  m_cmdQueue.enqueue({HXW523::ECC_ReadBlock, data});
+
+  m_isExec = true;
+  m_readSize = -1;
+  this->executeCmdQueue();
+  return true;
 }
 
-void CardReader::openBuzzer(bool on) {
+bool CardReader::readUid() {
+  if (m_isExec) {
+    LOG_WARN << "Command is executing...";
+    return false;
+  }
+
+  QByteArray data;
+  m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
+
+  m_isExec = true;
+  this->executeCmdQueue();
+
+  return true;
+}
+
+bool CardReader::openBuzzer(bool on) {
+  if (m_isExec) {
+    LOG_WARN << "Command is executing...";
+    return false;
+  }
+
   QByteArray buf;
   buf.append(on);
-  m_hxw523->sendCmd(HXW523::ECC_Buzzer, buf);
+  m_cmdQueue.enqueue({HXW523::ECC_Buzzer, buf});
+
+  m_isExec = true;
+  this->executeCmdQueue();
+
+  return true;
 }
 
 void CardReader::protocolError(HXW523::ProtocolError err) {}
 
 void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
                            QByteArray data) {
+  LOG_DEBUG << m_currCmd.m_cmd << cmd << cardSta << data.toHex();
+
   if (cmd == m_currCmd.m_cmd) {
     if (cardSta == HXW523::ECS_Success) {
-      m_cardData.append(data);
+      // read cmd
+      if (cmd == HXW523::ECC_ReadBlock) {
+        // parsed data len
+        if (m_readSize == -1) {
+          m_readSize = data.left(3).toInt();
+          data.remove(0, 3);
+
+          LOG_DEBUG << "readSize:" << m_readSize;
+
+          int sector = -1;
+          quint32 blockCnt = (m_readSize / 16) + ((m_readSize % 16) > 0);
+          for (quint32 i = 1; i < blockCnt; i++) {
+            int secTemp = m_canUseBlockVect.at(i) / 4;
+
+            QByteArray data;
+            if (secTemp != sector) {
+              sector = secTemp;
+
+              data.clear();
+              m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
+
+              data.clear();
+              data.resize(8);
+              data[0] = m_canUseBlockVect.at(i);
+              data[1] = 0x00;
+              data[2] = 0xff;
+              data[3] = 0xff;
+              data[4] = 0xff;
+              data[5] = 0xff;
+              data[6] = 0xff;
+              data[7] = 0xff;
+              m_cmdQueue.enqueue({HXW523::ECC_Authentication, data});
+            }
+
+            data.clear();
+            data.append(m_canUseBlockVect.at(i));
+            m_cmdQueue.enqueue({HXW523::ECC_ReadBlock, data});
+          }
+
+          m_cardData.clear();
+        }
+
+        // recv data
+        m_cardData.append(data.left(m_readSize - m_cardData.size()));
+
+        if (m_cmdQueue.isEmpty()) {
+          m_isExec = false;
+          LOG_DEBUG << m_cardData;
+          emit readReady(m_cardData);
+        } else {
+          this->executeCmdQueue();
+        }
+      }
+
+      // other cmd
+      else {
+        if (m_cmdQueue.isEmpty()) {
+          m_isExec = false;
+        } else {
+          this->executeCmdQueue();
+        }
+      }
+
     } else {
+      m_isExec = false;
+      m_cmdQueue.clear();
       emit error(ES_CardStatusErr, cardSta);
     }
   } else {
+    m_isExec = false;
+    m_cmdQueue.clear();
     emit error(ES_CmdExecuteErr, cardSta);
   }
 }
 
 void CardReader::executeCmdQueue() {
-  m_cardData.clear();
-
   m_currCmd = m_cmdQueue.dequeue();
   m_hxw523->sendCmd(m_currCmd.m_cmd, m_currCmd.m_data);
+  LOG_DEBUG << "===>" << m_currCmd.m_cmd << m_currCmd.m_data.toHex()
+            << m_cmdQueue.size();
 }

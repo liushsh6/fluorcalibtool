@@ -6,29 +6,32 @@
 #include <QSerialPort>
 
 #include "HXW523.h"
+#include "Utils/Singleton.h"
 
-class CardReader : public QObject {
+class CardReader : public QObject, public Singleton<CardReader> {
   Q_OBJECT
+  friend class Singleton<CardReader>;
+  explicit CardReader(QObject *parent = nullptr);
+
  public:
   enum ErrorSta {
     ES_CmdExecuteErr,
     ES_CardStatusErr,
+    // ES_ExecutingCmd,  // 命令正在执行
   };
 
  public:
-  explicit CardReader(QObject *parent = nullptr);
-
   bool open(QString dev);
 
   // 读写块
   bool writeData(QByteArray buf);
-  void readData();
+  bool readData();
 
   // 读uid
-  void readUid();
+  bool readUid();
 
   // 操作蜂鸣器
-  void openBuzzer(bool on);
+  bool openBuzzer(bool on);
 
  signals:
   void error(ErrorSta, HXW523::CardStatus);
@@ -52,6 +55,8 @@ class CardReader : public QObject {
   QQueue<CmdFrame> m_cmdQueue;
   CmdFrame m_currCmd;
 
+  int m_readSize = -1;
+  bool m_isExec = false;
   QByteArray m_cardData;
   std::vector<quint8> m_canUseBlockVect;
 };

@@ -29,8 +29,6 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
 
   ui->splitter->setSizes({290, 1000});
 
-  this->createChart();
-  this->createSocket();
   this->createDataGui();
 }
 
@@ -47,10 +45,6 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   ui->cbbCalibType->setCurrentIndex(cbbIdx);
   ui->cbbVerifyItemSel->setCurrentIndex(0);
 
-  auto chart = ui->chartView->chart();
-  auto axisX = chart->axes(Qt::Horizontal).first();
-  axisX->setRange(0, igPtr->m_collectingPoints);
-
   qApp->processEvents();
 
   // 2.控制界面显示
@@ -59,7 +53,6 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
     while (m_calibModel->rowCount() < itemMap[key]->m_calibDataPtrVect.size()) {
       // LOG_DEBUG << m_calibModel->rowCount()
       //           << itemMap[key]->m_calibDataPtrVect.size();
-
       on_btnAddRow_clicked();
     }
 
@@ -142,40 +135,11 @@ void CalibPageWgt::hideEvent(QHideEvent *e) {
 
   while (ui->toolBox->count() > 0) {
     ui->toolBox->removeItem(0);
-    ui->tabWidget->removeTab(1);
+    ui->tabWidget->removeTab(0);
     ui->cbbVerifyItemSel->removeItem(0);
   }
 
   QWidget::hideEvent(e);
-}
-
-void CalibPageWgt::createChart() {
-  //[0]
-  QChart *chart = new QChart();
-  chart->setTitle(QString::fromLocal8Bit("原始数据"));
-
-  // 添加坐标轴
-  auto axisX = new QValueAxis();
-  auto axisY = new QValueAxis();
-  axisX->setTitleText("No.");
-  axisY->setTitleText("Ad");
-  chart->addAxis(axisX, Qt::AlignBottom);
-  chart->addAxis(axisY, Qt::AlignLeft);
-
-  axisX->setRange(0, 600);
-  axisY->setRange(0, 65535);
-  axisX->setTickCount(9);
-  axisY->setTickCount(9);
-
-  ui->chartView->setChart(chart);
-}
-
-void CalibPageWgt::createSocket() {
-  ui->lblNetSta->setStyleSheet("background-color:red");
-  connect(&TcpSocket::instance(), &TcpSocket::stateChanged, this,
-          &CalibPageWgt::stateChanged);
-  connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
-          &CalibPageWgt::frameReady);
 }
 
 void CalibPageWgt::createDataGui() {
@@ -280,77 +244,6 @@ void CalibPageWgt::updateViewToModel() {
         calibPtr->m_itemPtr = itemMap[key];
 
         itemMap[key]->m_calibDataPtrVect << calibPtr;
-      }
-    }
-  }
-}
-
-void CalibPageWgt::on_btnStartMeasure_clicked() {
-  auto igPtr = ReaCardSrv::instance().itemGroup();
-
-  if (!TcpSocket::instance().isConnection()) {
-    int rst = QMessageBox::question(
-        this, QString::fromLocal8Bit("警告"),
-        QString::fromLocal8Bit("请先连接仪器，是否去连接仪器？"));
-    if (rst == QMessageBox::Yes) {
-      MainCtrl::instance().mainWin()->on_actionInstr_triggered();
-    }
-    return;
-  }
-
-  m_testTimes = 0;
-  ui->chartView->chart()->removeAllSeries();
-  MainCtrl::instance().mainWin()->setEnabled(false);
-
-  CalibMeasRqs rqs;
-  rqs.m_times = m_calibModel->rowCount();
-  rqs.m_count = igPtr->m_collectingPoints;
-
-  TcpSocket::instance().sendFrame(Instruction::CalibrationMeasure,
-                                  rqs.toJson());
-}
-
-void CalibPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
-  if (QAbstractSocket::ConnectedState == sta) {
-    ui->lblNetSta->setStyleSheet("background-color:green");
-    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器已连接"));
-  } else if (QAbstractSocket::UnconnectedState == sta) {
-    ui->lblNetSta->setStyleSheet("background-color:red");
-    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器未连接"));
-  }
-}
-
-void CalibPageWgt::frameReady(Instruction instruction, QByteArray buf) {
-  if (instruction == Instruction::CalibrationMeasure) {
-    auto chart = ui->chartView->chart();
-    auto axisX = chart->axes(Qt::Horizontal).first();
-    auto axisY = chart->axes(Qt::Vertical).first();
-
-    CalibMeasRpy rpy;
-    if (rpy.jsonFrom(buf)) {
-      QLineSeries *series = new QLineSeries(chart);
-      for (int i = 0; i < rpy.m_data.size(); i += 2) {
-        uint16_t yDat =
-            ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
-        series->append(i / 2, yDat);
-      }
-      series->setName(QString::fromLocal8Bit("溶液%1").arg(m_testTimes + 1));
-      chart->addSeries(series);
-      series->attachAxis(axisX);
-      series->attachAxis(axisY);
-
-      m_testTimes++;
-      if (m_testTimes >= m_calibModel->rowCount()) {
-        MainCtrl::instance().mainWin()->setEnabled(true);
-        // ui->widgetA->setEnabled(true);
-        // ui->groupBoxDataCollect->setEnabled(true);
-        // ui->groupBoxReagentCard->setEnabled(true);
-
-        const auto markers = chart->legend()->markers();
-        for (QLegendMarker *marker : markers) {
-          connect(marker, &QLegendMarker::clicked, this,
-                  &CalibPageWgt::handleMarkerClicked);
-        }
       }
     }
   }

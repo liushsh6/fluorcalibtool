@@ -51,6 +51,8 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
       QHeaderView::ResizeToContents);
   ui->tableViewResult->horizontalHeader()->setSectionResizeMode(
       QHeaderView::ResizeToContents);
+  ui->tableViewStatis->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
 
   ui->tableViewData->setModel(m_dataModel);
   ui->tableViewResult->setModel(m_resultModel);

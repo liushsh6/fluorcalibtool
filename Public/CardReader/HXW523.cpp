@@ -1,6 +1,6 @@
 #include "HXW523.h"
 
-#include "MacrosLog.h"
+#include "Utils/MacrosLog.h"
 
 HXW523::HXW523(QObject *parent) : QObject{parent} {
   m_serialPort = new QSerialPort(this);
@@ -66,11 +66,12 @@ bool HXW523::sendCmd(CardCmd cmd, const QByteArray &data, int timout) {
 
   m_currCmd = cmd;
 
-  LOG_DEBUG << "write:" << buffer.toHex() << "timeOut:" << timout;
+  LOG_DEBUG << "serial write:" << buffer.toHex() << "timeOut:" << timout;
   m_timer->start(timout);
-  if (m_serialPort->write(buffer) != buffer.size()) {
+  auto writeSize = m_serialPort->write(buffer);
+  if (writeSize != buffer.size()) {
     m_timer->stop();
-    LOG_WARN << "card serail write fail!";
+    LOG_WARN << "card serail write fail!" << writeSize << buffer.size();
     return false;
   }
   LOG_DEBUG << "card serail write success!";
@@ -80,7 +81,7 @@ bool HXW523::sendCmd(CardCmd cmd, const QByteArray &data, int timout) {
 
 void HXW523::receiveInfo() {
   QByteArray buf = m_serialPort->readAll();
-  LOG_DEBUG << "read" << buf.toHex();
+  LOG_DEBUG << "serial read" << buf.toHex();
 
   // 帧接收状态机
   enum RecvState {
@@ -93,20 +94,22 @@ void HXW523::receiveInfo() {
     E_Tail,
   };
 
-  RecvState sta;
+  RecvState sta = E_Head;
 
   CardCmd cmd;
   CardStatus cardSta;
   QByteArray data;
   int length;
-  int checkSum;
+  int checkSum = 0;
   for (int i = 0; i < buf.size(); i++) {
     char byte = buf.at(i);
+
+    // LOG_DEBUG << i << (int)byte << sta;
 
     switch (sta) {
       case E_Head:
         if (byte == EFF_Head) {
-          checkSum = byte;
+          checkSum ^= byte;
           sta = E_Ctrl;
         }
         break;
@@ -133,16 +136,18 @@ void HXW523::receiveInfo() {
         }
         break;
       case E_Check:
-        if (byte == checkSum) {
-          sta = E_Tail;
-        } else {
-          emit protocolError(EPE_CheckSumErr);
-        }
+        // LOG_DEBUG << byte << checkSum;
+        sta = E_Tail;
+        // if (byte == checkSum) {
+        //   sta = E_Tail;
+        // } else {
+        //   emit protocolError(EPE_CheckSumErr);
+        // }
         break;
       case E_Tail:
         if (byte == EFF_Tail) {
           if (m_currCmd == cmd) {
-            LOG_INFO << "frame parsing success";
+            LOG_DEBUG << "frame parsing success";
             emit recvFrame(cmd, cardSta, data);
           } else {
             emit protocolError(EPE_CmdErr);

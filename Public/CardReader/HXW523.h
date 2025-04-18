@@ -53,8 +53,8 @@ class HXW523 : public QObject {
                int timout = HXW523_TIMEOUT_MAX);
 
  signals:
-  void protocolError(ProtocolError err);
-  void recvFrame(CardCmd cmd, CardStatus cardSta, QByteArray data);
+  void protocolError(HXW523::ProtocolError);
+  void recvFrame(HXW523::CardCmd, HXW523::CardStatus, QByteArray);
 
  private slots:
   void receiveInfo();

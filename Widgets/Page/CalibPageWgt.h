@@ -30,8 +30,6 @@ class CalibPageWgt : public QWidget {
   void hideEvent(QHideEvent *e) override;
 
  private:
-  void createChart();
-  void createSocket();
   void createDataGui();
 
   void setItemEditData(const ItemPtr itemPtr);
@@ -41,16 +39,11 @@ class CalibPageWgt : public QWidget {
   void updateViewToModel();
 
  private slots:
-  void stateChanged(QAbstractSocket::SocketState sta);
-
-  void frameReady(Instruction instruction, QByteArray buf);
-
   void decimalChanged(int dec);
 
   void handleMarkerClicked();
 
  private slots:
-  void on_btnStartMeasure_clicked();
 
   void on_cbbCalibType_currentIndexChanged(int index);
 
