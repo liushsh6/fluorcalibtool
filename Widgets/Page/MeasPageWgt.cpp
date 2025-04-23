@@ -8,6 +8,7 @@
 
 #include "CalAlgo/MeasAlgoSrv.h"
 #include "Middle/Control/MainCtrl.h"
+#include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/ReaCardSrv.h"
 #include "Public/NetWork/Protocol/ContiMeas.h"
@@ -58,6 +59,9 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
   ui->tableViewResult->setModel(m_resultModel);
   ui->tableViewStatis->setModel(m_statisModel);
 
+  ui->tableViewResult->setItemDelegate(new DoubleSpinBoxDelegate(7));
+  ui->tableViewStatis->setItemDelegate(new DoubleSpinBoxDelegate(7));
+
   ui->tableViewResult->verticalHeader()->hide();
 
   //[1] network
@@ -83,6 +87,13 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
   axisX->setTickCount(9);
   axisY->setTickCount(9);
   ui->chartView->setChart(chart);
+
+  auto *selectionModel = ui->tableViewData->selectionModel();
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &MeasPageWgt::onSelectModel);
+  selectionModel = ui->tableViewResult->selectionModel();
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &MeasPageWgt::onSelectModel);
 }
 
 MeasPageWgt::~MeasPageWgt() { delete ui; }
@@ -293,6 +304,32 @@ void MeasPageWgt::handleMarkerClicked() {
   }
 }
 
+void MeasPageWgt::onSelectModel(const QItemSelection &selected,
+                                const QItemSelection &deselected) {
+  auto *selectionModel = qobject_cast<QItemSelectionModel *>(sender());
+
+  if (selectionModel == ui->tableViewData->selectionModel()) {
+    selectionModel = ui->tableViewResult->selectionModel();
+  } else {
+    selectionModel = ui->tableViewData->selectionModel();
+  }
+
+  disconnect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+             &MeasPageWgt::onSelectModel);
+  for (QModelIndex index : selected.indexes()) {
+    QItemSelection itemSelection;
+    selectionModel->select(index, QItemSelectionModel::Select);
+    // ui->tableViewResult->selectRow(index.row());
+  }
+  for (QModelIndex index : deselected.indexes()) {
+    QItemSelection itemSelection;
+    selectionModel->select(index, QItemSelectionModel::Deselect);
+    // ui->tableViewResult->selectRow(index.row());
+  }
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &MeasPageWgt::onSelectModel);
+}
+
 void MeasPageWgt::on_btnClear_clicked() {
   auto rst =
       QMessageBox::question(this, QString::fromLocal8Bit("询问"),
@@ -333,4 +370,8 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
     m_statisModel->setData(m_statisModel->index(i, 1), stddvtArr[i]);
     m_statisModel->setData(m_statisModel->index(i, 2), cvArr[i]);
   }
+}
+
+void MeasPageWgt::on_btnExport_clicked() {
+  // ok
 }

@@ -18,6 +18,7 @@ class MainWindow : public QMainWindow {
   ~MainWindow();
 
   void enNavButton(bool en);
+  QStatusBar *bar();
 
  public slots:
   void on_actionInstr_triggered();

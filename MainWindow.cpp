@@ -74,4 +74,6 @@ void MainWindow::enNavButton(bool en) {
   ui->tbtnMeasure->setEnabled(en);
 }
 
+QStatusBar *MainWindow::bar() { return this->statusBar(); }
+
 void MainWindow::on_actionInstr_triggered() { InstrConnDlg::instance().exec(); }

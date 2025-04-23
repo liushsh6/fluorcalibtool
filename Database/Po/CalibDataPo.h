@@ -3,12 +3,13 @@
 
 #include <QObject>
 
+#include "../Base/APo.h"
 #include "ItemPo.h"
 
-class APP_DLL_EXPORT CalibDataPo {
-  // QX_PERSISTABLE_HPP(CalibDataPo)
+class APP_DLL_EXPORT CalibDataPo : public APo {
+  QX_PERSISTABLE_HPP(CalibDataPo)
  public:
-  long m_id;
+  // long m_id;
   double m_reaction; /** 反应度 **/
   double m_density;  /** 浓度 **/
   // double m_calcDensity; /** 计算浓度 **/
@@ -17,6 +18,6 @@ class APP_DLL_EXPORT CalibDataPo {
   ItemPtr m_itemPtr; /** 所属项目 **/
 };
 
-QX_REGISTER_HPP_PO(CalibDataPo, qx::trait::no_base_class_defined, 0)
+QX_REGISTER_HPP_PO(CalibDataPo, APo, 0)
 
 #endif  // CALIBDATAPO_H

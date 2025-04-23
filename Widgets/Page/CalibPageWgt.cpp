@@ -51,8 +51,6 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   for (auto key : itemMap.keys()) {
     auto col = int(itemMap[key]->m_itemType) * 2;
     while (m_calibModel->rowCount() < itemMap[key]->m_calibDataPtrVect.size()) {
-      // LOG_DEBUG << m_calibModel->rowCount()
-      //           << itemMap[key]->m_calibDataPtrVect.size();
       on_btnAddRow_clicked();
     }
 
@@ -90,7 +88,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
     }
   }
 
-#if 1
+#if 0
 
   ItemGroupPo po;
 
@@ -109,7 +107,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   buffer1.close();
 
   int len0 = byteArr.size();
-  QByteArray data = qCompress(byteArr);
+  QByteArray data = qCompress(byteArr, 9);
   int len1 = data.size();
   data.prepend(QByteArray::number(data.size()));
   int len2 = data.size();
@@ -166,17 +164,17 @@ void CalibPageWgt::createDataGui() {
   //[0]
   m_calibModel = new QStandardItemModel(0, 6, this);
   m_calibModel->setHeaderData(0, Qt::Horizontal,
-                              QString::fromLocal8Bit("T1反应度"));
-  m_calibModel->setHeaderData(1, Qt::Horizontal,
                               QString::fromLocal8Bit("T1溶度"));
+  m_calibModel->setHeaderData(1, Qt::Horizontal,
+                              QString::fromLocal8Bit("T1反应度"));
   m_calibModel->setHeaderData(2, Qt::Horizontal,
-                              QString::fromLocal8Bit("T2反应度"));
-  m_calibModel->setHeaderData(3, Qt::Horizontal,
                               QString::fromLocal8Bit("T2溶度"));
+  m_calibModel->setHeaderData(3, Qt::Horizontal,
+                              QString::fromLocal8Bit("T2反应度"));
   m_calibModel->setHeaderData(4, Qt::Horizontal,
-                              QString::fromLocal8Bit("T3反应度"));
-  m_calibModel->setHeaderData(5, Qt::Horizontal,
                               QString::fromLocal8Bit("T3溶度"));
+  m_calibModel->setHeaderData(5, Qt::Horizontal,
+                              QString::fromLocal8Bit("T3反应度"));
   ui->tableViewCalib->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
   ui->tableViewCalib->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
   ui->tableViewCalib->setItemDelegateForColumn(2, new DoubleSpinBoxDelegate());
@@ -190,9 +188,9 @@ void CalibPageWgt::createDataGui() {
   //[1]
   m_verifyModel = new QStandardItemModel(5, 2, this);
   m_verifyModel->setHeaderData(0, Qt::Horizontal,
-                               QString::fromLocal8Bit("反应度"));
-  m_verifyModel->setHeaderData(1, Qt::Horizontal,
                                QString::fromLocal8Bit("溶度"));
+  m_verifyModel->setHeaderData(1, Qt::Horizontal,
+                               QString::fromLocal8Bit("反应度"));
   ui->tableViewVerify->setItemDelegateForColumn(0,
                                                 new DoubleSpinBoxDelegate(2));
   ui->tableViewVerify->setItemDelegateForColumn(1,
@@ -237,9 +235,9 @@ void CalibPageWgt::updateViewToModel() {
       // itemMap[key]->m_calibDataPtrVect.clear();
       for (int row = 0; row < m_calibModel->rowCount(); row++) {
         CalibDataPtr calibPtr(new CalibDataPo);
-        calibPtr->m_reaction =
-            m_calibModel->data(m_calibModel->index(row, col)).toDouble();
         calibPtr->m_density =
+            m_calibModel->data(m_calibModel->index(row, col)).toDouble();
+        calibPtr->m_reaction =
             m_calibModel->data(m_calibModel->index(row, col + 1)).toDouble();
         calibPtr->m_itemPtr = itemMap[key];
 
@@ -383,9 +381,9 @@ void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
     auto c5 = m_calibModel->data(m_calibModel->index(i, 4)).toDouble();
     auto c6 = m_calibModel->data(m_calibModel->index(i, 5)).toDouble();
 
-    rcPairVect[ItemPo::IT_T1].push_back({c1, c2});
-    rcPairVect[ItemPo::IT_T2].push_back({c3, c4});
-    rcPairVect[ItemPo::IT_T3].push_back({c5, c6});
+    rcPairVect[ItemPo::IT_T1].push_back({c2, c1});
+    rcPairVect[ItemPo::IT_T2].push_back({c4, c3});
+    rcPairVect[ItemPo::IT_T3].push_back({c6, c5});
   }
 
   auto itMap = ReaCardSrv::instance().itemPtrMap();
@@ -456,9 +454,9 @@ void CalibPageWgt::on_btnSave_clicked() {
       // itemMap[key]->m_calibDataPtrVect.clear();
       for (int row = 0; row < m_calibModel->rowCount(); row++) {
         CalibDataPtr calibPtr(new CalibDataPo);
-        calibPtr->m_reaction =
-            m_calibModel->data(m_calibModel->index(row, col)).toDouble();
         calibPtr->m_density =
+            m_calibModel->data(m_calibModel->index(row, col)).toDouble();
+        calibPtr->m_reaction =
             m_calibModel->data(m_calibModel->index(row, col + 1)).toDouble();
         calibPtr->m_itemPtr = itemMap[key];
 
@@ -494,10 +492,10 @@ void CalibPageWgt::on_btnCalcSlob_clicked() {
   if (calPtr->init(m_itemWgtMap[itemType].m_graphWgt->paramsVect())) {
     for (int i = 0; i < m_verifyModel->rowCount(); i++) {
       double y = 0;
-      double x = m_verifyModel->data(m_verifyModel->index(i, 0)).toDouble();
+      double x = m_verifyModel->data(m_verifyModel->index(i, 1)).toDouble();
       if (x == 0) continue;
       if (calPtr->calcR(x, y)) {
-        m_verifyModel->setData(m_verifyModel->index(i, 1), y);
+        m_verifyModel->setData(m_verifyModel->index(i, 0), y);
       }
     }
   }
@@ -511,14 +509,14 @@ void CalibPageWgt::on_btnCalcAbs_clicked() {
   if (calPtr->init(m_itemWgtMap[itemType].m_graphWgt->paramsVect())) {
     for (int i = 0; i < m_verifyModel->rowCount(); i++) {
       double x = 0;
-      double y = m_verifyModel->data(m_verifyModel->index(i, 1)).toDouble();
+      double y = m_verifyModel->data(m_verifyModel->index(i, 0)).toDouble();
       if (y == 0) continue;
 
       double min, max;
       m_itemWgtMap[itemType].m_toolWgt->getLineRange(min, max);
 
       if (calPtr->calcC(y, x, min, max)) {
-        m_verifyModel->setData(m_verifyModel->index(i, 0), x);
+        m_verifyModel->setData(m_verifyModel->index(i, 1), x);
       }
     }
   }

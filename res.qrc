@@ -6,5 +6,6 @@
         <file>Res/main/home.svg</file>
         <file>Res/csszxsw.png</file>
         <file>Res/main/measure.svg</file>
+        <file>Res/other/refresh.svg</file>
     </qresource>
 </RCC>

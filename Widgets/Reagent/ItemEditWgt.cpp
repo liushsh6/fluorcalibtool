@@ -126,3 +126,8 @@ void ItemEditWgt::on_cbbDecimal_currentIndexChanged(int index) {
 
   emit decimalsChange(index);
 }
+
+void ItemEditWgt::on_cbbCalc_currentIndexChanged(int index) {
+  emit calculateTypeChange(
+      (ItemPo::CalculateType)ui->cbbCalc->itemData(index).toInt());
+}

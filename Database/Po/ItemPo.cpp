@@ -6,7 +6,6 @@
 #include "Database/Po/RangePo.h"
 
 QX_REGISTER_CPP_PO(ItemPo)
-// 用于将某个C++类声明为可以持久化的对象
 QX_PERSISTABLE_CPP(ItemPo)
 
 namespace qx {
@@ -15,6 +14,7 @@ template <>
 void register_class(QxClass<ItemPo> &t) {
   t.setName("t_item");
 
+  // t.id(&ItemPo::m_id, "id");
   t.data(&ItemPo::m_itemType, "item_type");
 
   t.data(&ItemPo::m_name, "name");

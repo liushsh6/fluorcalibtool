@@ -20,14 +20,14 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
 
  public:
   // 适用机型
-  enum DeviceType { DT_Fluor, DT_HandHeld };
+  enum DeviceType { DT_Fluor = 0, DT_HandHeld };
 
   // 峰值算法
-  enum PeakAlgor { PCM_Area, PCM_Mean };
+  enum PeakAlgor { PCM_Area = 0, PCM_Mean };
 
   // 样本类型
   enum SampleType {
-    None,                // 无
+    None = 0,            // 无
     WholeBlood,          // 全血
     Serum,               // 血清
     Plasma,              // 血浆
@@ -46,7 +46,7 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
     Others               // 其他
   };
 
-  enum PeakType { PT_C, PT_T1, PT_T2, PT_T3 };
+  enum PeakType { PT_C = 0, PT_T1, PT_T2, PT_T3 };
 
  public:
   DeviceType m_deviceType; /** 适用机型 **/

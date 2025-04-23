@@ -5,6 +5,8 @@
 HXW523::HXW523(QObject *parent) : QObject{parent} {
   m_serialPort = new QSerialPort(this);
   connect(m_serialPort, SIGNAL(readyRead()), this, SLOT(receiveInfo()));
+  connect(m_serialPort, SIGNAL(errorOccurred(QSerialPort::SerialPortError)),
+          this, SLOT(handError(QSerialPort::SerialPortError)));
 
   m_timer = new QTimer(this);
   m_timer->setSingleShot(true);
@@ -26,7 +28,8 @@ bool HXW523::open(QString dev) {
 
   // 打开串口
   if (!m_serialPort->open(QIODevice::ReadWrite)) {
-    LOG_WARN << "the serial" << dev << "open error!";
+    LOG_WARN << "the serial" << dev << "open error!"
+             << m_serialPort->errorString();
     return false;
   } else {
     LOG_WARN << "the serial" << dev << "open success!";
@@ -34,6 +37,8 @@ bool HXW523::open(QString dev) {
 
   return true;
 }
+
+bool HXW523::isOpen() { return m_serialPort->isOpen(); }
 
 bool HXW523::sendCmd(CardCmd cmd, const QByteArray &data, int timout) {
   QByteArray buffer;
@@ -161,3 +166,12 @@ void HXW523::receiveInfo() {
 }
 
 void HXW523::onRecvTimeout() { emit protocolError(EPE_Timeout); }
+
+void HXW523::handError(QSerialPort::SerialPortError error) {
+  LOG_DEBUG << error;
+  if (error == QSerialPort::ResourceError || error == QSerialPort::ReadError) {
+    m_serialPort->close();
+
+    emit closing();
+  }
+}

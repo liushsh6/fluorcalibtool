@@ -3,6 +3,7 @@
 
 #include <QAbstractSocket>
 #include <QChartGlobal>
+#include <QItemSelection>
 #include <QStandardItemModel>
 #include <QWidget>
 #include <vector>
@@ -31,12 +32,16 @@ class MeasPageWgt : public QWidget {
   void stateChanged(QAbstractSocket::SocketState sta);
   void frameReady(Instruction instruction, QByteArray data);
   void handleMarkerClicked();
+  void onSelectModel(const QItemSelection &selected,
+                     const QItemSelection &deselected);
 
  private slots:
   void on_btnStartMeasure_clicked();
   void on_btnClear_clicked();
 
   void on_btnCalcResult_clicked();
+
+  void on_btnExport_clicked();
 
  private:
   Ui::MeasPageWgt *ui;

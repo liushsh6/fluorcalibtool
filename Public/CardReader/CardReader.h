@@ -15,13 +15,18 @@ class CardReader : public QObject, public Singleton<CardReader> {
 
  public:
   enum ErrorSta {
+    ES_Unknown,
     ES_CmdExecuteErr,
     ES_CardStatusErr,
     // ES_ExecutingCmd,  // 命令正在执行
   };
 
+  enum CardStatus { CS_GetId, CS_Read, CS_Write };
+
  public:
   bool open(QString dev);
+  bool isOpen();
+  bool isExecute();
 
   // 读写块
   bool writeData(QByteArray buf);
@@ -31,19 +36,25 @@ class CardReader : public QObject, public Singleton<CardReader> {
   bool readUid();
 
   // 操作蜂鸣器
+  bool buzzer(quint16 delay, quint16 time = 1);
   bool openBuzzer(bool on);
 
+  QByteArray cardUid();
+
  signals:
-  void error(ErrorSta, HXW523::CardStatus);
+  void cardStatus(HXW523::CardStatus);
   void readReady(QByteArray);
+  void closing();
 
  private slots:
   void protocolError(HXW523::ProtocolError err);
   void recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
                  QByteArray data);
+  void executeCmdQueue();
 
  private:
-  void executeCmdQueue();
+  //
+  bool delay(quint16 time);
 
  private:
   HXW523 *m_hxw523;
@@ -58,7 +69,10 @@ class CardReader : public QObject, public Singleton<CardReader> {
   int m_readSize = -1;
   bool m_isExec = false;
   QByteArray m_cardData;
+  QByteArray m_cardUid;
   std::vector<quint8> m_canUseBlockVect;
+
+  QTimer *m_timer;
 };
 
 #endif  // CARDREADER_H

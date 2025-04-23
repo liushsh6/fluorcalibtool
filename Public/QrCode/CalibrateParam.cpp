@@ -1,5 +1,6 @@
 #include "CalibrateParam.h"
 
+#include <QBuffer>
 #include <QStringList>
 
 #include "Public/Utils/MacrosLog.h"
@@ -23,29 +24,25 @@ void CalibrateParam::setParamVect(std::vector<double> aParamVect) {
 
 QByteArray CalibrateParam::cvtParam2Bytes(
     const std::vector<double>& paramVect) {
-  QByteArray bytes;
-  for (const double& param : paramVect) {
-    bytes.append(QByteArray::fromRawData(reinterpret_cast<const char*>(&param),
-                                         sizeof(double)));
-  }
-  return bytes;
+  QByteArray byteArr;
+  QBuffer buffer1(&byteArr);
+  buffer1.open(QIODevice::WriteOnly);
+  QDataStream in(&buffer1);
+  in.setVersion(QDataStream::Qt_4_6);
+  in << paramVect;
+
+  return byteArr;
 }
 
-std::vector<double> CalibrateParam::cvtBytes2Param(
-    const QByteArray& byteArray) {
-  std::size_t paramSize = byteArray.size() / sizeof(double);
-  std::size_t paramRemain = byteArray.size() % sizeof(double);
-  if (paramRemain) {
-    LOG_WARN << "calibration byte array remain not zero. size:"
-             << byteArray.size();
-  }
+std::vector<double> CalibrateParam::cvtBytes2Param(QByteArray& byteArray) {
   std::vector<double> paramVect;
-  for (std::size_t index = 0; index < paramSize; ++index) {
-    double paramValue;
-    memcpy(&paramValue, byteArray.mid(index * sizeof(double)).data(),
-           sizeof(double));
-    paramVect.emplace_back(paramValue);
-  }
+
+  QBuffer buffer(&byteArray);
+  buffer.open(QIODevice::ReadOnly);
+  QDataStream out(&buffer);
+  out.setVersion(QDataStream::Qt_4_6);
+  out >> paramVect;
+
   return paramVect;
 }
 

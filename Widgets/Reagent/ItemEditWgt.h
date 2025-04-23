@@ -5,6 +5,7 @@
 #include <QWidget>
 
 #include "Database/Po/ItemGroupPo.h"
+#include "Database/Po/ItemPo.h"
 
 namespace Ui {
 class ItemEditWgt;
@@ -23,7 +24,8 @@ class ItemEditWgt : public QWidget {
   void getLineRange(double &min, double &max);
 
  signals:
-  void decimalsChange(int dec);
+  void decimalsChange(int);
+  void calculateTypeChange(ItemPo::CalculateType);
 
  private slots:
   void on_btnAdd_clicked();
@@ -31,6 +33,8 @@ class ItemEditWgt : public QWidget {
   void on_btnMinus_clicked();
 
   void on_cbbDecimal_currentIndexChanged(int index);
+
+  void on_cbbCalc_currentIndexChanged(int index);
 
  private:
   Ui::ItemEditWgt *ui;

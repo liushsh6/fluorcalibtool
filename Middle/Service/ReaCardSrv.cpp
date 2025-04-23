@@ -26,14 +26,14 @@ void ReaCardSrv::initItemData() {
     qx::dao::fetch_by_id_with_all_relation(m_igPtr->m_itemPtrVect);
   }
 
-  LOG_DEBUG << m_igPtr->m_itemPtrVect.size()
-            << m_igPtr->m_itemPtrVect.first()->m_calibDataPtrVect.size()
-            << m_igPtr->m_itemPtrVect.first()->m_rangePtrVect.size();
-  for (auto itemPtr : m_igPtr->m_itemPtrVect) {
-    for (auto calibPtr : itemPtr->m_calibDataPtrVect) {
-      LOG_DEBUG << calibPtr->m_id;
-    }
-  }
+  // LOG_DEBUG << m_igPtr->m_itemPtrVect.size()
+  //           << m_igPtr->m_itemPtrVect.first()->m_calibDataPtrVect.size()
+  //           << m_igPtr->m_itemPtrVect.first()->m_rangePtrVect.size();
+  // for (auto itemPtr : m_igPtr->m_itemPtrVect) {
+  //   for (auto calibPtr : itemPtr->m_calibDataPtrVect) {
+  //     LOG_DEBUG << calibPtr->m_id;
+  //   }
+  // }
 }
 
 size_t ReaCardSrv::itemCount() { m_itemPtrMap.count(); }

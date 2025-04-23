@@ -3,6 +3,7 @@
 
 #include <QObject>
 
+#include "../Base/APo.h"
 #include "ItemPo.h"
 
 class APP_DLL_EXPORT RangePo {

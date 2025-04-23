@@ -145,6 +145,7 @@ void ItemGraphWgt::setGraph(ECalibrateMethod method,
     double x = lowerX + i * intervalX;
     if (calPtr->calcR(x, y)) {
       series->append(x, y);
+      LOG_DEBUG << i << x << y;
     }
   }
   chart->addSeries(series);

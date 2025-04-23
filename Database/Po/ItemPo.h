@@ -46,6 +46,7 @@ class APP_DLL_EXPORT ItemPo : public APo {
   };
 
  public:
+  // long m_id;
   ItemType m_itemType; /** 项目类型 **/
 
   QString m_name;           /** 项目名称 **/

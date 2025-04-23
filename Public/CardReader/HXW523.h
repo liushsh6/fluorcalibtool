@@ -20,6 +20,8 @@ class HXW523 : public QObject {
     ECC_WriteBlock = 0x22,      // 写扇区块数据
     ECC_CloseAntenna = 0x25,    // 关闭天线
     ECC_Authentication = 0x27,  // 鉴权
+
+    ECC_Delay
   };
 
   // 读卡器处理状态
@@ -49,16 +51,19 @@ class HXW523 : public QObject {
   explicit HXW523(QObject *parent = nullptr);
 
   bool open(QString dev);
+  bool isOpen();
   bool sendCmd(CardCmd cmd, const QByteArray &data = QByteArray(),
                int timout = HXW523_TIMEOUT_MAX);
 
  signals:
   void protocolError(HXW523::ProtocolError);
   void recvFrame(HXW523::CardCmd, HXW523::CardStatus, QByteArray);
+  void closing();
 
  private slots:
   void receiveInfo();
   void onRecvTimeout();
+  void handError(QSerialPort::SerialPortError error);
 
  private:
   enum FrameFormat {

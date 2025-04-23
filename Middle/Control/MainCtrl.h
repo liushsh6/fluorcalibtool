@@ -2,6 +2,7 @@
 #define MAINCTRL_H
 
 #include <QObject>
+#include <QStatusBar>
 
 #include "MainWindow.h"
 #include "Singleton.h"

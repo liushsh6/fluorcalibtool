@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1011</width>
-    <height>698</height>
+    <width>1018</width>
+    <height>628</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -116,15 +116,22 @@
         <string>统计结果</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_3">
-        <item row="0" column="0">
-         <widget class="QTableView" name="tableViewStatis"/>
-        </item>
         <item row="1" column="0">
          <widget class="QPushButton" name="btnCalcResult">
           <property name="text">
            <string>计算</string>
           </property>
          </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QPushButton" name="btnExport">
+          <property name="text">
+           <string>设置行为...</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="0" colspan="2">
+         <widget class="QTableView" name="tableViewStatis"/>
         </item>
        </layout>
       </widget>
@@ -147,10 +154,24 @@
        <number>2</number>
       </property>
       <item row="0" column="0">
-       <widget class="QTableView" name="tableViewData"/>
+       <widget class="QTableView" name="tableViewData">
+        <property name="editTriggers">
+         <set>QAbstractItemView::NoEditTriggers</set>
+        </property>
+        <property name="selectionBehavior">
+         <enum>QAbstractItemView::SelectRows</enum>
+        </property>
+       </widget>
       </item>
       <item row="0" column="1">
-       <widget class="QTableView" name="tableViewResult"/>
+       <widget class="QTableView" name="tableViewResult">
+        <property name="editTriggers">
+         <set>QAbstractItemView::NoEditTriggers</set>
+        </property>
+        <property name="selectionBehavior">
+         <enum>QAbstractItemView::SelectRows</enum>
+        </property>
+       </widget>
       </item>
      </layout>
     </widget>

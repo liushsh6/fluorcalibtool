@@ -16,7 +16,7 @@ class CalibrateParam {
   void setParamVect(std::vector<double> aParamVect);
 
   static QByteArray cvtParam2Bytes(const std::vector<double>& paramVect);
-  static std::vector<double> cvtBytes2Param(const QByteArray& byteArray);
+  static std::vector<double> cvtBytes2Param(QByteArray& byteArray);
 
   static QString cvtParam2String(const std::vector<double>& paramVect);
 

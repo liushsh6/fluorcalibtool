@@ -1,22 +1,51 @@
 #ifndef CARDPAGEWGT_H
 #define CARDPAGEWGT_H
 
+#include <QTimer>
 #include <QWidget>
+
+#include "CardReader/CardReader.h"
 
 namespace Ui {
 class CardPageWgt;
 }
 
-class CardPageWgt : public QWidget
-{
-    Q_OBJECT
+class CardPageWgt : public QWidget {
+  Q_OBJECT
 
-public:
-    explicit CardPageWgt(QWidget *parent = nullptr);
-    ~CardPageWgt();
+ public:
+  explicit CardPageWgt(QWidget *parent = nullptr);
+  ~CardPageWgt();
 
-private:
-    Ui::CardPageWgt *ui;
+  void showEvent(QShowEvent *e) override;
+
+ private slots:
+  void testCard();
+  void readData(QByteArray buf);
+  void onReaderCardSta(HXW523::CardStatus sta);
+
+ private slots:
+  void on_tbtnRefreshPort_clicked();
+
+  void on_btnOpenSerial_clicked();
+
+  void on_btnWriteCard_clicked();
+
+  void on_btnReadCard_clicked();
+
+ private:
+  Ui::CardPageWgt *ui;
+
+  enum {
+    Idle,
+    WriteReady,
+    Write,
+    ReadReady,
+    Read,
+  } m_curSta = Idle;
+  QTimer *m_cardTimer;
+  QByteArray m_dataBuffer;
+  QByteArray m_cardUid;
 };
 
-#endif // CARDPAGEWGT_H
+#endif  // CARDPAGEWGT_H

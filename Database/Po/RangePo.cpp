@@ -5,6 +5,7 @@
 #include "Database/Base/precompiled.h"
 
 QX_REGISTER_CPP_PO(RangePo)
+// QX_PERSISTABLE_CPP(RangePo)
 
 namespace qx {
 
