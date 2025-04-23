@@ -5,6 +5,7 @@
 
 // PAGE
 #include "Widgets/Dialog/InstrConnDlg.h"
+#include "Widgets/Dialog/LoginDlg.h"
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/CardPageWgt.h"
 #include "Widgets/Page/EditPageWgt.h"
@@ -56,13 +57,27 @@ MainWindow::MainWindow(QWidget *parent)
   connect(m_navBtnGroup, &QButtonGroup::idClicked, ui->stackedWidget,
           &QStackedWidget::setCurrentIndex);
 
-  // ui->tbtnEdit->setEnabled(false);
-  // ui->tbtnCalib->setEnabled(false);
-  // ui->tbtnCard->setEnabled(false);
+  ui->tbtnEdit->setVisible(false);
+  ui->tbtnCalib->setVisible(false);
+  ui->tbtnMeasure->setVisible(false);
 
-  QByteArray buf = "123456";
-  LOG_DEBUG << buf.left(2);
-  // LOG_DEBUG << "=========" << buf << buf.mid(0, 5) << buf.mid(4, 5) << buf;
+  connect(&LoginDlg::instance(), &LoginDlg::levelOneLogin, this, [=]() {
+    ui->tbtnEdit->setVisible(true);
+    ui->tbtnCalib->setVisible(true);
+    ui->tbtnMeasure->setVisible(true);
+  });
+  connect(&LoginDlg::instance(), &LoginDlg::levelTowLogin, this, [=]() {
+    ui->tbtnEdit->setVisible(true);
+    ui->tbtnCalib->setVisible(true);
+    ui->tbtnMeasure->setVisible(false);
+  });
+  connect(&LoginDlg::instance(), &LoginDlg::loginlogout, this, [=](bool on) {
+    if (on == false) {
+      ui->tbtnEdit->setVisible(false);
+      ui->tbtnCalib->setVisible(false);
+      ui->tbtnMeasure->setVisible(false);
+    }
+  });
 }
 
 MainWindow::~MainWindow() { delete ui; }
@@ -77,3 +92,9 @@ void MainWindow::enNavButton(bool en) {
 QStatusBar *MainWindow::bar() { return this->statusBar(); }
 
 void MainWindow::on_actionInstr_triggered() { InstrConnDlg::instance().exec(); }
+
+void MainWindow::on_actionLogin_triggered() { LoginDlg::instance().exec(); }
+
+void MainWindow::on_actionLogout_triggered() {
+  LoginDlg::instance().onLogout();
+}

@@ -34,6 +34,11 @@ class CardPageWgt : public QWidget {
   void on_btnReadCard_clicked();
 
  private:
+  void setSerialControlsEnabled(bool enabled);
+  void showStatusMessage(const QString &message);
+  QString getStatusMessage(HXW523::CardStatus status) const;
+
+ private:
   Ui::CardPageWgt *ui;
 
   enum {
@@ -46,6 +51,8 @@ class CardPageWgt : public QWidget {
   QTimer *m_cardTimer;
   QByteArray m_dataBuffer;
   QByteArray m_cardUid;
+
+  quint16 m_cardTime;
 };
 
 #endif  // CARDPAGEWGT_H

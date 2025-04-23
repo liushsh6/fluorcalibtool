@@ -20,6 +20,16 @@
       <string>网络通信</string>
      </property>
      <layout class="QFormLayout" name="formLayout">
+      <item row="0" column="0" colspan="2">
+       <widget class="QLabel" name="lblNetSta">
+        <property name="text">
+         <string>仪器未连接</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
       <item row="1" column="0">
        <widget class="QLabel" name="labels">
         <property name="text">
@@ -41,23 +51,6 @@
        <widget class="QPushButton" name="btnConnect">
         <property name="text">
          <string>连接仪器</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="0" colspan="2">
-       <widget class="QLabel" name="lblNetSta">
-        <property name="text">
-         <string>仪器未连接</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="0" colspan="2">
-       <widget class="QPushButton" name="btnTest">
-        <property name="text">
-         <string>测试命令</string>
         </property>
        </widget>
       </item>

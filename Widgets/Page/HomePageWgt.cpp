@@ -9,12 +9,20 @@
 #include "Middle/Delegate/EnumDelegate.h"
 #include "Middle/Delegate/LineEditDelegate.h"
 #include "Middle/Service/ReaCardSrv.h"
+#include "Widgets/Dialog/LoginDlg.h"
 #include "Widgets/Dialog/NewProjectDlg.h"
 #include "ui_HomePageWgt.h"
 
 HomePageWgt::HomePageWgt(QWidget *parent)
     : QWidget(parent), ui(new Ui::HomePageWgt) {
   ui->setupUi(this);
+
+  ui->btnAdd->setEnabled(false);
+  ui->btnDel->setEnabled(false);
+  connect(&LoginDlg::instance(), &LoginDlg::loginlogout, this, [=](bool on) {
+    ui->btnAdd->setEnabled(on);
+    ui->btnDel->setEnabled(on);
+  });
 
   m_model = new IGroupModel(this);
   ui->tableView->setModel(m_model);

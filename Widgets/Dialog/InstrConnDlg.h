@@ -21,9 +21,9 @@ class InstrConnDlg;
 class InstrConnDlg : public QDialog, public Singleton<InstrConnDlg> {
   Q_OBJECT
   friend class Singleton<InstrConnDlg>;
+  explicit InstrConnDlg(QWidget *parent = nullptr);
 
  public:
-  explicit InstrConnDlg(QWidget *parent = nullptr);
   ~InstrConnDlg();
 
  private slots:

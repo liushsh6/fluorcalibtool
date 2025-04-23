@@ -23,6 +23,11 @@ class MainWindow : public QMainWindow {
  public slots:
   void on_actionInstr_triggered();
 
+ private slots:
+  void on_actionLogin_triggered();
+
+  void on_actionLogout_triggered();
+
  private:
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;

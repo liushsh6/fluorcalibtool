@@ -96,6 +96,7 @@ SOURCES += \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
     Widgets/Dialog/InstrConnDlg.cpp \
+    Widgets/Dialog/LoginDlg.cpp \
     Widgets/Graphics/ChartView.cpp \
     Widgets/Page/CalibPageWgt.cpp \
     Widgets/Page/CardPageWgt.cpp \
@@ -177,6 +178,7 @@ HEADERS += \
     Public/Widgets/NetWorkEdit.h \
     Public/Widgets/ToggleButton.h \
     Widgets/Dialog/InstrConnDlg.h \
+    Widgets/Dialog/LoginDlg.h \
     Widgets/Graphics/ChartView.h \
     Widgets/Page/CalibPageWgt.h \
     Widgets/Page/CardPageWgt.h \
@@ -191,6 +193,7 @@ FORMS += \
     MainWindow.ui \
     Public/Widgets/NetWorkEdit.ui \
     Widgets/Dialog/InstrConnDlg.ui \
+    Widgets/Dialog/LoginDlg.ui \
     Widgets/Page/CalibPageWgt.ui \
     Widgets/Page/CardPageWgt.ui \
     Widgets/Page/EditPageWgt.ui \

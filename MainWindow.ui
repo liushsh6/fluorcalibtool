@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>MainWindow</string>
+   <string>荧光试剂开发与定标系统</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QGridLayout" name="gridLayout_2">
@@ -244,8 +244,8 @@
     <property name="title">
      <string>文件</string>
     </property>
-    <addaction name="actionSaveAll"/>
-    <addaction name="actionExit"/>
+    <addaction name="actionLogin"/>
+    <addaction name="actionLogout"/>
    </widget>
    <widget class="QMenu" name="menu_3">
     <property name="title">
@@ -262,9 +262,9 @@
    <addaction name="menu_3"/>
    <addaction name="menu_4"/>
   </widget>
-  <action name="actionSaveAll">
+  <action name="actionLogin">
    <property name="text">
-    <string>保存全部</string>
+    <string>登陆</string>
    </property>
    <property name="visible">
     <bool>true</bool>
@@ -289,9 +289,12 @@
     <enum>QAction::NoRole</enum>
    </property>
   </action>
-  <action name="actionExit">
+  <action name="actionLogout">
    <property name="text">
-    <string>退出</string>
+    <string>登出</string>
+   </property>
+   <property name="toolTip">
+    <string>登出</string>
    </property>
    <property name="menuRole">
     <enum>QAction::NoRole</enum>

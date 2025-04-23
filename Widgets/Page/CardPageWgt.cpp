@@ -20,10 +20,7 @@ CardPageWgt::CardPageWgt(QWidget *parent)
   connect(&CardReader::instance(), &CardReader::readReady, this,
           &CardPageWgt::readData);
   connect(&CardReader::instance(), &CardReader::closing, this, [=]() {
-    on_tbtnRefreshPort_clicked();
-    ui->tbtnRefreshPort->setEnabled(true);
-    ui->cbbPort->setEnabled(true);
-    ui->btnOpenSerial->setEnabled(true);
+    this->setSerialControlsEnabled(true);
     MainCtrl::instance().mainWin()->bar()->showMessage(
         QString::fromLocal8Bit("串口已经断开"), 10000);
   });
@@ -63,50 +60,8 @@ void CardPageWgt::readData(QByteArray buf) {
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
-  QString text;
-  switch (sta) {
-    case HXW523::ECS_NoCard:
-      text = QString::fromLocal8Bit("卡片不存在");
-      break;
-    case HXW523::ECS_Success:
-      // return;
-      break;
-    case HXW523::ECS_ParmFail:
-      text = QString::fromLocal8Bit("命令参数错误");
-      break;
-    case HXW523::ECS_ReadFail:
-      text = QString::fromLocal8Bit("读扇区失败");
-      break;
-    case HXW523::ECS_WriteFail:
-      text = QString::fromLocal8Bit("写扇区失败");
-      break;
-    case HXW523::ECS_PassedFail:
-      text = QString::fromLocal8Bit("验证密码失败");
-      break;
-    case HXW523::ECS_CardNoRegi:
-      text = QString::fromLocal8Bit("卡片未注册");
-      break;
-    case HXW523::ECS_Reserved0:
-      text = QString::fromLocal8Bit("钱包初始化地址错误");
-      break;
-    case HXW523::ECS_Reserved1:
-      text = QString::fromLocal8Bit("充值超过上限");
-      break;
-    case HXW523::ECS_Reserved2:
-      text = QString::fromLocal8Bit("卡片余额不足");
-      break;
-    case HXW523::ECS_Reserved3:
-      text = QString::fromLocal8Bit("充值失败");
-      break;
-    case HXW523::ECS_Reserved4:
-      text = QString::fromLocal8Bit("扣费失败");
-      break;
-      break;
-  }
+  QString text = getStatusMessage(sta);
 
-  // LOG_INFO << m_curSta << sta;
-
-  //[1]
   if (m_curSta == WriteReady) {
     if (HXW523::ECS_Success == sta) {
       if (m_cardUid != CardReader::instance().cardUid()) {
@@ -116,18 +71,14 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         CardReader::instance().writeData(m_dataBuffer);
         CardReader::instance().buzzer(200);
       } else {
-        MainCtrl::instance().mainWin()->bar()->showMessage(
-            QString::fromLocal8Bit("卡重复"), 10000);
+        showStatusMessage(QString::fromLocal8Bit("卡重复"));
       }
-
-    } else {
-      // MainCtrl::instance().mainWin()->bar()->showMessage(text, 10000);
     }
   } else if (m_curSta == Write) {
     m_curSta = WriteReady;
     if (HXW523::ECS_Success == sta) {
-      MainCtrl::instance().mainWin()->bar()->showMessage(
-          QString::fromLocal8Bit("写卡成功"), 10000);
+      ui->sbxWriterNum->setValue(ui->sbxWriterNum->value() + 1);
+      showStatusMessage(QString::fromLocal8Bit("写卡成功"));
     } else {
       QMessageBox::warning(this, QString::fromLocal8Bit("提示"), text);
     }
@@ -140,18 +91,14 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         CardReader::instance().readData();
         CardReader::instance().buzzer(200);
       } else {
-        MainCtrl::instance().mainWin()->bar()->showMessage(
-            QString::fromLocal8Bit("卡重复"), 10000);
+        showStatusMessage(QString::fromLocal8Bit("卡重复"));
       }
-
-    } else {
-      // MainCtrl::instance().mainWin()->bar()->showMessage(text, 10000);
     }
   } else if (m_curSta == Read) {
     m_curSta = ReadReady;
     if (HXW523::ECS_Success == sta) {
-      MainCtrl::instance().mainWin()->bar()->showMessage(
-          QString::fromLocal8Bit("读卡成功"), 10000);
+      ui->sbxVerifyNum->setValue(ui->sbxVerifyNum->value() + 1);
+      showStatusMessage(QString::fromLocal8Bit("读卡成功"));
     } else {
       QMessageBox::warning(this, QString::fromLocal8Bit("提示"), text);
     }
@@ -169,14 +116,11 @@ void CardPageWgt::on_tbtnRefreshPort_clicked() {
 void CardPageWgt::on_btnOpenSerial_clicked() {
   auto port = ui->cbbPort->currentText();
   if (CardReader::instance().open(port)) {
-    ui->tbtnRefreshPort->setEnabled(false);
-    ui->cbbPort->setEnabled(false);
-    ui->btnOpenSerial->setEnabled(false);
+    this->setSerialControlsEnabled(false);
 
     CardReader::instance().buzzer(100, 4);
 
-    MainCtrl::instance().mainWin()->bar()->showMessage(
-        QString::fromLocal8Bit("串口打开成功"), 10000);
+    showStatusMessage(QString::fromLocal8Bit("串口打开成功"));
   }
 }
 
@@ -239,4 +183,58 @@ void CardPageWgt::on_btnReadCard_clicked() {
   }
 
   CardReader::instance().buzzer(500);
+}
+
+void CardPageWgt::setSerialControlsEnabled(bool enabled) {
+  ui->tbtnRefreshPort->setEnabled(enabled);
+  ui->cbbPort->setEnabled(enabled);
+  ui->btnOpenSerial->setEnabled(enabled);
+}
+
+QString CardPageWgt::getStatusMessage(HXW523::CardStatus status) const {
+  QString text;
+  switch (status) {
+    case HXW523::ECS_NoCard:
+      text = QString::fromLocal8Bit("卡片不存在");
+      break;
+    case HXW523::ECS_Success:
+      // return;
+      break;
+    case HXW523::ECS_ParmFail:
+      text = QString::fromLocal8Bit("命令参数错误");
+      break;
+    case HXW523::ECS_ReadFail:
+      text = QString::fromLocal8Bit("读扇区失败");
+      break;
+    case HXW523::ECS_WriteFail:
+      text = QString::fromLocal8Bit("写扇区失败");
+      break;
+    case HXW523::ECS_PassedFail:
+      text = QString::fromLocal8Bit("验证密码失败");
+      break;
+    case HXW523::ECS_CardNoRegi:
+      text = QString::fromLocal8Bit("卡片未注册");
+      break;
+    case HXW523::ECS_Reserved0:
+      text = QString::fromLocal8Bit("钱包初始化地址错误");
+      break;
+    case HXW523::ECS_Reserved1:
+      text = QString::fromLocal8Bit("充值超过上限");
+      break;
+    case HXW523::ECS_Reserved2:
+      text = QString::fromLocal8Bit("卡片余额不足");
+      break;
+    case HXW523::ECS_Reserved3:
+      text = QString::fromLocal8Bit("充值失败");
+      break;
+    case HXW523::ECS_Reserved4:
+      text = QString::fromLocal8Bit("扣费失败");
+      break;
+      break;
+  }
+  return text;
+}
+
+void CardPageWgt::showStatusMessage(const QString &message) {
+  MainCtrl::instance().mainWin()->bar()->showMessage(message, 10000);
 }
