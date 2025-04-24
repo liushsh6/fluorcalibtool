@@ -119,21 +119,21 @@
      </property>
      <layout class="QGridLayout" name="gridLayout_3">
       <item row="0" column="2">
-       <widget class="QPushButton" name="pushButton_4">
+       <widget class="QPushButton" name="btnLoadCfg">
         <property name="text">
          <string>加载配置</string>
         </property>
        </widget>
       </item>
       <item row="0" column="1">
-       <widget class="QPushButton" name="pushButton_5">
+       <widget class="QPushButton" name="btnSaveCfg">
         <property name="text">
          <string>保存配置</string>
         </property>
        </widget>
       </item>
       <item row="0" column="0">
-       <widget class="QPushButton" name="pushButton_9">
+       <widget class="QPushButton" name="btnGenerateCfg">
         <property name="text">
          <string>生成配置</string>
         </property>
@@ -162,21 +162,21 @@
      </property>
      <layout class="QGridLayout" name="gridLayout_5">
       <item row="1" column="2">
-       <widget class="QPushButton" name="pushButton_8">
+       <widget class="QPushButton" name="btnOpenQRcode">
         <property name="text">
          <string>打开二维码</string>
         </property>
        </widget>
       </item>
       <item row="1" column="1">
-       <widget class="QPushButton" name="pushButton_7">
+       <widget class="QPushButton" name="btnSaveQRcode">
         <property name="text">
          <string>另存二维码</string>
         </property>
        </widget>
       </item>
       <item row="1" column="0">
-       <widget class="QPushButton" name="pushButton_6">
+       <widget class="QPushButton" name="btnGenerateQRcode">
         <property name="text">
          <string>生成二维码</string>
         </property>

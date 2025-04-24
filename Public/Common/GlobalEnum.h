@@ -3,7 +3,7 @@
 
 /** @brief: 定标类型 **/
 /** @brief:  **/
-enum class ECalibrateMethod : char {
+enum class ECalibrateMethod {
   OnePointLinear = 1,  // 1点线性法
   TwoPointLinear = 2,  // 2点线性法
   FivePointLogic = 3,  // 5点非线性逻辑法

@@ -33,6 +33,8 @@ class CardPageWgt : public QWidget {
 
   void on_btnReadCard_clicked();
 
+  void on_btnGenerateQRcode_clicked();
+
  private:
   void setSerialControlsEnabled(bool enabled);
   void showStatusMessage(const QString &message);

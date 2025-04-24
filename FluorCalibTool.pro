@@ -11,6 +11,7 @@ CONFIG += c++17
 DEFINES += _BUILDING
 INCLUDEPATH += $$PWD/Ext/QxOrm/include
 INCLUDEPATH += $$PWD/Ext/cryptopp564/include
+INCLUDEPATH += $$PWD/Ext/ZXing/include
 include($$PWD/Ext/QxOrm/QxOrm.pri)
 
 # linux only
@@ -18,20 +19,22 @@ unix:!macx{
     CONFIG(debug, debug|release) {
         LIBS += -L$$PWD/Ext/QxOrm/lib/linux -lQxOrmd
         LIBS += -L$$PWD/Ext/cryptopp564/lib/linux -lcryptopp564d
+        LIBS += -L$$PWD/Ext/ZXing/lib/linux -l"ZXing"
     } else {
         LIBS += -L$$PWD/Ext/QxOrm/lib/linux -lQxOrm
         LIBS += -L$$PWD/Ext/cryptopp564/lib/linux -lcryptopp564
+        LIBS += -L$$PWD/Ext/ZXing/lib/linux -l"ZXing"
     }
 }
 
 # windows only
 win32 {
     CONFIG(debug, debug|release) {
-        LIBS += -L$$PWD/Ext/QxOrm/lib/win32 -lQxOrmd
-        LIBS += -L$$PWD/Ext/cryptopp564/lib/win32 -lcryptopp564d
+        LIBS += -L$$PWD/Ext/QxOrm/lib/win64 -lQxOrmd
+        LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp564d
     } else {
-        LIBS += -L$$PWD/Ext/QxOrm/lib/win32 -lQxOrm
-        LIBS += -L$$PWD/Ext/cryptopp564/lib/win32 -lcryptopp564d
+        LIBS += -L$$PWD/Ext/QxOrm/lib/win64 -lQxOrm
+        LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp564d
     }
 }
 
@@ -92,6 +95,9 @@ SOURCES += \
     Public/CardReader/HXW523.cpp \
     Public/NetWork/TcpSocket.cpp \
     Public/QrCode/CalibrateParam.cpp \
+    Public/QrCode/QrCodeCombo.cpp \
+    Public/QrCode/QrCodeItem.cpp \
+    Public/QrCode/QrCodeSrv.cpp \
     Public/Utils/Logger.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
@@ -162,6 +168,9 @@ HEADERS += \
     Public/NetWork/Protocol/HandShake.h \
     Public/NetWork/TcpSocket.h \
     Public/QrCode/CalibrateParam.h \
+    Public/QrCode/QrCodeCombo.h \
+    Public/QrCode/QrCodeItem.h \
+    Public/QrCode/QrCodeSrv.h \
     Public/Utils/CharCode.h \
     Public/Utils/Logger.h \
     Public/Utils/MacrosLog.h \

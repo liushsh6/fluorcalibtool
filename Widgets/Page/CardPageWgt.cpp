@@ -4,8 +4,13 @@
 #include <QMessageBox>
 #include <QSerialPortInfo>
 
+#include "Database/Po/ItemPo.h"
+#include "Database/Po/PeakValuePo.h"
+#include "Database/Po/RangePo.h"
 #include "Middle/Control/MainCtrl.h"
 #include "Middle/Service/ReaCardSrv.h"
+#include "QrCode/QrCodeItem.h"
+#include "QrCode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
 
 CardPageWgt::CardPageWgt(QWidget *parent)
@@ -100,6 +105,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
       ui->sbxVerifyNum->setValue(ui->sbxVerifyNum->value() + 1);
       showStatusMessage(QString::fromLocal8Bit("读卡成功"));
     } else {
+      m_cardUid.clear();
       QMessageBox::warning(this, QString::fromLocal8Bit("提示"), text);
     }
   }
@@ -237,4 +243,76 @@ QString CardPageWgt::getStatusMessage(HXW523::CardStatus status) const {
 
 void CardPageWgt::showStatusMessage(const QString &message) {
   MainCtrl::instance().mainWin()->bar()->showMessage(message, 10000);
+}
+
+void CardPageWgt::on_btnGenerateQRcode_clicked() {
+  QString content;
+  QStringList contentList;
+
+  auto igPtr = ReaCardSrv::instance().itemGroup();
+  contentList << igPtr->m_batchNumber << QString::number(igPtr->m_serialNumber)
+              << igPtr->m_expiration.toString("yyMMdd") << igPtr->m_code
+              << igPtr->m_name << QString::number(igPtr->m_isRemoveBase)
+              << QString::number(igPtr->m_incubationTime)
+              << QString::number(igPtr->m_peakAlgor)
+              << QString::number(igPtr->m_isToTop)
+              << QString::number(igPtr->m_topThreshold)
+              << QString::number(igPtr->m_topPeakType)
+              << QString::number(igPtr->m_isToBottom)
+              << QString::number(igPtr->m_bottomThreshold)
+              << QString::number(igPtr->m_collectingPoints)
+              << QString::number((int)igPtr->m_calibMethon);
+
+  for (auto peak : igPtr->m_peakValuePtrVect) {
+    QStringList peakList;
+    peakList << QString::number(peak->m_peakType)
+             << QString::number(peak->m_startPos)
+             << QString::number(peak->m_endPos)
+             << QString::number(peak->m_number)
+             << QString::number(peak->m_defauPos)
+             << QString::number(peak->m_isDelete);
+    contentList << peakList;
+  }
+
+  for (auto item : igPtr->m_itemPtrVect) {
+    auto paramsVect = CalibrateParam::cvtBytes2Param(item->m_calParam);
+    QStringList paramList;
+    for (auto value : paramsVect) {
+      paramList << QString::number(value);
+    }
+
+    QStringList rangeList;
+    for (auto range : item->m_rangePtrVect) {
+      QStringList rangeItemList;
+      rangeItemList << QString::number(range->m_minValue)
+                    << QString::number(range->m_maxValue) << range->m_label;
+
+      rangeList << rangeItemList.join(";");
+    }
+
+    QStringList itemList;
+    itemList << QString::number(item->m_itemType) << item->m_name
+             << item->m_unit << QString::number(item->m_decimal)
+             << QString::number(item->m_calcType)
+             << QString::number(item->m_lineMin)
+             << QString::number(item->m_lineMax)
+             << QString::number(item->m_decimal) << rangeList.join(",")
+             << paramList.join(",") << QString::number(item->m_isDelete);
+    contentList << itemList;
+  }
+
+  content = contentList.join("|");
+
+  LOG_INFO << "generate qr code" << content.size();
+  std::string filePath = "out.png";
+  std::string errStr;
+  if (QrCodeSrv::writeQrCode(content.toStdString(), filePath, errStr)) {
+    // if (QrCodeSrv::writeQrCode(compData.toStdString(), filePath, errStr)) {
+    QMessageBox::warning(this, QString::fromLocal8Bit(""),
+                         QString::fromStdString(errStr));
+    return;
+  }
+
+  QPixmap qrCodeMap(QString::fromStdString(filePath));
+  ui->lblCode->setPixmap(qrCodeMap.scaled(300, 300));
 }
