@@ -1,6 +1,7 @@
 #include "CardPageWgt.h"
 
 #include <QBuffer>
+#include <QFileDialog>
 #include <QMessageBox>
 #include <QSerialPortInfo>
 
@@ -30,7 +31,8 @@ CardPageWgt::CardPageWgt(QWidget *parent)
         QString::fromLocal8Bit("串口已经断开"), 10000);
   });
 
-  ui->lblCode->setPixmap(QPixmap(":/Res/csszxsw.png").scaled(300, 300));
+  m_qrCode = QPixmap(":/Res/csszxsw.png");
+  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
 }
 
 CardPageWgt::~CardPageWgt() { delete ui; }
@@ -39,6 +41,8 @@ void CardPageWgt::showEvent(QShowEvent *e) {
   ReaCardSrv::instance().initItemData();
 
   on_tbtnRefreshPort_clicked();
+
+  on_btnGenerateQRcode_clicked();
 
   QWidget::showEvent(e);
 }
@@ -313,6 +317,13 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     return;
   }
 
-  QPixmap qrCodeMap(QString::fromStdString(filePath));
-  ui->lblCode->setPixmap(qrCodeMap.scaled(300, 300));
+  m_qrCode = QPixmap(QString::fromStdString(filePath));
+  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
+}
+
+void CardPageWgt::on_btnSaveQRcode_clicked() {
+  auto fileName = QFileDialog::getSaveFileName(this, QString::fromLocal8Bit(""),
+                                               QString::fromLocal8Bit(""));
+
+  m_qrCode.save(fileName);
 }

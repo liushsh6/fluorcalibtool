@@ -33,5 +33,14 @@ bool MeasAlgoSrv::removeBase(std::vector<uint16_t> &data) { return true; }
 bool MeasAlgoSrv::findPeakPos(const std::vector<uint16_t> data, int &result) {
   result = 0;
 
+  auto it = std::max_element(data.cbegin(), data.cend());
+
+  if (it == data.cend()) {
+    result = 0;
+    return false;
+  }
+
+  result = *it;
+
   return true;
 }

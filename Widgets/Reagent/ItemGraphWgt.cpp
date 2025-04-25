@@ -81,7 +81,7 @@ void ItemGraphWgt::setGraph(ECalibrateMethod method,
 
   // LOG_DEBUG << (int)method;
   // LOG_DEBUG << points.size() << paramVect.size();
-  if (points.size() == 5 && paramVect.size() == 5) {
+  if (0) {
     LOG_INFO << points.at(0).first << points.at(0).second;
     LOG_INFO << points.at(1).first << points.at(1).second;
     LOG_INFO << points.at(2).first << points.at(2).second;

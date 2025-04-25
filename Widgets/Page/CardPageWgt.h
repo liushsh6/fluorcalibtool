@@ -35,6 +35,8 @@ class CardPageWgt : public QWidget {
 
   void on_btnGenerateQRcode_clicked();
 
+  void on_btnSaveQRcode_clicked();
+
  private:
   void setSerialControlsEnabled(bool enabled);
   void showStatusMessage(const QString &message);
@@ -55,6 +57,7 @@ class CardPageWgt : public QWidget {
   QByteArray m_cardUid;
 
   quint16 m_cardTime;
+  QPixmap m_qrCode;
 };
 
 #endif  // CARDPAGEWGT_H
