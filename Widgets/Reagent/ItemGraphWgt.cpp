@@ -82,11 +82,12 @@ void ItemGraphWgt::setGraph(ECalibrateMethod method,
   // LOG_DEBUG << (int)method;
   // LOG_DEBUG << points.size() << paramVect.size();
   if (points.size() == 5 && paramVect.size() == 5) {
-    LOG_DEBUG << points.at(0).first << points.at(0).second << points.at(1).first
-              << points.at(1).second << points.at(2).first
-              << points.at(2).second << points.at(3).first
-              << points.at(3).second << points.at(4).first
-              << points.at(4).second;
+    LOG_INFO << points.at(0).first << points.at(0).second;
+    LOG_INFO << points.at(1).first << points.at(1).second;
+    LOG_INFO << points.at(2).first << points.at(2).second;
+    LOG_INFO << points.at(3).first << points.at(3).second;
+    LOG_INFO << points.at(4).first << points.at(4).second;
+
     LOG_DEBUG << paramVect.at(0) << paramVect.at(1) << paramVect.at(2)
               << paramVect.at(3) << paramVect.at(4);
   }
@@ -145,7 +146,7 @@ void ItemGraphWgt::setGraph(ECalibrateMethod method,
     double x = lowerX + i * intervalX;
     if (calPtr->calcR(x, y)) {
       series->append(x, y);
-      LOG_DEBUG << i << x << y;
+      // LOG_INFO << i << x << y;
     }
   }
   chart->addSeries(series);

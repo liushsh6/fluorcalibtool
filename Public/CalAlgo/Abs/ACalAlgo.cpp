@@ -4,9 +4,9 @@
 #include "Utils/MacrosLog.h"
 
 ACalAlgo::ACalAlgo() : m_inited{false} {
-  LOG_INFO << "ACalAlgo construction:" << this;
+  LOG_DEBUG << "ACalAlgo construction:" << this;
 }
-ACalAlgo::~ACalAlgo() { LOG_INFO << "ACalAlgo destruction:" << this; }
+ACalAlgo::~ACalAlgo() { LOG_DEBUG << "ACalAlgo destruction:" << this; }
 
 bool ACalAlgo::isZero(double value) {
   return (value < sg_zero) && (value > -sg_zero);

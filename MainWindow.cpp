@@ -97,4 +97,6 @@ void MainWindow::on_actionLogin_triggered() { LoginDlg::instance().exec(); }
 
 void MainWindow::on_actionLogout_triggered() {
   LoginDlg::instance().onLogout();
+  ui->tbtnHome->setChecked(true);
+  ui->stackedWidget->setCurrentIndex(0);
 }

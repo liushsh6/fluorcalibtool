@@ -69,10 +69,10 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
       for (int row = 0; row < itemMap[key]->m_calibDataPtrVect.size(); row++) {
         m_calibModel->setData(
             m_calibModel->index(row, col),
-            itemMap[key]->m_calibDataPtrVect.at(row)->m_reaction);
+            itemMap[key]->m_calibDataPtrVect.at(row)->m_density);
         m_calibModel->setData(
             m_calibModel->index(row, col + 1),
-            itemMap[key]->m_calibDataPtrVect.at(row)->m_density);
+            itemMap[key]->m_calibDataPtrVect.at(row)->m_reaction);
 
         // m_calibModel->item(row, col)->setEditable(true);
         // m_calibModel->item(row, col + 1)->setEditable(true);
