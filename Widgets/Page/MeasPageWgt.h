@@ -4,6 +4,7 @@
 #include <QAbstractSocket>
 #include <QChartGlobal>
 #include <QItemSelection>
+#include <QLineSeries>
 #include <QStandardItemModel>
 #include <QWidget>
 #include <vector>
@@ -41,7 +42,7 @@ class MeasPageWgt : public QWidget {
 
   void on_btnCalcResult_clicked();
 
-  void on_btnExport_clicked();
+  void on_btnRemoveRow_clicked();
 
  private:
   Ui::MeasPageWgt *ui;
@@ -50,6 +51,7 @@ class MeasPageWgt : public QWidget {
   QStandardItemModel *m_dataModel;
   QStandardItemModel *m_resultModel;
   QStandardItemModel *m_statisModel;
+  std::vector<QLineSeries *> m_seriesVect;
 
   std::vector<std::vector<uint16_t>> m_dataVectVect;
   std::vector<std::array<double, c_algoNum>> m_resultVectVect;

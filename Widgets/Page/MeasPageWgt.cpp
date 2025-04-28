@@ -151,11 +151,14 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
       series->attachAxis(axisX);
       series->attachAxis(axisY);
 
+      m_seriesVect.push_back(series);
+
       QString showText =
           QString(QString::fromStdString("第%1次")).arg(m_testTimes);
 
       m_dataModel->appendRow(dataItems);
-      m_dataModel->setHeaderData(m_testTimes - 1, Qt::Vertical, showText);
+      m_dataModel->setHeaderData(m_dataModel->rowCount() - 1, Qt::Vertical,
+                                 showText);
 
       const auto marker = chart->legend()->markers().back();
       marker->setLabel(showText);
@@ -336,7 +339,12 @@ void MeasPageWgt::on_btnClear_clicked() {
                             QString::fromLocal8Bit("是否清除全部测量结果？"));
   if (rst == QMessageBox::Yes) {
     m_testTimes = 0;
+    m_seriesVect.clear();
     ui->chartView->chart()->removeAllSeries();
+    while (m_dataModel->rowCount() > 0) {
+      m_dataModel->removeRow(0);
+      m_resultModel->removeRow(0);
+    }
   }
 }
 
@@ -372,6 +380,36 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
   }
 }
 
-void MeasPageWgt::on_btnExport_clicked() {
-  // ok
+void MeasPageWgt::on_btnRemoveRow_clicked() {
+  auto rst = QMessageBox::question(
+      this, QString::fromLocal8Bit(""),
+      QString::fromLocal8Bit("你真的要删除选中行数据吗?"));
+  if (rst == QMessageBox::No) return;
+
+  auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();
+  // 提取并去重所有选中的行号，按从大到小排序
+  QSet<int> rowsSet;
+  for (const auto &idx : selIdxs) {
+    rowsSet.insert(idx.row());
+  }
+  QList<int> rows = rowsSet.values();
+  std::sort(rows.begin(), rows.end(), std::greater<int>());  // 降序排列
+
+  // 按逆序删除，避免行号变化影响
+  for (auto row : rows) {
+    // 确保行号有效
+    if (row < 0 || row >= m_dataModel->rowCount()) continue;
+
+    m_dataModel->removeRow(row);
+    m_resultModel->removeRow(row);
+
+    // 处理图表系列
+    if (row < m_seriesVect.size()) {
+      QChart *chart = ui->chartView->chart();
+      QAbstractSeries *series = m_seriesVect.at(row);
+      chart->removeSeries(series);
+      delete series;  // 确保释放内存
+      m_seriesVect.erase(m_seriesVect.begin() + row);
+    }
+  }
 }

@@ -33,8 +33,6 @@ class InstrConnDlg : public QDialog, public Singleton<InstrConnDlg> {
  private slots:
   void on_btnConnect_clicked();
 
-  void on_btnTest_clicked();
-
  private:
   Ui::InstrConnDlg *ui;
 };
