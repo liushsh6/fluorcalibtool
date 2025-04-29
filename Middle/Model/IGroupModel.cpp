@@ -51,19 +51,19 @@ QVariant IGroupModel::headerData(int section, Qt::Orientation orientation,
   if (role == Qt::DisplayRole && orientation == Qt::Horizontal) {
     switch (section) {
       case 0:
-        return QString::fromLocal8Bit("适用机型");
+        return tr("适用机型");
       case 1:
-        return QString::fromLocal8Bit("试剂批号");
+        return tr("试剂批号");
       case 2:
-        return QString::fromLocal8Bit("试剂序号");
+        return tr("试剂序号");
       case 3:
-        return QString::fromLocal8Bit("过期时间");
+        return tr("过期时间");
       case 4:
-        return QString::fromLocal8Bit("项目代号");
+        return tr("项目代号");
       case 5:
-        return QString::fromLocal8Bit("项目名称");
+        return tr("项目名称");
       case 6:
-        return QString::fromLocal8Bit("采集点数");
+        return tr("采集点数");
       default:
         return QVariant();
     }

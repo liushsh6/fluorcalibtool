@@ -1,4 +1,4 @@
-#ifndef MACROSLOG_H
+﻿#ifndef MACROSLOG_H
 #define MACROSLOG_H
 
 #include <QDebug>
@@ -10,7 +10,23 @@
  * Make parameter: -DLOG_LEVEL=0
  ********************************************************************************/
 // clang-format off
-#define __FILENAME__ (__builtin_strrchr(__FILE__, '/') ? __builtin_strrchr(__FILE__, '/') + 1 : __FILE__)
+// #define __FILENAME__ (__builtin_strrchr(__FILE__, '/') ? __builtin_strrchr(__FILE__, '/') + 1 : __FILE__)
+
+#if defined(_WIN32)
+// Windows 路径分隔符可能是 '/' 或 '\', 需处理两种情况
+#define __FILENAME__ \
+    (std::max( \
+        std::strrchr(__FILE__, '/'), \
+        std::strrchr(__FILE__, '\\') \
+    ) ? std::max( \
+        std::strrchr(__FILE__, '/'), \
+        std::strrchr(__FILE__, '\\') \
+    ) + 1 : __FILE__)
+#else
+// Linux/macOS 保持原实现
+#define __FILENAME__ \
+    (__builtin_strrchr(__FILE__, '/') ? __builtin_strrchr(__FILE__, '/') + 1 : __FILE__)
+#endif
 
 #ifdef LOG_LEVEL
 #if LOG_LEVEL == 0

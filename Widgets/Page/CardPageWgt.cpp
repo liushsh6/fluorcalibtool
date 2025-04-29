@@ -1,4 +1,4 @@
-#include "CardPageWgt.h"
+﻿#include "CardPageWgt.h"
 
 #include <QBuffer>
 #include <QFileDialog>
@@ -27,8 +27,8 @@ CardPageWgt::CardPageWgt(QWidget *parent)
           &CardPageWgt::readData);
   connect(&CardReader::instance(), &CardReader::closing, this, [=]() {
     this->setSerialControlsEnabled(true);
-    MainCtrl::instance().mainWin()->bar()->showMessage(
-        QString::fromLocal8Bit("串口已经断开"), 10000);
+    MainCtrl::instance().mainWin()->bar()->showMessage(tr("串口已经断开"),
+                                                       10000);
   });
 
   m_qrCode = QPixmap(":/Res/csszxsw.png");
@@ -80,16 +80,16 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         CardReader::instance().writeData(m_dataBuffer);
         CardReader::instance().buzzer(200);
       } else {
-        showStatusMessage(QString::fromLocal8Bit("卡重复"));
+        showStatusMessage(tr("卡重复"));
       }
     }
   } else if (m_curSta == Write) {
     m_curSta = WriteReady;
     if (HXW523::ECS_Success == sta) {
       ui->sbxWriterNum->setValue(ui->sbxWriterNum->value() + 1);
-      showStatusMessage(QString::fromLocal8Bit("写卡成功"));
+      showStatusMessage(tr("写卡成功"));
     } else {
-      QMessageBox::warning(this, QString::fromLocal8Bit("提示"), text);
+      QMessageBox::warning(this, tr("提示"), text);
     }
   } else if (m_curSta == ReadReady) {
     if (HXW523::ECS_Success == sta) {
@@ -100,17 +100,17 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         CardReader::instance().readData();
         CardReader::instance().buzzer(200);
       } else {
-        showStatusMessage(QString::fromLocal8Bit("卡重复"));
+        showStatusMessage(tr("卡重复"));
       }
     }
   } else if (m_curSta == Read) {
     m_curSta = ReadReady;
     if (HXW523::ECS_Success == sta) {
       ui->sbxVerifyNum->setValue(ui->sbxVerifyNum->value() + 1);
-      showStatusMessage(QString::fromLocal8Bit("读卡成功"));
+      showStatusMessage(tr("读卡成功"));
     } else {
       m_cardUid.clear();
-      QMessageBox::warning(this, QString::fromLocal8Bit("提示"), text);
+      QMessageBox::warning(this, tr("提示"), text);
     }
   }
 }
@@ -130,12 +130,12 @@ void CardPageWgt::on_btnOpenSerial_clicked() {
 
     CardReader::instance().buzzer(100, 4);
 
-    showStatusMessage(QString::fromLocal8Bit("串口打开成功"));
+    showStatusMessage(tr("串口打开成功"));
   }
 }
 
 void CardPageWgt::on_btnWriteCard_clicked() {
-  if (ui->btnWriteCard->text() == QString::fromLocal8Bit("开始写卡")) {
+  if (ui->btnWriteCard->text() == tr("开始写卡")) {
     auto igPtr = ReaCardSrv::instance().itemGroup();
 
     QMap<ItemPo::ItemType, CalibDataPtrVect> calibDataTemp;
@@ -164,32 +164,32 @@ void CardPageWgt::on_btnWriteCard_clicked() {
     m_cardTimer->start(1000);
 
     ui->btnReadCard->setEnabled(false);
-    ui->btnWriteCard->setText(QString::fromLocal8Bit("结束写卡"));
+    ui->btnWriteCard->setText(tr("结束写卡"));
   } else {
     m_cardUid.clear();
     m_cardTimer->stop();
     m_curSta = Idle;
 
     ui->btnReadCard->setEnabled(true);
-    ui->btnWriteCard->setText(QString::fromLocal8Bit("开始写卡"));
+    ui->btnWriteCard->setText(tr("开始写卡"));
   }
   CardReader::instance().buzzer(500);
 }
 
 void CardPageWgt::on_btnReadCard_clicked() {
-  if (ui->btnReadCard->text() == QString::fromLocal8Bit("开始验卡")) {
+  if (ui->btnReadCard->text() == tr("开始验卡")) {
     m_curSta = ReadReady;
     m_cardTimer->start(1000);
 
     ui->btnWriteCard->setEnabled(false);
-    ui->btnReadCard->setText(QString::fromLocal8Bit("结束验卡"));
+    ui->btnReadCard->setText(tr("结束验卡"));
   } else {
     m_cardUid.clear();
     m_cardTimer->stop();
     m_curSta = Idle;
 
     ui->btnWriteCard->setEnabled(true);
-    ui->btnReadCard->setText(QString::fromLocal8Bit("开始验卡"));
+    ui->btnReadCard->setText(tr("开始验卡"));
   }
 
   CardReader::instance().buzzer(500);
@@ -205,40 +205,40 @@ QString CardPageWgt::getStatusMessage(HXW523::CardStatus status) const {
   QString text;
   switch (status) {
     case HXW523::ECS_NoCard:
-      text = QString::fromLocal8Bit("卡片不存在");
+      text = tr("卡片不存在");
       break;
     case HXW523::ECS_Success:
       // return;
       break;
     case HXW523::ECS_ParmFail:
-      text = QString::fromLocal8Bit("命令参数错误");
+      text = tr("命令参数错误");
       break;
     case HXW523::ECS_ReadFail:
-      text = QString::fromLocal8Bit("读扇区失败");
+      text = tr("读扇区失败");
       break;
     case HXW523::ECS_WriteFail:
-      text = QString::fromLocal8Bit("写扇区失败");
+      text = tr("写扇区失败");
       break;
     case HXW523::ECS_PassedFail:
-      text = QString::fromLocal8Bit("验证密码失败");
+      text = tr("验证密码失败");
       break;
     case HXW523::ECS_CardNoRegi:
-      text = QString::fromLocal8Bit("卡片未注册");
+      text = tr("卡片未注册");
       break;
     case HXW523::ECS_Reserved0:
-      text = QString::fromLocal8Bit("钱包初始化地址错误");
+      text = tr("钱包初始化地址错误");
       break;
     case HXW523::ECS_Reserved1:
-      text = QString::fromLocal8Bit("充值超过上限");
+      text = tr("充值超过上限");
       break;
     case HXW523::ECS_Reserved2:
-      text = QString::fromLocal8Bit("卡片余额不足");
+      text = tr("卡片余额不足");
       break;
     case HXW523::ECS_Reserved3:
-      text = QString::fromLocal8Bit("充值失败");
+      text = tr("充值失败");
       break;
     case HXW523::ECS_Reserved4:
-      text = QString::fromLocal8Bit("扣费失败");
+      text = tr("扣费失败");
       break;
       break;
   }
@@ -289,7 +289,8 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     for (auto range : item->m_rangePtrVect) {
       QStringList rangeItemList;
       rangeItemList << QString::number(range->m_minValue)
-                    << QString::number(range->m_maxValue) << range->m_label;
+                    << QString::number(range->m_maxValue) << range->m_label
+                    << QString::number(range->m_isDelete);
 
       rangeList << rangeItemList.join(";");
     }
@@ -299,8 +300,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
              << item->m_unit << QString::number(item->m_decimal)
              << QString::number(item->m_calcType)
              << QString::number(item->m_lineMin)
-             << QString::number(item->m_lineMax)
-             << QString::number(item->m_decimal) << rangeList.join(",")
+             << QString::number(item->m_lineMax) << rangeList.join(",")
              << paramList.join(",") << QString::number(item->m_isDelete);
     contentList << itemList;
   }
@@ -312,8 +312,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   std::string errStr;
   if (QrCodeSrv::writeQrCode(content.toStdString(), filePath, errStr)) {
     // if (QrCodeSrv::writeQrCode(compData.toStdString(), filePath, errStr)) {
-    QMessageBox::warning(this, QString::fromLocal8Bit(""),
-                         QString::fromStdString(errStr));
+    QMessageBox::warning(this, tr(""), QString::fromStdString(errStr));
     return;
   }
 
@@ -322,8 +321,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 }
 
 void CardPageWgt::on_btnSaveQRcode_clicked() {
-  auto fileName = QFileDialog::getSaveFileName(this, QString::fromLocal8Bit(""),
-                                               QString::fromLocal8Bit(""));
+  auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""));
 
   m_qrCode.save(fileName);
 }

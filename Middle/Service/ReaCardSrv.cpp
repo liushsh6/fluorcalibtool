@@ -1,4 +1,4 @@
-#include "ReaCardSrv.h"
+﻿#include "ReaCardSrv.h"
 
 #include "Database/Po/CalibDataPo.h"
 #include "Database/Po/RangePo.h"
@@ -36,7 +36,7 @@ void ReaCardSrv::initItemData() {
   // }
 }
 
-size_t ReaCardSrv::itemCount() { m_itemPtrMap.count(); }
+size_t ReaCardSrv::itemCount() { return m_itemPtrMap.count(); }
 
 const QMap<ItemPo::ItemType, ItemPtr> &ReaCardSrv::itemPtrMap() {
   return m_itemPtrMap;

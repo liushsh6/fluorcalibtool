@@ -1,4 +1,4 @@
-#include "LoginDlg.h"
+﻿#include "LoginDlg.h"
 
 #include <QMessageBox>
 
@@ -25,7 +25,7 @@ void LoginDlg::on_pushButton_clicked() {
     emit loginlogout(true);
     accept();
   } else {
-    QMessageBox::warning(this, QString::fromLocal8Bit("登陆错误"),
-                         QString::fromLocal8Bit("用户名不存在或密码错误"));
+    QMessageBox::warning(this, tr("登陆错误"),
+                         tr("用户名不存在或密码错误"));
   }
 }

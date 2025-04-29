@@ -1,4 +1,4 @@
-#include "CardReader.h"
+﻿#include "CardReader.h"
 
 #include "Utils/MacrosLog.h"
 
@@ -160,7 +160,7 @@ bool CardReader::buzzer(quint16 delay, quint16 time) {
     m_cmdQueue.enqueue({HXW523::ECC_Delay, buf});
   }
   buf.clear();
-  buf.append(false);
+  buf.append(static_cast<char>(0));
   m_cmdQueue.enqueue({HXW523::ECC_Buzzer, buf});
 
   if (!m_isExec) {

@@ -22,8 +22,8 @@ ItemGraphWgt::ItemGraphWgt(QWidget *parent)
   // 添加坐标轴
   auto axisX = new QValueAxis();
   auto axisY = new QValueAxis();
-  axisX->setTitleText(QString::fromLocal8Bit("溶度(X)"));
-  axisY->setTitleText(QString::fromLocal8Bit("反应度(Y)"));
+  axisX->setTitleText(tr("溶度(X)"));
+  axisY->setTitleText(tr("反应度(Y)"));
   chart->addAxis(axisX, Qt::AlignBottom);
   chart->addAxis(axisY, Qt::AlignLeft);
 

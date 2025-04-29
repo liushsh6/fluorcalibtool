@@ -1,9 +1,10 @@
-#include "MeasPageWgt.h"
+﻿#include "MeasPageWgt.h"
 
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
 #include <QValueAxis>
+#include <array>
 #include <cmath>
 
 #include "CalAlgo/MeasAlgoSrv.h"
@@ -25,11 +26,11 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
   m_statisModel = new QStandardItemModel(15, 3, this);
 
   m_statisModel->setHeaderData(0, Qt::Horizontal,
-                               QString::fromLocal8Bit("平均值"));
+                               tr("平均值"));
   m_statisModel->setHeaderData(1, Qt::Horizontal,
-                               QString::fromLocal8Bit("标准差"));
+                               tr("标准差"));
   m_statisModel->setHeaderData(2, Qt::Horizontal,
-                               QString::fromLocal8Bit("变异系数"));
+                               tr("变异系数"));
 
   m_statisModel->setHeaderData(0, Qt::Vertical, "C");
   m_statisModel->setHeaderData(1, Qt::Vertical, "T1");
@@ -73,7 +74,7 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
 
   //[2] chart
   QChart *chart = new QChart();
-  chart->setTitle(QString::fromLocal8Bit("原始数据"));
+  chart->setTitle(tr("原始数据"));
 
   auto axisX = new QValueAxis();
   auto axisY = new QValueAxis();
@@ -111,10 +112,10 @@ void MeasPageWgt::hideEvent(QHideEvent *e) {
 void MeasPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
   if (QAbstractSocket::ConnectedState == sta) {
     ui->lblNetSta->setStyleSheet("background-color:green");
-    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器已连接"));
+    ui->lblNetSta->setText(tr("仪器已连接"));
   } else if (QAbstractSocket::UnconnectedState == sta) {
     ui->lblNetSta->setStyleSheet("background-color:red");
-    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器未连接"));
+    ui->lblNetSta->setText(tr("仪器未连接"));
   }
 }
 
@@ -246,8 +247,8 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
 void MeasPageWgt::on_btnStartMeasure_clicked() {
   if (!TcpSocket::instance().isConnection()) {
     int rst = QMessageBox::question(
-        this, QString::fromLocal8Bit("警告"),
-        QString::fromLocal8Bit("请先连接仪器，是否去连接仪器？"));
+        this, tr("警告"),
+        tr("请先连接仪器，是否去连接仪器？"));
     if (rst == QMessageBox::Yes) {
       MainCtrl::instance().mainWin()->on_actionInstr_triggered();
     }
@@ -335,8 +336,8 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
 
 void MeasPageWgt::on_btnClear_clicked() {
   auto rst =
-      QMessageBox::question(this, QString::fromLocal8Bit("询问"),
-                            QString::fromLocal8Bit("是否清除全部测量结果？"));
+      QMessageBox::question(this, tr("询问"),
+                            tr("是否清除全部测量结果？"));
   if (rst == QMessageBox::Yes) {
     m_testTimes = 0;
     m_seriesVect.clear();
@@ -382,8 +383,8 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
 
 void MeasPageWgt::on_btnRemoveRow_clicked() {
   auto rst = QMessageBox::question(
-      this, QString::fromLocal8Bit(""),
-      QString::fromLocal8Bit("你真的要删除选中行数据吗?"));
+      this, tr(""),
+      tr("你真的要删除选中行数据吗?"));
   if (rst == QMessageBox::No) return;
 
   auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();

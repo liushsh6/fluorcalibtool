@@ -147,13 +147,13 @@ void CalibPageWgt::createDataGui() {
 
   m_itemWgtMap = {
       {ItemPo::IT_T1,
-       {QString::fromLocal8Bit("项目T1"), new ItemEditWgt(),
+       {tr("项目T1"), new ItemEditWgt(),
         new ItemGraphWgt()}},
       {ItemPo::IT_T2,
-       {QString::fromLocal8Bit("项目T2"), new ItemEditWgt(),
+       {tr("项目T2"), new ItemEditWgt(),
         new ItemGraphWgt()}},
       {ItemPo::IT_T3,
-       {QString::fromLocal8Bit("项目T3"), new ItemEditWgt(),
+       {tr("项目T3"), new ItemEditWgt(),
         new ItemGraphWgt()}},
   };
   for (auto itemWgt : m_itemWgtMap.values()) {
@@ -164,17 +164,17 @@ void CalibPageWgt::createDataGui() {
   //[0]
   m_calibModel = new QStandardItemModel(0, 6, this);
   m_calibModel->setHeaderData(0, Qt::Horizontal,
-                              QString::fromLocal8Bit("T1溶度"));
+                              tr("T1溶度"));
   m_calibModel->setHeaderData(1, Qt::Horizontal,
-                              QString::fromLocal8Bit("T1反应度"));
+                              tr("T1反应度"));
   m_calibModel->setHeaderData(2, Qt::Horizontal,
-                              QString::fromLocal8Bit("T2溶度"));
+                              tr("T2溶度"));
   m_calibModel->setHeaderData(3, Qt::Horizontal,
-                              QString::fromLocal8Bit("T2反应度"));
+                              tr("T2反应度"));
   m_calibModel->setHeaderData(4, Qt::Horizontal,
-                              QString::fromLocal8Bit("T3溶度"));
+                              tr("T3溶度"));
   m_calibModel->setHeaderData(5, Qt::Horizontal,
-                              QString::fromLocal8Bit("T3反应度"));
+                              tr("T3反应度"));
   ui->tableViewCalib->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
   ui->tableViewCalib->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
   ui->tableViewCalib->setItemDelegateForColumn(2, new DoubleSpinBoxDelegate());
@@ -188,9 +188,9 @@ void CalibPageWgt::createDataGui() {
   //[1]
   m_verifyModel = new QStandardItemModel(5, 2, this);
   m_verifyModel->setHeaderData(0, Qt::Horizontal,
-                               QString::fromLocal8Bit("溶度"));
+                               tr("溶度"));
   m_verifyModel->setHeaderData(1, Qt::Horizontal,
-                               QString::fromLocal8Bit("反应度"));
+                               tr("反应度"));
   ui->tableViewVerify->setItemDelegateForColumn(0,
                                                 new DoubleSpinBoxDelegate(2));
   ui->tableViewVerify->setItemDelegateForColumn(1,
@@ -202,20 +202,20 @@ void CalibPageWgt::createDataGui() {
 
   // [2]
   ui->cbbCalibType->addItem(
-      QString::fromLocal8Bit("1点线性法"),
+      tr("1点线性法"),
       static_cast<char>(ECalibrateMethod::OnePointLinear));
   ui->cbbCalibType->addItem(
-      QString::fromLocal8Bit("2点线性法"),
+      tr("2点线性法"),
       static_cast<char>(ECalibrateMethod::TwoPointLinear));
   ui->cbbCalibType->addItem(
-      QString::fromLocal8Bit("5点非线性逻辑法"),
+      tr("5点非线性逻辑法"),
       static_cast<char>(ECalibrateMethod::FivePointLogic));
   ui->cbbCalibType->addItem(
-      QString::fromLocal8Bit("4点非线性逻辑法"),
+      tr("4点非线性逻辑法"),
       static_cast<char>(ECalibrateMethod::FourPointLogic));
-  ui->cbbCalibType->addItem(QString::fromLocal8Bit("5点非线性指数法"),
+  ui->cbbCalibType->addItem(tr("5点非线性指数法"),
                             static_cast<char>(ECalibrateMethod::FivePointExp));
-  ui->cbbCalibType->addItem(QString::fromLocal8Bit("5点非线性多项式法"),
+  ui->cbbCalibType->addItem(tr("5点非线性多项式法"),
                             static_cast<char>(ECalibrateMethod::FivePointPoly));
 }
 
