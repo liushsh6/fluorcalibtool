@@ -30,7 +30,7 @@ HomePageWgt::HomePageWgt(QWidget *parent)
   hHeader->setSectionResizeMode(7, QHeaderView::Stretch);
 
   auto *delegateDevType = new EnumDelegate(
-      {{ItemGroupPo::DT_Fluor, QString::fromLocal8Bit("半自动荧光")}});
+      {{ItemGroupPo::DT_Fluor, tr("半自动荧光")}});
 
   ui->btnSave->hide();
   ui->tableView->setEditTriggers(QTableView::NoEditTriggers);

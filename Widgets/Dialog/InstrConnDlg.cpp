@@ -1,4 +1,4 @@
-#include "InstrConnDlg.h"
+﻿#include "InstrConnDlg.h"
 
 #include "Public/NetWork/Protocol/HandShake.h"
 #include "Public/NetWork/TcpSocket.h"
@@ -24,10 +24,10 @@ void InstrConnDlg::stateChanged(QAbstractSocket::SocketState sta) {
   // LOG_DEBUG << sta;
   if (QAbstractSocket::ConnectedState == sta) {
     ui->lblNetSta->setStyleSheet("background-color:green");
-    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器已连接"));
+    ui->lblNetSta->setText(tr("仪器已连接"));
   } else if (QAbstractSocket::UnconnectedState == sta) {
     ui->lblNetSta->setStyleSheet("background-color:red");
-    ui->lblNetSta->setText(QString::fromLocal8Bit("仪器未连接"));
+    ui->lblNetSta->setText(tr("仪器未连接"));
   }
 }
 
@@ -35,7 +35,7 @@ void InstrConnDlg::errorOccurred(QAbstractSocket::SocketError err) {
   LOG_DEBUG << err;
   // if (QAbstractSocket::SocketError == err) {
   //   ui->lblNetSta->setStyleSheet("background-color:red");
-  //   ui->lblNetSta->setText(QString::fromLocal8Bit("仪器未连接"));
+  //   ui->lblNetSta->setText(tr("仪器未连接"));
   // }
 }
 

@@ -146,15 +146,9 @@ void CalibPageWgt::createDataGui() {
   }
 
   m_itemWgtMap = {
-      {ItemPo::IT_T1,
-       {QString::fromLocal8Bit("项目T1"), new ItemEditWgt(),
-        new ItemGraphWgt()}},
-      {ItemPo::IT_T2,
-       {QString::fromLocal8Bit("项目T2"), new ItemEditWgt(),
-        new ItemGraphWgt()}},
-      {ItemPo::IT_T3,
-       {QString::fromLocal8Bit("项目T3"), new ItemEditWgt(),
-        new ItemGraphWgt()}},
+      {ItemPo::IT_T1, {tr("项目T1"), new ItemEditWgt(), new ItemGraphWgt()}},
+      {ItemPo::IT_T2, {tr("项目T2"), new ItemEditWgt(), new ItemGraphWgt()}},
+      {ItemPo::IT_T3, {tr("项目T3"), new ItemEditWgt(), new ItemGraphWgt()}},
   };
   for (auto itemWgt : m_itemWgtMap.values()) {
     connect(itemWgt.m_toolWgt, &ItemEditWgt::decimalsChange, this,
@@ -163,18 +157,12 @@ void CalibPageWgt::createDataGui() {
 
   //[0]
   m_calibModel = new QStandardItemModel(0, 6, this);
-  m_calibModel->setHeaderData(0, Qt::Horizontal,
-                              QString::fromLocal8Bit("T1溶度"));
-  m_calibModel->setHeaderData(1, Qt::Horizontal,
-                              QString::fromLocal8Bit("T1反应度"));
-  m_calibModel->setHeaderData(2, Qt::Horizontal,
-                              QString::fromLocal8Bit("T2溶度"));
-  m_calibModel->setHeaderData(3, Qt::Horizontal,
-                              QString::fromLocal8Bit("T2反应度"));
-  m_calibModel->setHeaderData(4, Qt::Horizontal,
-                              QString::fromLocal8Bit("T3溶度"));
-  m_calibModel->setHeaderData(5, Qt::Horizontal,
-                              QString::fromLocal8Bit("T3反应度"));
+  m_calibModel->setHeaderData(0, Qt::Horizontal, tr("T1溶度"));
+  m_calibModel->setHeaderData(1, Qt::Horizontal, tr("T1反应度"));
+  m_calibModel->setHeaderData(2, Qt::Horizontal, tr("T2溶度"));
+  m_calibModel->setHeaderData(3, Qt::Horizontal, tr("T2反应度"));
+  m_calibModel->setHeaderData(4, Qt::Horizontal, tr("T3溶度"));
+  m_calibModel->setHeaderData(5, Qt::Horizontal, tr("T3反应度"));
   ui->tableViewCalib->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
   ui->tableViewCalib->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
   ui->tableViewCalib->setItemDelegateForColumn(2, new DoubleSpinBoxDelegate());
@@ -187,14 +175,15 @@ void CalibPageWgt::createDataGui() {
 
   //[1]
   m_verifyModel = new QStandardItemModel(5, 2, this);
-  m_verifyModel->setHeaderData(0, Qt::Horizontal,
-                               QString::fromLocal8Bit("溶度"));
-  m_verifyModel->setHeaderData(1, Qt::Horizontal,
-                               QString::fromLocal8Bit("反应度"));
-  ui->tableViewVerify->setItemDelegateForColumn(0,
-                                                new DoubleSpinBoxDelegate(2));
-  ui->tableViewVerify->setItemDelegateForColumn(1,
-                                                new DoubleSpinBoxDelegate(2));
+  m_verifyModel->setHeaderData(0, Qt::Horizontal, tr("溶度"));
+  m_verifyModel->setHeaderData(1, Qt::Horizontal, tr("反应度"));
+  DoubleSpinBoxDelegate *dele;
+  ui->tableViewVerify->setItemDelegateForColumn(
+      0, dele = new DoubleSpinBoxDelegate(2));
+  dele->setDecimals(5);
+  ui->tableViewVerify->setItemDelegateForColumn(
+      1, dele = new DoubleSpinBoxDelegate(2));
+  dele->setDecimals(5);
   ui->tableViewVerify->setModel(m_verifyModel);
   ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
@@ -202,20 +191,18 @@ void CalibPageWgt::createDataGui() {
 
   // [2]
   ui->cbbCalibType->addItem(
-      QString::fromLocal8Bit("1点线性法"),
-      static_cast<char>(ECalibrateMethod::OnePointLinear));
+      tr("1点线性法"), static_cast<char>(ECalibrateMethod::OnePointLinear));
   ui->cbbCalibType->addItem(
-      QString::fromLocal8Bit("2点线性法"),
-      static_cast<char>(ECalibrateMethod::TwoPointLinear));
+      tr("2点线性法"), static_cast<char>(ECalibrateMethod::TwoPointLinear));
   ui->cbbCalibType->addItem(
-      QString::fromLocal8Bit("5点非线性逻辑法"),
+      tr("5点非线性逻辑法"),
       static_cast<char>(ECalibrateMethod::FivePointLogic));
   ui->cbbCalibType->addItem(
-      QString::fromLocal8Bit("4点非线性逻辑法"),
+      tr("4点非线性逻辑法"),
       static_cast<char>(ECalibrateMethod::FourPointLogic));
-  ui->cbbCalibType->addItem(QString::fromLocal8Bit("5点非线性指数法"),
+  ui->cbbCalibType->addItem(tr("5点非线性指数法"),
                             static_cast<char>(ECalibrateMethod::FivePointExp));
-  ui->cbbCalibType->addItem(QString::fromLocal8Bit("5点非线性多项式法"),
+  ui->cbbCalibType->addItem(tr("5点非线性多项式法"),
                             static_cast<char>(ECalibrateMethod::FivePointPoly));
 }
 
@@ -367,6 +354,11 @@ void CalibPageWgt::on_cbbCalibType_currentIndexChanged(int index) {
 }
 
 void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
+  auto itMap = ReaCardSrv::instance().itemPtrMap();
+  if (!itMap.contains(ItemPo::IT_T1) || !itMap.contains(ItemPo::IT_T2) ||
+      !itMap.contains(ItemPo::IT_T3))
+    return;
+
   auto calibType =
       (ECalibrateMethod)ui->cbbCalibType->currentData().value<char>();
 
@@ -381,12 +373,17 @@ void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
     auto c5 = m_calibModel->data(m_calibModel->index(i, 4)).toDouble();
     auto c6 = m_calibModel->data(m_calibModel->index(i, 5)).toDouble();
 
+    if (c1 == 0 || (c3 == 0 && !itMap.value(ItemPo::IT_T2)->m_isDelete) ||
+        (c5 == 0 && !itMap.value(ItemPo::IT_T2)->m_isDelete)) {
+      QMessageBox::warning(this, tr("警告"), tr("溶度不能为0"));
+      return;
+    }
+
     rcPairVect[ItemPo::IT_T1].push_back({c2, c1});
     rcPairVect[ItemPo::IT_T2].push_back({c4, c3});
     rcPairVect[ItemPo::IT_T3].push_back({c6, c5});
   }
 
-  auto itMap = ReaCardSrv::instance().itemPtrMap();
   for (auto itemPtr : itMap) {
     if (!itemPtr->m_isDelete) {
       auto calPtr = CalAlgoAgent::instance().create(calibType);
@@ -494,7 +491,10 @@ void CalibPageWgt::on_btnCalcSlob_clicked() {
       double y = 0;
       double x = m_verifyModel->data(m_verifyModel->index(i, 1)).toDouble();
       if (x == 0) continue;
-      if (calPtr->calcR(x, y)) {
+
+      double min, max;
+      m_itemWgtMap[itemType].m_toolWgt->getLineRange(min, max);
+      if (calPtr->calcC(x, y, min, max)) {
         m_verifyModel->setData(m_verifyModel->index(i, 0), y);
       }
     }
@@ -512,10 +512,7 @@ void CalibPageWgt::on_btnCalcAbs_clicked() {
       double y = m_verifyModel->data(m_verifyModel->index(i, 0)).toDouble();
       if (y == 0) continue;
 
-      double min, max;
-      m_itemWgtMap[itemType].m_toolWgt->getLineRange(min, max);
-
-      if (calPtr->calcC(y, x, min, max)) {
+      if (calPtr->calcR(y, x)) {
         m_verifyModel->setData(m_verifyModel->index(i, 1), x);
       }
     }

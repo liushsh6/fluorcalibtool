@@ -29,13 +29,21 @@ unix:!macx{
 
 # windows only
 win32 {
+LIBS += -ladvapi32
     CONFIG(debug, debug|release) {
         LIBS += -L$$PWD/Ext/QxOrm/lib/win64 -lQxOrmd
-        LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp564d
+        LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp
+        LIBS += -L$$PWD/Ext/ZXing/lib/win64 -l"ZXing"
     } else {
         LIBS += -L$$PWD/Ext/QxOrm/lib/win64 -lQxOrm
-        LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp564d
+        LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp
+        LIBS += -L$$PWD/Ext/ZXing/lib/win64 -l"ZXing"
     }
+}
+
+msvc{
+    QMAKE_CXXFLAGS += -utf-8
+     QMAKE_CXXFLAGS += /utf-8
 }
 
 CONFIG (debug, debug|release) {
@@ -98,7 +106,6 @@ SOURCES += \
     Public/QrCode/QrCodeCombo.cpp \
     Public/QrCode/QrCodeItem.cpp \
     Public/QrCode/QrCodeSrv.cpp \
-    Public/Utils/Logger.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
     Widgets/Dialog/InstrConnDlg.cpp \
@@ -172,7 +179,6 @@ HEADERS += \
     Public/QrCode/QrCodeItem.h \
     Public/QrCode/QrCodeSrv.h \
     Public/Utils/CharCode.h \
-    Public/Utils/Logger.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
     Public/Utils/magic_enum/magic_enum.hpp \

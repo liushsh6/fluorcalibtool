@@ -33,11 +33,11 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
   //[1]
   m_rangeModel = new QStandardItemModel(6, 3, this);
   m_rangeModel->setHeaderData(0, Qt::Horizontal,
-                              QString::fromLocal8Bit("最小值"));
+                              tr("最小值"));
   m_rangeModel->setHeaderData(1, Qt::Horizontal,
-                              QString::fromLocal8Bit("最大值"));
+                              tr("最大值"));
   m_rangeModel->setHeaderData(2, Qt::Horizontal,
-                              QString::fromLocal8Bit("标签"));
+                              tr("标签"));
   ui->tableVRange->setModel(m_rangeModel);
 
   ui->tableVRange->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
