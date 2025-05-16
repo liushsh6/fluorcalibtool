@@ -49,4 +49,6 @@ QX_REGISTER_HPP_PO(SampTypePo, APo, 0)
 
 typedef QSharedPointer<SampTypePo> SampTypePtr;
 
+QString enumToUiString(SampTypePo::SampType t);
+
 #endif  // SAMPTYPEPO_H

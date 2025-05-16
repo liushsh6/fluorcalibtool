@@ -1,6 +1,7 @@
 #include "CalibPageWgt.h"
 
 #include <QBuffer>
+#include <QDataStream>
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
@@ -57,8 +58,10 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
     ui->listViewSamp->setRowHidden(i, sampType->m_isDelete);
     i++;
   }
+
   if (m_sampleModel->rowCount() > 0) {
     QModelIndex index = m_sampleModel->index(0, 0);
+    ui->listViewSamp->selectionModel()->clearSelection();
     ui->listViewSamp->selectionModel()->select(
         QItemSelection(index, index),
         QItemSelectionModel::Select | QItemSelectionModel::Rows);
@@ -73,11 +76,9 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
     if (!itemMap[key]->m_isDelete) {
       auto &itemWgt = m_itemWgtMap[key];
       ui->toolBox->addItem(itemWgt.m_toolWgt, itemWgt.m_name);
-      ui->stackedWidget->addWidget(itemWgt.m_graphWgt);
       ui->cbbVerifyItemSel->addItem(itemWgt.m_name, key);
 
       itemWgt.m_toolWgt->setItemPtr(itemMap[key]);
-      itemWgt.m_graphWgt->setItemPtr(itemMap[key]);
     } else {
       for (int row = 0; row < m_calibModel->rowCount(); row++) {
         m_calibModel->setData(m_calibModel->index(row, 0), 0);
@@ -138,7 +139,6 @@ void CalibPageWgt::hideEvent(QHideEvent *e) {
 
   while (ui->toolBox->count() > 0) {
     ui->toolBox->removeItem(0);
-    ui->stackedWidget->removeWidget(0);
     ui->cbbVerifyItemSel->removeItem(0);
   }
 
@@ -174,12 +174,9 @@ void CalibPageWgt::createDataGui() {
   };
 
   m_itemWgtMap = {
-      {ItemPo::IT_T1,
-       {tr("项目T1"), new ItemEditWgt(), new ItemGraphWgt(tr("项目T1"))}},
-      {ItemPo::IT_T2,
-       {tr("项目T2"), new ItemEditWgt(), new ItemGraphWgt(tr("项目T2"))}},
-      {ItemPo::IT_T3,
-       {tr("项目T3"), new ItemEditWgt(), new ItemGraphWgt(tr("项目T3"))}},
+      {ItemPo::IT_T1, {tr("项目T1"), new ItemEditWgt()}},
+      {ItemPo::IT_T2, {tr("项目T2"), new ItemEditWgt()}},
+      {ItemPo::IT_T3, {tr("项目T3"), new ItemEditWgt()}},
   };
 
   for (auto itemWgt : m_itemWgtMap.values()) {
@@ -188,6 +185,7 @@ void CalibPageWgt::createDataGui() {
   }
 
   // [0]
+  ui->cbbCalibType->blockSignals(true);
   ui->cbbCalibType->addItem(
       tr("4点非线性逻辑法"),
       static_cast<char>(ECalibrateMethod::FourPointLogic));
@@ -198,7 +196,7 @@ void CalibPageWgt::createDataGui() {
                             static_cast<char>(ECalibrateMethod::FivePointExp));
   ui->cbbCalibType->addItem(tr("5点非线性多项式法"),
                             static_cast<char>(ECalibrateMethod::FivePointPoly));
-
+  ui->cbbCalibType->blockSignals(false);
   //[1]
   m_calibModel = new QStandardItemModel(0, 4, this);
   m_calibModel->setHeaderData(0, Qt::Horizontal, tr("T1溶度"));
@@ -239,28 +237,30 @@ void CalibPageWgt::createDataGui() {
             // ui->listView->update();
           });
   connect(ui->toolBox, &QToolBox::currentChanged, this, [=](int index) {
-    auto ItemType = (ItemPo::ItemType)index;
-    auto idxList = ui->listViewSamp->selectionModel()->selectedIndexes();
-    if (idxList.size() > 0) {
-      auto model = idxList.first().model();
-      auto sIndex = model->data(model->index(0, 0), Qt::UserRole).toInt();
-      this->updataSampData(ItemType, sIndex);
+    auto itemType = (ItemPo::ItemType)index;
+    auto sampId = currentSampIndex();
+    if (sampId != -1) {
+      this->updataSampData(itemType, sampId);
     }
   });
-  connect(m_sampleModel, &QStandardItemModel::dataChanged, this,
-          [=](const QModelIndex &topLeft, const QModelIndex &bottomRight,
-              const QVector<int> &roles) {
-            Q_UNUSED(bottomRight)
-            auto sTypeMap = ReaCardSrv::instance().sampTypePtrMap();
-            if (roles.size() >= 2) {
-              auto sId = m_sampleModel->data(topLeft, Qt::UserRole).toInt();
-              sTypeMap[sId]->m_sampType = (SampTypePo::SampType)m_sampleModel
-                                              ->data(topLeft, Qt::EditRole)
-                                              .toInt();
-              LOG_DEBUG << topLeft << bottomRight << roles
-                        << sTypeMap[sId]->m_sampType;
-            }
-          });
+  connect(
+      m_sampleModel, &QStandardItemModel::dataChanged, this,
+      [=](const QModelIndex &topLeft, const QModelIndex &bottomRight,
+          const QVector<int> &roles) {
+        Q_UNUSED(bottomRight)
+        auto sTypeMap = ReaCardSrv::instance().sampTypePtrMap();
+        if (roles.size() >= 2) {
+          auto sId = m_sampleModel->data(topLeft, Qt::UserRole).toInt();
+          sTypeMap[sId]->m_sampType =
+              (SampTypePo::SampType)m_sampleModel->data(topLeft, Qt::EditRole)
+                  .toInt();
+
+          ui->wgtGraphics->setTitle(enumToUiString(sTypeMap[sId]->m_sampType));
+
+          LOG_DEBUG << topLeft << bottomRight << roles
+                    << sTypeMap[sId]->m_sampType;
+        }
+      });
 
   //[1]
   m_verifyModel = new QStandardItemModel(5, 2, this);
@@ -273,9 +273,6 @@ void CalibPageWgt::createDataGui() {
   ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
   on_btnClear_clicked();
-
-  connect(ui->toolBox, &QToolBox::currentChanged, ui->stackedWidget,
-          &QStackedWidget::setCurrentIndex);
 }
 
 void CalibPageWgt::updateViewToModel() {
@@ -288,7 +285,7 @@ void CalibPageWgt::updateViewToModel() {
   for (auto key : itemMap.keys()) {
     if (!itemMap[key]->m_isDelete) {
       m_itemWgtMap[key].m_toolWgt->saveItem();
-      m_itemWgtMap[key].m_graphWgt->saveItem();
+      // m_itemWgtMap[key].m_graphWgt->saveItem();
 
       auto col = int(itemMap[key]->m_itemType) * 2;
       // itemMap[key]->m_calibDataPtrVect.clear();
@@ -306,55 +303,52 @@ void CalibPageWgt::updateViewToModel() {
   }
 }
 
+long CalibPageWgt::currentSampIndex() {
+  auto idxList = ui->listViewSamp->selectionModel()->selectedIndexes();
+  if (idxList.size() > 0) {
+    auto model = idxList.first().model();
+    auto sIndex = model->data(idxList.first(), Qt::UserRole).toInt();
+    return sIndex;
+  }
+  return -1;
+}
+
 void CalibPageWgt::updataSampData(ItemPo::ItemType itemType, long sampIndex) {
   auto sampMap = ReaCardSrv::instance().sampPtrMap();
   auto sampPtr = sampMap[{sampIndex, itemType}];
 
-  for (int row = 0; row < sampPtr->m_calibDataPtrVect.size(); row++) {
-    m_calibModel->setData(m_calibModel->index(row, 0),
-                          sampPtr->m_calibDataPtrVect.at(row)->m_density);
-    m_calibModel->setData(m_calibModel->index(row, 1),
-                          sampPtr->m_calibDataPtrVect.at(row)->m_reaction);
+  // 将内存数据同步到界面
+  QByteArray buf = sampPtr->m_calibDataBlob;
+  QVector<double> slobVect, reacVect;
+  sampPtr->getCalibData(slobVect, reacVect);
+  for (int row = 0; row < slobVect.size(); row++) {
+    if (row >= m_calibModel->rowCount()) {
+      on_btnAddRow_clicked();
+    }
+    m_calibModel->setData(m_calibModel->index(row, 0), slobVect[row]);
+    m_calibModel->setData(m_calibModel->index(row, 1), reacVect[row]);
   }
 
   auto cbbIdx = ui->cbbCalibType->findData((int)sampPtr->m_calibMethon);
   ui->cbbCalibType->setCurrentIndex(cbbIdx);
+
+  // ui->wgtGraphics->setTitle();
+  ui->wgtGraphics->setSampPtr(sampPtr);
 }
 
-// void CalibPageWgt::sampDataShow(SamplePtrVect vect,
-//                                 SampTypePo::SampleType sType) {
-//   for (auto samp : vect) {
-//     if (samp->m_sampleType == sType) {
-//       // 定标数据
-//       for (int row = 0; row < samp->m_calibDataPtrVect.size(); row++) {
-//         m_calibModel->setData(m_calibModel->index(row, 0),
-//                               samp->m_calibDataPtrVect.at(row)->m_density);
-//         m_calibModel->setData(m_calibModel->index(row, 1),
-//                               samp->m_calibDataPtrVect.at(row)->m_reaction);
-//       }
-
-//       ui->cbbCalibType->findData((int)samp->m_calibMethon);
-//       break;
-//     }
-//   }
-// }
-
 void CalibPageWgt::decimalChanged(int dec) {
-#if 0
   auto wgt = qobject_cast<ItemEditWgt *>(sender());
   for (auto key : m_itemWgtMap.keys()) {
     if (m_itemWgtMap[key].m_toolWgt == wgt) {
-      auto col = int(key) * 2;
-      auto delegate = ui->tableViewCalib->itemDelegateForColumn(col);
+      auto delegate = ui->tableViewCalib->itemDelegateForColumn(0);
       auto sbx = static_cast<DoubleSpinBoxDelegate *>(delegate);
       if (sbx) sbx->setDecimals(dec);
 
-      delegate = ui->tableViewCalib->itemDelegateForColumn(col + 1);
+      delegate = ui->tableViewCalib->itemDelegateForColumn(1);
       sbx = static_cast<DoubleSpinBoxDelegate *>(delegate);
       if (sbx) sbx->setDecimals(dec);
     }
   }
-#endif
 }
 
 void CalibPageWgt::handleMarkerClicked() {
@@ -466,28 +460,28 @@ void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
   auto calibType =
       (ECalibrateMethod)ui->cbbCalibType->currentData().value<char>();
 
-  QMap<ItemPo::ItemType, std::vector<std::pair<double, double>>> rcPairVect;
+  QVector<double> slobVect, reacVect;
+  std::vector<std::pair<double, double>> rcPair;
   for (int i = 0; i < m_calibModel->rowCount(); i++) {
     auto c1 = m_calibModel->data(m_calibModel->index(i, 0)).toDouble();
     auto c2 = m_calibModel->data(m_calibModel->index(i, 1)).toDouble();
-    rcPairVect[ItemPo::IT_T1].push_back({c2, c1});
+    rcPair.push_back({c2, c1});
+    slobVect << c1;
+    reacVect << c2;
   }
 
   auto itMap = ReaCardSrv::instance().itemPtrMap();
   auto itemPtr = itMap[(ItemPo::ItemType)ui->toolBox->currentIndex()];
 
   auto calPtr = CalAlgoAgent::instance().create(calibType);
-  if (calPtr->init(rcPairVect[itemPtr->m_itemType])) {
-    auto *graphWgt = m_itemWgtMap[itemPtr->m_itemType].m_graphWgt;
-
-    graphWgt->setText(calibType, calPtr->paramVect());
-    graphWgt->setGraph(calibType, rcPairVect[itemPtr->m_itemType],
-                       calPtr->paramVect());
+  if (!calPtr->init(rcPair)) {
+    QMessageBox::warning(this, tr("警告"), tr("标定失败！"));
+    return;
   }
 
-  double max_second = rcPairVect[itemPtr->m_itemType][0].second;
-  double min_second = rcPairVect[itemPtr->m_itemType][0].second;
-  for (const auto &p : rcPairVect[itemPtr->m_itemType]) {
+  double max_second = rcPair[0].second;
+  double min_second = rcPair[0].second;
+  for (const auto &p : rcPair) {
     if (p.second > max_second) {
       max_second = p.second;
     } else if (p.second < min_second) {
@@ -497,65 +491,18 @@ void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
 
   m_itemWgtMap[itemPtr->m_itemType].m_toolWgt->setLineRange(min_second,
                                                             max_second);
-
-#if 0
-
-  auto itMap = ReaCardSrv::instance().itemPtrMap();
-  if (!itMap.contains(ItemPo::IT_T1) || !itMap.contains(ItemPo::IT_T2) ||
-      !itMap.contains(ItemPo::IT_T3))
-    return;
-
-  auto calibType =
-      (ECalibrateMethod)ui->cbbCalibType->currentData().value<char>();
-
-  // int pointNum = CalDetail::pointSize(calibType);
-
-  QMap<ItemPo::ItemType, std::vector<std::pair<double, double>>> rcPairVect;
-  for (int i = 0; i < m_calibModel->rowCount(); i++) {
-    auto c1 = m_calibModel->data(m_calibModel->index(i, 0)).toDouble();
-    auto c2 = m_calibModel->data(m_calibModel->index(i, 1)).toDouble();
-    auto c3 = m_calibModel->data(m_calibModel->index(i, 2)).toDouble();
-    auto c4 = m_calibModel->data(m_calibModel->index(i, 3)).toDouble();
-    auto c5 = m_calibModel->data(m_calibModel->index(i, 4)).toDouble();
-    auto c6 = m_calibModel->data(m_calibModel->index(i, 5)).toDouble();
-
-    if (c1 == 0 || (c3 == 0 && !itMap.value(ItemPo::IT_T2)->m_isDelete) ||
-        (c5 == 0 && !itMap.value(ItemPo::IT_T2)->m_isDelete)) {
-      QMessageBox::warning(this, tr("警告"), tr("溶度不能为0"));
-      return;
-    }
-
-    rcPairVect[ItemPo::IT_T1].push_back({c2, c1});
-    rcPairVect[ItemPo::IT_T2].push_back({c4, c3});
-    rcPairVect[ItemPo::IT_T3].push_back({c6, c5});
+  // 同步到内存
+  auto sampId = currentSampIndex();
+  auto sampMap = ReaCardSrv::instance().sampPtrMap();
+  if (sampMap.contains({sampId, itemPtr->m_itemType})) {
+    auto sampPtr = sampMap[{sampId, itemPtr->m_itemType}];
+    sampPtr->setCalibData(slobVect, reacVect);
+    sampPtr->m_calibMethon = calibType;
+    sampPtr->m_calParam = CalibrateParam::cvtParam2Bytes(calPtr->paramVect());
+    ui->wgtGraphics->setTitle(
+        enumToUiString(sampPtr->m_sampTypePtr->m_sampType));
+    ui->wgtGraphics->setSampPtr(sampPtr);
   }
-
-  for (auto itemPtr : itMap) {
-    if (!itemPtr->m_isDelete) {
-      auto calPtr = CalAlgoAgent::instance().create(calibType);
-      if (calPtr->init(rcPairVect[itemPtr->m_itemType])) {
-        auto *graphWgt = m_itemWgtMap[itemPtr->m_itemType].m_graphWgt;
-
-        graphWgt->setText(calibType, calPtr->paramVect());
-        graphWgt->setGraph(calibType, rcPairVect[itemPtr->m_itemType],
-                           calPtr->paramVect());
-      }
-
-      double max_second = rcPairVect[itemPtr->m_itemType][0].second;
-      double min_second = rcPairVect[itemPtr->m_itemType][0].second;
-      for (const auto &p : rcPairVect[itemPtr->m_itemType]) {
-        if (p.second > max_second) {
-          max_second = p.second;
-        } else if (p.second < min_second) {
-          min_second = p.second;
-        }
-      }
-
-      m_itemWgtMap[itemPtr->m_itemType].m_toolWgt->setLineRange(min_second,
-                                                                max_second);
-    }
-  }
-#endif
 }
 
 void CalibPageWgt::on_btnAddRow_clicked() {
@@ -570,7 +517,6 @@ void CalibPageWgt::on_btnAddRow_clicked() {
 }
 
 void CalibPageWgt::on_btnDelRow_clicked() {
-#if 0
   m_calibModel->removeRow(m_calibModel->rowCount() - 1);
 
   auto calibType =
@@ -586,54 +532,18 @@ void CalibPageWgt::on_btnDelRow_clicked() {
       return;
     }
   }
-#endif
 }
 
 void CalibPageWgt::on_btnSave_clicked() {
-  auto igPtr = ReaCardSrv::instance().itemGroup();
   auto itemMap = ReaCardSrv::instance().itemPtrMap();
-
-  // 删除全部旧定标数据
-  CalibDataPtrVect calibDataPtrVect;
-  for (const auto &itemPtr : igPtr->m_itemPtrVect) {
-    // calibDataPtrVect.append(itemPtr->m_calibDataPtrVect);
-    // itemPtr->m_calibDataPtrVect.clear();
-  }
-  qx::dao::delete_by_id(calibDataPtrVect);
-
-  // igPtr->m_calibMethon =
-  //     (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
-
   for (auto key : itemMap.keys()) {
     if (!itemMap[key]->m_isDelete) {
       m_itemWgtMap[key].m_toolWgt->saveItem();
-      m_itemWgtMap[key].m_graphWgt->saveItem();
-
-      auto col = int(itemMap[key]->m_itemType) * 2;
-      // itemMap[key]->m_calibDataPtrVect.clear();
-      for (int row = 0; row < m_calibModel->rowCount(); row++) {
-        CalibDataPtr calibPtr(new CalibDataPo);
-        calibPtr->m_density =
-            m_calibModel->data(m_calibModel->index(row, col)).toDouble();
-        calibPtr->m_reaction =
-            m_calibModel->data(m_calibModel->index(row, col + 1)).toDouble();
-        // calibPtr->m_itemPtr = itemMap[key];
-
-        // itemMap[key]->m_calibDataPtrVect << calibPtr;
-      }
     }
   }
 
-  qx::dao::save_with_all_relation(igPtr->m_itemPtrVect);
-
-  // LOG_DEBUG << igPtr->m_itemPtrVect.size()
-  //           << igPtr->m_itemPtrVect.first()->m_calibDataPtrVect.size()
-  //           << igPtr->m_itemPtrVect.first()->m_rangePtrVect.size();
-  // for (auto itemPtr : igPtr->m_itemPtrVect) {
-  //   for (auto calibPtr : itemPtr->m_calibDataPtrVect) {
-  //     LOG_DEBUG << calibPtr->m_id;
-  //   }
-  // }
+  auto igPtr = ReaCardSrv::instance().itemGroup();
+  qx::dao::save_with_relation_recursive(igPtr);
 }
 
 void CalibPageWgt::on_btnClear_clicked() {
@@ -645,11 +555,10 @@ void CalibPageWgt::on_btnClear_clicked() {
 }
 
 void CalibPageWgt::on_btnCalcSlob_clicked() {
-#if 0
   auto itemType = (ItemPo::ItemType)ui->cbbVerifyItemSel->currentData().toInt();
   auto method = (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
   auto calPtr = CalAlgoAgent::instance().create(method);
-  if (calPtr->init(m_itemWgtMap[itemType].m_graphWgt->paramsVect())) {
+  if (calPtr->init(ui->wgtGraphics->paramsVect())) {
     for (int i = 0; i < m_verifyModel->rowCount(); i++) {
       double y = 0;
       double x = m_verifyModel->data(m_verifyModel->index(i, 1)).toDouble();
@@ -662,16 +571,12 @@ void CalibPageWgt::on_btnCalcSlob_clicked() {
       }
     }
   }
-#endif
 }
 
 void CalibPageWgt::on_btnCalcAbs_clicked() {
-#if 0
-  auto itemType = (ItemPo::ItemType)ui->cbbVerifyItemSel->currentData().toInt();
   auto method = (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
   auto calPtr = CalAlgoAgent::instance().create(method);
-
-  if (calPtr->init(m_itemWgtMap[itemType].m_graphWgt->paramsVect())) {
+  if (calPtr->init(ui->wgtGraphics->paramsVect())) {
     for (int i = 0; i < m_verifyModel->rowCount(); i++) {
       double x = 0;
       double y = m_verifyModel->data(m_verifyModel->index(i, 0)).toDouble();
@@ -682,7 +587,6 @@ void CalibPageWgt::on_btnCalcAbs_clicked() {
       }
     }
   }
-#endif
 }
 
 void CalibPageWgt::on_btnSampDel_clicked() {
@@ -746,5 +650,22 @@ void CalibPageWgt::on_btnSampAdd_clicked() {
 }
 
 void CalibPageWgt::on_cbbCalibType_currentIndexChanged(int index) {
-  auto data = (ECalibrateMethod)ui->cbbCalibType->itemData(index).toInt();
+  auto calibType =
+      (ECalibrateMethod)ui->cbbCalibType->itemData(index).value<char>();
+
+  if (calibType == ECalibrateMethod::FourPointLogic) {
+    if (m_calibModel->rowCount() <= 4) {
+      ui->btnDelRow->setEnabled(false);
+    } else {
+      ui->btnDelRow->setEnabled(true);
+    }
+  } else if (calibType == ECalibrateMethod::FivePointExp ||
+             calibType == ECalibrateMethod::FivePointLogic ||
+             calibType == ECalibrateMethod::FivePointPoly) {
+    if (m_calibModel->rowCount() <= 5) {
+      ui->btnDelRow->setEnabled(false);
+    } else {
+      ui->btnDelRow->setEnabled(true);
+    }
+  }
 }

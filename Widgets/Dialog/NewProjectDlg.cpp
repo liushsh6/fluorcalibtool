@@ -4,6 +4,7 @@
 #include "Database/Po/PeakValuePo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampPo.h"
+#include "MacrosLog.h"
 #include "ui_NewProjectDlg.h"
 
 NewProjectDlg::NewProjectDlg(QWidget *parent)
@@ -70,6 +71,9 @@ ItemGroupPtr NewProjectDlg::getData() {
       samp->m_sampTypePtr = sampTypePtr;
       samp->m_calibMethon = ECalibrateMethod::FivePointLogic;
       samp->m_itemPtr = item;
+      samp->setCalibData({0, 0, 0, 0, 0}, {0, 0, 0, 0, 0});
+      // samp->m_calibDataBlob = buf;
+      // LOG_DEBUG << "okk:" << buf.toHex();
 
       item->m_sampPtrVect << samp;
       sampTypePtr->m_sampPtrVect << samp;

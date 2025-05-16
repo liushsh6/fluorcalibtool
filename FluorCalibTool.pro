@@ -186,6 +186,7 @@ HEADERS += \
     Public/QrCode/QrCodeItem.h \
     Public/QrCode/QrCodeSrv.h \
     Public/Utils/CharCode.h \
+    Public/Utils/EnumString.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
     Public/Utils/magic_enum/magic_enum.hpp \

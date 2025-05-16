@@ -33,26 +33,17 @@ class CalibPageWgt : public QWidget {
  private:
   void createDataGui();
 
-  // void setItemEditData(const ItemPtr itemPtr);
-  // void setRangeAdd(QTableView *view, QStandardItemModel *model);
-  // void setRangeSub(QTableView *view);
-
-  void updateViewToModel();
-
  private slots:
 
-  void updataSampData(ItemPo::ItemType itemType, long sampIndex);
+  long currentSampIndex();
 
-  // void sampDataShow(SampPtrVect vect, SampPo::SampleType sType);
+  void updataSampData(ItemPo::ItemType itemType, long sampIndex);
 
   void decimalChanged(int dec);
 
   void handleMarkerClicked();
 
  private slots:
-
-  // void on_cbbCalibType_currentIndexChanged(int index);
-
   void on_btnCalcCalibCurve_clicked();
 
   void on_btnAddRow_clicked();
@@ -83,7 +74,6 @@ class CalibPageWgt : public QWidget {
   struct ItemWgt {
     QString m_name;
     ItemEditWgt *m_toolWgt;
-    ItemGraphWgt *m_graphWgt;
   };
   QMap<ItemPo::ItemType, ItemWgt> m_itemWgtMap;
   QMap<quint8, QString> m_sampleItems;
