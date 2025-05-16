@@ -27,7 +27,7 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
   enum DeviceType { DT_Fluor = 0, DT_HandHeld };
 
   // 峰值算法
-  enum PeakAlgor { PCM_Area = 0, PCM_Mean };
+  enum PeakAlgor { PCM_Mean = 0, PCM_Area };
 
   enum PeakType { PT_C = 0, PT_T1, PT_T2, PT_T3 };
 

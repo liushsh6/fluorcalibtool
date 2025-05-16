@@ -18,7 +18,7 @@ class APP_DLL_EXPORT PeakValuePo {
   quint32 m_startPos;  /** 起始位 **/
   quint32 m_endPos;    /** 结束位 **/
   quint32 m_number;    /** 取值数量 **/
-  quint32 m_defauPos;  /** 默认位置 **/
+  // quint32 m_defauPos;  /** 默认位置 **/
 
   bool m_isDelete;
 

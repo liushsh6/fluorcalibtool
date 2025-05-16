@@ -35,18 +35,18 @@ class APP_DLL_EXPORT ItemPo : public APo {
 
     CT_T2,
     CT_C_T2,
-    CT_T2_C,
     CT_T1_T2,
+    CT_T2_C,
     CT_T2_T1,
 
     CT_T3,
     CT_C_T3,
-    CT_T3_C,
     CT_T1_T3,
-    CT_T3_T1,
     CT_T2_T3,
+    CT_T3_C,
+    CT_T3_T1,
     CT_T3_T2,
-    CT_Unknow
+
   };
 
  public:

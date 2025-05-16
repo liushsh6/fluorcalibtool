@@ -18,7 +18,7 @@ void register_class(QxClass<PeakValuePo> &t) {
   t.data(&PeakValuePo::m_peakType, "peak_type");
   t.data(&PeakValuePo::m_startPos, "start_pos");
   t.data(&PeakValuePo::m_endPos, "end_pos");
-  t.data(&PeakValuePo::m_number, "number");
+  // t.data(&PeakValuePo::m_number, "number");
 
   t.data(&PeakValuePo::m_isDelete, "is_delete");
 

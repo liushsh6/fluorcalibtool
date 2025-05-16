@@ -19,16 +19,16 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
 
   ui->cbbCalc->addItem("T2", ItemPo::CT_T2);
   ui->cbbCalc->addItem("C/T2", ItemPo::CT_C_T2);
-  ui->cbbCalc->addItem("T2/C", ItemPo::CT_T2_C);
   ui->cbbCalc->addItem("T1/T2", ItemPo::CT_T1_T2);
+  ui->cbbCalc->addItem("T2/C", ItemPo::CT_T2_C);
   ui->cbbCalc->addItem("T2/T1", ItemPo::CT_T2_T1);
 
   ui->cbbCalc->addItem("T3", ItemPo::CT_T3);
   ui->cbbCalc->addItem("C/T3", ItemPo::CT_C_T3);
-  ui->cbbCalc->addItem("T3/C", ItemPo::CT_T3_C);
   ui->cbbCalc->addItem("T1/T3", ItemPo::CT_T1_T3);
-  ui->cbbCalc->addItem("T3/T1", ItemPo::CT_T3_T1);
   ui->cbbCalc->addItem("T2/T3", ItemPo::CT_T2_T3);
+  ui->cbbCalc->addItem("T3/C", ItemPo::CT_T3_C);
+  ui->cbbCalc->addItem("T3/T1", ItemPo::CT_T3_T1);
   ui->cbbCalc->addItem("T3/T2", ItemPo::CT_T3_T2);
 
   //[2]

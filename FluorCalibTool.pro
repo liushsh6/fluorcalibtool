@@ -74,6 +74,12 @@ SOURCES += \
     Database/Po/RangePo.cpp \
     Database/Po/SampPo.cpp \
     Database/Po/SampTypePo.cpp \
+    Database/jzg/JzgBaseInfo.cpp \
+    Database/jzg/JzgCalibData.cpp \
+    Database/jzg/JzgCardData.cpp \
+    Database/jzg/JzgCtrl.cpp \
+    Database/jzg/JzgItemInfo.cpp \
+    Database/jzg/JzgTestPara.cpp \
     Middle/Control/MainCtrl.cpp \
     Middle/Delegate/ButtonDelegate.cpp \
     Middle/Delegate/ComboBoxDelegate.cpp \
@@ -138,6 +144,12 @@ HEADERS += \
     Database/Po/RangePo.h \
     Database/Po/SampPo.h \
     Database/Po/SampTypePo.h \
+    Database/jzg/JzgBaseInfo.h \
+    Database/jzg/JzgCalibData.h \
+    Database/jzg/JzgCardData.h \
+    Database/jzg/JzgCtrl.h \
+    Database/jzg/JzgItemInfo.h \
+    Database/jzg/JzgTestPara.h \
     Middle/Control/MainCtrl.h \
     Middle/Delegate/ButtonDelegate.h \
     Middle/Delegate/ComboBoxDelegate.h \

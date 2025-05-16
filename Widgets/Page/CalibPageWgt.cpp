@@ -92,49 +92,10 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   ui->toolBox->blockSignals(false);
   m_sampleModel->blockSignals(false);
 
-#if 0
-
-  SampTypePo po;
-
-  // (*igPtr).m_itemPtrVect.first()->m_calibDataPtrVect.clear();
-
-  LOG_DEBUG << (*igPtr).m_name << (*igPtr).m_itemPtrVect.size()
-            << (*igPtr).m_peakValuePtrVect.size();
-
-  QByteArray byteArr;
-
-  QBuffer buffer1(&byteArr);
-  buffer1.open(QIODevice::WriteOnly);
-  QDataStream in(&buffer1);
-  in.setVersion(QDataStream::Qt_4_6);
-  in << *igPtr;
-  buffer1.close();
-
-  int len0 = byteArr.size();
-  QByteArray data = qCompress(byteArr, 9);
-  int len1 = data.size();
-  data.prepend(QByteArray::number(data.size()));
-  int len2 = data.size();
-
-  LOG_DEBUG << len0 << len1 << len2 << data.toHex();
-
-  QBuffer buffer2(&byteArr);
-  buffer2.open(QIODevice::ReadOnly);
-  QDataStream out(&buffer2);
-  out.setVersion(QDataStream::Qt_4_6);
-  out >> po;
-  buffer2.close();
-
-  LOG_DEBUG << po.m_name << po.m_itemPtrVect.size()
-            << po.m_peakValuePtrVect.size();
-#endif
-
   QWidget::showEvent(e);
 }
 
 void CalibPageWgt::hideEvent(QHideEvent *e) {
-  // updateViewToModel();
-
   ui->toolBox->blockSignals(true);
 
   while (ui->toolBox->count() > 0) {
@@ -221,9 +182,6 @@ void CalibPageWgt::createDataGui() {
     items.insert(key, m_sampleItems[key]);
   }
   auto *listDeleg = new ComboBoxDelegate(items);
-  // ui->listView->setItemDelegateForColumn(0, listDeleg);
-  // ui->listView->setModel(m_sampleModel);
-
   ui->listViewSamp->setItemDelegateForColumn(0, listDeleg);
   ui->listViewSamp->setModel(m_sampleModel);
 
@@ -273,34 +231,6 @@ void CalibPageWgt::createDataGui() {
   ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
   on_btnClear_clicked();
-}
-
-void CalibPageWgt::updateViewToModel() {
-  auto igPtr = ReaCardSrv::instance().itemGroup();
-  auto itemMap = ReaCardSrv::instance().itemPtrMap();
-
-  // igPtr->m_calibMethon =
-  //     (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
-
-  for (auto key : itemMap.keys()) {
-    if (!itemMap[key]->m_isDelete) {
-      m_itemWgtMap[key].m_toolWgt->saveItem();
-      // m_itemWgtMap[key].m_graphWgt->saveItem();
-
-      auto col = int(itemMap[key]->m_itemType) * 2;
-      // itemMap[key]->m_calibDataPtrVect.clear();
-      for (int row = 0; row < m_calibModel->rowCount(); row++) {
-        CalibDataPtr calibPtr(new CalibDataPo);
-        calibPtr->m_density =
-            m_calibModel->data(m_calibModel->index(row, col)).toDouble();
-        calibPtr->m_reaction =
-            m_calibModel->data(m_calibModel->index(row, col + 1)).toDouble();
-        // calibPtr->m_itemPtr = itemMap[key];
-
-        // itemMap[key]->m_calibDataPtrVect << calibPtr;
-      }
-    }
-  }
 }
 
 long CalibPageWgt::currentSampIndex() {
@@ -392,69 +322,6 @@ void CalibPageWgt::handleMarkerClicked() {
     }
   }
 }
-#if 0
-void CalibPageWgt::on_cbbCalibType_currentIndexChanged(int index) {
-
-  auto calibType =
-      (ECalibrateMethod)ui->cbbCalibType->itemData(index).value<char>();
-
-  m_calibModel->removeRows(0, m_calibModel->rowCount());
-
-  if (calibType == ECalibrateMethod::OnePointLinear) {
-    QList<QStandardItem *> colItemList;
-    for (int i = 0; i < 6; i++) {
-      QStandardItem *item = new QStandardItem;
-      item->setData(0, Qt::EditRole);
-      colItemList << item;
-    }
-    m_calibModel->appendRow(colItemList);
-    ui->btnAddRow->setEnabled(false);
-    ui->btnDelRow->setEnabled(false);
-  }
-
-  else if (calibType == ECalibrateMethod::TwoPointLinear) {
-    for (int j = 0; j < 2; j++) {
-      QList<QStandardItem *> colItemList;
-      for (int i = 0; i < 6; i++) {
-        QStandardItem *item = new QStandardItem;
-        item->setData(0, Qt::EditRole);
-        colItemList << item;
-      }
-      m_calibModel->appendRow(colItemList);
-    }
-    ui->btnAddRow->setEnabled(false);
-    ui->btnDelRow->setEnabled(false);
-  }
-
-  else if (calibType == ECalibrateMethod::FourPointLogic) {
-    for (int j = 0; j < 4; j++) {
-      QList<QStandardItem *> colItemList;
-      for (int i = 0; i < 6; i++) {
-        QStandardItem *item = new QStandardItem;
-        item->setData(0, Qt::EditRole);
-        colItemList << item;
-      }
-      m_calibModel->appendRow(colItemList);
-    }
-    ui->btnAddRow->setEnabled(true);
-    ui->btnDelRow->setEnabled(false);
-  } else if (calibType == ECalibrateMethod::FivePointExp ||
-             calibType == ECalibrateMethod::FivePointLogic ||
-             calibType == ECalibrateMethod::FivePointPoly) {
-    for (int j = 0; j < 5; j++) {
-      QList<QStandardItem *> colItemList;
-      for (int i = 0; i < 6; i++) {
-        QStandardItem *item = new QStandardItem;
-        item->setData(0, Qt::EditRole);
-        colItemList << item;
-      }
-      m_calibModel->appendRow(colItemList);
-    }
-    ui->btnAddRow->setEnabled(true);
-    ui->btnDelRow->setEnabled(false);
-  }
-}
-#endif
 
 void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
   auto calibType =

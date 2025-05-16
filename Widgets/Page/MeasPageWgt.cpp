@@ -25,12 +25,9 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
   m_resultModel = new QStandardItemModel(this);
   m_statisModel = new QStandardItemModel(15, 3, this);
 
-  m_statisModel->setHeaderData(0, Qt::Horizontal,
-                               tr("平均值"));
-  m_statisModel->setHeaderData(1, Qt::Horizontal,
-                               tr("标准差"));
-  m_statisModel->setHeaderData(2, Qt::Horizontal,
-                               tr("变异系数"));
+  m_statisModel->setHeaderData(0, Qt::Horizontal, tr("平均值"));
+  m_statisModel->setHeaderData(1, Qt::Horizontal, tr("标准差"));
+  m_statisModel->setHeaderData(2, Qt::Horizontal, tr("变异系数"));
 
   m_statisModel->setHeaderData(0, Qt::Vertical, "C");
   m_statisModel->setHeaderData(1, Qt::Vertical, "T1");
@@ -179,7 +176,7 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
           MeasAlgoSrv::areaMethod(data, peakPtr->m_number,
                                   resultMap[peakPtr->m_peakType]);
         } else {
-          MeasAlgoSrv::meanMethod(data, peakPtr->m_number, peakPtr->m_defauPos,
+          MeasAlgoSrv::meanMethod(data, peakPtr->m_number, peakPtr->m_number,
                                   resultMap[peakPtr->m_peakType]);
         }
       }
@@ -246,9 +243,8 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
 
 void MeasPageWgt::on_btnStartMeasure_clicked() {
   if (!TcpSocket::instance().isConnection()) {
-    int rst = QMessageBox::question(
-        this, tr("警告"),
-        tr("请先连接仪器，是否去连接仪器？"));
+    int rst = QMessageBox::question(this, tr("警告"),
+                                    tr("请先连接仪器，是否去连接仪器？"));
     if (rst == QMessageBox::Yes) {
       MainCtrl::instance().mainWin()->on_actionInstr_triggered();
     }
@@ -336,8 +332,7 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
 
 void MeasPageWgt::on_btnClear_clicked() {
   auto rst =
-      QMessageBox::question(this, tr("询问"),
-                            tr("是否清除全部测量结果？"));
+      QMessageBox::question(this, tr("询问"), tr("是否清除全部测量结果？"));
   if (rst == QMessageBox::Yes) {
     m_testTimes = 0;
     m_seriesVect.clear();
@@ -382,9 +377,8 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
 }
 
 void MeasPageWgt::on_btnRemoveRow_clicked() {
-  auto rst = QMessageBox::question(
-      this, tr(""),
-      tr("你真的要删除选中行数据吗?"));
+  auto rst =
+      QMessageBox::question(this, tr(""), tr("你真的要删除选中行数据吗?"));
   if (rst == QMessageBox::No) return;
 
   auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();

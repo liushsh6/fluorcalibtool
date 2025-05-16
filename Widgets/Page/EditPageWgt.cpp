@@ -73,8 +73,6 @@ void EditPageWgt::showEvent(QShowEvent *e) {
                          peakPtr->m_endPos);
     m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 2),
                          peakPtr->m_number);
-    m_peakModel->setData(m_peakModel->index(peakPtr->m_peakType, 3),
-                         peakPtr->m_defauPos);
     ui->tableView->setRowHidden(peakPtr->m_peakType, peakPtr->m_isDelete);
   }
   m_cardTypeBtns->blockSignals(false);
@@ -88,7 +86,7 @@ void EditPageWgt::hideEvent(QHideEvent *e) {
 }
 
 void EditPageWgt::createDataGui() {
-  m_peakModel = new QStandardItemModel(4, 4, this);
+  m_peakModel = new QStandardItemModel(4, 3, this);
 
   m_peakModel->setHeaderData(0, Qt::Vertical, QString("C"));
   m_peakModel->setHeaderData(1, Qt::Vertical, QString("T1"));
@@ -103,7 +101,6 @@ void EditPageWgt::createDataGui() {
   m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起始"));
   m_peakModel->setHeaderData(1, Qt::Horizontal, tr("结束"));
   m_peakModel->setHeaderData(2, Qt::Horizontal, tr("取值数"));
-  m_peakModel->setHeaderData(3, Qt::Horizontal, tr("默认值"));
 
   ui->tableView->setModel(m_peakModel);
   ui->tableView->setItemDelegate(new SpinBoxDelegate());
@@ -186,7 +183,6 @@ void EditPageWgt::updateViewToModel() {
     peakPtr->m_startPos = m_peakModel->data(m_peakModel->index(i, 0)).toUInt();
     peakPtr->m_endPos = m_peakModel->data(m_peakModel->index(i, 1)).toUInt();
     peakPtr->m_number = m_peakModel->data(m_peakModel->index(i, 2)).toUInt();
-    peakPtr->m_defauPos = m_peakModel->data(m_peakModel->index(i, 3)).toUInt();
     peakPtr->m_isDelete = ui->tableView->isRowHidden(i);
 
     //[2]
