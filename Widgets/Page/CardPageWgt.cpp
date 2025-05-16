@@ -8,6 +8,7 @@
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
 #include "Database/Po/RangePo.h"
+#include "Database/jzg/JzgCtrl.h"
 #include "Middle/Control/MainCtrl.h"
 #include "Middle/Service/ReaCardSrv.h"
 #include "QrCode/QrCodeItem.h"
@@ -330,4 +331,30 @@ void CardPageWgt::on_btnSaveQRcode_clicked() {
   auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""));
 
   m_qrCode.save(fileName);
+}
+
+void CardPageWgt::on_btnTest_clicked() {
+  auto igPtr = ReaCardSrv::instance().itemGroup();
+  auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
+
+  QByteArray buffer;
+  QDataStream tempStream(&buffer, QIODevice::WriteOnly);
+  tempStream.setVersion(QDataStream::Qt_4_8);
+  tempStream << jzgModel;
+
+  qint8 data1 = 2;
+  qint16 dataSize = buffer.size() - 2;
+
+  QFile file("wode.bin");
+  if (!file.open(QIODevice::WriteOnly)) {
+    return;
+  }
+
+  QDataStream out(&file);
+  out.setVersion(QDataStream::Qt_4_6);
+
+  out << data1 << dataSize;                        // 写入数据大小
+  out.writeRawData(buffer.constData(), dataSize);  // 写入实际数据
+
+  file.close();
 }

@@ -34,6 +34,8 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
       (JzgTestPara::PeakType)igPtr->m_bottomPeakType;
   cardData.m_testPara.m_chkMinThr = igPtr->m_bottomThreshold;
   for (auto peakPtr : igPtr->m_peakValuePtrVect) {
+    if (peakPtr->m_isDelete) continue;
+
     auto ptr = std::make_shared<JzgPeakData>();
     ptr->m_start = peakPtr->m_startPos;
     ptr->m_end = peakPtr->m_endPos;
@@ -55,6 +57,8 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
 
     // JzgRefRange
     for (auto rangePtr : itemPtr->m_rangePtrVect) {
+      if (rangePtr->m_isDelete) continue;
+
       auto ptr2 = std::make_shared<JzgRefRange>();
       ptr2->m_rangeMin = rangePtr->m_minValue;
       ptr2->m_rangeMax = rangePtr->m_maxValue;
@@ -68,6 +72,8 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
                 return s1->m_sampTypePtr->m_id < s2->m_sampTypePtr->m_id;
               });
     for (auto sampPtr : itemPtr->m_sampPtrVect) {
+      if (sampPtr->m_sampTypePtr->m_isDelete) continue;
+
       auto ptr3 = std::make_shared<JzgCalibData>();
       ptr3->m_sampleType =
           (JzgCalibData::SampleType)sampPtr->m_sampTypePtr->m_sampType;
