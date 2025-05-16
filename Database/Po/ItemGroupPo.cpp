@@ -2,8 +2,10 @@
 
 #include <QxOrm_Impl.h>
 
-#include "Database/Po/ItemPo.h"
-#include "Database/Po/PeakValuePo.h"
+#include "Database/Base/precompiled.h"
+#include "ItemPo.h"
+#include "PeakValuePo.h"
+#include "SampTypePo.h"
 
 QX_REGISTER_CPP_PO(ItemGroupPo)
 // 用于将某个C++类声明为可以持久化的对象
@@ -33,13 +35,14 @@ void register_class(QxClass<ItemGroupPo> &t) {
   t.data(&ItemGroupPo::m_isToBottom, "is_to_bottom");
   t.data(&ItemGroupPo::m_bottomThreshold, "bottom_threshold");
 
-  t.data(&ItemGroupPo::m_sampleType, "sample_type");
   t.data(&ItemGroupPo::m_collectingPoints, "collecting_points");
-  t.data(&ItemGroupPo::m_calibMethon, "calib_methon");
 
-  t.relationOneToMany(&ItemGroupPo::m_itemPtrVect, "list_item", "item_id");
+  t.relationOneToMany(&ItemGroupPo::m_itemPtrVect, "list_item",
+                      "item_group_id");
+  t.relationOneToMany(&ItemGroupPo::m_sampTypePtrVect, "list_samp_type",
+                      "item_group_id");
   t.relationOneToMany(&ItemGroupPo::m_peakValuePtrVect, "list_peak_value",
-                      "peak_value_id");
+                      "item_group_id");
 }
 
 }  // namespace qx

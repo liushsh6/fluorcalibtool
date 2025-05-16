@@ -2,8 +2,10 @@
 
 #include <QxOrm_Impl.h>
 
-#include "Database/Po/CalibDataPo.h"
-#include "Database/Po/RangePo.h"
+#include "CalibDataPo.h"
+#include "Database/Base/precompiled.h"
+#include "RangePo.h"
+#include "SampPo.h"
 
 QX_REGISTER_CPP_PO(ItemPo)
 QX_PERSISTABLE_CPP(ItemPo)
@@ -14,7 +16,6 @@ template <>
 void register_class(QxClass<ItemPo> &t) {
   t.setName("t_item");
 
-  // t.id(&ItemPo::m_id, "id");
   t.data(&ItemPo::m_itemType, "item_type");
 
   t.data(&ItemPo::m_name, "name");
@@ -24,16 +25,11 @@ void register_class(QxClass<ItemPo> &t) {
   t.data(&ItemPo::m_lineMin, "line_min");
   t.data(&ItemPo::m_lineMax, "line_max");
 
-  t.data(&ItemPo::m_calParam, "cal_param");
-
   t.data(&ItemPo::m_isDelete, "is_delete");
 
-  t.relationManyToOne(&ItemPo::m_itemGroupPtr, "item_id");
-  t.relationOneToMany(&ItemPo::m_rangePtrVect, "list_range", "range_id");
-  t.relationOneToMany(&ItemPo::m_calibDataPtrVect, "list_calib_data",
-                      "calib_data_id");
-
-  // m_calibDataPtrVect
+  t.relationManyToOne(&ItemPo::m_itemGroupPtr, "item_group_id");
+  t.relationOneToMany(&ItemPo::m_rangePtrVect, "list_range", "item_id");
+  t.relationOneToMany(&ItemPo::m_sampPtrVect, "list_samp", "item_id");
 }
 
 }  // namespace qx

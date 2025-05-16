@@ -17,10 +17,10 @@ class ItemGraphWgt : public QWidget {
   Q_OBJECT
 
  public:
-  explicit ItemGraphWgt(QWidget *parent = nullptr);
+  explicit ItemGraphWgt(QString title, QWidget *parent = nullptr);
   ~ItemGraphWgt();
 
-  void setItemPtr(ItemPtr itemPtr, ECalibrateMethod method);
+  void setItemPtr(ItemPtr itemPtr);
   void saveItem();
 
   void setText(ECalibrateMethod method, std::vector<double> paramVect);

@@ -20,7 +20,7 @@ void register_class(QxClass<RangePo> &t) {
 
   t.data(&RangePo::m_isDelete, "is_delete");
 
-  t.relationManyToOne(&RangePo::m_itemPtr, "range_id");
+  t.relationManyToOne(&RangePo::m_itemPtr, "item_id");
 }
 
 }  // namespace qx

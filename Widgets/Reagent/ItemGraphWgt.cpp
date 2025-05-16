@@ -10,13 +10,14 @@
 #include "QrCode/CalibrateParam.h"
 #include "ui_ItemGraphWgt.h"
 
-ItemGraphWgt::ItemGraphWgt(QWidget *parent)
+ItemGraphWgt::ItemGraphWgt(QString title, QWidget *parent)
     : QWidget(parent), ui(new Ui::ItemGraphWgt) {
   ui->setupUi(this);
 
   ui->chartView->setRenderHint(QPainter::Antialiasing);
 
   QChart *chart = new QChart();
+  chart->setTitle(title);
   chart->legend()->hide();
 
   // 添加坐标轴
@@ -37,8 +38,9 @@ ItemGraphWgt::ItemGraphWgt(QWidget *parent)
 
 ItemGraphWgt::~ItemGraphWgt() { delete ui; }
 
-void ItemGraphWgt::setItemPtr(ItemPtr itemPtr, ECalibrateMethod method) {
+void ItemGraphWgt::setItemPtr(ItemPtr itemPtr) {
   m_itemPtr = itemPtr;
+#if 0
   m_paramsVect = CalibrateParam::cvtBytes2Param(m_itemPtr->m_calParam);
 
   std::vector<std::pair<double, double> > points;
@@ -46,14 +48,16 @@ void ItemGraphWgt::setItemPtr(ItemPtr itemPtr, ECalibrateMethod method) {
     auto calibPtr = m_itemPtr->m_calibDataPtrVect.at(i);
     points.push_back({calibPtr->m_reaction, calibPtr->m_density});
   }
-
-  this->setText(method, m_paramsVect);
-  this->setGraph(method, points, m_paramsVect);
+  this->setText(itemPtr->m_calibMethon, m_paramsVect);
+  this->setGraph(itemPtr->m_calibMethon, points, m_paramsVect);
+#endif
 }
 
 void ItemGraphWgt::saveItem() {
+#if 0
   m_itemPtr->m_calParam = CalibrateParam::cvtParam2Bytes(m_paramsVect);
   // LOG_DEBUG << m_paramsVect << m_itemPtr->m_calParam.toHex();
+#endif
 }
 
 void ItemGraphWgt::setText(ECalibrateMethod method,
@@ -78,6 +82,7 @@ void ItemGraphWgt::setGraph(ECalibrateMethod method,
                             std::vector<std::pair<double, double> > points,
                             std::vector<double> paramVect) {
   m_paramsVect.assign(paramVect.begin(), paramVect.end());
+  // return;
 
   // LOG_DEBUG << (int)method;
   // LOG_DEBUG << points.size() << paramVect.size();

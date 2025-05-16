@@ -138,6 +138,8 @@ void CardPageWgt::on_btnWriteCard_clicked() {
   if (ui->btnWriteCard->text() == tr("开始写卡")) {
     auto igPtr = ReaCardSrv::instance().itemGroup();
 
+#if 0
+
     QMap<ItemPo::ItemType, CalibDataPtrVect> calibDataTemp;
     for (auto itemPtr : igPtr->m_itemPtrVect) {
       calibDataTemp[itemPtr->m_itemType] = itemPtr->m_calibDataPtrVect;
@@ -159,6 +161,8 @@ void CardPageWgt::on_btnWriteCard_clicked() {
     }
 
     m_dataBuffer = qCompress(byteArr, 9);
+
+#endif
 
     m_curSta = WriteReady;
     m_cardTimer->start(1000);
@@ -250,6 +254,7 @@ void CardPageWgt::showStatusMessage(const QString &message) {
 }
 
 void CardPageWgt::on_btnGenerateQRcode_clicked() {
+#if 0
   QString content;
   QStringList contentList;
 
@@ -318,6 +323,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
   m_qrCode = QPixmap(QString::fromStdString(filePath));
   ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
+#endif
 }
 
 void CardPageWgt::on_btnSaveQRcode_clicked() {

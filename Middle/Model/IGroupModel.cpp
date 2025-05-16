@@ -115,10 +115,11 @@ void IGroupModel::pushBack(ItemGroupPtr poPtr) {
   this->beginInsertRows(QModelIndex(), 0, 0);
 
   // 刷入数据库
-  qx::dao::insert_with_all_relation(poPtr);
-  qx::dao::save_with_all_relation(poPtr->m_itemPtrVect);
+  // qx::dao::insert_with_all_relation(poPtr);
+  // qx::dao::save_with_all_relation(poPtr->m_itemPtrVect);
   // for (auto itemPtr : poPtr->m_itemPtrVect) {
   // }
+  qx::dao::save_with_relation_recursive(poPtr);
 
   // 内存中插入一条数据
   m_model.push_back(poPtr);

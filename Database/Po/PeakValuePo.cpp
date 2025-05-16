@@ -22,7 +22,7 @@ void register_class(QxClass<PeakValuePo> &t) {
 
   t.data(&PeakValuePo::m_isDelete, "is_delete");
 
-  t.relationManyToOne(&PeakValuePo::m_itemGroupPtr, "peak_value_id");
+  t.relationManyToOne(&PeakValuePo::m_itemGroupPtr, "item_group_id");
 }
 
 }  // namespace qx

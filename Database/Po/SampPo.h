@@ -1,0 +1,30 @@
+#ifndef SAMPPO_H
+#define SAMPPO_H
+
+#include <QObject>
+
+#include "../Base/APo.h"
+#include "ItemPo.h"
+#include "SampTypePo.h"
+
+class APP_DLL_EXPORT SampPo : public APo {
+  QX_PERSISTABLE_HPP(SampPo)
+
+ public:
+  // int m_sampIndex; /** 样本索引 **/
+
+  ECalibrateMethod m_calibMethon; /** 定标方法 **/
+  /** @brief: 定标参数，多个double组成的blob **/
+  QByteArray m_calParam; /** 定标参数 **/
+
+  ItemPtr m_itemPtr;         /** 对应的项目 **/
+  SampTypePtr m_sampTypePtr; /** 对应的样本 **/
+
+  CalibDataPtrVect m_calibDataPtrVect; /** 定标数据 1->n **/
+};
+
+QX_REGISTER_HPP_PO(SampPo, APo, 0)
+
+typedef QSharedPointer<SampPo> SampPtr;
+
+#endif  // SAMPPO_H

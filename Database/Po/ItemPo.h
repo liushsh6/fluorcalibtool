@@ -7,6 +7,7 @@
 #include "ItemGroupPo.h"
 
 class RangePo;
+class SampPo;
 class CalibDataPo;
 
 typedef QSharedPointer<CalibDataPo> CalibDataPtr;
@@ -14,6 +15,9 @@ typedef QVector<CalibDataPtr> CalibDataPtrVect;
 
 typedef QSharedPointer<RangePo> RangePtr;
 typedef QVector<RangePtr> RangePtrVect;
+
+typedef QSharedPointer<SampPo> SampPtr;
+typedef QVector<SampPtr> SampPtrVect;
 
 class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
@@ -46,7 +50,6 @@ class APP_DLL_EXPORT ItemPo : public APo {
   };
 
  public:
-  // long m_id;
   ItemType m_itemType; /** 项目类型 **/
 
   QString m_name;           /** 项目名称 **/
@@ -57,19 +60,15 @@ class APP_DLL_EXPORT ItemPo : public APo {
   double m_lineMin; /** 线性最小值 **/
   double m_lineMax; /** 线性最大值 **/
 
-  /** @brief: 定标参数，多个double组成的blob **/
-  QByteArray m_calParam;
-
   bool m_isDelete;
 
   ItemGroupPtr m_itemGroupPtr; /** 所属项目组 **/
-
-  RangePtrVect m_rangePtrVect;         /** 范围标准 1->n **/
-  CalibDataPtrVect m_calibDataPtrVect; /** 定标数据 1->n **/
+  RangePtrVect m_rangePtrVect; /** 范围标准 1->n **/
+  SampPtrVect m_sampPtrVect;   /** 样本数据 1->n **/
 };
 
-typedef QSharedPointer<ItemPo> ItemPtr;
-
 QX_REGISTER_HPP_PO(ItemPo, APo, 0)
+
+typedef QSharedPointer<ItemPo> ItemPtr;
 
 #endif  // ITEMPO_H

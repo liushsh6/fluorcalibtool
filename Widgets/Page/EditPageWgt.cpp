@@ -23,7 +23,7 @@
 EditPageWgt::EditPageWgt(QWidget *parent)
     : QWidget(parent), ui(new Ui::EditPageWgt) {
   ui->setupUi(this);
-  ui->splitter->setSizes({290, 1000});
+  ui->splitter->setSizes({310, 1000});
 
   this->createDataGui();
 }
@@ -45,8 +45,8 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   ui->sbxColle->setValue(igPtr->m_collectingPoints);
 
   // [2]
-  auto stIdx = ui->cbbSampType->findData(igPtr->m_sampleType);
-  ui->cbbSampType->setCurrentIndex(stIdx);
+  // auto stIdx = ui->cbbSampType->findData(igPtr->m_sampleType);
+  // ui->cbbSampType->setCurrentIndex(stIdx);
   auto ptIdx = ui->cbbPeakType->findData(igPtr->m_peakAlgor);
   ui->cbbPeakType->setCurrentIndex(ptIdx);
   ui->tableView->setColumnHidden(3, ui->cbbPeakType->currentData().toBool());
@@ -102,10 +102,8 @@ void EditPageWgt::createDataGui() {
 
   m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起始"));
   m_peakModel->setHeaderData(1, Qt::Horizontal, tr("结束"));
-  m_peakModel->setHeaderData(2, Qt::Horizontal,
-                             tr("取值数"));
-  m_peakModel->setHeaderData(3, Qt::Horizontal,
-                             tr("默认值"));
+  m_peakModel->setHeaderData(2, Qt::Horizontal, tr("取值数"));
+  m_peakModel->setHeaderData(3, Qt::Horizontal, tr("默认值"));
 
   ui->tableView->setModel(m_peakModel);
   ui->tableView->setItemDelegate(new SpinBoxDelegate());
@@ -114,35 +112,27 @@ void EditPageWgt::createDataGui() {
   ui->tableView->hideColumn(3);
 
   // [1]
-  ui->cbbSampType->addItem(tr("无"), ItemGroupPo::None);
-  ui->cbbSampType->addItem(tr("全血"),
-                           ItemGroupPo::WholeBlood);
-  ui->cbbSampType->addItem(tr("血清"), ItemGroupPo::Serum);
-  ui->cbbSampType->addItem(tr("血浆"), ItemGroupPo::Plasma);
-  ui->cbbSampType->addItem(tr("毛发"), ItemGroupPo::Hair);
-  ui->cbbSampType->addItem(tr("尿液"), ItemGroupPo::Urine);
-  ui->cbbSampType->addItem(tr("粪便"), ItemGroupPo::Feces);
-  ui->cbbSampType->addItem(tr("脑脊液"),
-                           ItemGroupPo::CerebrospinalFluid);
-  ui->cbbSampType->addItem(tr("关节液"),
-                           ItemGroupPo::JointFluid);
-  ui->cbbSampType->addItem(tr("泪液"), ItemGroupPo::Tears);
-  ui->cbbSampType->addItem(tr("精液"), ItemGroupPo::Semen);
-  ui->cbbSampType->addItem(tr("前列腺液"),
-                           ItemGroupPo::ProstateFluid);
-  ui->cbbSampType->addItem(tr("阴道分泌物"),
-                           ItemGroupPo::VaginalSecretions);
-  ui->cbbSampType->addItem(tr("痰液"), ItemGroupPo::Sputum);
-  ui->cbbSampType->addItem(tr("唾液"), ItemGroupPo::Saliva);
-  ui->cbbSampType->addItem(tr("浆膜腔积液"),
-                           ItemGroupPo::SerosalFluid);
-  ui->cbbSampType->addItem(tr("其他"), ItemGroupPo::Others);
+  // ui->cbbSampType->addItem(tr("无"), ItemGroupPo::None);
+  // ui->cbbSampType->addItem(tr("全血"), ItemGroupPo::WholeBlood);
+  // ui->cbbSampType->addItem(tr("血清"), ItemGroupPo::Serum);
+  // ui->cbbSampType->addItem(tr("血浆"), ItemGroupPo::Plasma);
+  // ui->cbbSampType->addItem(tr("毛发"), ItemGroupPo::Hair);
+  // ui->cbbSampType->addItem(tr("尿液"), ItemGroupPo::Urine);
+  // ui->cbbSampType->addItem(tr("粪便"), ItemGroupPo::Feces);
+  // ui->cbbSampType->addItem(tr("脑脊液"), ItemGroupPo::CerebrospinalFluid);
+  // ui->cbbSampType->addItem(tr("关节液"), ItemGroupPo::JointFluid);
+  // ui->cbbSampType->addItem(tr("泪液"), ItemGroupPo::Tears);
+  // ui->cbbSampType->addItem(tr("精液"), ItemGroupPo::Semen);
+  // ui->cbbSampType->addItem(tr("前列腺液"), ItemGroupPo::ProstateFluid);
+  // ui->cbbSampType->addItem(tr("阴道分泌物"), ItemGroupPo::VaginalSecretions);
+  // ui->cbbSampType->addItem(tr("痰液"), ItemGroupPo::Sputum);
+  // ui->cbbSampType->addItem(tr("唾液"), ItemGroupPo::Saliva);
+  // ui->cbbSampType->addItem(tr("浆膜腔积液"), ItemGroupPo::SerosalFluid);
+  // ui->cbbSampType->addItem(tr("其他"), ItemGroupPo::Others);
 
   // [2]
-  ui->cbbPeakType->addItem(tr("峰值法"),
-                           ItemGroupPo::PCM_Area);
-  ui->cbbPeakType->addItem(tr("均值法"),
-                           ItemGroupPo::PCM_Mean);
+  ui->cbbPeakType->addItem(tr("峰值法"), ItemGroupPo::PCM_Area);
+  ui->cbbPeakType->addItem(tr("均值法"), ItemGroupPo::PCM_Mean);
 
   // [3]
   m_cardTypeBtns = new QButtonGroup(this);
@@ -170,8 +160,8 @@ void EditPageWgt::updateViewToModel() {
   igPtr->m_collectingPoints = ui->sbxColle->value();
 
   // [2]
-  igPtr->m_sampleType =
-      (ItemGroupPo::SampleType)ui->cbbSampType->currentData().toInt();
+  // igPtr->m_sampleType =
+  //     (ItemGroupPo::SampleType)ui->cbbSampType->currentData().toInt();
   igPtr->m_peakAlgor =
       (ItemGroupPo::PeakAlgor)ui->cbbPeakType->currentData().toInt();
 
