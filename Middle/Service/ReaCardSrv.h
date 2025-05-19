@@ -7,6 +7,7 @@
 #include "Database/Po/ItemGroupPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
+#include "Database/Po/SampPo.h"
 #include "Singleton.h"
 
 class ReaCardSrv : public QObject, public Singleton<ReaCardSrv> {
@@ -27,10 +28,15 @@ class ReaCardSrv : public QObject, public Singleton<ReaCardSrv> {
   const QMap<ItemPo::ItemType, ItemPtr>& itemPtrMap();
   size_t itemCount();
 
+  const QMap<long, SampTypePtr>& sampTypePtrMap();
+  const QMap<QPair<long, ItemPo::ItemType>, SampPtr>& sampPtrMap();
+
  private:
   ItemGroupPtr m_igPtr;
   QMap<PeakValuePo::PeakType, PeakValuePtr> m_peakPtrMap;
   QMap<ItemPo::ItemType, ItemPtr> m_itemPtrMap;
+  QMap<long, SampTypePtr> m_sampTypePtrMap;
+  QMap<QPair<long, ItemPo::ItemType>, SampPtr> m_sampPtrMap;
 };
 
 #endif  // REACARDSRV_H

@@ -1,7 +1,7 @@
 #include "DoubleSpinBoxDelegate.h"
 
 DoubleSpinBoxDelegate::DoubleSpinBoxDelegate(QObject *parent)
-    : QStyledItemDelegate{parent} {}
+    : QStyledItemDelegate{parent}, m_decimals(5) {}
 
 DoubleSpinBoxDelegate::DoubleSpinBoxDelegate(int dec, QObject *parent)
     : QStyledItemDelegate{parent} {

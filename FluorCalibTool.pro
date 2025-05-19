@@ -72,8 +72,17 @@ SOURCES += \
     Database/Po/ItemPo.cpp \
     Database/Po/PeakValuePo.cpp \
     Database/Po/RangePo.cpp \
+    Database/Po/SampPo.cpp \
+    Database/Po/SampTypePo.cpp \
+    Database/jzg/JzgBaseInfo.cpp \
+    Database/jzg/JzgCalibData.cpp \
+    Database/jzg/JzgCardData.cpp \
+    Database/jzg/JzgCtrl.cpp \
+    Database/jzg/JzgItemInfo.cpp \
+    Database/jzg/JzgTestPara.cpp \
     Middle/Control/MainCtrl.cpp \
     Middle/Delegate/ButtonDelegate.cpp \
+    Middle/Delegate/ComboBoxDelegate.cpp \
     Middle/Delegate/DoubleSpinBoxDelegate.cpp \
     Middle/Delegate/EnumDelegate.cpp \
     Middle/Delegate/LineEditDelegate.cpp \
@@ -133,11 +142,21 @@ HEADERS += \
     Database/Po/ItemPo.h \
     Database/Po/PeakValuePo.h \
     Database/Po/RangePo.h \
+    Database/Po/SampPo.h \
+    Database/Po/SampTypePo.h \
+    Database/jzg/JzgBaseInfo.h \
+    Database/jzg/JzgCalibData.h \
+    Database/jzg/JzgCardData.h \
+    Database/jzg/JzgCtrl.h \
+    Database/jzg/JzgItemInfo.h \
+    Database/jzg/JzgTestPara.h \
     Middle/Control/MainCtrl.h \
     Middle/Delegate/ButtonDelegate.h \
+    Middle/Delegate/ComboBoxDelegate.h \
     Middle/Delegate/DoubleSpinBoxDelegate.h \
     Middle/Delegate/EnumDelegate.h \
     Middle/Delegate/LineEditDelegate.h \
+    Middle/Delegate/NoEditDelegate.h \
     Middle/Delegate/SpinBoxDelegate.h \
     Middle/Model/IGroupModel.h \
     MainWindow.h \
@@ -179,6 +198,7 @@ HEADERS += \
     Public/QrCode/QrCodeItem.h \
     Public/QrCode/QrCodeSrv.h \
     Public/Utils/CharCode.h \
+    Public/Utils/EnumString.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
     Public/Utils/magic_enum/magic_enum.hpp \

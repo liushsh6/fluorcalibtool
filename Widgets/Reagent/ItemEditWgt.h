@@ -21,6 +21,7 @@ class ItemEditWgt : public QWidget {
   void setItemPtr(ItemPtr itemPtr);
   void saveItem();
 
+  void setLineRange(double min, double max);
   void getLineRange(double &min, double &max);
 
  signals:

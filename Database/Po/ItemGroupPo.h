@@ -7,10 +7,14 @@
 #include "Public/Common/GlobalEnum.h"
 
 class ItemPo;
+class SampTypePo;
 class PeakValuePo;
 
 typedef QSharedPointer<ItemPo> ItemPtr;
 typedef QVector<ItemPtr> ItemPoPtrVect;
+
+typedef QSharedPointer<SampTypePo> SampTypePtr;
+typedef QVector<SampTypePtr> SampTypePtrVect;
 
 typedef QSharedPointer<PeakValuePo> PeakValuePtr;
 typedef QVector<PeakValuePtr> PeakValuePtrVect;
@@ -23,28 +27,7 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
   enum DeviceType { DT_Fluor = 0, DT_HandHeld };
 
   // 峰值算法
-  enum PeakAlgor { PCM_Area = 0, PCM_Mean };
-
-  // 样本类型
-  enum SampleType {
-    None = 0,            // 无
-    WholeBlood,          // 全血
-    Serum,               // 血清
-    Plasma,              // 血浆
-    Hair,                // 毛发
-    Urine,               // 尿液
-    Feces,               // 粪便
-    CerebrospinalFluid,  // 脑脊液
-    JointFluid,          // 关节液
-    Tears,               // 泪液
-    Semen,               // 精液
-    ProstateFluid,       // 前列腺液
-    VaginalSecretions,   // 阴道分泌物
-    Sputum,              // 痰液
-    Saliva,              // 唾液
-    SerosalFluid,        // 浆膜腔积液
-    Others               // 其他
-  };
+  enum PeakAlgor { PCM_Mean = 0, PCM_Area };
 
   enum PeakType { PT_C = 0, PT_T1, PT_T2, PT_T3 };
 
@@ -69,12 +52,10 @@ class APP_DLL_EXPORT ItemGroupPo : public APo {
   quint32 m_bottomThreshold = 0;     /** 加样阈值 **/
   PeakType m_bottomPeakType = PT_T1; /** 加样峰值类别 **/
 
-  SampleType m_sampleType = None; /** 样本类型 **/
-  quint32 m_collectingPoints;     /** 采集点数 **/
-
-  ECalibrateMethod m_calibMethon; /** 定标方法 **/
+  quint32 m_collectingPoints; /** 采集点数 **/
 
   ItemPoPtrVect m_itemPtrVect;         /** 项目列表 1->n **/
+  SampTypePtrVect m_sampTypePtrVect;   /** 样本类型列表 1->n **/
   PeakValuePtrVect m_peakValuePtrVect; /** 峰值列表 1->n **/
 };
 

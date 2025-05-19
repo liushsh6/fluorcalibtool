@@ -20,13 +20,13 @@ class ItemGraphWgt : public QWidget {
   explicit ItemGraphWgt(QWidget *parent = nullptr);
   ~ItemGraphWgt();
 
-  void setItemPtr(ItemPtr itemPtr, ECalibrateMethod method);
-  void saveItem();
+  void setTitle(QString title);
+  void setSampPtr(SampPtr sampPtr);
+  void saveSamp();
 
   void setText(ECalibrateMethod method, std::vector<double> paramVect);
-  void setGraph(ECalibrateMethod method,
-                std::vector<std::pair<double, double>> points,
-                std::vector<double> paramVect);
+  void setGraph(ECalibrateMethod method, QVector<double> slobVect,
+                QVector<double> reacVect, std::vector<double> paramVect);
 
   auto paramsVect() { return m_paramsVect; }
 
@@ -37,8 +37,10 @@ class ItemGraphWgt : public QWidget {
  private:
   Ui::ItemGraphWgt *ui;
 
-  ItemPtr m_itemPtr;
+  // ItemPtr m_itemPtr;
   // ECalibrateMethod m_calibMethod;
+
+  SampPtr m_sampPtr;
   std::vector<double> m_paramsVect;
 };
 

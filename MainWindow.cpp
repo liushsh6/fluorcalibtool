@@ -19,6 +19,7 @@
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
 #include "Database/Po/RangePo.h"
+#include "Database/Po/SampPo.h"
 #include "Middle/Control/MainCtrl.h"
 
 MainWindow::MainWindow(QWidget *parent)
@@ -38,9 +39,11 @@ MainWindow::MainWindow(QWidget *parent)
 
   qx::dao::create_table<ItemGroupPo>();
   qx::dao::create_table<ItemPo>();
-  qx::dao::create_table<CalibDataPo>();
+  qx::dao::create_table<SampPo>();
+  qx::dao::create_table<SampTypePo>();
   qx::dao::create_table<PeakValuePo>();
   qx::dao::create_table<RangePo>();
+  // qx::dao::create_table<CalibDataPo>();
 
   ui->stackedWidget->addWidget(new HomePageWgt());
   ui->stackedWidget->addWidget(new EditPageWgt());

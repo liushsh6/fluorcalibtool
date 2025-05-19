@@ -2,6 +2,7 @@
 
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/RangePo.h"
+#include "MacrosLog.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "ui_ItemEditWgt.h"
 
@@ -18,26 +19,23 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
 
   ui->cbbCalc->addItem("T2", ItemPo::CT_T2);
   ui->cbbCalc->addItem("C/T2", ItemPo::CT_C_T2);
-  ui->cbbCalc->addItem("T2/C", ItemPo::CT_T2_C);
   ui->cbbCalc->addItem("T1/T2", ItemPo::CT_T1_T2);
+  ui->cbbCalc->addItem("T2/C", ItemPo::CT_T2_C);
   ui->cbbCalc->addItem("T2/T1", ItemPo::CT_T2_T1);
 
   ui->cbbCalc->addItem("T3", ItemPo::CT_T3);
   ui->cbbCalc->addItem("C/T3", ItemPo::CT_C_T3);
-  ui->cbbCalc->addItem("T3/C", ItemPo::CT_T3_C);
   ui->cbbCalc->addItem("T1/T3", ItemPo::CT_T1_T3);
-  ui->cbbCalc->addItem("T3/T1", ItemPo::CT_T3_T1);
   ui->cbbCalc->addItem("T2/T3", ItemPo::CT_T2_T3);
+  ui->cbbCalc->addItem("T3/C", ItemPo::CT_T3_C);
+  ui->cbbCalc->addItem("T3/T1", ItemPo::CT_T3_T1);
   ui->cbbCalc->addItem("T3/T2", ItemPo::CT_T3_T2);
 
-  //[1]
+  //[2]
   m_rangeModel = new QStandardItemModel(6, 3, this);
-  m_rangeModel->setHeaderData(0, Qt::Horizontal,
-                              tr("最小值"));
-  m_rangeModel->setHeaderData(1, Qt::Horizontal,
-                              tr("最大值"));
-  m_rangeModel->setHeaderData(2, Qt::Horizontal,
-                              tr("标签"));
+  m_rangeModel->setHeaderData(0, Qt::Horizontal, tr("最小值"));
+  m_rangeModel->setHeaderData(1, Qt::Horizontal, tr("最大值"));
+  m_rangeModel->setHeaderData(2, Qt::Horizontal, tr("标签"));
   ui->tableVRange->setModel(m_rangeModel);
 
   ui->tableVRange->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
@@ -53,6 +51,9 @@ void ItemEditWgt::setItemPtr(ItemPtr itemPtr) {
 
   ui->letName->setText(itemPtr->m_name);
   ui->letUnit->setText(itemPtr->m_unit);
+
+  // auto cbbIdx = ui->cbbCalibType->findData((char)itemPtr->m_calibMethon);
+  // ui->cbbCalibType->setCurrentIndex(cbbIdx);
   ui->cbbDecimal->setCurrentIndex(itemPtr->m_decimal);
   ui->cbbCalc->setCurrentIndex(itemPtr->m_calcType);
   ui->dsbxLineMin->setValue(itemPtr->m_lineMin);
@@ -71,6 +72,8 @@ void ItemEditWgt::setItemPtr(ItemPtr itemPtr) {
 void ItemEditWgt::saveItem() {
   m_itemPtr->m_name = ui->letName->text();
   m_itemPtr->m_unit = ui->letUnit->text();
+  // m_itemPtr->m_calibMethon =
+  //     (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
   m_itemPtr->m_decimal = ui->cbbDecimal->currentIndex();
   m_itemPtr->m_calcType =
       (ItemPo::CalculateType)ui->cbbCalc->currentData().value<int>();
@@ -87,6 +90,11 @@ void ItemEditWgt::saveItem() {
         m_rangeModel->data(m_rangeModel->index(i, 2)).toString();
     rangePtr->m_isDelete = ui->tableVRange->isRowHidden(i);
   }
+}
+
+void ItemEditWgt::setLineRange(double min, double max) {
+  ui->dsbxLineMin->setValue(min);
+  ui->dsbxLineMax->setValue(max);
 }
 
 void ItemEditWgt::getLineRange(double &min, double &max) {

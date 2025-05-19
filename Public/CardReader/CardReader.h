@@ -45,6 +45,7 @@ class CardReader : public QObject, public Singleton<CardReader> {
   void cardStatus(HXW523::CardStatus);
   void readReady(QByteArray);
   void closing();
+  void readCardId();
 
  private slots:
   void protocolError(HXW523::ProtocolError err);
@@ -73,6 +74,13 @@ class CardReader : public QObject, public Singleton<CardReader> {
   std::vector<quint8> m_canUseBlockVect;
 
   QTimer *m_timer;
+
+  char mc_jzgBlock1[16] = {0x68, 0x00, 0x01, static_cast<char>(0x83),
+                           0x04, 0x16, 0x00, 0x00,
+                           0x00, 0x00, 0x00, 0x00,
+                           0x00, 0x00, 0x00, 0x00};
+  char mc_jzgBlock2[16] = {0x68, 0x00, 0x02, 0x54, 0x48, 0x06, 0x16, 0x00,
+                           0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 };
 
 #endif  // CARDREADER_H
