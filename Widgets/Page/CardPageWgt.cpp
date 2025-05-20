@@ -31,6 +31,8 @@ CardPageWgt::CardPageWgt(QWidget *parent)
     MainCtrl::instance().mainWin()->bar()->showMessage(tr("串口已经断开"),
                                                        10000);
   });
+  connect(&CardReader::instance(), &CardReader::readCardId, this,
+          [=]() { m_cardTimer->stop(); });
 
   m_qrCode = QPixmap(":/Res/csszxsw.png");
   ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
@@ -48,25 +50,28 @@ void CardPageWgt::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
 }
 
-void CardPageWgt::testCard() { CardReader::instance().readUid(); }
+void CardPageWgt::testCard() { /*CardReader::instance().readUid();*/ }
 
 void CardPageWgt::readData(QByteArray buf) {
   // LOG_INFO << buf.size() << buf.toHex();
 
-  QByteArray byteArr = qUncompress(buf);
+  // QByteArray byteArr = qUncompress(buf);
 
-  QBuffer buffer1(&byteArr);
+  QBuffer buffer1(&buf);
   buffer1.open(QIODevice::ReadOnly);
   QDataStream out(&buffer1);
   out.setVersion(QDataStream::Qt_4_6);
 
-  ItemGroupPtr ptr(new ItemGroupPo);
-  out >> *ptr;
+  // ItemGroupPtr ptr(new ItemGroupPo);
+  // out >> *ptr;
+
+  JzgCardData jzgDat;
+  out >> jzgDat;
 
   ui->textBrowser->append(QString("name:%1, batchNumber:%2, serialNumber:%3")
-                              .arg(ptr->m_name)
-                              .arg(ptr->m_batchNumber)
-                              .arg(ptr->m_serialNumber));
+                              .arg(jzgDat.m_baseInfo.m_itemName)
+                              .arg(jzgDat.m_baseInfo.m_itemId)
+                              .arg(jzgDat.m_baseInfo.m_reagentLot));
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -165,8 +170,30 @@ void CardPageWgt::on_btnWriteCard_clicked() {
 
 #endif
 
+    ////////////
+    // auto igPtr = ReaCardSrv::instance().itemGroup();
+    auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
+
+    QByteArray buffer;
+    QDataStream tempStream(&buffer, QIODevice::WriteOnly);
+    tempStream.setVersion(QDataStream::Qt_4_8);
+    tempStream << jzgModel;
+
+    qint8 data1 = 0x68;
+    qint16 dataSize = buffer.size() - 2;
+
+    m_dataBuffer.clear();
+
+    QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
+    out.setVersion(QDataStream::Qt_4_6);
+
+    out << data1 << dataSize;                        // 写入数据大小
+    out.writeRawData(buffer.constData(), dataSize);  // 写入实际数据
+    //////////////////
+
     m_curSta = WriteReady;
-    m_cardTimer->start(1000);
+    // m_cardTimer->start(1000);
+    CardReader::instance().writeData(m_dataBuffer);
 
     ui->btnReadCard->setEnabled(false);
     ui->btnWriteCard->setText(tr("结束写卡"));
@@ -184,7 +211,8 @@ void CardPageWgt::on_btnWriteCard_clicked() {
 void CardPageWgt::on_btnReadCard_clicked() {
   if (ui->btnReadCard->text() == tr("开始验卡")) {
     m_curSta = ReadReady;
-    m_cardTimer->start(1000);
+    // m_cardTimer->start(1000);
+    CardReader::instance().readUid();
 
     ui->btnWriteCard->setEnabled(false);
     ui->btnReadCard->setText(tr("结束验卡"));

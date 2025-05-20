@@ -18,7 +18,7 @@ CardReader::CardReader(QObject *parent) : QObject{parent} {
   m_timer->setSingleShot(true);
   connect(m_timer, SIGNAL(timeout()), this, SLOT(executeCmdQueue()));
 
-  for (int i = 1; i < 64; i++) {
+  for (int i = 4; i < 64 * 4; i++) {
     if (i % 4 != 3) {
       m_canUseBlockVect.push_back(i);
     }
@@ -44,6 +44,18 @@ bool CardReader::writeData(QByteArray buf) {
     return false;
   }
 
+  qint8 data1 = 0x68;
+  qint16 dataSize = buf.size() - 2;
+
+  QByteArray dataBuf;
+  dataBuf.resize(buf.size() + 3);
+
+  QDataStream out(&dataBuf, QIODevice::WriteOnly);
+  out.setVersion(QDataStream::Qt_4_6);
+  out << data1 << dataSize;                       // 写入数据大小
+  out.writeRawData(buf.constData(), buf.size());  // 写入实际数据
+
+  // 数据块
   int bufSize = buf.size() + 3;
   quint32 blockCnt = (bufSize / 16) + ((bufSize % 16) > 0);
   if (blockCnt > m_canUseBlockVect.size()) {
@@ -52,10 +64,35 @@ bool CardReader::writeData(QByteArray buf) {
     return false;
   }
 
-  buf.prepend(QByteArray::number(buf.size()));
-
-  int sector = -1;
   QByteArray data;
+
+  // jzg 1\2 数据块
+  data.clear();
+  m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
+
+  data.clear();
+  data.resize(8);
+  data[0] = 1;
+  data[1] = 0x00;
+  data[2] = 0xff;
+  data[3] = 0xff;
+  data[4] = 0xff;
+  data[5] = 0xff;
+  data[6] = 0xff;
+  data[7] = 0xff;
+  m_cmdQueue.enqueue({HXW523::ECC_Authentication, data});
+
+  data.clear();
+  data.append(1);
+  data.append(mc_jzgBlock1, 16);
+  m_cmdQueue.enqueue({HXW523::ECC_WriteBlock, data});
+  data.clear();
+  data.append(2);
+  data.append(mc_jzgBlock2, 16);
+  m_cmdQueue.enqueue({HXW523::ECC_WriteBlock, data});
+
+  // 数据数据块
+  int sector = -1;
   for (quint32 i = 0; i < blockCnt; i++) {
     int secTemp = m_canUseBlockVect.at(i) / 4;
     if (secTemp != sector) {
@@ -117,7 +154,7 @@ bool CardReader::readData() {
   m_cmdQueue.enqueue({HXW523::ECC_Authentication, data});
 
   data.clear();
-  data.append(0x01);
+  data.append(m_canUseBlockVect[0]);
   m_cmdQueue.enqueue({HXW523::ECC_ReadBlock, data});
 
   m_isExec = true;
@@ -220,7 +257,14 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
       if (cmd == HXW523::ECC_ReadBlock) {
         // parsed data len
         if (m_readSize == -1) {
-          m_readSize = data.left(3).toInt();
+          QByteArray lenBuf = data.left(3);
+          QDataStream stream(&lenBuf, QIODevice::ReadOnly);
+
+          qint8 a;
+          qint16 b;
+          stream >> a >> b;
+
+          m_readSize = 2 + b;
           data.remove(0, 3);
 
           LOG_DEBUG << "readSize:" << m_readSize;
@@ -234,8 +278,8 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
             if (secTemp != sector) {
               sector = secTemp;
 
-              data.clear();
-              m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
+              // data.clear();
+              // m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
 
               data.clear();
               data.resize(8);
@@ -269,6 +313,7 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
       // other cmd
       else if (cmd == HXW523::ECC_GetUid) {
         m_cardUid = data;
+        emit readCardId();
       }
 
       if (m_cmdQueue.isEmpty()) {
@@ -300,6 +345,6 @@ void CardReader::executeCmdQueue() {
   } else {
     m_hxw523->sendCmd(m_currCmd.m_cmd, m_currCmd.m_data);
   }
-  LOG_DEBUG << "===>" << m_currCmd.m_cmd << m_currCmd.m_data.toHex()
-            << m_cmdQueue.size();
+  LOG_DEBUG << "===>" << QString::number(m_currCmd.m_cmd, 16)
+            << m_currCmd.m_data.toHex() << m_cmdQueue.size();
 }

@@ -21,7 +21,7 @@ class HXW523 : public QObject {
     ECC_CloseAntenna = 0x25,    // 关闭天线
     ECC_Authentication = 0x27,  // 鉴权
 
-    ECC_Delay
+    ECC_Delay = 0xee
   };
 
   // 读卡器处理状态
