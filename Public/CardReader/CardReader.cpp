@@ -32,8 +32,6 @@ bool CardReader::isOpen() { return m_hxw523->isOpen(); }
 bool CardReader::isExecute() { return m_isExec; }
 
 bool CardReader::writeData(QByteArray buf) {
-  LOG_DEBUG << "write data:" << buf.size() << buf.toHex();
-
   if (!isOpen()) {
     LOG_WARN << "Serial is do not open...";
     return false;
@@ -44,19 +42,30 @@ bool CardReader::writeData(QByteArray buf) {
     return false;
   }
 
-  qint8 data1 = 0x68;
-  qint16 dataSize = buf.size() - 2;
+  qint8 head = 0x68, tail = 0x16;
+  qint16 dataSize = buf.size();
 
   QByteArray dataBuf;
-  dataBuf.resize(buf.size() + 3);
+  // dataBuf.resize(buf.size() + 3);
 
   QDataStream out(&dataBuf, QIODevice::WriteOnly);
-  out.setVersion(QDataStream::Qt_4_6);
-  out << data1 << dataSize;                       // 写入数据大小
-  out.writeRawData(buf.constData(), buf.size());  // 写入实际数据
+  out.setVersion(QDataStream::Qt_4_8);
+  out << head << dataSize /*<< data1 << dataSize*/;  // 写入数据大小
+  out.writeRawData(buf.constData(), buf.size());     // 写入实际数据
+
+  quint64 sum = 0;
+  for (int i = 1; i < dataBuf.size(); i++) {
+    sum += dataBuf[i];
+  }
+  LOG_DEBUG << "sum:" << sum << sum % 8;
+  out << quint8(sum % 8) << tail;
+
+  // out << quint16(0x0016);
+
+  LOG_DEBUG << "write data:" << dataBuf.size() << dataBuf.toHex();
 
   // 数据块
-  int bufSize = buf.size() + 3;
+  int bufSize = dataBuf.size();
   quint32 blockCnt = (bufSize / 16) + ((bufSize % 16) > 0);
   if (blockCnt > m_canUseBlockVect.size()) {
     LOG_WARN << "buf too bigger" << buf.size()
@@ -81,6 +90,9 @@ bool CardReader::writeData(QByteArray buf) {
   data[6] = 0xff;
   data[7] = 0xff;
   m_cmdQueue.enqueue({HXW523::ECC_Authentication, data});
+
+  mc_jzgBlock1[3] = bufSize / 0x10 + ((bufSize % 0x10) > 0);
+  mc_jzgBlock1[4] = (mc_jzgBlock1[3] + 0x69) % 8;
 
   data.clear();
   data.append(1);
@@ -116,7 +128,7 @@ bool CardReader::writeData(QByteArray buf) {
 
     data.clear();
     data.append(m_canUseBlockVect.at(i));
-    data.append(buf.mid(i * 16, 16));
+    data.append(dataBuf.mid(i * 16, 16));
     m_cmdQueue.enqueue({HXW523::ECC_WriteBlock, data});
   }
 

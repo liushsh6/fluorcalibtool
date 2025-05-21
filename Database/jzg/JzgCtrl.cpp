@@ -95,8 +95,8 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
           break;
       }
 
-      auto paraVect = CalibrateParam::cvtBytes2Param(sampPtr->m_calibDataBlob);
-      for (int i = 0; i < paraVect.size(); i++) {
+      auto paraVect = CalibrateParam::cvtBytes2Param(sampPtr->m_calParam);
+      for (auto i = 0; i < paraVect.size(); i++) {
         switch (i) {
           case 0:
             ptr3->m_K.append(paraVect[i]);
