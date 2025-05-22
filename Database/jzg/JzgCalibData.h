@@ -58,6 +58,36 @@ class JzgCalibData {
   QList<double> m_scalerDensity;  // 定标溶度值
   QList<double> m_scalerRange;    // 定标幅度值
 
+  // 在 JzgCalibData 中
+  QVariantMap toVariantMap() const {
+    QVariantMap m;
+    m.insert("m_sampleType", static_cast<qint8>(m_sampleType));
+    m.insert("m_calAlgType", static_cast<qint8>(m_calAlgType));
+    m.insert("m_isSplite", m_isSplite);
+    m.insert("m_pointNo", m_pointNo);
+    m.insert("m_polyLen", m_polyLen);
+    // 忽略 m_resultK，因为它不序列化
+
+    auto toVarList = [](const QList<double> &lst) {
+      QVariantList vl;
+      vl.reserve(lst.size());
+      for (double v : lst) vl.append(v);
+      return vl;
+    };
+
+    m.insert("m_r0", toVarList(m_r0));
+    m.insert("m_K", toVarList(m_K));
+    m.insert("m_a", toVarList(m_a));
+    m.insert("m_b", toVarList(m_b));
+    m.insert("m_c", toVarList(m_c));
+
+    m.insert("m_rangeMax", toVarList(m_rangeMax));
+    m.insert("m_densityMax", toVarList(m_densityMax));
+    m.insert("m_scalerDensity", toVarList(m_scalerDensity));
+    m.insert("m_scalerRange", toVarList(m_scalerRange));
+    return m;
+  }
+
   friend QDataStream &operator<<(QDataStream &out, const JzgCalibData &v) {
     out << v.m_sampleType;
     out << v.m_calAlgType;

@@ -28,12 +28,12 @@ QByteArray CalibrateParam::cvtParam2Bytes(
   QBuffer buffer1(&byteArr);
   buffer1.open(QIODevice::WriteOnly);
   QDataStream in(&buffer1);
-  in.setVersion(QDataStream::Qt_4_6);
+  in.setVersion(QDataStream::Qt_4_8);
   in << paramVect;
 
   // LOG_INFO << byteArr.toHex();
 
-  return qCompress(byteArr);
+  return /*qCompress*/ (byteArr);
 }
 
 std::vector<double> CalibrateParam::cvtBytes2Param(QByteArray& byteArray) {
@@ -41,13 +41,13 @@ std::vector<double> CalibrateParam::cvtBytes2Param(QByteArray& byteArray) {
 
   // LOG_INFO << byteArray.toHex();
   // QByteArray byteArr;
-  QByteArray byteArr = qUncompress(byteArray);
+  QByteArray byteArr = /*qUncompress*/ (byteArray);
 
   try {
     QBuffer buffer(&byteArr);
     buffer.open(QIODevice::ReadOnly);
     QDataStream out(&buffer);
-    out.setVersion(QDataStream::Qt_4_6);
+    out.setVersion(QDataStream::Qt_4_8);
     out >> paramVect;
   } catch (std::bad_exception e) {
     return paramVect;

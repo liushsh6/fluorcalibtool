@@ -10,6 +10,14 @@ struct JzgPeakData {
   int m_end;
   int m_number;
 
+  QVariantMap toVariantMap() const {
+    QVariantMap m;
+    m.insert("m_start", m_start);
+    m.insert("m_end", m_end);
+    m.insert("m_number", m_number);
+    return m;
+  }
+
   friend QDataStream &operator<<(QDataStream &out, const JzgPeakData &v) {
     out << v.m_start;
     out << v.m_end;
@@ -51,6 +59,24 @@ class JzgTestPara {
   qint32 m_chkMinThr;     // 加样判断阈值
 
   QList<std::shared_ptr<JzgPeakData>> m_peakList;  // 峰值数据
+
+  // 在 JzgTestPara 中
+  QVariantMap toVariantMap() const {
+    QVariantMap m;
+    m.insert("m_isRmBase", static_cast<quint8>(m_isRmBase));
+    m.insert("m_hatchTime", m_hatchTime);
+    m.insert("m_peakALg", static_cast<qint32>(m_peakALg));
+    m.insert("m_isChkMax", static_cast<quint8>(m_isChkMax));
+    m.insert("m_chkMaxType", static_cast<qint32>(m_chkMaxType));
+    m.insert("m_chkMaxThr", m_chkMaxThr);
+    m.insert("m_isChkMin", static_cast<quint8>(m_isChkMin));
+    m.insert("m_chkMinType", static_cast<qint32>(m_chkMinType));
+    m.insert("m_chkMinThr", m_chkMinThr);
+    QVariantList peakList;
+    for (auto &p : m_peakList) peakList << p->toVariantMap();
+    m.insert("m_peakList", peakList);
+    return m;
+  }
 
   friend QDataStream &operator<<(QDataStream &out, const JzgTestPara &v) {
     out << v.m_isRmBase;

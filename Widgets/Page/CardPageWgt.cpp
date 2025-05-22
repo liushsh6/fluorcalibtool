@@ -53,14 +53,21 @@ void CardPageWgt::showEvent(QShowEvent *e) {
 void CardPageWgt::testCard() { /*CardReader::instance().readUid();*/ }
 
 void CardPageWgt::readData(QByteArray buf) {
-  // LOG_INFO << buf.size() << buf.toHex();
+  LOG_DEBUG << buf.size() << buf.toHex();
+  QString logBuf;
+  int i;
+  for (i = 0; i < buf.size(); i += 16) {
+    logBuf += buf.mid(i, 16).toHex() + "\n";
+  }
+  // logBuf += buf.mid(i, 16).toHex();
+  qDebug().noquote() << logBuf;
 
-  // QByteArray byteArr = qUncompress(buf);
+  buf.remove(0, 3);
 
   QBuffer buffer1(&buf);
   buffer1.open(QIODevice::ReadOnly);
   QDataStream out(&buffer1);
-  out.setVersion(QDataStream::Qt_4_6);
+  out.setVersion(QDataStream::Qt_4_8);
 
   // ItemGroupPtr ptr(new ItemGroupPo);
   // out >> *ptr;
@@ -68,10 +75,13 @@ void CardPageWgt::readData(QByteArray buf) {
   JzgCardData jzgDat;
   out >> jzgDat;
 
-  ui->textBrowser->append(QString("name:%1, batchNumber:%2, serialNumber:%3")
-                              .arg(jzgDat.m_baseInfo.m_itemName)
-                              .arg(jzgDat.m_baseInfo.m_itemId)
-                              .arg(jzgDat.m_baseInfo.m_reagentLot));
+  ui->textBrowser->clear();
+  ui->textBrowser->append(jzgDat.toJson());
+
+  // ui->textBrowser->append(QString("name:%1, batchNumber:%2, serialNumber:%3")
+  //                             .arg(jzgDat.m_baseInfo.m_itemName)
+  //                             .arg(jzgDat.m_baseInfo.m_reagentLot)
+  //                             .arg(jzgDat.m_baseInfo.m_reagentNo));
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -156,7 +166,7 @@ void CardPageWgt::on_btnWriteCard_clicked() {
     QBuffer buffer1(&byteArr);
     buffer1.open(QIODevice::WriteOnly);
     QDataStream in(&buffer1);
-    in.setVersion(QDataStream::Qt_4_6);
+    in.setVersion(QDataStream::Qt_4_8);
     in << *igPtr;
     buffer1.close();
 
@@ -174,26 +184,28 @@ void CardPageWgt::on_btnWriteCard_clicked() {
     // auto igPtr = ReaCardSrv::instance().itemGroup();
     auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
 
-    QByteArray buffer;
-    QDataStream tempStream(&buffer, QIODevice::WriteOnly);
-    tempStream.setVersion(QDataStream::Qt_4_8);
-    tempStream << jzgModel;
+    // QByteArray buffer;
+    // QDataStream tempStream(&buffer, QIODevice::WriteOnly);
+    // tempStream.setVersion(QDataStream::Qt_4_8);
+    // tempStream << jzgModel;
 
-    qint8 data1 = 0x68;
-    qint16 dataSize = buffer.size() - 2;
+    // qint8 data1 = 0x68;
+    // qint16 dataSize = buffer.size() - 2;
 
     m_dataBuffer.clear();
 
     QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
-    out.setVersion(QDataStream::Qt_4_6);
+    out.setVersion(QDataStream::Qt_4_8);
+    out << jzgModel;
 
-    out << data1 << dataSize;                        // 写入数据大小
-    out.writeRawData(buffer.constData(), dataSize);  // 写入实际数据
+    // out << data1 << dataSize;                        // 写入数据大小
+    // out.writeRawData(buffer.constData(), dataSize);  // 写入实际数据
     //////////////////
 
     m_curSta = WriteReady;
+    CardReader::instance().readUid();
     // m_cardTimer->start(1000);
-    CardReader::instance().writeData(m_dataBuffer);
+    // CardReader::instance().writeData(m_dataBuffer);
 
     ui->btnReadCard->setEnabled(false);
     ui->btnWriteCard->setText(tr("结束写卡"));
@@ -379,10 +391,31 @@ void CardPageWgt::on_btnTest_clicked() {
   }
 
   QDataStream out(&file);
-  out.setVersion(QDataStream::Qt_4_6);
+  out.setVersion(QDataStream::Qt_4_8);
 
   out << data1 << dataSize;                        // 写入数据大小
   out.writeRawData(buffer.constData(), dataSize);  // 写入实际数据
 
   file.close();
+}
+
+void CardPageWgt::on_btnTest_2_clicked() {
+  QString hexString =
+      "000000000000000800580058004300430000000100258c92000000040041004100000004"
+      "0042004201000000000000000100000000000000ea600000000000000001f40000000200"
+      "000000000000000000000000000000000000000000000000000001000000020052000000"
+      "000000000000000000000000000000000000000000000000000000000100000000000000"
+      "0000000000000000000000000000000001ff000000000000000000010000000000000000"
+      "00000000000000000000000000000000000000000000000000000000";
+
+  m_dataBuffer = QByteArray::fromHex(hexString.toUtf8());
+
+  quint64 sum = 0;
+  for (int i = 0; i < m_dataBuffer.size(); i++) {
+    sum += m_dataBuffer[i];
+  }
+  LOG_DEBUG << "!!!!!!!!" << sum << sum % 8;
+
+  m_curSta = WriteReady;
+  CardReader::instance().readUid();
 }

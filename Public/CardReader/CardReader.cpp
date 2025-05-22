@@ -12,15 +12,19 @@ CardReader::CardReader(QObject *parent) : QObject{parent} {
           SLOT(recvFrame(HXW523::CardCmd, HXW523::CardStatus, QByteArray)));
   connect(m_hxw523, SIGNAL(closing()), this, SIGNAL(closing()));
 
-  //  void closing();
-
   m_timer = new QTimer(this);
   m_timer->setSingleShot(true);
   connect(m_timer, SIGNAL(timeout()), this, SLOT(executeCmdQueue()));
 
   for (int i = 4; i < 64 * 4; i++) {
-    if (i % 4 != 3) {
-      m_canUseBlockVect.push_back(i);
+    if (i < 0x80) {
+      if (i % 4 != 3) {
+        m_canUseBlockVect.push_back(i);
+      }
+    } else {
+      if (i % 16 != 15) {
+        m_canUseBlockVect.push_back(i);
+      }
     }
   }
 }
@@ -32,8 +36,6 @@ bool CardReader::isOpen() { return m_hxw523->isOpen(); }
 bool CardReader::isExecute() { return m_isExec; }
 
 bool CardReader::writeData(QByteArray buf) {
-  LOG_DEBUG << "write data:" << buf.size() << buf.toHex();
-
   if (!isOpen()) {
     LOG_WARN << "Serial is do not open...";
     return false;
@@ -44,19 +46,32 @@ bool CardReader::writeData(QByteArray buf) {
     return false;
   }
 
-  qint8 data1 = 0x68;
-  qint16 dataSize = buf.size() - 2;
+  qint8 head = 0x68, tail = 0x16;
+  qint16 dataSize = buf.size();
 
   QByteArray dataBuf;
-  dataBuf.resize(buf.size() + 3);
+  // dataBuf.resize(buf.size() + 3);
 
   QDataStream out(&dataBuf, QIODevice::WriteOnly);
-  out.setVersion(QDataStream::Qt_4_6);
-  out << data1 << dataSize;                       // 写入数据大小
-  out.writeRawData(buf.constData(), buf.size());  // 写入实际数据
+  out.setVersion(QDataStream::Qt_4_8);
+  out << head << dataSize /*<< data1 << dataSize*/;  // 写入数据大小
+  out.writeRawData(buf.constData(), buf.size());     // 写入实际数据
+
+  quint64 sum = 0;
+  for (int i = 1; i < dataBuf.size(); i++) {
+    sum += dataBuf[i];
+  }
+  LOG_DEBUG << "sum:" << sum << sum % 8;
+  out << quint8(sum % 8) << tail;
+
+  // return false;
+
+  // out << quint16(0x0016);
+
+  LOG_DEBUG << "write data:" << dataBuf.size() << dataBuf.toHex();
 
   // 数据块
-  int bufSize = buf.size() + 3;
+  int bufSize = dataBuf.size();
   quint32 blockCnt = (bufSize / 16) + ((bufSize % 16) > 0);
   if (blockCnt > m_canUseBlockVect.size()) {
     LOG_WARN << "buf too bigger" << buf.size()
@@ -82,19 +97,32 @@ bool CardReader::writeData(QByteArray buf) {
   data[7] = 0xff;
   m_cmdQueue.enqueue({HXW523::ECC_Authentication, data});
 
+  mc_jzgBlock1[3] = bufSize / 0x10 + ((bufSize % 0x10) > 0);
+  sum = mc_jzgBlock1[3] + mc_jzgBlock1[2];
+  mc_jzgBlock1[4] = sum % 8;
+
+  sum = mc_jzgBlock2[2] + mc_jzgBlock2[3] + mc_jzgBlock2[4];
+  mc_jzgBlock2[5] = sum % 8;
+
   data.clear();
   data.append(1);
-  data.append(mc_jzgBlock1, 16);
+  data.append(mc_jzgBlock1, 6);
   m_cmdQueue.enqueue({HXW523::ECC_WriteBlock, data});
   data.clear();
   data.append(2);
-  data.append(mc_jzgBlock2, 16);
+  data.append(mc_jzgBlock2, 7);
   m_cmdQueue.enqueue({HXW523::ECC_WriteBlock, data});
 
   // 数据数据块
   int sector = -1;
   for (quint32 i = 0; i < blockCnt; i++) {
-    int secTemp = m_canUseBlockVect.at(i) / 4;
+    int secTemp = 0;
+    if (m_canUseBlockVect.at(i) < 0x80) {
+      secTemp = m_canUseBlockVect.at(i) / 4;
+    } else {
+      secTemp = m_canUseBlockVect.at(i) / 16;
+    }
+
     if (secTemp != sector) {
       sector = secTemp;
 
@@ -116,7 +144,7 @@ bool CardReader::writeData(QByteArray buf) {
 
     data.clear();
     data.append(m_canUseBlockVect.at(i));
-    data.append(buf.mid(i * 16, 16));
+    data.append(dataBuf.mid(i * 16, 16));
     m_cmdQueue.enqueue({HXW523::ECC_WriteBlock, data});
   }
 
@@ -264,8 +292,8 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
           qint16 b;
           stream >> a >> b;
 
-          m_readSize = 2 + b;
-          data.remove(0, 3);
+          m_readSize = 2 + b + 3;
+          // data.remove(0, 3);
 
           LOG_DEBUG << "readSize:" << m_readSize;
 

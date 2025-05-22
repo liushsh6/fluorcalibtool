@@ -49,22 +49,26 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   m_sampleModel->blockSignals(true);
 
   // 2.样本数据
+  bool isSel = false;
   int i = 0;
   for (auto sampType : igPtr->m_sampTypePtrVect) {
-    m_sampleModel->setData(m_sampleModel->index(i, 0), sampType->m_sampType,
-                           Qt::EditRole);
-    m_sampleModel->setData(m_sampleModel->index(i, 0),
-                           QVariant::fromValue(sampType->m_id), Qt::UserRole);
-    ui->listViewSamp->setRowHidden(i, sampType->m_isDelete);
-    i++;
-  }
+    QModelIndex spIndex = m_sampleModel->index(i, 0);
 
-  if (m_sampleModel->rowCount() > 0) {
-    QModelIndex index = m_sampleModel->index(0, 0);
-    ui->listViewSamp->selectionModel()->clearSelection();
-    ui->listViewSamp->selectionModel()->select(
-        QItemSelection(index, index),
-        QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    m_sampleModel->setData(spIndex, sampType->m_sampType, Qt::EditRole);
+    m_sampleModel->setData(spIndex, QVariant::fromValue(sampType->m_id),
+                           Qt::UserRole);
+    ui->listViewSamp->setRowHidden(i, sampType->m_isDelete);
+
+    if (!sampType->m_isDelete && !isSel) {
+      ui->listViewSamp->selectionModel()->clearSelection();
+      ui->listViewSamp->selectionModel()->select(
+          QItemSelection(spIndex, spIndex),
+          QItemSelectionModel::Select | QItemSelectionModel::Rows);
+      this->updataSampData(ItemPo::IT_T1, sampType->m_id);
+      isSel = true;
+    }
+
+    i++;
   }
 
   // 3.控制界面显示
@@ -86,8 +90,6 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
       }
     }
   }
-
-  this->updataSampData(ItemPo::IT_T1, igPtr->m_sampTypePtrVect.first()->m_id);
 
   ui->toolBox->blockSignals(false);
   m_sampleModel->blockSignals(false);

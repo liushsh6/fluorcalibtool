@@ -14,6 +14,19 @@ class JzgCardData {
   JzgTestPara m_testPara;                          // 测试参数
   QList<std::shared_ptr<JzgItemInfo>> m_itemList;  // 子项目信息
 
+  QString toJson() {
+    QVariantMap root;
+    root.insert("m_baseInfo", m_baseInfo.toVariantMap());
+    root.insert("m_testPara", m_testPara.toVariantMap());
+
+    QVariantList items;
+    for (auto &it : m_itemList) items << it->toVariantMap();
+    root.insert("m_itemList", items);
+
+    QJsonDocument doc(QJsonObject::fromVariantMap(root));
+    return doc.toJson();
+  }
+
   friend QDataStream &operator<<(QDataStream &out, const JzgCardData &v) {
     out << v.m_baseInfo;
     out << v.m_testPara;

@@ -14,6 +14,14 @@ class JzgRefRange {
   qreal m_rangeMax;
   QString m_label;
 
+  QVariantMap toVariantMap() const {
+    QVariantMap m;
+    m.insert("m_rangeMin", m_rangeMin);
+    m.insert("m_rangeMax", m_rangeMax);
+    m.insert("m_label", m_label);
+    return m;
+  }
+
   friend QDataStream &operator<<(QDataStream &out, const JzgRefRange &v) {
     out << v.m_rangeMin;
     out << v.m_rangeMax;
@@ -62,6 +70,26 @@ class JzgItemInfo {
 
   QList<std::shared_ptr<JzgRefRange>> m_refList;   // 参考范围
   QList<std::shared_ptr<JzgCalibData>> m_calList;  // 定标数据
+
+  QVariantMap toVariantMap() const {
+    QVariantMap m;
+    m.insert("m_name", m_name);
+    m.insert("m_unit", m_unit);
+    m.insert("m_decimal", m_decimal);
+    m.insert("m_lineMin", m_lineMin);
+    m.insert("m_lineMax", m_lineMax);
+    m.insert("m_rangeAlg", static_cast<qint32>(m_rangeAlg));
+
+    QVariantList refList;
+    for (auto &r : m_refList) refList << r->toVariantMap();
+    m.insert("m_refList", refList);
+
+    QVariantList calList;
+    for (auto &c : m_calList) calList << c->toVariantMap();
+    m.insert("m_calList", calList);
+
+    return m;
+  }
 
   friend QDataStream &operator<<(QDataStream &out, const JzgItemInfo &v) {
     out << v.m_name;

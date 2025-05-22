@@ -19,6 +19,17 @@ class JzgBaseInfo {
   QString m_itemId;           // 项目ID
   QString m_itemName;         // 项目名称
 
+  QVariantMap toVariantMap() const {
+    QVariantMap m;
+    m.insert("m_machineType", static_cast<qint32>(m_machineType));
+    m.insert("m_reagentLot", m_reagentLot);
+    m.insert("m_reagentNo", m_reagentNo);
+    m.insert("m_validDate", m_validDate.toString(Qt::ISODate));
+    m.insert("m_itemId", m_itemId);
+    m.insert("m_itemName", m_itemName);
+    return m;
+  }
+
   friend QDataStream &operator<<(QDataStream &out, const JzgBaseInfo &v) {
     out << v.m_machineType;
     out << v.m_reagentLot;
