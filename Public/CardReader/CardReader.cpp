@@ -12,8 +12,6 @@ CardReader::CardReader(QObject *parent) : QObject{parent} {
           SLOT(recvFrame(HXW523::CardCmd, HXW523::CardStatus, QByteArray)));
   connect(m_hxw523, SIGNAL(closing()), this, SIGNAL(closing()));
 
-  //  void closing();
-
   m_timer = new QTimer(this);
   m_timer->setSingleShot(true);
   connect(m_timer, SIGNAL(timeout()), this, SLOT(executeCmdQueue()));
