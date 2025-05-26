@@ -52,11 +52,11 @@ MainWindow::MainWindow(QWidget *parent)
   ui->stackedWidget->addWidget(new CardPageWgt());
 
   m_navBtnGroup = new QButtonGroup(this);
-  m_navBtnGroup->addButton(ui->tbtnHome, 0);
-  m_navBtnGroup->addButton(ui->tbtnEdit, 1);
-  m_navBtnGroup->addButton(ui->tbtnMeasure, 2);
-  m_navBtnGroup->addButton(ui->tbtnCalib, 3);
-  m_navBtnGroup->addButton(ui->tbtnCard, 4);
+  m_navBtnGroup->addButton(ui->tbtnHome, SB_Home);
+  m_navBtnGroup->addButton(ui->tbtnEdit, SB_Edit);
+  m_navBtnGroup->addButton(ui->tbtnMeasure, SB_Test);
+  m_navBtnGroup->addButton(ui->tbtnCalib, SB_Calib);
+  m_navBtnGroup->addButton(ui->tbtnCard, SB_Card);
   connect(m_navBtnGroup, &QButtonGroup::idClicked, ui->stackedWidget,
           &QStackedWidget::setCurrentIndex);
 
@@ -84,6 +84,10 @@ MainWindow::MainWindow(QWidget *parent)
 }
 
 MainWindow::~MainWindow() { delete ui; }
+
+void MainWindow::setSideBarText(SideBar sideBar, QString text) {
+  m_navBtnGroup->button(sideBar)->setText(text);
+}
 
 void MainWindow::enNavButton(bool en) {
   ui->tbtnEdit->setEnabled(en);

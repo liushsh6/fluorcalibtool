@@ -40,6 +40,8 @@ class EditPageWgt : public QWidget {
   void on_cbbPeakType_currentIndexChanged(int index);
   void on_btnSave_clicked();
 
+  void valueChange();
+
  private:
   Ui::EditPageWgt *ui;
   QGraphicsScene *m_scene;
@@ -48,6 +50,7 @@ class EditPageWgt : public QWidget {
   QStandardItemModel *m_peakModel;
 
   int m_testTimes;
+  bool m_initializing;
 };
 
 #endif  // EDITPAGEWGT_H

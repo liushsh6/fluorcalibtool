@@ -42,6 +42,24 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
   ui->tableVRange->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
   ui->tableVRange->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
+
+  // 值改变
+  connect(ui->letName, &QLineEdit::textChanged, this,
+          &ItemEditWgt::valueChange);
+  connect(ui->letUnit, &QLineEdit::textChanged, this,
+          &ItemEditWgt::valueChange);
+  connect(ui->cbbDecimal, QOverload<int>::of(&QComboBox::currentIndexChanged),
+          this, &ItemEditWgt::valueChange);
+  connect(ui->cbbCalc, QOverload<int>::of(&QComboBox::currentIndexChanged),
+          this, &ItemEditWgt::valueChange);
+  connect(ui->dsbxLineMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+          this, &ItemEditWgt::valueChange);
+  connect(ui->dsbxLineMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+          this, &ItemEditWgt::valueChange);
+  connect(m_rangeModel, &QStandardItemModel::dataChanged, this,
+          &ItemEditWgt::valueChange);
+  connect(ui->btnAdd, &QPushButton::clicked, this, &ItemEditWgt::valueChange);
+  connect(ui->btnMinus, &QPushButton::clicked, this, &ItemEditWgt::valueChange);
 }
 
 ItemEditWgt::~ItemEditWgt() { delete ui; }

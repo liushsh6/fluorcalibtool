@@ -35,6 +35,8 @@ void EditPageWgt::showEvent(QShowEvent *e) {
 
   LOG_INFO << "peak size:" << igPtr->m_peakValuePtrVect.size();
 
+  m_initializing = true;
+
   // [1]
   ui->cbbDevType->setCurrentIndex(igPtr->m_deviceType);
   ui->letBatch->setText(igPtr->m_batchNumber);
@@ -77,6 +79,8 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   }
   m_cardTypeBtns->blockSignals(false);
 
+  m_initializing = false;
+
   QWidget::showEvent(e);
 }
 
@@ -86,8 +90,13 @@ void EditPageWgt::hideEvent(QHideEvent *e) {
 }
 
 void EditPageWgt::createDataGui() {
-  m_peakModel = new QStandardItemModel(4, 3, this);
+  QRegExp rx("^[A-Za-z0-9_-]+$");
+  ui->letBatch->setValidator(new QRegExpValidator(rx, this));
+  ui->letCode->setValidator(new QRegExpValidator(rx, this));
+  ui->letName->setValidator(new QRegExpValidator(rx, this));
 
+  //[0]
+  m_peakModel = new QStandardItemModel(4, 3, this);
   m_peakModel->setHeaderData(0, Qt::Vertical, QString("C"));
   m_peakModel->setHeaderData(1, Qt::Vertical, QString("T1"));
   m_peakModel->setHeaderData(2, Qt::Vertical, QString("T2"));
@@ -108,25 +117,6 @@ void EditPageWgt::createDataGui() {
 
   ui->tableView->hideColumn(3);
 
-  // [1]
-  // ui->cbbSampType->addItem(tr("无"), ItemGroupPo::None);
-  // ui->cbbSampType->addItem(tr("全血"), ItemGroupPo::WholeBlood);
-  // ui->cbbSampType->addItem(tr("血清"), ItemGroupPo::Serum);
-  // ui->cbbSampType->addItem(tr("血浆"), ItemGroupPo::Plasma);
-  // ui->cbbSampType->addItem(tr("毛发"), ItemGroupPo::Hair);
-  // ui->cbbSampType->addItem(tr("尿液"), ItemGroupPo::Urine);
-  // ui->cbbSampType->addItem(tr("粪便"), ItemGroupPo::Feces);
-  // ui->cbbSampType->addItem(tr("脑脊液"), ItemGroupPo::CerebrospinalFluid);
-  // ui->cbbSampType->addItem(tr("关节液"), ItemGroupPo::JointFluid);
-  // ui->cbbSampType->addItem(tr("泪液"), ItemGroupPo::Tears);
-  // ui->cbbSampType->addItem(tr("精液"), ItemGroupPo::Semen);
-  // ui->cbbSampType->addItem(tr("前列腺液"), ItemGroupPo::ProstateFluid);
-  // ui->cbbSampType->addItem(tr("阴道分泌物"), ItemGroupPo::VaginalSecretions);
-  // ui->cbbSampType->addItem(tr("痰液"), ItemGroupPo::Sputum);
-  // ui->cbbSampType->addItem(tr("唾液"), ItemGroupPo::Saliva);
-  // ui->cbbSampType->addItem(tr("浆膜腔积液"), ItemGroupPo::SerosalFluid);
-  // ui->cbbSampType->addItem(tr("其他"), ItemGroupPo::Others);
-
   // [2]
   ui->cbbPeakType->addItem(tr("峰值法"), ItemGroupPo::PCM_Area);
   ui->cbbPeakType->addItem(tr("均值法"), ItemGroupPo::PCM_Mean);
@@ -142,6 +132,55 @@ void EditPageWgt::createDataGui() {
   connect(m_cardTypeBtns,
           QOverload<QAbstractButton *, bool>::of(&QButtonGroup::buttonToggled),
           this, &EditPageWgt::onCardTypeBtnClicked);
+
+  // 值改变
+  connect(ui->cbbDevType, QOverload<int>::of(&QComboBox::currentIndexChanged),
+          this, &EditPageWgt::valueChange);
+  connect(ui->letBatch, &QLineEdit::textChanged, this,
+          &EditPageWgt::valueChange);
+  connect(ui->sbxSerial, QOverload<int>::of(&QSpinBox::valueChanged), this,
+          &EditPageWgt::valueChange);
+  connect(ui->detExpire, &QDateEdit::timeChanged, this,
+          &EditPageWgt::valueChange);
+  connect(ui->letCode, &QLineEdit::textChanged, this,
+          &EditPageWgt::valueChange);
+  connect(ui->letName, &QLineEdit::textChanged, this,
+          &EditPageWgt::valueChange);
+  connect(ui->sbxColle, QOverload<int>::of(&QSpinBox::valueChanged), this,
+          &EditPageWgt::valueChange);
+
+  connect(ui->cbbPeakType, QOverload<int>::of(&QComboBox::currentIndexChanged),
+          this, &EditPageWgt::valueChange);
+  connect(ui->sbxHatch, QOverload<int>::of(&QSpinBox::valueChanged), this,
+          &EditPageWgt::valueChange);
+  connect(ui->cbxIsRmBottom, &QCheckBox::toggled, this,
+          &EditPageWgt::valueChange);
+  connect(ui->cbxIsTop, &QCheckBox::toggled, this, &EditPageWgt::valueChange);
+  connect(ui->cbxIsBootom, &QCheckBox::toggled, this,
+          &EditPageWgt::valueChange);
+  connect(ui->cbbTopType, QOverload<int>::of(&QComboBox::currentIndexChanged),
+          this, &EditPageWgt::valueChange);
+  connect(ui->cbbBottomType,
+          QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+          &EditPageWgt::valueChange);
+  connect(ui->sbxBottomThreshold, QOverload<int>::of(&QSpinBox::valueChanged),
+          this, &EditPageWgt::valueChange);
+  connect(ui->sbxTopThreshold, QOverload<int>::of(&QSpinBox::valueChanged),
+          this, &EditPageWgt::valueChange);
+
+  connect(m_cardTypeBtns,
+          QOverload<QAbstractButton *, bool>::of(&QButtonGroup::buttonToggled),
+          this, &EditPageWgt::valueChange);
+
+  auto modelChangefunc = [=](const QModelIndex &, const QModelIndex &,
+                             const QVector<int> &roles) {
+    for (auto role : roles) {
+      if (role == Qt::EditRole) {
+        this->valueChange();
+      }
+    }
+  };
+  connect(m_peakModel, &QStandardItemModel::dataChanged, this, modelChangefunc);
 }
 
 void EditPageWgt::updateViewToModel() {
@@ -253,4 +292,14 @@ void EditPageWgt::on_btnSave_clicked() {
   updateViewToModel();
   auto igPtr = ReaCardSrv::instance().itemGroup();
   qx::dao::save_with_all_relation(igPtr);
+
+  auto mainWgt = MainCtrl::instance().mainWin();
+  mainWgt->setSideBarText(MainWindow::SB_Edit, tr("编辑"));
+}
+
+void EditPageWgt::valueChange() {
+  if (m_initializing) return;
+
+  auto mainWgt = MainCtrl::instance().mainWin();
+  mainWgt->setSideBarText(MainWindow::SB_Edit, tr(" 编辑*"));
 }

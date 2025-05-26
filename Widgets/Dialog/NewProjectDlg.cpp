@@ -30,8 +30,6 @@ ItemGroupPtr NewProjectDlg::getData() {
   itemGroup->m_code = ui->letCode->text();
   itemGroup->m_name = ui->letName->text();
   itemGroup->m_collectingPoints = ui->sbxColle->value();
-  // itemGroup->m_sampleList = "0|1|2";
-  // itemGroup->m_calibMethon = ECalibrateMethod::FivePointLogic;
 
   for (int i = 0; i < 3; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
@@ -47,7 +45,6 @@ ItemGroupPtr NewProjectDlg::getData() {
     ItemPtr item(new ItemPo);
     item->m_name = QString("T%1").arg(i + 1);
     item->m_itemType = static_cast<ItemPo::ItemType>(i);
-    // item->m_calibMethon = ECalibrateMethod::FourPointLogic;
     item->m_lineMin = 0;
     item->m_lineMax = 100;
     item->m_decimal = 2;
@@ -72,8 +69,6 @@ ItemGroupPtr NewProjectDlg::getData() {
       samp->m_calibMethon = ECalibrateMethod::FivePointLogic;
       samp->m_itemPtr = item;
       samp->setCalibData({0, 0, 0, 0, 0}, {0, 0, 0, 0, 0});
-      // samp->m_calibDataBlob = buf;
-      // LOG_DEBUG << "okk:" << buf.toHex();
 
       item->m_sampPtrVect << samp;
       sampTypePtr->m_sampPtrVect << samp;
@@ -87,7 +82,6 @@ ItemGroupPtr NewProjectDlg::getData() {
     PeakValuePtr peak(new PeakValuePo);
     peak->m_peakType = static_cast<PeakValuePo::PeakType>(i);
     peak->m_startPos = 0;
-    // peak->m_defauPos = 50;
     peak->m_endPos = 100;
     peak->m_number = 20;
     peak->m_isDelete = (i != 1);

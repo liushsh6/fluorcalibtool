@@ -29,8 +29,9 @@ HomePageWgt::HomePageWgt(QWidget *parent)
   auto *hHeader = ui->tableView->horizontalHeader();
   hHeader->setSectionResizeMode(7, QHeaderView::Stretch);
 
-  auto *delegateDevType = new EnumDelegate(
-      {{ItemGroupPo::DT_Fluor, tr("半自动荧光")}});
+  auto *delegateDevType =
+      new EnumDelegate({{ItemGroupPo::DT_Fluor, tr("半自动荧光")},
+                        {ItemGroupPo::DT_FluorPet, tr("半自动荧光宠物")}});
 
   ui->btnSave->hide();
   ui->tableView->setEditTriggers(QTableView::NoEditTriggers);

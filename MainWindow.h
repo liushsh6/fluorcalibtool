@@ -14,8 +14,19 @@ class MainWindow : public QMainWindow {
   Q_OBJECT
 
  public:
+  enum SideBar {
+    SB_Home = 0,
+    SB_Edit,
+    SB_Test,
+    SB_Calib,
+    SB_Card,
+  };
+
+ public:
   MainWindow(QWidget *parent = nullptr);
   ~MainWindow();
+
+  void setSideBarText(SideBar sideBar, QString text);
 
   void enNavButton(bool en);
   QStatusBar *bar();

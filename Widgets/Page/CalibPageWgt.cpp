@@ -45,6 +45,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   auto igPtr = ReaCardSrv::instance().itemGroup();
   auto itemMap = ReaCardSrv::instance().itemPtrMap();
 
+  m_initializing = true;
   ui->toolBox->blockSignals(true);
   m_sampleModel->blockSignals(true);
 
@@ -93,6 +94,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
 
   ui->toolBox->blockSignals(false);
   m_sampleModel->blockSignals(false);
+  m_initializing = false;
 
   QWidget::showEvent(e);
 }
@@ -233,6 +235,27 @@ void CalibPageWgt::createDataGui() {
   ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
   on_btnClear_clicked();
+
+  // 值改变
+  for (auto wgt : m_itemWgtMap.values()) {
+    connect(wgt.m_toolWgt, &ItemEditWgt::valueChange, this,
+            &CalibPageWgt::valueChange);
+  }
+  connect(ui->btnCalcCalibCurve, &QPushButton::clicked, this,
+          &CalibPageWgt::valueChange);
+
+  auto modelChangefunc = [=](const QModelIndex &, const QModelIndex &,
+                             const QVector<int> &roles) {
+    for (auto role : roles) {
+      if (role == Qt::EditRole) {
+        this->valueChange();
+      }
+    }
+  };
+  connect(m_calibModel, &QStandardItemModel::dataChanged, this,
+          modelChangefunc);
+  connect(m_sampleModel, &QStandardItemModel::dataChanged, this,
+          modelChangefunc);
 }
 
 long CalibPageWgt::currentSampIndex() {
@@ -325,6 +348,13 @@ void CalibPageWgt::handleMarkerClicked() {
   }
 }
 
+void CalibPageWgt::valueChange() {
+  if (m_initializing) return;
+
+  auto mainWgt = MainCtrl::instance().mainWin();
+  mainWgt->setSideBarText(MainWindow::SB_Calib, tr(" 定标*"));
+}
+
 void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
   auto calibType =
       (ECalibrateMethod)ui->cbbCalibType->currentData().value<char>();
@@ -413,6 +443,9 @@ void CalibPageWgt::on_btnSave_clicked() {
 
   auto igPtr = ReaCardSrv::instance().itemGroup();
   qx::dao::save_with_relation_recursive(igPtr);
+
+  auto mainWgt = MainCtrl::instance().mainWin();
+  mainWgt->setSideBarText(MainWindow::SB_Calib, tr("定标"));
 }
 
 void CalibPageWgt::on_btnClear_clicked() {

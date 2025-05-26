@@ -34,7 +34,6 @@ class CalibPageWgt : public QWidget {
   void createDataGui();
 
  private slots:
-
   long currentSampIndex();
 
   void updataSampData(ItemPo::ItemType itemType, long sampIndex);
@@ -42,6 +41,8 @@ class CalibPageWgt : public QWidget {
   void decimalChanged(int dec);
 
   void handleMarkerClicked();
+
+  void valueChange();
 
  private slots:
   void on_btnCalcCalibCurve_clicked();
@@ -66,6 +67,7 @@ class CalibPageWgt : public QWidget {
 
  private:
   Ui::CalibPageWgt *ui;
+  bool m_initializing;
 
   QStandardItemModel *m_calibModel;
   QStandardItemModel *m_verifyModel;

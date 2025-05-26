@@ -28,6 +28,8 @@ class ItemEditWgt : public QWidget {
   void decimalsChange(int);
   void calculateTypeChange(ItemPo::CalculateType);
 
+  void valueChange();
+
  private slots:
   void on_btnAdd_clicked();
 
