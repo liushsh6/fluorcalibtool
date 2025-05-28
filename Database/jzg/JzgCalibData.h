@@ -27,6 +27,7 @@ class JzgCalibData {
     Dog,                 // 狗
   };
   enum CalAlgType : qint8 {
+    UnKnown = -1,
     L4P = 0,
     Logit4P,
     Logit5P,

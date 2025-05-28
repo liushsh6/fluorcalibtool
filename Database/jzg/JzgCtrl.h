@@ -9,6 +9,7 @@ class JzgCtrl {
   JzgCtrl();
 
   static JzgCardData fromItemGroupPtr(ItemGroupPtr igPtr);
+  static ItemGroupPtr fromJzgCardData(JzgCardData &cardData);
 };
 
 #endif  // JZGCTRL_H

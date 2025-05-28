@@ -295,6 +295,29 @@ void CardPageWgt::showStatusMessage(const QString &message) {
 }
 
 void CardPageWgt::on_btnGenerateQRcode_clicked() {
+  auto igPtr = ReaCardSrv::instance().itemGroup();
+  auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
+
+  m_dataBuffer.clear();
+
+  QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
+  out.setVersion(QDataStream::Qt_4_8);
+  out << jzgModel;
+
+  QByteArray content = m_dataBuffer.toHex();
+
+  LOG_INFO << "generate qr code" << content.size();
+  std::string filePath = "out.png";
+  std::string errStr;
+  if (QrCodeSrv::writeQrCode(content.toStdString(), filePath, errStr)) {
+    // if (QrCodeSrv::writeQrCode(compData.toStdString(), filePath, errStr)) {
+    QMessageBox::warning(this, tr(""), QString::fromStdString(errStr));
+    return;
+  }
+
+  m_qrCode = QPixmap(QString::fromStdString(filePath));
+  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
+
 #if 0
   QString content;
   QStringList contentList;
