@@ -23,33 +23,6 @@ class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
 
  public:
-  enum ItemType { IT_T1 = 0, IT_T2, IT_T3, IT_Unknow };
-
-  // 计算类型
-  enum CalculateType {
-    CT_C = 0,
-
-    CT_T1,
-    CT_C_T1,
-    CT_T1_C,
-
-    CT_T2,
-    CT_C_T2,
-    CT_T1_T2,
-    CT_T2_C,
-    CT_T2_T1,
-
-    CT_T3,
-    CT_C_T3,
-    CT_T1_T3,
-    CT_T2_T3,
-    CT_T3_C,
-    CT_T3_T1,
-    CT_T3_T2,
-
-  };
-
- public:
   ItemType m_itemType; /** 项目类型 **/
 
   QString m_name;           /** 项目名称 **/

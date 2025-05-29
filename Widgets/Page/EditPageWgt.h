@@ -29,9 +29,10 @@ class EditPageWgt : public QWidget {
   void showEvent(QShowEvent *e) override;
   void hideEvent(QHideEvent *e) override;
 
+  void updateViewToModel();
+
  private:
   void createDataGui();
-  void updateViewToModel();
 
  private slots:
   void onCardTypeBtnClicked(QAbstractButton *btn, bool checked);
@@ -39,6 +40,8 @@ class EditPageWgt : public QWidget {
   void on_cbxIsBootom_toggled(bool checked);
   void on_cbbPeakType_currentIndexChanged(int index);
   void on_btnSave_clicked();
+
+  void valueChange();
 
  private:
   Ui::EditPageWgt *ui;
@@ -48,6 +51,7 @@ class EditPageWgt : public QWidget {
   QStandardItemModel *m_peakModel;
 
   int m_testTimes;
+  bool m_initializing;
 };
 
 #endif  // EDITPAGEWGT_H

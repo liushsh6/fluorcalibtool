@@ -11,8 +11,8 @@
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/SampPo.h"
 #include "NetWork/Frame/InstrDef.h"
+#include "Widgets/Reagent/CalibGraphWgt.h"
 #include "Widgets/Reagent/ItemEditWgt.h"
-#include "Widgets/Reagent/ItemGraphWgt.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -34,14 +34,15 @@ class CalibPageWgt : public QWidget {
   void createDataGui();
 
  private slots:
-
   long currentSampIndex();
 
-  void updataSampData(ItemPo::ItemType itemType, long sampIndex);
+  void updataSampData(ItemType itemType, long sampIndex);
 
   void decimalChanged(int dec);
 
   void handleMarkerClicked();
+
+  void valueChange();
 
  private slots:
   void on_btnCalcCalibCurve_clicked();
@@ -49,8 +50,6 @@ class CalibPageWgt : public QWidget {
   void on_btnAddRow_clicked();
 
   void on_btnDelRow_clicked();
-
-  void on_btnSave_clicked();
 
   void on_btnClear_clicked();
 
@@ -64,8 +63,12 @@ class CalibPageWgt : public QWidget {
 
   void on_cbbCalibType_currentIndexChanged(int index);
 
+ public slots:
+  void on_btnSave_clicked();
+
  private:
   Ui::CalibPageWgt *ui;
+  bool m_initializing;
 
   QStandardItemModel *m_calibModel;
   QStandardItemModel *m_verifyModel;
@@ -75,7 +78,7 @@ class CalibPageWgt : public QWidget {
     QString m_name;
     ItemEditWgt *m_toolWgt;
   };
-  QMap<ItemPo::ItemType, ItemWgt> m_itemWgtMap;
+  QMap<ItemType, ItemWgt> m_itemWgtMap;
   QMap<quint8, QString> m_sampleItems;
 };
 

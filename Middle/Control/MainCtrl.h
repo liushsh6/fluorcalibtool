@@ -16,6 +16,8 @@ class MainCtrl : public QObject, public Singleton<MainCtrl> {
   void setMainWin(MainWindow *win);
   MainWindow *mainWin();
 
+  QString version();
+
  private:
   MainWindow *m_win;
 

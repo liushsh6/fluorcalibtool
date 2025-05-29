@@ -1,0 +1,120 @@
+{
+    // See https://go.microsoft.com/fwlink/?LinkId=733558
+    // for the documentation about the tasks.json format
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "mkdir",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "command": "mkdir",
+            "args": [
+                "-p",
+                "build/debug",
+                "build/release"
+            ]
+        },
+        {
+            "label": "qmake-debug",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/build/debug"
+            },
+            "command": "/opt/Qt/5.15.2/gcc_64/bin/qmake",
+            "args": [
+                "${workspaceFolder}/${workspaceFolderBasename}.pro",
+                "-spec",
+                "linux-g++",
+                "CONFIG+=debug",
+                "CONFIG+=qml_debug"
+            ],
+            "dependsOn": [
+                "mkdir"
+            ]
+        },
+        {
+            "label": "make-debug",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/build/debug"
+            },
+            "command": "/bin/make",
+            "args": [
+                "-j12"
+            ],
+            "dependsOn": [
+                "qmake-debug"
+            ]
+        },
+        {
+            "label": "run-debug",
+            "type": "process",
+            "options": {
+                "cwd": "${workspaceFolder}/build/debug",
+                "env": {
+                    "LD_LIBRARY_PATH": "/opt/Qt/5.15.2/gcc_64/lib"
+                }
+            },
+            "command": "./${workspaceFolderBasename}",
+            "dependsOn": [
+                "make-debug"
+            ]
+        },
+        //=========================
+        {
+            "label": "qmake-release",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/build/release"
+            },
+            "command": "/opt/Qt/5.15.2/gcc_64/bin/qmake",
+            "args": [
+                "../${workspaceFolderBasename}.pro",
+                "-spec",
+                "linux-g++",
+                "CONFIG+=qtquickcompiler"
+            ],
+            "dependsOn": [
+                "mkdir"
+            ]
+        },
+        {
+            "label": "make-release",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/build/release"
+            },
+            "command": "/bin/make",
+            "args": [
+                "-j12"
+            ],
+            "dependsOn": [
+                "qmake-release"
+            ]
+        },
+        {
+            "label": "run-release",
+            "type": "process",
+            "options": {
+                "cwd": "${workspaceFolder}/build/release"
+            },
+            "command": "${workspaceFolderBasename}",
+            "dependsOn": [
+                "make-release"
+            ]
+        },
+        {
+            "label": "clean",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/build"
+            },
+            "command": "mingw32-make",
+            "args": [
+                "clean"
+            ]
+        }
+    ]
+}

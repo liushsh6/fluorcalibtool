@@ -74,6 +74,8 @@ SOURCES += \
     Database/Po/RangePo.cpp \
     Database/Po/SampPo.cpp \
     Database/Po/SampTypePo.cpp \
+    Database/QrPo/QrCtrl.cpp \
+    Database/QrPo/QrModel.cpp \
     Database/jzg/JzgBaseInfo.cpp \
     Database/jzg/JzgCalibData.cpp \
     Database/jzg/JzgCardData.cpp \
@@ -88,9 +90,7 @@ SOURCES += \
     Middle/Delegate/LineEditDelegate.cpp \
     Middle/Delegate/SpinBoxDelegate.cpp \
     Middle/Model/IGroupModel.cpp \
-    Middle/Service/ItemGroupSrv.cpp \
-    Middle/Service/ItemSrv.cpp \
-    Middle/Service/ReaCardSrv.cpp \
+    Middle/Service/DataSrv.cpp \
     Public/CalAlgo/Abs/ACalAlgo.cpp \
     Public/CalAlgo/Alg/AlgUtil.cpp \
     Public/CalAlgo/Alg/CurveFitting.cpp \
@@ -125,15 +125,16 @@ SOURCES += \
     Widgets/Page/EditPageWgt.cpp \
     Widgets/Page/HomePageWgt.cpp \
     Widgets/Page/MeasPageWgt.cpp \
+    Widgets/Reagent/CalibGraphWgt.cpp \
     Widgets/Reagent/ItemEditWgt.cpp \
     Widgets/Dialog/NewProjectDlg.cpp \
-    Widgets/Reagent/ItemGraphWgt.cpp \
     main.cpp \
     MainWindow.cpp
 
 HEADERS += \
     Database/Base/APo.h \
     Database/Base/DbUtil.h \
+    Database/Base/PoDef.h \
     Database/Base/export.h \
     Database/Base/precompiled.h \
     Database/Memory/TItemGroupPo.h \
@@ -144,6 +145,8 @@ HEADERS += \
     Database/Po/RangePo.h \
     Database/Po/SampPo.h \
     Database/Po/SampTypePo.h \
+    Database/QrPo/QrCtrl.h \
+    Database/QrPo/QrModel.h \
     Database/jzg/JzgBaseInfo.h \
     Database/jzg/JzgCalibData.h \
     Database/jzg/JzgCardData.h \
@@ -160,9 +163,7 @@ HEADERS += \
     Middle/Delegate/SpinBoxDelegate.h \
     Middle/Model/IGroupModel.h \
     MainWindow.h \
-    Middle/Service/ItemGroupSrv.h \
-    Middle/Service/ItemSrv.h \
-    Middle/Service/ReaCardSrv.h \
+    Middle/Service/DataSrv.h \
     Public/CalAlgo/Abs/ACalAlgo.h \
     Public/CalAlgo/Abs/ICalAlgo.h \
     Public/CalAlgo/Abs/ICalAlgoCreator.h \
@@ -220,9 +221,9 @@ HEADERS += \
     Widgets/Page/EditPageWgt.h \
     Widgets/Page/HomePageWgt.h \
     Widgets/Page/MeasPageWgt.h \
+    Widgets/Reagent/CalibGraphWgt.h \
     Widgets/Reagent/ItemEditWgt.h \
-    Widgets/Dialog/NewProjectDlg.h \
-    Widgets/Reagent/ItemGraphWgt.h
+    Widgets/Dialog/NewProjectDlg.h
 
 FORMS += \
     MainWindow.ui \
@@ -234,9 +235,9 @@ FORMS += \
     Widgets/Page/EditPageWgt.ui \
     Widgets/Page/HomePageWgt.ui \
     Widgets/Page/MeasPageWgt.ui \
+    Widgets/Reagent/CalibGraphWgt.ui \
     Widgets/Reagent/ItemEditWgt.ui \
-    Widgets/Dialog/NewProjectDlg.ui \
-    Widgets/Reagent/ItemGraphWgt.ui
+    Widgets/Dialog/NewProjectDlg.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

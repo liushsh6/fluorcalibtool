@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1202</width>
-    <height>823</height>
+    <height>850</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -68,6 +68,11 @@
             </item>
             <item>
              <property name="text">
+              <string>半自动荧光宠物</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
               <string>手持荧光</string>
              </property>
             </item>
@@ -83,7 +88,7 @@
           <item row="1" column="1">
            <widget class="QLineEdit" name="letBatch">
             <property name="maxLength">
-             <number>14</number>
+             <number>30</number>
             </property>
            </widget>
           </item>
@@ -185,33 +190,40 @@
          </property>
          <layout class="QFormLayout" name="formLayout_2">
           <item row="0" column="0">
-           <widget class="QLabel" name="label_8">
-            <property name="text">
-             <string> 样本类别</string>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="1">
-           <widget class="QComboBox" name="cbbSampType"/>
-          </item>
-          <item row="1" column="0">
            <widget class="QLabel" name="label_9">
             <property name="text">
              <string>峰值算法</string>
             </property>
            </widget>
           </item>
-          <item row="1" column="1">
+          <item row="0" column="1">
            <widget class="QComboBox" name="cbbPeakType"/>
           </item>
-          <item row="3" column="0">
+          <item row="1" column="0">
+           <widget class="QLabel" name="label_11">
+            <property name="text">
+             <string>孵育时间</string>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="1">
+           <widget class="QSpinBox" name="sbxHatch">
+            <property name="maximum">
+             <number>65535</number>
+            </property>
+            <property name="value">
+             <number>600</number>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="0">
            <widget class="QLabel" name="label_14">
             <property name="text">
              <string>去除本底</string>
             </property>
            </widget>
           </item>
-          <item row="3" column="1">
+          <item row="2" column="1">
            <widget class="QCheckBox" name="cbxIsRmBottom">
             <property name="text">
              <string/>
@@ -221,14 +233,14 @@
             </property>
            </widget>
           </item>
-          <item row="4" column="0">
+          <item row="3" column="0">
            <widget class="QLabel" name="label_15">
             <property name="text">
              <string>判断冲顶</string>
             </property>
            </widget>
           </item>
-          <item row="4" column="1">
+          <item row="3" column="1">
            <layout class="QHBoxLayout" name="horizontalLayout">
             <item>
              <widget class="QCheckBox" name="cbxIsTop">
@@ -272,14 +284,14 @@
             </item>
            </layout>
           </item>
-          <item row="5" column="0">
+          <item row="4" column="0">
            <widget class="QLabel" name="label_17">
             <property name="text">
              <string>冲顶阈值</string>
             </property>
            </widget>
           </item>
-          <item row="5" column="1">
+          <item row="4" column="1">
            <widget class="QSpinBox" name="sbxTopThreshold">
             <property name="enabled">
              <bool>false</bool>
@@ -295,14 +307,14 @@
             </property>
            </widget>
           </item>
-          <item row="6" column="0">
+          <item row="5" column="0">
            <widget class="QLabel" name="label_16">
             <property name="text">
              <string>判断加样</string>
             </property>
            </widget>
           </item>
-          <item row="6" column="1">
+          <item row="5" column="1">
            <layout class="QHBoxLayout" name="horizontalLayout_2">
             <item>
              <widget class="QCheckBox" name="cbxIsBootom">
@@ -340,14 +352,14 @@
             </item>
            </layout>
           </item>
-          <item row="7" column="0">
+          <item row="6" column="0">
            <widget class="QLabel" name="label_18">
             <property name="text">
              <string>加样阈值</string>
             </property>
            </widget>
           </item>
-          <item row="7" column="1">
+          <item row="6" column="1">
            <widget class="QSpinBox" name="sbxBottomThreshold">
             <property name="enabled">
              <bool>false</bool>

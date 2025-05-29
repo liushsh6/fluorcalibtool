@@ -20,7 +20,7 @@ QVariant IGroupModel::data(const QModelIndex &index, int role) const {
     auto po = m_model.at(m_model.size() - 1 - index.row());
     switch (index.column()) {
       case 0: {
-        return po->m_deviceType;
+        return (int)po->m_deviceType;
       } break;
       case 1: {
         return po->m_batchNumber;
@@ -84,7 +84,7 @@ bool IGroupModel::setData(const QModelIndex &index, const QVariant &value,
     auto po = m_model.at(m_model.size() - 1 - index.row());
     switch (index.column()) {
       case 0: {
-        po->m_deviceType = static_cast<ItemGroupPo::DeviceType>(value.toInt());
+        po->m_deviceType = static_cast<DeviceType>(value.toInt());
       } break;
       case 1: {
         po->m_batchNumber = value.toString();
@@ -115,10 +115,6 @@ void IGroupModel::pushBack(ItemGroupPtr poPtr) {
   this->beginInsertRows(QModelIndex(), 0, 0);
 
   // 刷入数据库
-  // qx::dao::insert_with_all_relation(poPtr);
-  // qx::dao::save_with_all_relation(poPtr->m_itemPtrVect);
-  // for (auto itemPtr : poPtr->m_itemPtrVect) {
-  // }
   qx::dao::save_with_relation_recursive(poPtr);
 
   // 内存中插入一条数据

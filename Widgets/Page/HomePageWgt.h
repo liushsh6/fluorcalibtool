@@ -5,7 +5,7 @@
 #include <QTableView>
 #include <QWidget>
 
-#include "Middle/Model/IGroupModel.h"
+// #include "Middle/Model/IGroupModel.h"
 
 namespace Ui {
 class HomePageWgt;
@@ -17,6 +17,8 @@ class HomePageWgt : public QWidget {
  public:
   explicit HomePageWgt(QWidget *parent = nullptr);
   ~HomePageWgt();
+
+  void showEvent(QShowEvent *e) override;
 
  private slots:
   void on_btnAdd_clicked();
@@ -30,8 +32,6 @@ class HomePageWgt : public QWidget {
 
  private:
   Ui::HomePageWgt *ui;
-
-  IGroupModel *m_model;
 };
 
 #endif  // HOMEPAGEWGT_H

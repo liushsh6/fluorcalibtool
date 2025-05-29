@@ -3,6 +3,7 @@
 
 #include <QxOrm.h>
 
+#include "PoDef.h"
 #include "export.h"
 
 class APP_DLL_EXPORT APo : public qx::IxPersistable {

@@ -11,6 +11,11 @@ NewProjectDlg::NewProjectDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::NewProjectDlg) {
   ui->setupUi(this);
 
+  QRegExp rx("^[A-Za-z0-9_-]+$");
+  ui->letBatch->setValidator(new QRegExpValidator(rx, this));
+  ui->letCode->setValidator(new QRegExpValidator(rx, this));
+  ui->letName->setValidator(new QRegExpValidator(rx, this));
+
   ui->detExpire->setDate(QDate::currentDate());
 
   connect(ui->buttonBox, &QDialogButtonBox::accepted, this,
@@ -23,20 +28,18 @@ NewProjectDlg::~NewProjectDlg() { delete ui; }
 
 ItemGroupPtr NewProjectDlg::getData() {
   ItemGroupPtr itemGroup(new ItemGroupPo);
-  itemGroup->m_deviceType = ItemGroupPo::DT_Fluor;
+  itemGroup->m_deviceType = DeviceType::DT_Fluor;
   itemGroup->m_batchNumber = ui->letBatch->text();
   itemGroup->m_serialNumber = ui->sbxSerial->value();
   itemGroup->m_expiration = ui->detExpire->date();
   itemGroup->m_code = ui->letCode->text();
   itemGroup->m_name = ui->letName->text();
   itemGroup->m_collectingPoints = ui->sbxColle->value();
-  // itemGroup->m_sampleList = "0|1|2";
-  // itemGroup->m_calibMethon = ECalibrateMethod::FivePointLogic;
 
   for (int i = 0; i < 3; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
     // sampTypePtr->m_sampIndex = i;
-    sampTypePtr->m_sampType = SampTypePo::SampType(i);
+    sampTypePtr->m_sampType = SampType(i);
     sampTypePtr->m_itemGroupPtr = itemGroup;
     sampTypePtr->m_isDelete = false;
     itemGroup->m_sampTypePtrVect << sampTypePtr;
@@ -46,12 +49,11 @@ ItemGroupPtr NewProjectDlg::getData() {
   for (int i = 0; i < 3; i++) {
     ItemPtr item(new ItemPo);
     item->m_name = QString("T%1").arg(i + 1);
-    item->m_itemType = static_cast<ItemPo::ItemType>(i);
-    // item->m_calibMethon = ECalibrateMethod::FourPointLogic;
+    item->m_itemType = static_cast<ItemType>(i);
     item->m_lineMin = 0;
     item->m_lineMax = 100;
     item->m_decimal = 2;
-    item->m_calcType = ItemPo::CT_C;
+    item->m_calcType = CalculateType::CT_C;
     item->m_isDelete = (i != 0);
     item->m_itemGroupPtr = itemGroup;
 
@@ -72,8 +74,6 @@ ItemGroupPtr NewProjectDlg::getData() {
       samp->m_calibMethon = ECalibrateMethod::FivePointLogic;
       samp->m_itemPtr = item;
       samp->setCalibData({0, 0, 0, 0, 0}, {0, 0, 0, 0, 0});
-      // samp->m_calibDataBlob = buf;
-      // LOG_DEBUG << "okk:" << buf.toHex();
 
       item->m_sampPtrVect << samp;
       sampTypePtr->m_sampPtrVect << samp;
@@ -85,9 +85,8 @@ ItemGroupPtr NewProjectDlg::getData() {
   //[1]
   for (int i = 0; i < 4; i++) {
     PeakValuePtr peak(new PeakValuePo);
-    peak->m_peakType = static_cast<PeakValuePo::PeakType>(i);
+    peak->m_peakType = static_cast<PeakType>(i);
     peak->m_startPos = 0;
-    // peak->m_defauPos = 50;
     peak->m_endPos = 100;
     peak->m_number = 20;
     peak->m_isDelete = (i != 1);

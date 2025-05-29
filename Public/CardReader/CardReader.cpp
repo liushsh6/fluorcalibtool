@@ -31,6 +31,8 @@ CardReader::CardReader(QObject *parent) : QObject{parent} {
 
 bool CardReader::open(QString dev) { return m_hxw523->open(dev); }
 
+void CardReader::close() { m_hxw523->close(); }
+
 bool CardReader::isOpen() { return m_hxw523->isOpen(); }
 
 bool CardReader::isExecute() { return m_isExec; }

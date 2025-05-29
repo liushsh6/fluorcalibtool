@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>ItemGraphWgt</class>
- <widget class="QWidget" name="ItemGraphWgt">
+ <class>CalibGraphWgt</class>
+ <widget class="QWidget" name="CalibGraphWgt">
   <property name="geometry">
    <rect>
     <x>0</x>

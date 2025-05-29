@@ -4,6 +4,9 @@
 #include <QButtonGroup>
 #include <QMainWindow>
 
+#include "Widgets/Page/CalibPageWgt.h"
+#include "Widgets/Page/EditPageWgt.h"
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -14,8 +17,19 @@ class MainWindow : public QMainWindow {
   Q_OBJECT
 
  public:
+  enum SideBar {
+    SB_Home = 0,
+    SB_Edit,
+    SB_Test,
+    SB_Calib,
+    SB_Card,
+  };
+
+ public:
   MainWindow(QWidget *parent = nullptr);
   ~MainWindow();
+
+  void setSideBarText(SideBar sideBar, QString text);
 
   void enNavButton(bool en);
   QStatusBar *bar();
@@ -31,5 +45,8 @@ class MainWindow : public QMainWindow {
  private:
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;
+
+  EditPageWgt *m_editPageWgt;
+  CalibPageWgt *m_calibPageWgt;
 };
 #endif  // MAINWINDOW_H

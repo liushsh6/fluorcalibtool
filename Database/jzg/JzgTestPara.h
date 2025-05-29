@@ -5,6 +5,8 @@
 #include <QObject>
 #include <memory>
 
+#include "../Base/PoDef.h"
+
 struct JzgPeakData {
   int m_start;
   int m_end;
@@ -34,21 +36,9 @@ struct JzgPeakData {
 
 class JzgTestPara {
  public:
-  enum PeakAlg : qint32 {
-    PA_Mean = 0,
-    PA_Area,
-  };
-  enum PeakType : qint32 {
-    PT_X1 = 0,
-    PT_X2,
-    PT_X3,
-    PT_X4,
-  };
-
- public:
-  quint8 m_isRmBase;   // 是否去除本底
-  qint32 m_hatchTime;  // 孵育时间
-  PeakAlg m_peakALg;   // 峰值算法
+  quint8 m_isRmBase;    // 是否去除本底
+  qint32 m_hatchTime;   // 孵育时间
+  PeakAlgor m_peakALg;  // 峰值算法
 
   quint8 m_isChkMax;      // 是否判断冲顶
   PeakType m_chkMaxType;  // 冲顶判断峰值类别

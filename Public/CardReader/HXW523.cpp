@@ -38,6 +38,8 @@ bool HXW523::open(QString dev) {
   return true;
 }
 
+void HXW523::close() { m_serialPort->close(); }
+
 bool HXW523::isOpen() { return m_serialPort->isOpen(); }
 
 bool HXW523::sendCmd(CardCmd cmd, const QByteArray &data, int timout) {
