@@ -282,10 +282,12 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
   char *buf = serializeQrModel(&model);
 
-  QrModel model2;
-  int isOk = deserializeQrModel(buf, &model2);
+  // QrModel model2;
+  // int isOk = deserializeQrModel(buf, &model2);
 
   std::string stdStrBuf = buf;
+
+  ui->textBrowser->append(QByteArray::fromStdString(stdStrBuf));
 
   if (stdStrBuf.size() >= 1023) {
     QMessageBox::warning(this, tr("警告"), tr("数据太大无法生成二维码！"));

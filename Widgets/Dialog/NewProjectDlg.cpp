@@ -11,6 +11,11 @@ NewProjectDlg::NewProjectDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::NewProjectDlg) {
   ui->setupUi(this);
 
+  QRegExp rx("^[A-Za-z0-9_-]+$");
+  ui->letBatch->setValidator(new QRegExpValidator(rx, this));
+  ui->letCode->setValidator(new QRegExpValidator(rx, this));
+  ui->letName->setValidator(new QRegExpValidator(rx, this));
+
   ui->detExpire->setDate(QDate::currentDate());
 
   connect(ui->buttonBox, &QDialogButtonBox::accepted, this,

@@ -71,6 +71,11 @@
               <string>半自动荧光宠物</string>
              </property>
             </item>
+            <item>
+             <property name="text">
+              <string>手持荧光</string>
+             </property>
+            </item>
            </widget>
           </item>
           <item row="1" column="0">

@@ -31,7 +31,8 @@ HomePageWgt::HomePageWgt(QWidget *parent)
 
   auto *delegateDevType =
       new EnumDelegate({{(int)DeviceType::DT_Fluor, tr("半自动荧光")},
-                        {(int)DeviceType::DT_FluorPet, tr("半自动荧光宠物")}});
+                        {(int)DeviceType::DT_FluorPet, tr("半自动荧光宠物")},
+                        {(int)DeviceType::DT_Handle, tr("手持荧光")}});
 
   ui->btnSave->hide();
   ui->tableView->setEditTriggers(QTableView::NoEditTriggers);

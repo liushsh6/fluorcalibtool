@@ -4,11 +4,18 @@
 #include "Database/Po/RangePo.h"
 #include "MacrosLog.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
+#include "Middle/Delegate/LineEditDelegate.h"
 #include "ui_ItemEditWgt.h"
 
 ItemEditWgt::ItemEditWgt(QWidget *parent)
     : QWidget(parent), ui(new Ui::ItemEditWgt) {
   ui->setupUi(this);
+
+  QRegExp rx("^[A-Za-z0-9_-]+$");
+  ui->letName->setValidator(new QRegExpValidator(rx, this));
+
+  QRegExp rx2("^[-A-Za-z0-9_+=*/><]+$");
+  ui->letUnit->setValidator(new QRegExpValidator(rx2, this));
 
   //[0]
   ui->cbbCalc->addItem("C", (int)CalculateType::CT_C);
@@ -40,6 +47,8 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
 
   ui->tableVRange->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
   ui->tableVRange->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
+  ui->tableVRange->setItemDelegateForColumn(
+      2, new LineEditDelegate("^[-A-Za-z0-9_+=*/><]+$"));
   ui->tableVRange->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 

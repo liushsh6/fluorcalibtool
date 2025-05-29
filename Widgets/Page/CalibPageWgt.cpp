@@ -15,6 +15,7 @@
 #include "Middle/Control/MainCtrl.h"
 #include "Middle/Delegate/ComboBoxDelegate.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
+#include "Middle/Delegate/LineEditDelegate.h"
 #include "Middle/Delegate/NoEditDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
@@ -193,10 +194,13 @@ void CalibPageWgt::createDataGui() {
           &QItemSelectionModel::currentRowChanged, this,
           [=](const QModelIndex &current, const QModelIndex &previous) {
             Q_UNUSED(previous)
+            // m_sampleModel->blockSignals(true);
+
             auto itemType = (ItemType)ui->toolBox->currentIndex();
             auto sIndex = m_sampleModel->data(current, Qt::UserRole).toInt();
             this->updataSampData(itemType, sIndex);
             // ui->listView->update();
+            // m_sampleModel->blockSignals(false);
           });
   connect(ui->toolBox, &QToolBox::currentChanged, this, [=](int index) {
     auto itemType = (ItemType)index;
