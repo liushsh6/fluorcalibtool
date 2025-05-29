@@ -4,20 +4,16 @@
 #include <QDate>
 #include <QString>
 
+#include "../Base/PoDef.h"
+
 class JzgBaseInfo {
  public:
-  enum MachineType : qint32 {
-    MachineType1 = 0,
-    MachineType2,
-  };
-
- public:
-  MachineType m_machineType;  // 适用机型
-  QString m_reagentLot;       // 试剂卡批号
-  qint32 m_reagentNo;         // 试剂卡序号
-  QDate m_validDate;          // 试剂有效期
-  QString m_itemId;           // 项目ID
-  QString m_itemName;         // 项目名称
+  DeviceType m_machineType;  // 适用机型
+  QString m_reagentLot;      // 试剂卡批号
+  qint32 m_reagentNo;        // 试剂卡序号
+  QDate m_validDate;         // 试剂有效期
+  QString m_itemId;          // 项目ID
+  QString m_itemName;        // 项目名称
 
   QVariantMap toVariantMap() const {
     QVariantMap m;

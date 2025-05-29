@@ -10,7 +10,7 @@
 #include "Database/Po/RangePo.h"
 #include "Database/jzg/JzgCtrl.h"
 #include "Middle/Control/MainCtrl.h"
-#include "Middle/Service/ReaCardSrv.h"
+#include "Middle/Service/DataSrv.h"
 #include "QrCode/QrCodeItem.h"
 #include "QrCode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
@@ -41,27 +41,33 @@ CardPageWgt::CardPageWgt(QWidget *parent)
 CardPageWgt::~CardPageWgt() { delete ui; }
 
 void CardPageWgt::showEvent(QShowEvent *e) {
-  ReaCardSrv::instance().initItemData();
+  DataSrv::instance().initItemData();
 
   on_tbtnRefreshPort_clicked();
 
-  on_btnGenerateQRcode_clicked();
+  m_curIgPtr = DataSrv::instance().itemGroup();
+  ui->sbxWriterNum->setValue(m_curIgPtr->m_serialNumber);
+
+  // on_btnGenerateQRcode_clicked();
 
   QWidget::showEvent(e);
+}
+
+void CardPageWgt::hideEvent(QHideEvent *e) {
+  DataSrv::instance().setItemGroup(m_curIgPtr);
+
+  QWidget::hideEvent(e);
 }
 
 void CardPageWgt::testCard() { /*CardReader::instance().readUid();*/ }
 
 void CardPageWgt::readData(QByteArray buf) {
   LOG_DEBUG << buf.size() << buf.toHex();
+
   QString logBuf;
-  int i;
-  for (i = 0; i < buf.size(); i += 16) {
+  for (int i = 0; i < buf.size(); i += 16) {
     logBuf += buf.mid(i, 16).toHex() + "\n";
   }
-  // logBuf += buf.mid(i, 16).toHex();
-  qDebug().noquote() << logBuf;
-
   buf.remove(0, 3);
 
   QBuffer buffer1(&buf);
@@ -69,19 +75,24 @@ void CardPageWgt::readData(QByteArray buf) {
   QDataStream out(&buffer1);
   out.setVersion(QDataStream::Qt_4_8);
 
-  // ItemGroupPtr ptr(new ItemGroupPo);
-  // out >> *ptr;
-
+  quint8 checkSum;
   JzgCardData jzgDat;
-  out >> jzgDat;
+  out >> jzgDat >> checkSum;
 
-  ui->textBrowser->clear();
-  ui->textBrowser->append(jzgDat.toJson());
+  ui->textBrowser->append(QString(R"(
+%1 read =========================================
+%2========================================= read %1
+)")
+                              .arg(QTime::currentTime().toString())
+                              .arg(jzgDat.toJson()));
 
-  // ui->textBrowser->append(QString("name:%1, batchNumber:%2, serialNumber:%3")
-  //                             .arg(jzgDat.m_baseInfo.m_itemName)
-  //                             .arg(jzgDat.m_baseInfo.m_reagentLot)
-  //                             .arg(jzgDat.m_baseInfo.m_reagentNo));
+  m_curIgPtr = JzgCtrl::fromJzgCardData(jzgDat);
+  ui->sbxVerifyNum->setValue(m_curIgPtr->m_serialNumber);
+
+  auto mainWgt = MainCtrl::instance().mainWin();
+  mainWgt->setSideBarText(MainWindow::SB_Card, tr(" 制卡*"));
+
+  ui->btnSave->setEnabled(true);
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -103,6 +114,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
     m_curSta = WriteReady;
     if (HXW523::ECS_Success == sta) {
       ui->sbxWriterNum->setValue(ui->sbxWriterNum->value() + 1);
+      m_curIgPtr->m_serialNumber++;
       showStatusMessage(tr("写卡成功"));
     } else {
       QMessageBox::warning(this, tr("提示"), text);
@@ -133,74 +145,38 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
 
 void CardPageWgt::on_tbtnRefreshPort_clicked() {
   ui->cbbPort->clear();
-
   for (auto info : QSerialPortInfo::availablePorts()) {
     ui->cbbPort->addItem(info.portName());
   }
 }
 
 void CardPageWgt::on_btnOpenSerial_clicked() {
-  auto port = ui->cbbPort->currentText();
-  if (CardReader::instance().open(port)) {
+  if (CardReader::instance().isOpen()) {
+    CardReader::instance().close();
+
+    this->setSerialControlsEnabled(true);
+    ui->btnOpenSerial->setText(tr("打开"));
+  } else {
+    auto port = ui->cbbPort->currentText();
+    if (CardReader::instance().open(port)) {
+      this->setSerialControlsEnabled(false);
+      CardReader::instance().buzzer(100, 4);
+      showStatusMessage(tr("串口打开成功"));
+    }
+
     this->setSerialControlsEnabled(false);
-
-    CardReader::instance().buzzer(100, 4);
-
-    showStatusMessage(tr("串口打开成功"));
+    ui->btnOpenSerial->setText(tr("关闭"));
   }
 }
 
 void CardPageWgt::on_btnWriteCard_clicked() {
   if (ui->btnWriteCard->text() == tr("开始写卡")) {
-    auto igPtr = ReaCardSrv::instance().itemGroup();
-
-#if 0
-
-    QMap<ItemPo::ItemType, CalibDataPtrVect> calibDataTemp;
-    for (auto itemPtr : igPtr->m_itemPtrVect) {
-      calibDataTemp[itemPtr->m_itemType] = itemPtr->m_calibDataPtrVect;
-      itemPtr->m_calibDataPtrVect.clear();
-    }
-
-    QByteArray byteArr;
-    QBuffer buffer1(&byteArr);
-    buffer1.open(QIODevice::WriteOnly);
-    QDataStream in(&buffer1);
-    in.setVersion(QDataStream::Qt_4_8);
-    in << *igPtr;
-    buffer1.close();
-
-    for (auto itemPtr : igPtr->m_itemPtrVect) {
-      if (calibDataTemp.contains(itemPtr->m_itemType)) {
-        itemPtr->m_calibDataPtrVect = calibDataTemp[itemPtr->m_itemType];
-      }
-    }
-
-    m_dataBuffer = qCompress(byteArr, 9);
-
-#endif
-
-    ////////////
-    // auto igPtr = ReaCardSrv::instance().itemGroup();
-    auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
-
-    // QByteArray buffer;
-    // QDataStream tempStream(&buffer, QIODevice::WriteOnly);
-    // tempStream.setVersion(QDataStream::Qt_4_8);
-    // tempStream << jzgModel;
-
-    // qint8 data1 = 0x68;
-    // qint16 dataSize = buffer.size() - 2;
+    auto jzgModel = JzgCtrl::fromItemGroupPtr(m_curIgPtr);
 
     m_dataBuffer.clear();
-
     QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
     out.setVersion(QDataStream::Qt_4_8);
     out << jzgModel;
-
-    // out << data1 << dataSize;                        // 写入数据大小
-    // out.writeRawData(buffer.constData(), dataSize);  // 写入实际数据
-    //////////////////
 
     m_curSta = WriteReady;
     CardReader::instance().readUid();
@@ -226,6 +202,7 @@ void CardPageWgt::on_btnReadCard_clicked() {
     // m_cardTimer->start(1000);
     CardReader::instance().readUid();
 
+    ui->btnSave->setEnabled(false);
     ui->btnWriteCard->setEnabled(false);
     ui->btnReadCard->setText(tr("结束验卡"));
   } else {
@@ -233,6 +210,7 @@ void CardPageWgt::on_btnReadCard_clicked() {
     m_cardTimer->stop();
     m_curSta = Idle;
 
+    ui->btnSave->setEnabled(true);
     ui->btnWriteCard->setEnabled(true);
     ui->btnReadCard->setText(tr("开始验卡"));
   }
@@ -243,7 +221,7 @@ void CardPageWgt::on_btnReadCard_clicked() {
 void CardPageWgt::setSerialControlsEnabled(bool enabled) {
   ui->tbtnRefreshPort->setEnabled(enabled);
   ui->cbbPort->setEnabled(enabled);
-  ui->btnOpenSerial->setEnabled(enabled);
+  // ui->btnOpenSerial->setEnabled(enabled);
 }
 
 QString CardPageWgt::getStatusMessage(HXW523::CardStatus status) const {
@@ -295,7 +273,7 @@ void CardPageWgt::showStatusMessage(const QString &message) {
 }
 
 void CardPageWgt::on_btnGenerateQRcode_clicked() {
-  auto igPtr = ReaCardSrv::instance().itemGroup();
+  auto igPtr = DataSrv::instance().itemGroup();
   auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
 
   m_dataBuffer.clear();
@@ -322,7 +300,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   QString content;
   QStringList contentList;
 
-  auto igPtr = ReaCardSrv::instance().itemGroup();
+  auto igPtr = DataSrv::instance().itemGroup();
   contentList << igPtr->m_batchNumber << QString::number(igPtr->m_serialNumber)
               << igPtr->m_expiration.toString("yyMMdd") << igPtr->m_code
               << igPtr->m_name << QString::number(igPtr->m_isRemoveBase)
@@ -397,7 +375,7 @@ void CardPageWgt::on_btnSaveQRcode_clicked() {
 }
 
 void CardPageWgt::on_btnTest_clicked() {
-  auto igPtr = ReaCardSrv::instance().itemGroup();
+  auto igPtr = DataSrv::instance().itemGroup();
   auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
 
   QByteArray buffer;
@@ -441,4 +419,23 @@ void CardPageWgt::on_btnTest_2_clicked() {
 
   m_curSta = WriteReady;
   CardReader::instance().readUid();
+}
+
+void CardPageWgt::on_btnBrowserClear_clicked() { ui->textBrowser->clear(); }
+
+void CardPageWgt::on_btnSave_clicked() {
+  if (m_curIgPtr == DataSrv::instance().itemGroup()) {
+    return;
+  }
+
+  // if (!DataSrv::instance().isSave()) {
+  //   QMessageBox::warning(this, tr("提示"), tr("你刚编辑的内容还未保存"));
+  //   return;
+  // }
+
+  DataSrv::instance().model()->pushBack(m_curIgPtr);
+  DataSrv::instance().setSelectRow(0);
+
+  auto mainWgt = MainCtrl::instance().mainWin();
+  mainWgt->setSideBarText(MainWindow::SB_Card, tr("制卡"));
 }

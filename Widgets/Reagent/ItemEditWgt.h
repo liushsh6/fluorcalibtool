@@ -26,7 +26,7 @@ class ItemEditWgt : public QWidget {
 
  signals:
   void decimalsChange(int);
-  void calculateTypeChange(ItemPo::CalculateType);
+  void calculateTypeChange(CalculateType);
 
   void valueChange();
 
@@ -38,6 +38,9 @@ class ItemEditWgt : public QWidget {
   void on_cbbDecimal_currentIndexChanged(int index);
 
   void on_cbbCalc_currentIndexChanged(int index);
+
+ private slots:
+  void valueChangeSlot();
 
  private:
   Ui::ItemEditWgt *ui;

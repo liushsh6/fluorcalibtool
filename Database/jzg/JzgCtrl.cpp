@@ -13,8 +13,7 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
   JzgCardData cardData;
 
   // JzgBaseInfo
-  cardData.m_baseInfo.m_machineType =
-      (JzgBaseInfo::MachineType)igPtr->m_deviceType;
+  cardData.m_baseInfo.m_machineType = igPtr->m_deviceType;
   cardData.m_baseInfo.m_reagentLot = igPtr->m_batchNumber;
   cardData.m_baseInfo.m_reagentNo = igPtr->m_serialNumber;
   cardData.m_baseInfo.m_validDate = igPtr->m_expiration;
@@ -24,14 +23,12 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
   // JzgTestPara
   cardData.m_testPara.m_isRmBase = igPtr->m_isRemoveBase;
   cardData.m_testPara.m_hatchTime = igPtr->m_incubationTime;
-  cardData.m_testPara.m_peakALg = (JzgTestPara::PeakAlg)igPtr->m_peakAlgor;
+  cardData.m_testPara.m_peakALg = igPtr->m_peakAlgor;
   cardData.m_testPara.m_isChkMax = igPtr->m_isToTop;
-  cardData.m_testPara.m_chkMaxType =
-      (JzgTestPara::PeakType)igPtr->m_topPeakType;
+  cardData.m_testPara.m_chkMaxType = igPtr->m_topPeakType;
   cardData.m_testPara.m_chkMaxThr = igPtr->m_topThreshold;
   cardData.m_testPara.m_isChkMin = igPtr->m_isToBottom;
-  cardData.m_testPara.m_chkMinType =
-      (JzgTestPara::PeakType)igPtr->m_bottomPeakType;
+  cardData.m_testPara.m_chkMinType = igPtr->m_bottomPeakType;
   cardData.m_testPara.m_chkMinThr = igPtr->m_bottomThreshold;
   for (auto peakPtr : igPtr->m_peakValuePtrVect) {
     if (peakPtr->m_isDelete) continue;
@@ -53,7 +50,7 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
     ptr->m_decimal = itemPtr->m_decimal;
     ptr->m_lineMin = itemPtr->m_lineMin;
     ptr->m_lineMax = itemPtr->m_lineMax;
-    ptr->m_rangeAlg = (JzgItemInfo::RangeAlg)itemPtr->m_calcType;
+    ptr->m_rangeAlg = itemPtr->m_calcType;
 
     // JzgRefRange
     for (auto rangePtr : itemPtr->m_rangePtrVect) {
@@ -75,8 +72,7 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
       if (sampPtr->m_sampTypePtr->m_isDelete) continue;
 
       auto ptr3 = std::make_shared<JzgCalibData>();
-      ptr3->m_sampleType =
-          (JzgCalibData::SampleType)sampPtr->m_sampTypePtr->m_sampType;
+      ptr3->m_sampleType = sampPtr->m_sampTypePtr->m_sampType;
 
       switch (sampPtr->m_calibMethon) {
         case ECalibrateMethod::FivePointLogic:
@@ -145,30 +141,28 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
   ItemGroupPtr igPtr(new ItemGroupPo);
 
   // JzgBaseInfo
-  igPtr->m_deviceType =
-      (ItemGroupPo::DeviceType)cardData.m_baseInfo.m_machineType;
+  igPtr->m_deviceType = cardData.m_baseInfo.m_machineType;
   igPtr->m_batchNumber = cardData.m_baseInfo.m_reagentLot;
   igPtr->m_serialNumber = cardData.m_baseInfo.m_reagentNo;
   igPtr->m_expiration = cardData.m_baseInfo.m_validDate;
   igPtr->m_code = cardData.m_baseInfo.m_itemId;
   igPtr->m_name = cardData.m_baseInfo.m_itemName;
+  igPtr->m_collectingPoints = 600;
 
   // JzgTestPara
   igPtr->m_isRemoveBase = cardData.m_testPara.m_isRmBase;
   igPtr->m_incubationTime = cardData.m_testPara.m_hatchTime;
-  igPtr->m_peakAlgor = (ItemGroupPo::PeakAlgor)cardData.m_testPara.m_peakALg;
+  igPtr->m_peakAlgor = cardData.m_testPara.m_peakALg;
   igPtr->m_isToTop = cardData.m_testPara.m_isChkMax;
-  igPtr->m_topPeakType =
-      (ItemGroupPo::PeakType)cardData.m_testPara.m_chkMaxType;
+  igPtr->m_topPeakType = cardData.m_testPara.m_chkMaxType;
   igPtr->m_topThreshold = cardData.m_testPara.m_chkMaxThr;
   igPtr->m_isToBottom = cardData.m_testPara.m_isChkMin;
-  igPtr->m_bottomPeakType =
-      (ItemGroupPo::PeakType)cardData.m_testPara.m_chkMinType;
+  igPtr->m_bottomPeakType = cardData.m_testPara.m_chkMinType;
   igPtr->m_bottomThreshold = cardData.m_testPara.m_chkMinThr;
 
   for (int i = 0; i < 3; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
-    sampTypePtr->m_sampType = SampTypePo::SampType(i);
+    sampTypePtr->m_sampType = SampType(i);
     sampTypePtr->m_itemGroupPtr = igPtr;
     sampTypePtr->m_isDelete = true;
     igPtr->m_sampTypePtrVect << sampTypePtr;
@@ -176,7 +170,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
 
   for (int i = 0; i < 4; i++) {
     PeakValuePtr ptr(new PeakValuePo);
-    ptr->m_peakType = (PeakValuePo::PeakType)i;
+    ptr->m_peakType = (PeakType)i;
     bool isExist = (i < cardData.m_testPara.m_peakList.size());
     if (isExist) {
       const auto &jzgPeak = cardData.m_testPara.m_peakList[i];
@@ -197,7 +191,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
   // JzgItemInfo
   for (int i = 0; i < 3; i++) {
     ItemPtr ptr(new ItemPo);
-    ptr->m_itemType = (ItemPo::ItemType)i;
+    ptr->m_itemType = (ItemType)i;
     bool isExist = (i < cardData.m_itemList.size());
     if (isExist) {
       const auto &jzgItem = cardData.m_itemList[i];
@@ -206,7 +200,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
       ptr->m_decimal = jzgItem->m_decimal;
       ptr->m_lineMin = jzgItem->m_lineMin;
       ptr->m_lineMax = jzgItem->m_lineMax;
-      ptr->m_calcType = (ItemPo::CalculateType)jzgItem->m_rangeAlg;
+      ptr->m_calcType = (CalculateType)jzgItem->m_rangeAlg;
 
       for (int j = 0; j < 6; j++) {
         RangePtr ptr2(new RangePo);
@@ -236,8 +230,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
         {
           SampTypePtr matchPtr;
           SampTypePtr delPtr;
-          auto targetType =
-              static_cast<SampTypePo::SampType>(jzgCalib->m_sampleType);
+          auto targetType = static_cast<SampType>(jzgCalib->m_sampleType);
 
           for (auto &st : igPtr->m_sampTypePtrVect) {
             if (!st->m_isDelete && st->m_sampType == targetType) {
@@ -309,7 +302,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
       ptr->m_lineMin = 0;
       ptr->m_lineMax = 100;
       ptr->m_decimal = 2;
-      ptr->m_calcType = ItemPo::CT_C;
+      ptr->m_calcType = CalculateType::CT_T1;
 
       for (int j = 0; j < 6; j++) {
         RangePtr ptr2(new RangePo);

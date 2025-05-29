@@ -9,11 +9,8 @@
 class APP_DLL_EXPORT CalibDataPo : public APo {
   QX_PERSISTABLE_HPP(CalibDataPo)
  public:
-  // long m_id;
   double m_reaction; /** 反应度 **/
   double m_density;  /** 浓度 **/
-  // double m_calcDensity; /** 计算浓度 **/
-  // double m_offset;      /** 偏差 **/
   SampPtr m_sampPtr; /** 所属项目 **/
 };
 

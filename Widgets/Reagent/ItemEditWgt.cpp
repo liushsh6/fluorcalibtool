@@ -11,25 +11,25 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
   ui->setupUi(this);
 
   //[0]
-  ui->cbbCalc->addItem("C", ItemPo::CT_C);
+  ui->cbbCalc->addItem("C", (int)CalculateType::CT_C);
 
-  ui->cbbCalc->addItem("T1", ItemPo::CT_T1);
-  ui->cbbCalc->addItem("C/T1", ItemPo::CT_C_T1);
-  ui->cbbCalc->addItem("T1/C", ItemPo::CT_T1_C);
+  ui->cbbCalc->addItem("T1", (int)CalculateType::CT_T1);
+  ui->cbbCalc->addItem("C/T1", (int)CalculateType::CT_C_T1);
+  ui->cbbCalc->addItem("T1/C", (int)CalculateType::CT_T1_C);
 
-  ui->cbbCalc->addItem("T2", ItemPo::CT_T2);
-  ui->cbbCalc->addItem("C/T2", ItemPo::CT_C_T2);
-  ui->cbbCalc->addItem("T1/T2", ItemPo::CT_T1_T2);
-  ui->cbbCalc->addItem("T2/C", ItemPo::CT_T2_C);
-  ui->cbbCalc->addItem("T2/T1", ItemPo::CT_T2_T1);
+  ui->cbbCalc->addItem("T2", (int)CalculateType::CT_T2);
+  ui->cbbCalc->addItem("C/T2", (int)CalculateType::CT_C_T2);
+  ui->cbbCalc->addItem("T1/T2", (int)CalculateType::CT_T1_T2);
+  ui->cbbCalc->addItem("T2/C", (int)CalculateType::CT_T2_C);
+  ui->cbbCalc->addItem("T2/T1", (int)CalculateType::CT_T2_T1);
 
-  ui->cbbCalc->addItem("T3", ItemPo::CT_T3);
-  ui->cbbCalc->addItem("C/T3", ItemPo::CT_C_T3);
-  ui->cbbCalc->addItem("T1/T3", ItemPo::CT_T1_T3);
-  ui->cbbCalc->addItem("T2/T3", ItemPo::CT_T2_T3);
-  ui->cbbCalc->addItem("T3/C", ItemPo::CT_T3_C);
-  ui->cbbCalc->addItem("T3/T1", ItemPo::CT_T3_T1);
-  ui->cbbCalc->addItem("T3/T2", ItemPo::CT_T3_T2);
+  ui->cbbCalc->addItem("T3", (int)CalculateType::CT_T3);
+  ui->cbbCalc->addItem("C/T3", (int)CalculateType::CT_C_T3);
+  ui->cbbCalc->addItem("T1/T3", (int)CalculateType::CT_T1_T3);
+  ui->cbbCalc->addItem("T2/T3", (int)CalculateType::CT_T2_T3);
+  ui->cbbCalc->addItem("T3/C", (int)CalculateType::CT_T3_C);
+  ui->cbbCalc->addItem("T3/T1", (int)CalculateType::CT_T3_T1);
+  ui->cbbCalc->addItem("T3/T2", (int)CalculateType::CT_T3_T2);
 
   //[2]
   m_rangeModel = new QStandardItemModel(6, 3, this);
@@ -45,21 +45,23 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
 
   // 值改变
   connect(ui->letName, &QLineEdit::textChanged, this,
-          &ItemEditWgt::valueChange);
+          &ItemEditWgt::valueChangeSlot);
   connect(ui->letUnit, &QLineEdit::textChanged, this,
-          &ItemEditWgt::valueChange);
+          &ItemEditWgt::valueChangeSlot);
   connect(ui->cbbDecimal, QOverload<int>::of(&QComboBox::currentIndexChanged),
-          this, &ItemEditWgt::valueChange);
+          this, &ItemEditWgt::valueChangeSlot);
   connect(ui->cbbCalc, QOverload<int>::of(&QComboBox::currentIndexChanged),
-          this, &ItemEditWgt::valueChange);
+          this, &ItemEditWgt::valueChangeSlot);
   connect(ui->dsbxLineMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
-          this, &ItemEditWgt::valueChange);
+          this, &ItemEditWgt::valueChangeSlot);
   connect(ui->dsbxLineMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
-          this, &ItemEditWgt::valueChange);
+          this, &ItemEditWgt::valueChangeSlot);
   connect(m_rangeModel, &QStandardItemModel::dataChanged, this,
-          &ItemEditWgt::valueChange);
-  connect(ui->btnAdd, &QPushButton::clicked, this, &ItemEditWgt::valueChange);
-  connect(ui->btnMinus, &QPushButton::clicked, this, &ItemEditWgt::valueChange);
+          &ItemEditWgt::valueChangeSlot);
+  connect(ui->btnAdd, &QPushButton::clicked, this,
+          &ItemEditWgt::valueChangeSlot);
+  connect(ui->btnMinus, &QPushButton::clicked, this,
+          &ItemEditWgt::valueChangeSlot);
 }
 
 ItemEditWgt::~ItemEditWgt() { delete ui; }
@@ -73,7 +75,7 @@ void ItemEditWgt::setItemPtr(ItemPtr itemPtr) {
   // auto cbbIdx = ui->cbbCalibType->findData((char)itemPtr->m_calibMethon);
   // ui->cbbCalibType->setCurrentIndex(cbbIdx);
   ui->cbbDecimal->setCurrentIndex(itemPtr->m_decimal);
-  ui->cbbCalc->setCurrentIndex(itemPtr->m_calcType);
+  ui->cbbCalc->setCurrentIndex((int)itemPtr->m_calcType);
   ui->dsbxLineMin->setValue(itemPtr->m_lineMin);
   ui->dsbxLineMax->setValue(itemPtr->m_lineMax);
 
@@ -93,8 +95,7 @@ void ItemEditWgt::saveItem() {
   // m_itemPtr->m_calibMethon =
   //     (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
   m_itemPtr->m_decimal = ui->cbbDecimal->currentIndex();
-  m_itemPtr->m_calcType =
-      (ItemPo::CalculateType)ui->cbbCalc->currentData().value<int>();
+  m_itemPtr->m_calcType = (CalculateType)ui->cbbCalc->currentData().toInt();
   m_itemPtr->m_lineMin = ui->dsbxLineMin->value();
   m_itemPtr->m_lineMax = ui->dsbxLineMax->value();
 
@@ -154,6 +155,7 @@ void ItemEditWgt::on_cbbDecimal_currentIndexChanged(int index) {
 }
 
 void ItemEditWgt::on_cbbCalc_currentIndexChanged(int index) {
-  emit calculateTypeChange(
-      (ItemPo::CalculateType)ui->cbbCalc->itemData(index).toInt());
+  emit calculateTypeChange((CalculateType)ui->cbbCalc->itemData(index).toInt());
 }
+
+void ItemEditWgt::valueChangeSlot() { emit valueChange(); }

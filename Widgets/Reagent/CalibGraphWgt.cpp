@@ -1,4 +1,4 @@
-#include "ItemGraphWgt.h"
+#include "CalibGraphWgt.h"
 
 #include <QLineSeries>
 #include <QScatterSeries>
@@ -8,10 +8,10 @@
 #include "Public/CalAlgo/Detail/CalDetail.h"
 #include "Public/CalAlgo/Srv/CalAlgoAgent.h"
 #include "QrCode/CalibrateParam.h"
-#include "ui_ItemGraphWgt.h"
+#include "ui_CalibGraphWgt.h"
 
-ItemGraphWgt::ItemGraphWgt(QWidget *parent)
-    : QWidget(parent), ui(new Ui::ItemGraphWgt) {
+CalibGraphWgt::CalibGraphWgt(QWidget *parent)
+    : QWidget(parent), ui(new Ui::CalibGraphWgt) {
   ui->setupUi(this);
 
   ui->chartView->setRenderHint(QPainter::Antialiasing);
@@ -35,13 +35,13 @@ ItemGraphWgt::ItemGraphWgt(QWidget *parent)
   ui->chartView->setChart(chart);
 }
 
-ItemGraphWgt::~ItemGraphWgt() { delete ui; }
+CalibGraphWgt::~CalibGraphWgt() { delete ui; }
 
-void ItemGraphWgt::setTitle(QString title) {
+void CalibGraphWgt::setTitle(QString title) {
   ui->chartView->chart()->setTitle(title);
 }
 
-void ItemGraphWgt::setSampPtr(SampPtr sampPtr) {
+void CalibGraphWgt::setSampPtr(SampPtr sampPtr) {
   m_sampPtr = sampPtr;
 
   setTitle(enumToUiString(sampPtr->m_sampTypePtr->m_sampType));
@@ -54,17 +54,17 @@ void ItemGraphWgt::setSampPtr(SampPtr sampPtr) {
   this->setGraph(m_sampPtr->m_calibMethon, slobVect, reacVect, m_paramsVect);
 }
 
-void ItemGraphWgt::saveSamp() {
+void CalibGraphWgt::saveSamp() {
   m_sampPtr->m_calParam = CalibrateParam::cvtParam2Bytes(m_paramsVect);
 }
 
-void ItemGraphWgt::setText(ECalibrateMethod method,
+void CalibGraphWgt::setText(ECalibrateMethod method,
                            std::vector<double> paramVect) {
   auto text = calParaStr(paramVect, CalDetail::paramNameVect(method));
   ui->lblParamsShow->setText(text);
 }
 
-QString ItemGraphWgt::calParaStr(const std::vector<double> &paraVect,
+QString CalibGraphWgt::calParaStr(const std::vector<double> &paraVect,
                                  const std::vector<QString> &paramNameVect) {
   QStringList paramList;
   for (std::size_t index = 0;
@@ -76,7 +76,7 @@ QString ItemGraphWgt::calParaStr(const std::vector<double> &paraVect,
   return paramList.join(", ");
 }
 
-void ItemGraphWgt::setGraph(ECalibrateMethod method, QVector<double> slobVect,
+void CalibGraphWgt::setGraph(ECalibrateMethod method, QVector<double> slobVect,
                             QVector<double> reacVect,
                             std::vector<double> paramVect) {
   m_paramsVect.assign(paramVect.begin(), paramVect.end());

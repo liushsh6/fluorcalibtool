@@ -1,5 +1,5 @@
-#ifndef ITEMGRAPHWGT_H
-#define ITEMGRAPHWGT_H
+#ifndef CALIBGRAPHWGT_H
+#define CALIBGRAPHWGT_H
 
 #include <QChartGlobal>
 #include <QWidget>
@@ -10,15 +10,15 @@ QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
 
 namespace Ui {
-class ItemGraphWgt;
+class CalibGraphWgt;
 }
 
-class ItemGraphWgt : public QWidget {
+class CalibGraphWgt : public QWidget {
   Q_OBJECT
 
  public:
-  explicit ItemGraphWgt(QWidget *parent = nullptr);
-  ~ItemGraphWgt();
+  explicit CalibGraphWgt(QWidget *parent = nullptr);
+  ~CalibGraphWgt();
 
   void setTitle(QString title);
   void setSampPtr(SampPtr sampPtr);
@@ -35,13 +35,10 @@ class ItemGraphWgt : public QWidget {
                      const std::vector<QString> &paramNameVect);
 
  private:
-  Ui::ItemGraphWgt *ui;
-
-  // ItemPtr m_itemPtr;
-  // ECalibrateMethod m_calibMethod;
+  Ui::CalibGraphWgt *ui;
 
   SampPtr m_sampPtr;
   std::vector<double> m_paramsVect;
 };
 
-#endif  // ITEMGRAPHWGT_H
+#endif  // CALIBGRAPHWGT_H

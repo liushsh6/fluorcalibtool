@@ -203,7 +203,7 @@
           </sizepolicy>
          </property>
          <property name="text">
-          <string>测试</string>
+          <string>调试</string>
          </property>
          <property name="icon">
           <iconset resource="res.qrc">
@@ -246,6 +246,7 @@
     </property>
     <addaction name="actionLogin"/>
     <addaction name="actionLogout"/>
+    <addaction name="separator"/>
    </widget>
    <widget class="QMenu" name="menu_3">
     <property name="title">

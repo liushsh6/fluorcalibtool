@@ -23,7 +23,7 @@ NewProjectDlg::~NewProjectDlg() { delete ui; }
 
 ItemGroupPtr NewProjectDlg::getData() {
   ItemGroupPtr itemGroup(new ItemGroupPo);
-  itemGroup->m_deviceType = ItemGroupPo::DT_Fluor;
+  itemGroup->m_deviceType = DeviceType::DT_Fluor;
   itemGroup->m_batchNumber = ui->letBatch->text();
   itemGroup->m_serialNumber = ui->sbxSerial->value();
   itemGroup->m_expiration = ui->detExpire->date();
@@ -34,7 +34,7 @@ ItemGroupPtr NewProjectDlg::getData() {
   for (int i = 0; i < 3; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
     // sampTypePtr->m_sampIndex = i;
-    sampTypePtr->m_sampType = SampTypePo::SampType(i);
+    sampTypePtr->m_sampType = SampType(i);
     sampTypePtr->m_itemGroupPtr = itemGroup;
     sampTypePtr->m_isDelete = false;
     itemGroup->m_sampTypePtrVect << sampTypePtr;
@@ -44,11 +44,11 @@ ItemGroupPtr NewProjectDlg::getData() {
   for (int i = 0; i < 3; i++) {
     ItemPtr item(new ItemPo);
     item->m_name = QString("T%1").arg(i + 1);
-    item->m_itemType = static_cast<ItemPo::ItemType>(i);
+    item->m_itemType = static_cast<ItemType>(i);
     item->m_lineMin = 0;
     item->m_lineMax = 100;
     item->m_decimal = 2;
-    item->m_calcType = ItemPo::CT_C;
+    item->m_calcType = CalculateType::CT_C;
     item->m_isDelete = (i != 0);
     item->m_itemGroupPtr = itemGroup;
 
@@ -80,7 +80,7 @@ ItemGroupPtr NewProjectDlg::getData() {
   //[1]
   for (int i = 0; i < 4; i++) {
     PeakValuePtr peak(new PeakValuePo);
-    peak->m_peakType = static_cast<PeakValuePo::PeakType>(i);
+    peak->m_peakType = static_cast<PeakType>(i);
     peak->m_startPos = 0;
     peak->m_endPos = 100;
     peak->m_number = 20;

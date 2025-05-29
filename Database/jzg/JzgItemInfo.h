@@ -38,35 +38,12 @@ class JzgRefRange {
 
 class JzgItemInfo {
  public:
-  enum RangeAlg : qint32 {
-    RA_X1 = 0,
-
-    RA_X2,
-    RA_X1_X2,
-    RA_X2_X1,
-
-    RA_X3,
-    RA_X1_X3,
-    RA_X2_X3,
-    RA_X3_X1,
-    RA_X3_X2,
-
-    RA_X4,
-    RA_X1_X4,
-    RA_X2_X4,
-    RA_X3_X4,
-    RA_X4_X1,
-    RA_X4_X2,
-    RA_X4_X3,
-  };
-
- public:
-  QString m_name;       // 项目简称
-  QString m_unit;       // 单位
-  qint32 m_decimal;     // 小数位（0-4）
-  qreal m_lineMin;      // 线性范围最小值
-  qreal m_lineMax;      // 线性范围最大值
-  RangeAlg m_rangeAlg;  // 幅值算法
+  QString m_name;            // 项目简称
+  QString m_unit;            // 单位
+  qint32 m_decimal;          // 小数位（0-4）
+  qreal m_lineMin;           // 线性范围最小值
+  qreal m_lineMax;           // 线性范围最大值
+  CalculateType m_rangeAlg;  // 幅值算法
 
   QList<std::shared_ptr<JzgRefRange>> m_refList;   // 参考范围
   QList<std::shared_ptr<JzgCalibData>> m_calList;  // 定标数据

@@ -51,6 +51,7 @@ class HXW523 : public QObject {
   explicit HXW523(QObject *parent = nullptr);
 
   bool open(QString dev);
+  void close();
   bool isOpen();
   bool sendCmd(CardCmd cmd, const QByteArray &data = QByteArray(),
                int timout = HXW523_TIMEOUT_MAX);

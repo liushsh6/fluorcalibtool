@@ -17,7 +17,7 @@
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/NoEditDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
-#include "Middle/Service/ReaCardSrv.h"
+#include "Middle/Service/DataSrv.h"
 #include "NetWork/Protocol/CalibMeas.h"
 #include "Public/CalAlgo/Abs/ICalAlgo.h"
 #include "Public/CalAlgo/Detail/CalDetail.h"
@@ -39,11 +39,11 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
 CalibPageWgt::~CalibPageWgt() { delete ui; }
 
 void CalibPageWgt::showEvent(QShowEvent *e) {
-  ReaCardSrv::instance().initItemData();
+  DataSrv::instance().initItemData();
 
   // 1.项目组数据
-  auto igPtr = ReaCardSrv::instance().itemGroup();
-  auto itemMap = ReaCardSrv::instance().itemPtrMap();
+  auto igPtr = DataSrv::instance().itemGroup();
+  auto itemMap = DataSrv::instance().itemPtrMap();
 
   m_initializing = true;
   ui->toolBox->blockSignals(true);
@@ -55,7 +55,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
   for (auto sampType : igPtr->m_sampTypePtrVect) {
     QModelIndex spIndex = m_sampleModel->index(i, 0);
 
-    m_sampleModel->setData(spIndex, sampType->m_sampType, Qt::EditRole);
+    m_sampleModel->setData(spIndex, (int)sampType->m_sampType, Qt::EditRole);
     m_sampleModel->setData(spIndex, QVariant::fromValue(sampType->m_id),
                            Qt::UserRole);
     ui->listViewSamp->setRowHidden(i, sampType->m_isDelete);
@@ -65,7 +65,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
       ui->listViewSamp->selectionModel()->select(
           QItemSelection(spIndex, spIndex),
           QItemSelectionModel::Select | QItemSelectionModel::Rows);
-      this->updataSampData(ItemPo::IT_T1, sampType->m_id);
+      this->updataSampData(ItemType::IT_T1, sampType->m_id);
       isSel = true;
     }
 
@@ -81,7 +81,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
     if (!itemMap[key]->m_isDelete) {
       auto &itemWgt = m_itemWgtMap[key];
       ui->toolBox->addItem(itemWgt.m_toolWgt, itemWgt.m_name);
-      ui->cbbVerifyItemSel->addItem(itemWgt.m_name, key);
+      ui->cbbVerifyItemSel->addItem(itemWgt.m_name, (int)key);
 
       itemWgt.m_toolWgt->setItemPtr(itemMap[key]);
     } else {
@@ -118,30 +118,30 @@ void CalibPageWgt::createDataGui() {
   }
 
   m_sampleItems = {
-      {SampTypePo::WholeBlood, tr("全血")},
-      {SampTypePo::Serum, tr("血清")},
-      {SampTypePo::Plasma, tr("血浆")},
-      {SampTypePo::Hair, tr("毛发")},
-      {SampTypePo::Urine, tr("尿液")},
-      {SampTypePo::Feces, tr("粪便")},
-      {SampTypePo::CerebrospinalFluid, tr("脑脊液")},
-      {SampTypePo::JointFluid, tr("关节液")},
-      {SampTypePo::Tears, tr("泪液")},
-      {SampTypePo::Semen, tr("精液")},
-      {SampTypePo::ProstateFluid, tr("前列腺液")},
-      {SampTypePo::VaginalSecretions, tr("阴道分泌物")},
-      {SampTypePo::Sputum, tr("痰液")},
-      {SampTypePo::Saliva, tr("唾液")},
-      {SampTypePo::SerosalFluid, tr("浆膜腔积液")},
-      {SampTypePo::Others, tr("其他")},
-      {SampTypePo::Cat, tr("猫")},
-      {SampTypePo::Dog, tr("狗")},
+      {(int)SampType::WholeBlood, tr("全血")},
+      {(int)SampType::Serum, tr("血清")},
+      {(int)SampType::Plasma, tr("血浆")},
+      {(int)SampType::Hair, tr("毛发")},
+      {(int)SampType::Urine, tr("尿液")},
+      {(int)SampType::Feces, tr("粪便")},
+      {(int)SampType::CerebrospinalFluid, tr("脑脊液")},
+      {(int)SampType::JointFluid, tr("关节液")},
+      {(int)SampType::Tears, tr("泪液")},
+      {(int)SampType::Semen, tr("精液")},
+      {(int)SampType::ProstateFluid, tr("前列腺液")},
+      {(int)SampType::VaginalSecretions, tr("阴道分泌物")},
+      {(int)SampType::Sputum, tr("痰液")},
+      {(int)SampType::Saliva, tr("唾液")},
+      {(int)SampType::SerosalFluid, tr("浆膜腔积液")},
+      {(int)SampType::Others, tr("其他")},
+      {(int)SampType::Cat, tr("猫")},
+      {(int)SampType::Dog, tr("狗")},
   };
 
   m_itemWgtMap = {
-      {ItemPo::IT_T1, {tr("项目T1"), new ItemEditWgt()}},
-      {ItemPo::IT_T2, {tr("项目T2"), new ItemEditWgt()}},
-      {ItemPo::IT_T3, {tr("项目T3"), new ItemEditWgt()}},
+      {ItemType::IT_T1, {tr("项目T1"), new ItemEditWgt()}},
+      {ItemType::IT_T2, {tr("项目T2"), new ItemEditWgt()}},
+      {ItemType::IT_T3, {tr("项目T3"), new ItemEditWgt()}},
   };
 
   for (auto itemWgt : m_itemWgtMap.values()) {
@@ -193,13 +193,13 @@ void CalibPageWgt::createDataGui() {
           &QItemSelectionModel::currentRowChanged, this,
           [=](const QModelIndex &current, const QModelIndex &previous) {
             Q_UNUSED(previous)
-            auto ItemType = (ItemPo::ItemType)ui->toolBox->currentIndex();
+            auto itemType = (ItemType)ui->toolBox->currentIndex();
             auto sIndex = m_sampleModel->data(current, Qt::UserRole).toInt();
-            this->updataSampData(ItemType, sIndex);
+            this->updataSampData(itemType, sIndex);
             // ui->listView->update();
           });
   connect(ui->toolBox, &QToolBox::currentChanged, this, [=](int index) {
-    auto itemType = (ItemPo::ItemType)index;
+    auto itemType = (ItemType)index;
     auto sampId = currentSampIndex();
     if (sampId != -1) {
       this->updataSampData(itemType, sampId);
@@ -210,17 +210,16 @@ void CalibPageWgt::createDataGui() {
       [=](const QModelIndex &topLeft, const QModelIndex &bottomRight,
           const QVector<int> &roles) {
         Q_UNUSED(bottomRight)
-        auto sTypeMap = ReaCardSrv::instance().sampTypePtrMap();
+        auto sTypeMap = DataSrv::instance().sampTypePtrMap();
         if (roles.size() >= 2) {
           auto sId = m_sampleModel->data(topLeft, Qt::UserRole).toInt();
           sTypeMap[sId]->m_sampType =
-              (SampTypePo::SampType)m_sampleModel->data(topLeft, Qt::EditRole)
-                  .toInt();
+              (SampType)m_sampleModel->data(topLeft, Qt::EditRole).toInt();
 
           ui->wgtGraphics->setTitle(enumToUiString(sTypeMap[sId]->m_sampType));
 
           LOG_DEBUG << topLeft << bottomRight << roles
-                    << sTypeMap[sId]->m_sampType;
+                    << (int)sTypeMap[sId]->m_sampType;
         }
       });
 
@@ -268,8 +267,8 @@ long CalibPageWgt::currentSampIndex() {
   return -1;
 }
 
-void CalibPageWgt::updataSampData(ItemPo::ItemType itemType, long sampIndex) {
-  auto sampMap = ReaCardSrv::instance().sampPtrMap();
+void CalibPageWgt::updataSampData(ItemType itemType, long sampIndex) {
+  auto sampMap = DataSrv::instance().sampPtrMap();
   auto sampPtr = sampMap[{sampIndex, itemType}];
 
   // 将内存数据同步到界面
@@ -369,8 +368,8 @@ void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
     reacVect << c2;
   }
 
-  auto itMap = ReaCardSrv::instance().itemPtrMap();
-  auto itemPtr = itMap[(ItemPo::ItemType)ui->toolBox->currentIndex()];
+  auto itMap = DataSrv::instance().itemPtrMap();
+  auto itemPtr = itMap[(ItemType)ui->toolBox->currentIndex()];
 
   auto calPtr = CalAlgoAgent::instance().create(calibType);
   if (!calPtr->init(rcPair)) {
@@ -392,7 +391,7 @@ void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
                                                             max_second);
   // 同步到内存
   auto sampId = currentSampIndex();
-  auto sampMap = ReaCardSrv::instance().sampPtrMap();
+  auto sampMap = DataSrv::instance().sampPtrMap();
   if (sampMap.contains({sampId, itemPtr->m_itemType})) {
     auto sampPtr = sampMap[{sampId, itemPtr->m_itemType}];
     sampPtr->setCalibData(slobVect, reacVect);
@@ -434,17 +433,18 @@ void CalibPageWgt::on_btnDelRow_clicked() {
 }
 
 void CalibPageWgt::on_btnSave_clicked() {
-  auto itemMap = ReaCardSrv::instance().itemPtrMap();
+  auto itemMap = DataSrv::instance().itemPtrMap();
   for (auto key : itemMap.keys()) {
     if (!itemMap[key]->m_isDelete) {
       m_itemWgtMap[key].m_toolWgt->saveItem();
     }
   }
 
-  auto igPtr = ReaCardSrv::instance().itemGroup();
+  auto igPtr = DataSrv::instance().itemGroup();
   qx::dao::save_with_relation_recursive(igPtr);
 
   auto mainWgt = MainCtrl::instance().mainWin();
+  mainWgt->setSideBarText(MainWindow::SB_Edit, tr("编辑"));
   mainWgt->setSideBarText(MainWindow::SB_Calib, tr("定标"));
 }
 
@@ -457,7 +457,7 @@ void CalibPageWgt::on_btnClear_clicked() {
 }
 
 void CalibPageWgt::on_btnCalcSlob_clicked() {
-  auto itemType = (ItemPo::ItemType)ui->cbbVerifyItemSel->currentData().toInt();
+  auto itemType = (ItemType)ui->cbbVerifyItemSel->currentData().toInt();
   auto method = (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
   auto calPtr = CalAlgoAgent::instance().create(method);
   if (calPtr->init(ui->wgtGraphics->paramsVect())) {
@@ -494,8 +494,8 @@ void CalibPageWgt::on_btnCalcAbs_clicked() {
 void CalibPageWgt::on_btnSampDel_clicked() {
   if (m_sampleModel->rowCount() <= 1) return;
 
-  auto igPtr = ReaCardSrv::instance().itemGroup();
-  auto sTypeMap = ReaCardSrv::instance().sampTypePtrMap();
+  auto igPtr = DataSrv::instance().itemGroup();
+  auto sTypeMap = DataSrv::instance().sampTypePtrMap();
 
   int sum = 0;
   for (auto val : sTypeMap) {
@@ -531,8 +531,8 @@ void CalibPageWgt::on_btnSampDel_clicked() {
 }
 
 void CalibPageWgt::on_btnSampAdd_clicked() {
-  auto igPtr = ReaCardSrv::instance().itemGroup();
-  auto sTypeMap = ReaCardSrv::instance().sampTypePtrMap();
+  auto igPtr = DataSrv::instance().itemGroup();
+  auto sTypeMap = DataSrv::instance().sampTypePtrMap();
 
   if (m_sampleModel->rowCount() != sTypeMap.count()) {
     QMessageBox::warning(this, tr(""), tr("数据库数据有误！请重新打开软件"));

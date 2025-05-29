@@ -25,6 +25,7 @@ class CardReader : public QObject, public Singleton<CardReader> {
 
  public:
   bool open(QString dev);
+  void close();
   bool isOpen();
   bool isExecute();
 

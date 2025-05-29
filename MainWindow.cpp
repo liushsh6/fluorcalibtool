@@ -22,9 +22,15 @@
 #include "Database/Po/SampPo.h"
 #include "Middle/Control/MainCtrl.h"
 
+// Comm
+#include "Middle/Service/DataSrv.h"
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
+
+  setWindowTitle(
+      QString("%1(%2)").arg(windowTitle()).arg(MainCtrl::instance().version()));
 
   resize(1450, 900);
 
@@ -46,9 +52,9 @@ MainWindow::MainWindow(QWidget *parent)
   // qx::dao::create_table<CalibDataPo>();
 
   ui->stackedWidget->addWidget(new HomePageWgt());
-  ui->stackedWidget->addWidget(new EditPageWgt());
+  ui->stackedWidget->addWidget(m_editPageWgt = new EditPageWgt());
   ui->stackedWidget->addWidget(new MeasPageWgt());
-  ui->stackedWidget->addWidget(new CalibPageWgt());
+  ui->stackedWidget->addWidget(m_calibPageWgt = new CalibPageWgt());
   ui->stackedWidget->addWidget(new CardPageWgt());
 
   m_navBtnGroup = new QButtonGroup(this);

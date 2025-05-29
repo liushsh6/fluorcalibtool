@@ -11,7 +11,7 @@
 #include "Middle/Control/MainCtrl.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
-#include "Middle/Service/ReaCardSrv.h"
+#include "Middle/Service/DataSrv.h"
 #include "Public/NetWork/Protocol/ContiMeas.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "ui_MeasPageWgt.h"
@@ -164,15 +164,15 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
               &MeasPageWgt::handleMarkerClicked);
 
       //[2]
-      const auto igPtr = ReaCardSrv::instance().itemGroup();
-      QMap<PeakValuePo::PeakType, int> resultMap;
+      const auto igPtr = DataSrv::instance().itemGroup();
+      QMap<PeakType, int> resultMap;
       for (int i = 0; i < igPtr->m_peakValuePtrVect.size(); i++) {
         auto peakPtr = igPtr->m_peakValuePtrVect.at(i);
         auto begin = dataVect.begin() + peakPtr->m_startPos;
         auto end = dataVect.begin() + peakPtr->m_endPos;
 
         std::vector<uint16_t> data{begin, end};
-        if (igPtr->m_peakAlgor == ItemGroupPo::PCM_Area) {
+        if (igPtr->m_peakAlgor == PeakAlgor::PCM_Area) {
           MeasAlgoSrv::areaMethod(data, peakPtr->m_number,
                                   resultMap[peakPtr->m_peakType]);
         } else {
@@ -184,10 +184,10 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
       if (resultMap.size() >= 4) {
         QList<QStandardItem *> resultItems;
 
-        double c = resultMap[PeakValuePo::PT_C];
-        double t1 = resultMap[PeakValuePo::PT_T1];
-        double t2 = resultMap[PeakValuePo::PT_T2];
-        double t3 = resultMap[PeakValuePo::PT_T3] + 1;
+        double c = resultMap[PeakType::PT_C];
+        double t1 = resultMap[PeakType::PT_T1];
+        double t2 = resultMap[PeakType::PT_T2];
+        double t3 = resultMap[PeakType::PT_T3] + 1;
 
         std::array<double, c_algoNum> rstArr;
         rstArr[0] = c;
@@ -254,7 +254,7 @@ void MeasPageWgt::on_btnStartMeasure_clicked() {
   // ui->chartView->chart()->removeAllSeries();
   MainCtrl::instance().mainWin()->setEnabled(false);
 
-  const auto igPtr = ReaCardSrv::instance().itemGroup();
+  const auto igPtr = DataSrv::instance().itemGroup();
 
   ContiMeasRqs rqs;
   rqs.m_count = igPtr->m_collectingPoints;

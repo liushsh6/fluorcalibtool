@@ -5,6 +5,7 @@
 #include <QWidget>
 
 #include "CardReader/CardReader.h"
+#include "Database/Po/ItemGroupPo.h"
 
 namespace Ui {
 class CardPageWgt;
@@ -18,6 +19,7 @@ class CardPageWgt : public QWidget {
   ~CardPageWgt();
 
   void showEvent(QShowEvent *e) override;
+  void hideEvent(QHideEvent *e) override;
 
  private slots:
   void testCard();
@@ -41,6 +43,10 @@ class CardPageWgt : public QWidget {
 
   void on_btnTest_2_clicked();
 
+  void on_btnBrowserClear_clicked();
+
+  void on_btnSave_clicked();
+
  private:
   void setSerialControlsEnabled(bool enabled);
   void showStatusMessage(const QString &message);
@@ -48,6 +54,8 @@ class CardPageWgt : public QWidget {
 
  private:
   Ui::CardPageWgt *ui;
+
+  ItemGroupPtr m_curIgPtr;
 
   enum {
     Idle,

@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1083</width>
-    <height>588</height>
+    <width>900</width>
+    <height>419</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -20,6 +20,23 @@
       <string>IC卡制卡</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
+      <item row="1" column="0">
+       <widget class="QLabel" name="label_2">
+        <property name="text">
+         <string>写卡序号</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="2" colspan="2">
+       <widget class="QComboBox" name="cbbPort"/>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="label_3">
+        <property name="text">
+         <string>验卡序号</string>
+        </property>
+       </widget>
+      </item>
       <item row="2" column="1" colspan="3">
        <widget class="QSpinBox" name="sbxVerifyNum">
         <property name="enabled">
@@ -44,6 +61,17 @@
         </property>
        </widget>
       </item>
+      <item row="0" column="1">
+       <widget class="QToolButton" name="tbtnRefreshPort">
+        <property name="text">
+         <string>o</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../../res.qrc">
+          <normaloff>:/Res/other/refresh.svg</normaloff>:/Res/other/refresh.svg</iconset>
+        </property>
+       </widget>
+      </item>
       <item row="0" column="0">
        <widget class="QLabel" name="label">
         <property name="text">
@@ -51,31 +79,24 @@
         </property>
        </widget>
       </item>
+      <item row="2" column="4">
+       <widget class="QPushButton" name="btnReadCard">
+        <property name="text">
+         <string>开始验卡</string>
+        </property>
+       </widget>
+      </item>
       <item row="1" column="1" colspan="3">
        <widget class="QSpinBox" name="sbxWriterNum">
         <property name="readOnly">
-         <bool>true</bool>
+         <bool>false</bool>
         </property>
         <property name="maximum">
          <number>1000</number>
         </property>
        </widget>
       </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="label_2">
-        <property name="text">
-         <string>写卡序号</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="0">
-       <widget class="QLabel" name="label_3">
-        <property name="text">
-         <string>验卡序号</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="2">
+      <item row="4" column="2">
        <spacer name="verticalSpacer">
         <property name="orientation">
          <enum>Qt::Vertical</enum>
@@ -88,24 +109,10 @@
         </property>
        </spacer>
       </item>
-      <item row="2" column="4">
-       <widget class="QPushButton" name="btnReadCard">
+      <item row="3" column="4">
+       <widget class="QPushButton" name="btnSave">
         <property name="text">
-         <string>开始验卡</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="2" colspan="2">
-       <widget class="QComboBox" name="cbbPort"/>
-      </item>
-      <item row="0" column="1">
-       <widget class="QToolButton" name="tbtnRefreshPort">
-        <property name="text">
-         <string>o</string>
-        </property>
-        <property name="icon">
-         <iconset resource="../../res.qrc">
-          <normaloff>:/Res/other/refresh.svg</normaloff>:/Res/other/refresh.svg</iconset>
+         <string>添加到本地</string>
         </property>
        </widget>
       </item>
@@ -201,7 +208,27 @@
       <string>信息</string>
      </property>
      <layout class="QGridLayout" name="gridLayout">
-      <item row="0" column="0">
+      <item row="1" column="1">
+       <widget class="QPushButton" name="btnBrowserClear">
+        <property name="text">
+         <string>清除</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <spacer name="horizontalSpacer">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item row="0" column="0" colspan="2">
        <widget class="QTextBrowser" name="textBrowser"/>
       </item>
      </layout>

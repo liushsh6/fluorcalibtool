@@ -3,29 +3,10 @@
 
 #include <QObject>
 
+#include "../Base/PoDef.h"
+
 class JzgCalibData {
  public:
-  enum SampleType : qint8 {
-    None = 0,            // 无
-    WholeBlood,          // 全血
-    Serum,               // 血清
-    Plasma,              // 血浆
-    Hair,                // 毛发
-    Urine,               // 尿液
-    Feces,               // 粪便
-    CerebrospinalFluid,  // 脑脊液
-    JointFluid,          // 关节液
-    Tears,               // 泪液
-    Semen,               // 精液
-    ProstateFluid,       // 前列腺液
-    VaginalSecretions,   // 阴道分泌物
-    Sputum,              // 痰液
-    Saliva,              // 唾液
-    SerosalFluid,        // 浆膜腔积液
-    Others,              // 其他
-    Cat,                 // 猫
-    Dog,                 // 狗
-  };
   enum CalAlgType : qint8 {
     UnKnown = -1,
     L4P = 0,
@@ -39,7 +20,7 @@ class JzgCalibData {
   };
 
  public:
-  SampleType m_sampleType;  // 样本类型
+  SampType m_sampleType;    // 样本类型
   CalAlgType m_calAlgType;  // 算法类型
   quint8 m_isSplite = 0;    // 是否分离
   qint32 m_pointNo = 0;     // 公共点

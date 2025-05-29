@@ -1,11 +1,15 @@
-﻿#include "ReaCardSrv.h"
+#include "DataSrv.h"
 
 #include "Database/Po/CalibDataPo.h"
 #include "Database/Po/RangePo.h"
 
-ReaCardSrv::ReaCardSrv(QObject *parent) : QObject{parent} {}
+DataSrv::DataSrv(QObject *parent) : QObject{parent} {
+  m_model = new IGroupModel(this);
+}
 
-void ReaCardSrv::setItemGroup(ItemGroupPtr ptr) {
+IGroupModel *DataSrv::model() { return m_model; }
+
+void DataSrv::setItemGroup(ItemGroupPtr ptr) {
   m_igPtr = ptr;
   for (auto SampTypePtr : m_igPtr->m_sampTypePtrVect) {
     m_sampTypePtrMap[SampTypePtr->m_id] = SampTypePtr;
@@ -19,13 +23,13 @@ void ReaCardSrv::setItemGroup(ItemGroupPtr ptr) {
   }
 }
 
-const ItemGroupPtr ReaCardSrv::itemGroup() { return m_igPtr; }
+const ItemGroupPtr DataSrv::itemGroup() { return m_igPtr; }
 
-const QMap<PeakValuePo::PeakType, PeakValuePtr> &ReaCardSrv::peakPtrMap() {
+const QMap<PeakType, PeakValuePtr> &DataSrv::peakPtrMap() {
   return m_peakPtrMap;
 }
 
-void ReaCardSrv::initItemData() {
+void DataSrv::initItemData() {
   qx::QxSession session;
 
   std::sort(m_igPtr->m_sampTypePtrVect.begin(),
@@ -53,16 +57,14 @@ void ReaCardSrv::initItemData() {
   }
 }
 
-size_t ReaCardSrv::itemCount() { return m_itemPtrMap.count(); }
+size_t DataSrv::itemCount() { return m_itemPtrMap.count(); }
 
-const QMap<long, SampTypePtr> &ReaCardSrv::sampTypePtrMap() {
+const QMap<long, SampTypePtr> &DataSrv::sampTypePtrMap() {
   return m_sampTypePtrMap;
 }
 
-const QMap<QPair<long, ItemPo::ItemType>, SampPtr> &ReaCardSrv::sampPtrMap() {
+const QMap<QPair<long, ItemType>, SampPtr> &DataSrv::sampPtrMap() {
   return m_sampPtrMap;
 }
 
-const QMap<ItemPo::ItemType, ItemPtr> &ReaCardSrv::itemPtrMap() {
-  return m_itemPtrMap;
-}
+const QMap<ItemType, ItemPtr> &DataSrv::itemPtrMap() { return m_itemPtrMap; }

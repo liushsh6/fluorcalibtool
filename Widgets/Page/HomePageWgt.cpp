@@ -8,7 +8,7 @@
 #include "Middle/Control/MainCtrl.h"
 #include "Middle/Delegate/EnumDelegate.h"
 #include "Middle/Delegate/LineEditDelegate.h"
-#include "Middle/Service/ReaCardSrv.h"
+#include "Middle/Service/DataSrv.h"
 #include "Widgets/Dialog/LoginDlg.h"
 #include "Widgets/Dialog/NewProjectDlg.h"
 #include "ui_HomePageWgt.h"
@@ -24,14 +24,14 @@ HomePageWgt::HomePageWgt(QWidget *parent)
     ui->btnDel->setEnabled(on);
   });
 
-  m_model = new IGroupModel(this);
-  ui->tableView->setModel(m_model);
+  auto model = DataSrv::instance().model();
+  ui->tableView->setModel(model);
   auto *hHeader = ui->tableView->horizontalHeader();
   hHeader->setSectionResizeMode(7, QHeaderView::Stretch);
 
   auto *delegateDevType =
-      new EnumDelegate({{ItemGroupPo::DT_Fluor, tr("半自动荧光")},
-                        {ItemGroupPo::DT_FluorPet, tr("半自动荧光宠物")}});
+      new EnumDelegate({{(int)DeviceType::DT_Fluor, tr("半自动荧光")},
+                        {(int)DeviceType::DT_FluorPet, tr("半自动荧光宠物")}});
 
   ui->btnSave->hide();
   ui->tableView->setEditTriggers(QTableView::NoEditTriggers);
@@ -41,7 +41,7 @@ HomePageWgt::HomePageWgt(QWidget *parent)
   ui->tableView->setItemDelegateForColumn(4, new LineEditDelegate());
   ui->tableView->setItemDelegateForColumn(5, new LineEditDelegate());
 
-  m_model->fetchAll();
+  model->fetchAll();
 
   QItemSelectionModel *selectionModel = ui->tableView->selectionModel();
   connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
@@ -50,12 +50,19 @@ HomePageWgt::HomePageWgt(QWidget *parent)
 
 HomePageWgt::~HomePageWgt() { delete ui; }
 
+void HomePageWgt::showEvent(QShowEvent *e) {
+  ui->tableView->selectRow(DataSrv::instance().selectRow());
+
+  QWidget::showEvent(e);
+}
+
 void HomePageWgt::on_btnAdd_clicked() {
   NewProjectDlg dlg;
   if (dlg.exec() == QDialog::Accepted) {
     auto poPtr = dlg.getData();
-    m_model->pushBack(poPtr);
+    DataSrv::instance().model()->pushBack(poPtr);
     ui->tableView->selectRow(0);
+    DataSrv::instance().setSelectRow(0);
   }
 }
 
@@ -67,15 +74,16 @@ void HomePageWgt::on_btnDel_clicked() {
                                      "你是否要删除选中数据，删除后无法恢复?");
     if (rst == QMessageBox::Yes) {
       int row = selectedRows.first().row();
-      m_model->remove(row);
-      if (m_model->rowCount() == 0) {
+      auto model = DataSrv::instance().model();
+      model->remove(row);
+      if (model->rowCount() == 0) {
         MainCtrl::instance().mainWin()->enNavButton(false);
       }
     }
   }
 }
 
-void HomePageWgt::on_btnSave_clicked() { m_model->save(); }
+void HomePageWgt::on_btnSave_clicked() { DataSrv::instance().model()->save(); }
 
 void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
                                      const QItemSelection &deselected) {
@@ -85,12 +93,13 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
     QModelIndex index = selected.indexes().first();  // 获取选中的第一个索引
     int row = index.row();
     if (row != -1) {
-      auto ptr = m_model->atRow(row);
-      ReaCardSrv::instance().setItemGroup(ptr);
+      auto ptr = DataSrv::instance().model()->atRow(row);
+      DataSrv::instance().setItemGroup(ptr);
     } else {
-      ReaCardSrv::instance().setItemGroup(nullptr);
+      DataSrv::instance().setItemGroup(nullptr);
     }
 
+    DataSrv::instance().setSelectRow(row);
     MainCtrl::instance().mainWin()->enNavButton(row != -1);
   }
 }

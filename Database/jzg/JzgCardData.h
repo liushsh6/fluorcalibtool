@@ -24,7 +24,7 @@ class JzgCardData {
     root.insert("m_itemList", items);
 
     QJsonDocument doc(QJsonObject::fromVariantMap(root));
-    return doc.toJson();
+    return doc.toJson(QJsonDocument::Compact);
   }
 
   friend QDataStream &operator<<(QDataStream &out, const JzgCardData &v) {

@@ -131,7 +131,7 @@
          </property>
          <layout class="QGridLayout" name="gridLayout">
           <item row="0" column="0">
-           <widget class="ItemGraphWgt" name="wgtGraphics" native="true"/>
+           <widget class="CalibGraphWgt" name="wgtGraphics" native="true"/>
           </item>
          </layout>
         </widget>
@@ -270,9 +270,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>ItemGraphWgt</class>
+   <class>CalibGraphWgt</class>
    <extends>QWidget</extends>
-   <header>Widgets/Reagent/ItemGraphWgt.h</header>
+   <header>Widgets/Reagent/CalibGraphWgt.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>

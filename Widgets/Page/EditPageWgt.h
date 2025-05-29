@@ -29,9 +29,10 @@ class EditPageWgt : public QWidget {
   void showEvent(QShowEvent *e) override;
   void hideEvent(QHideEvent *e) override;
 
+  void updateViewToModel();
+
  private:
   void createDataGui();
-  void updateViewToModel();
 
  private slots:
   void onCardTypeBtnClicked(QAbstractButton *btn, bool checked);
