@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>900</width>
-    <height>419</height>
+    <width>886</width>
+    <height>408</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -112,7 +112,7 @@
       <item row="3" column="4">
        <widget class="QPushButton" name="btnSave">
         <property name="text">
-         <string>添加到本地</string>
+         <string>添加到数据库</string>
         </property>
        </widget>
       </item>
@@ -127,6 +127,9 @@
      <layout class="QGridLayout" name="gridLayout_3">
       <item row="0" column="2">
        <widget class="QPushButton" name="btnLoadCfg">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
         <property name="text">
          <string>加载配置</string>
         </property>
@@ -134,6 +137,9 @@
       </item>
       <item row="0" column="1">
        <widget class="QPushButton" name="btnSaveCfg">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
         <property name="text">
          <string>保存配置</string>
         </property>
@@ -141,6 +147,9 @@
       </item>
       <item row="0" column="0">
        <widget class="QPushButton" name="btnGenerateCfg">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
         <property name="text">
          <string>生成配置</string>
         </property>
@@ -170,6 +179,9 @@
      <layout class="QGridLayout" name="gridLayout_5">
       <item row="1" column="2">
        <widget class="QPushButton" name="btnOpenQRcode">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
         <property name="text">
          <string>打开二维码</string>
         </property>

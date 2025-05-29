@@ -74,7 +74,8 @@ SOURCES += \
     Database/Po/RangePo.cpp \
     Database/Po/SampPo.cpp \
     Database/Po/SampTypePo.cpp \
-    Database/QcPo/QcModel.cpp \
+    Database/QrPo/QrCtrl.cpp \
+    Database/QrPo/QrModel.cpp \
     Database/jzg/JzgBaseInfo.cpp \
     Database/jzg/JzgCalibData.cpp \
     Database/jzg/JzgCardData.cpp \
@@ -144,7 +145,8 @@ HEADERS += \
     Database/Po/RangePo.h \
     Database/Po/SampPo.h \
     Database/Po/SampTypePo.h \
-    Database/QcPo/QcModel.h \
+    Database/QrPo/QrCtrl.h \
+    Database/QrPo/QrModel.h \
     Database/jzg/JzgBaseInfo.h \
     Database/jzg/JzgCalibData.h \
     Database/jzg/JzgCardData.h \

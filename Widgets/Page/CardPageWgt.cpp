@@ -4,10 +4,12 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QSerialPortInfo>
+#include <cstring>
 
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
 #include "Database/Po/RangePo.h"
+#include "Database/QrPo/QrCtrl.h"
 #include "Database/jzg/JzgCtrl.h"
 #include "Middle/Control/MainCtrl.h"
 #include "Middle/Service/DataSrv.h"
@@ -274,22 +276,27 @@ void CardPageWgt::showStatusMessage(const QString &message) {
 
 void CardPageWgt::on_btnGenerateQRcode_clicked() {
   auto igPtr = DataSrv::instance().itemGroup();
-  auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
 
-  m_dataBuffer.clear();
+  QrModel model;
+  QrCtrl::convertItemGroupToQrModel(igPtr, model);
 
-  QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
-  out.setVersion(QDataStream::Qt_4_8);
-  out << jzgModel;
+  char *buf = serializeQrModel(&model);
 
-  QByteArray content = m_dataBuffer.toHex();
+  QrModel model2;
+  int isOk = deserializeQrModel(buf, &model2);
 
-  LOG_INFO << "generate qr code" << content.size();
+  std::string stdStrBuf = buf;
+
+  if (stdStrBuf.size() >= 1023) {
+    QMessageBox::warning(this, tr("警告"), tr("数据太大无法生成二维码！"));
+  }
+
+  LOG_INFO << "generate qr code" << stdStrBuf.size();
   std::string filePath = "out.png";
   std::string errStr;
-  if (QrCodeSrv::writeQrCode(content.toStdString(), filePath, errStr)) {
+  if (QrCodeSrv::writeQrCode(stdStrBuf, filePath, errStr)) {
     // if (QrCodeSrv::writeQrCode(compData.toStdString(), filePath, errStr)) {
-    QMessageBox::warning(this, tr(""), QString::fromStdString(errStr));
+    QMessageBox::warning(this, tr("警告"), QString::fromStdString(errStr));
     return;
   }
 
