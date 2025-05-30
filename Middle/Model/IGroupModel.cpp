@@ -1,6 +1,7 @@
 ﻿#include "IGroupModel.h"
 
 #include "Database/Po/ItemPo.h"
+#include "MacrosLog.h"
 
 IGroupModel::IGroupModel(QObject *parent) : QAbstractTableModel{parent} {}
 
@@ -113,6 +114,12 @@ bool IGroupModel::setData(const QModelIndex &index, const QVariant &value,
 
 void IGroupModel::pushBack(ItemGroupPtr poPtr) {
   this->beginInsertRows(QModelIndex(), 0, 0);
+
+  LOG_INFO << poPtr->m_peakValuePtrVect.size();
+  LOG_INFO << poPtr->m_itemPtrVect.size();
+  for (auto ptr : poPtr->m_itemPtrVect) {
+    LOG_INFO << ptr->m_rangePtrVect.size();
+  }
 
   // 刷入数据库
   qx::dao::save_with_relation_recursive(poPtr);

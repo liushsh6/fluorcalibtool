@@ -1,4 +1,4 @@
-#include "NewProjectDlg.h"
+﻿#include "NewProjectDlg.h"
 
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
@@ -28,6 +28,8 @@ NewProjectDlg::~NewProjectDlg() { delete ui; }
 
 ItemGroupPtr NewProjectDlg::getData() {
   ItemGroupPtr itemGroup(new ItemGroupPo);
+
+  itemGroup->m_id = -1;
   itemGroup->m_deviceType = DeviceType::DT_Fluor;
   itemGroup->m_batchNumber = ui->letBatch->text();
   itemGroup->m_serialNumber = ui->sbxSerial->value();
@@ -38,6 +40,8 @@ ItemGroupPtr NewProjectDlg::getData() {
 
   for (int i = 0; i < 3; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
+
+    sampTypePtr->m_id = -1;
     // sampTypePtr->m_sampIndex = i;
     sampTypePtr->m_sampType = SampType(i);
     sampTypePtr->m_itemGroupPtr = itemGroup;
@@ -48,6 +52,8 @@ ItemGroupPtr NewProjectDlg::getData() {
   //[0]
   for (int i = 0; i < 3; i++) {
     ItemPtr item(new ItemPo);
+
+    item->m_id = -1;
     item->m_name = QString("T%1").arg(i + 1);
     item->m_itemType = static_cast<ItemType>(i);
     item->m_lineMin = 0;
@@ -59,8 +65,11 @@ ItemGroupPtr NewProjectDlg::getData() {
 
     for (int j = 0; j < 6; j++) {
       RangePtr range(new RangePo);
-      range->m_minValue = 0;
-      range->m_maxValue = 10;
+
+      range->m_id = -1;
+      range->m_minValue = i * 10;
+      range->m_maxValue = range->m_minValue + 10;
+      range->m_label = QString("%1").arg(j);
       range->m_itemPtr = item;
       range->m_isDelete = (j != 0);
       item->m_rangePtrVect << range;
@@ -70,6 +79,7 @@ ItemGroupPtr NewProjectDlg::getData() {
       auto sampTypePtr = itemGroup->m_sampTypePtrVect[j];
 
       SampPtr samp(new SampPo);
+      samp->m_id = -1;
       samp->m_sampTypePtr = sampTypePtr;
       samp->m_calibMethon = ECalibrateMethod::FivePointLogic;
       samp->m_itemPtr = item;
@@ -85,6 +95,8 @@ ItemGroupPtr NewProjectDlg::getData() {
   //[1]
   for (int i = 0; i < 4; i++) {
     PeakValuePtr peak(new PeakValuePo);
+
+    peak->m_id = -1;
     peak->m_peakType = static_cast<PeakType>(i);
     peak->m_startPos = 0;
     peak->m_endPos = 100;
