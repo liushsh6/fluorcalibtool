@@ -33,12 +33,14 @@ LIBS += -ladvapi32
     CONFIG(debug, debug|release) {
         LIBS += -L$$PWD/Ext/QxOrm/lib/win64 -lQxOrmd
         LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp
-        LIBS += -L$$PWD/Ext/ZXing/lib/win64 -l"ZXing"
+        LIBS += -L$$PWD/Ext/ZXing/lib/win64/debug -l"ZXing"
     } else {
         LIBS += -L$$PWD/Ext/QxOrm/lib/win64 -lQxOrm
         LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp
         LIBS += -L$$PWD/Ext/ZXing/lib/win64 -l"ZXing"
     }
+
+RC_FILE += app.rc
 }
 
 msvc{

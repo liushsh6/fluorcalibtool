@@ -1,4 +1,4 @@
-#include "JzgCtrl.h"
+﻿#include "JzgCtrl.h"
 
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
@@ -139,6 +139,7 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
 
 ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
   ItemGroupPtr igPtr(new ItemGroupPo);
+  igPtr->m_id = -1;
 
   // JzgBaseInfo
   igPtr->m_deviceType = cardData.m_baseInfo.m_machineType;
@@ -162,6 +163,8 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
 
   for (int i = 0; i < 3; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
+
+    sampTypePtr->m_id = -1;
     sampTypePtr->m_sampType = SampType(i);
     sampTypePtr->m_itemGroupPtr = igPtr;
     sampTypePtr->m_isDelete = true;
@@ -170,6 +173,8 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
 
   for (int i = 0; i < 4; i++) {
     PeakValuePtr ptr(new PeakValuePo);
+
+    ptr->m_id = -1;
     ptr->m_peakType = (PeakType)i;
     bool isExist = (i < cardData.m_testPara.m_peakList.size());
     if (isExist) {
@@ -191,6 +196,8 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
   // JzgItemInfo
   for (int i = 0; i < 3; i++) {
     ItemPtr ptr(new ItemPo);
+
+    ptr->m_id = -1;
     ptr->m_itemType = (ItemType)i;
     bool isExist = (i < cardData.m_itemList.size());
     if (isExist) {
@@ -204,6 +211,9 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
 
       for (int j = 0; j < 6; j++) {
         RangePtr ptr2(new RangePo);
+
+        ptr2->m_id = -1;
+
         bool isExist2 = (j < cardData.m_itemList[i]->m_refList.size());
         if (isExist2) {
           const auto &jzgRef = cardData.m_itemList[i]->m_refList[j];
@@ -225,6 +235,8 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
         const auto &jzgCalib = cardData.m_itemList[i]->m_calList[j];
 
         SampPtr sampPtr(new SampPo);
+
+        sampPtr->m_id = -1;
 
         // ——— 一次遍历：寻找“匹配”或“首个可复用” ———
         {
@@ -269,7 +281,8 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
             sampPtr->m_calibMethon = ECalibrateMethod::FivePointPoly;
             break;
           default:
-            sampPtr->m_calibMethon = ECalibrateMethod::Unknown;
+            //为了防止程序崩溃
+            sampPtr->m_calibMethon = ECalibrateMethod::FourPointLogic;
             break;
         }
 
@@ -306,6 +319,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
 
       for (int j = 0; j < 6; j++) {
         RangePtr ptr2(new RangePo);
+        ptr2->m_id = -1;
         ptr2->m_minValue = 0;
         ptr2->m_maxValue = 10;
         ptr2->m_itemPtr = ptr;
@@ -317,6 +331,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
         auto sampTypePtr = igPtr->m_sampTypePtrVect[j];
 
         SampPtr sampPtr(new SampPo);
+        sampPtr->m_id = -1;
         sampPtr->m_sampTypePtr = sampTypePtr;
         sampPtr->m_calibMethon = ECalibrateMethod::FivePointLogic;
         sampPtr->m_itemPtr = ptr;

@@ -1,4 +1,4 @@
-#ifndef QRMODEL_H
+﻿#ifndef QRMODEL_H
 #define QRMODEL_H
 
 #include <stddef.h>
@@ -29,7 +29,7 @@ struct QrRange {
 struct QrItem {
   char m_name[20];          /** 项目名称 **/
   char m_unit[20];          /** 单位 **/
-  quint32 m_decimal;        /** 小数位数 **/
+  uint32_t m_decimal;       /** 小数位数 **/
   CalculateType m_calcType; /** 幅值计算类型 **/
 
   uint8_t m_rangeLen;

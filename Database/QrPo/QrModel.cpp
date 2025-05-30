@@ -1,9 +1,13 @@
-#include "QrModel.h"
+﻿#include "QrModel.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef _WIN32
+#define strtok_r(str, delim, saveptr) strtok_s((str), (delim), (saveptr))
+#endif
 
 // 序列化函数
 char *serializeQrModel(const struct QrModel *model) {
@@ -115,7 +119,9 @@ int deserializeQrModel(const char *str, QrModel *model) {
         uint16_t s = (uint16_t)strtoul(s_str, NULL, 16);
         uint16_t e = (uint16_t)strtoul(e_str, NULL, 16);
         uint16_t n = (uint16_t)strtoul(n_str, NULL, 16);
-        model->m_peakList[model->m_peakLen++] = (struct QrPeak){s, e, n};
+
+        struct QrPeak peak = {s, e, n};
+        model->m_peakList[model->m_peakLen++] = peak;
       }
       p = strtok_r(NULL, ",", &saveptr1);
     }
@@ -181,14 +187,13 @@ int deserializeQrModel(const char *str, QrModel *model) {
           char *inner_saveptr;
           char *s0 = strtok_r(samp_token, "^", &inner_saveptr);
           char *s1 = strtok_r(NULL, "^", &inner_saveptr);
-          char *s2 =
-              strtok_r(NULL, "^", &inner_saveptr);  // s2 是参数列表字符串
+          char *s2 = strtok_r(NULL, "^", &inner_saveptr);
 
           if (s0 && s1 && s2) {
-            struct QrSample samp = {
-                .m_sampType = (SampType)strtoul(s0, NULL, 16),
-                .m_calibMethon = (ECalibrateMethod)strtoul(s1, NULL, 16),
-                .m_paraLen = 0};
+            struct QrSample samp;
+            samp.m_sampType = (SampType)strtoul(s0, NULL, 16);
+            samp.m_calibMethon = (ECalibrateMethod)strtoul(s1, NULL, 16);
+            samp.m_paraLen = 0;
 
             // 单独解析参数列表
             char *param_saveptr;
