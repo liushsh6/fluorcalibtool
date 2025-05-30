@@ -282,8 +282,8 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
   char *buf = serializeQrModel(&model);
 
-  // QrModel model2;
-  // int isOk = deserializeQrModel(buf, &model2);
+  QrModel model2;
+  int isOk = deserializeQrModel(buf, &model2);
 
   std::string stdStrBuf = buf;
 
