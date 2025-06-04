@@ -2,7 +2,7 @@
 
 #include <QxOrm_Impl.h>
 
-#include "Database/Base/precompiled.h"
+#include "../Base/precompiled.h"
 #include "ItemPo.h"
 #include "PeakValuePo.h"
 #include "SampTypePo.h"

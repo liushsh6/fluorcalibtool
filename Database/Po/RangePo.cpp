@@ -2,7 +2,7 @@
 
 #include <QxOrm_Impl.h>
 
-#include "Database/Base/precompiled.h"
+#include "../Base/precompiled.h"
 
 QX_REGISTER_CPP_PO(RangePo)
 // QX_PERSISTABLE_CPP(RangePo)

@@ -2,7 +2,7 @@
 #define PODEF_H
 
 // 适用机型
-enum class DeviceType { DT_Fluor = 0, DT_FluorPet, DT_Handle };
+enum class DeviceType { DT_Fluor = 0, DT_FluorPet, DT_Handle, DT_Fluor2025 };
 
 // 峰值算法
 enum class PeakAlgor { PCM_Mean = 0, PCM_Area };

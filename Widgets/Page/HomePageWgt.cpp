@@ -17,8 +17,8 @@ HomePageWgt::HomePageWgt(QWidget *parent)
     : QWidget(parent), ui(new Ui::HomePageWgt) {
   ui->setupUi(this);
 
-  ui->btnAdd->setEnabled(false);
-  ui->btnDel->setEnabled(false);
+  // ui->btnAdd->setEnabled(false);
+  // ui->btnDel->setEnabled(false);
   connect(&LoginDlg::instance(), &LoginDlg::loginlogout, this, [=](bool on) {
     ui->btnAdd->setEnabled(on);
     ui->btnDel->setEnabled(on);
@@ -32,7 +32,8 @@ HomePageWgt::HomePageWgt(QWidget *parent)
   auto *delegateDevType =
       new EnumDelegate({{(int)DeviceType::DT_Fluor, tr("半自动荧光")},
                         {(int)DeviceType::DT_FluorPet, tr("半自动荧光宠物")},
-                        {(int)DeviceType::DT_Handle, tr("手持荧光")}});
+                        {(int)DeviceType::DT_Handle, tr("手持荧光")},
+                        {(int)DeviceType::DT_Handle, tr("半自动荧光2025")}});
 
   ui->btnSave->hide();
   ui->tableView->setEditTriggers(QTableView::NoEditTriggers);

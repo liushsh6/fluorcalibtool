@@ -66,7 +66,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
       ui->listViewSamp->selectionModel()->select(
           QItemSelection(spIndex, spIndex),
           QItemSelectionModel::Select | QItemSelectionModel::Rows);
-      this->updataSampData(ItemType::IT_T1, sampType->m_id);
+      this->updateSampData(ItemType::IT_T1, sampType->m_id);
       isSel = true;
     }
 
@@ -180,7 +180,7 @@ void CalibPageWgt::createDataGui() {
       QHeaderView::Stretch);
 
   // [2]
-  m_sampleModel = new QStandardItemModel(3, 1, this);
+  m_sampleModel = new QStandardItemModel(10, 1, this);
 
   QHash<QVariant, QString> items;
   for (auto key : m_sampleItems.keys()) {
@@ -198,7 +198,7 @@ void CalibPageWgt::createDataGui() {
 
             auto itemType = (ItemType)ui->toolBox->currentIndex();
             auto sIndex = m_sampleModel->data(current, Qt::UserRole).toInt();
-            this->updataSampData(itemType, sIndex);
+            this->updateSampData(itemType, sIndex);
             // ui->listView->update();
             // m_sampleModel->blockSignals(false);
           });
@@ -206,7 +206,7 @@ void CalibPageWgt::createDataGui() {
     auto itemType = (ItemType)index;
     auto sampId = currentSampIndex();
     if (sampId != -1) {
-      this->updataSampData(itemType, sampId);
+      this->updateSampData(itemType, sampId);
     }
   });
   connect(
@@ -271,7 +271,7 @@ long CalibPageWgt::currentSampIndex() {
   return -1;
 }
 
-void CalibPageWgt::updataSampData(ItemType itemType, long sampIndex) {
+void CalibPageWgt::updateSampData(ItemType itemType, long sampIndex) {
   auto sampMap = DataSrv::instance().sampPtrMap();
   auto sampPtr = sampMap[{sampIndex, itemType}];
 
@@ -538,6 +538,7 @@ void CalibPageWgt::on_btnSampAdd_clicked() {
   auto igPtr = DataSrv::instance().itemGroup();
   auto sTypeMap = DataSrv::instance().sampTypePtrMap();
 
+  qDebug() << m_sampleModel->rowCount() << sTypeMap.count();
   if (m_sampleModel->rowCount() != sTypeMap.count()) {
     QMessageBox::warning(this, tr(""), tr("数据库数据有误！请重新打开软件"));
     return;

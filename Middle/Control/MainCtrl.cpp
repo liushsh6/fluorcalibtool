@@ -6,4 +6,4 @@ void MainCtrl::setMainWin(MainWindow *win) { m_win = win; }
 
 MainWindow *MainCtrl::mainWin() { return m_win; }
 
-QString MainCtrl::version() { return QString("V0.5.10"); }
+QString MainCtrl::version() { return QString("V0.6.10"); }

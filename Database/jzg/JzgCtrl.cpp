@@ -281,7 +281,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
             sampPtr->m_calibMethon = ECalibrateMethod::FivePointPoly;
             break;
           default:
-            //为了防止程序崩溃
+            // 为了防止程序崩溃
             sampPtr->m_calibMethon = ECalibrateMethod::FourPointLogic;
             break;
         }

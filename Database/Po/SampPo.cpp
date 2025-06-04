@@ -2,8 +2,8 @@
 
 #include <QxOrm_Impl.h>
 
-#include "Database/Base/precompiled.h"
-#include "Database/Po/CalibDataPo.h"
+#include "../Base/precompiled.h"
+#include "../Po/CalibDataPo.h"
 
 QX_REGISTER_CPP_PO(SampPo)
 QX_PERSISTABLE_CPP(SampPo)
@@ -22,8 +22,8 @@ void register_class(QxClass<SampPo> &t) {
 
   t.relationManyToOne(&SampPo::m_itemPtr, "item_id");
   t.relationManyToOne(&SampPo::m_sampTypePtr, "samp_type_id");
-  // t.relationOneToMany(&SampPo::m_calibDataPtrVect, "list_calib_data",
-  //                     "samp_id");
+  t.relationOneToMany(&SampPo::m_calibDataPtrVect, "list_calib_data",
+                      "samp_id");
 
   // m_calibDataPtrVect
 }

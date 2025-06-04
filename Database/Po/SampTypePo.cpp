@@ -2,7 +2,7 @@
 
 #include <QxOrm_Impl.h>
 
-#include "Database/Base/precompiled.h"
+#include "../Base/precompiled.h"
 #include "SampPo.h"
 
 QX_REGISTER_CPP_PO(SampTypePo)
@@ -20,7 +20,7 @@ void register_class(QxClass<SampTypePo> &t) {
   t.data(&SampTypePo::m_isDelete, "is_delete");
 
   t.relationManyToOne(&SampTypePo::m_itemGroupPtr, "item_group_id");
-  t.relationOneToMany(&SampTypePo::m_sampPtrVect, "list_samp", "samp_id");
+  t.relationOneToMany(&SampTypePo::m_sampPtrVect, "list_samp", "samp_type_id");
 }
 }  // namespace qx
 

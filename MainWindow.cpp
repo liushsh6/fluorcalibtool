@@ -66,9 +66,9 @@ MainWindow::MainWindow(QWidget *parent)
   connect(m_navBtnGroup, &QButtonGroup::idClicked, ui->stackedWidget,
           &QStackedWidget::setCurrentIndex);
 
-  ui->tbtnEdit->setVisible(false);
-  ui->tbtnCalib->setVisible(false);
-  ui->tbtnMeasure->setVisible(false);
+  // ui->tbtnEdit->setVisible(false);
+  // ui->tbtnCalib->setVisible(false);
+  // ui->tbtnMeasure->setVisible(false);
 
   connect(&LoginDlg::instance(), &LoginDlg::levelOneLogin, this, [=]() {
     ui->tbtnEdit->setVisible(true);

@@ -36,7 +36,7 @@ class CalibPageWgt : public QWidget {
  private slots:
   long currentSampIndex();
 
-  void updataSampData(ItemType itemType, long sampIndex);
+  void updateSampData(ItemType itemType, long sampIndex);
 
   void decimalChanged(int dec);
 

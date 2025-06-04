@@ -155,6 +155,11 @@ void IGroupModel::fetchAll() {
   // query.orderDesc("id");
   qx::dao::fetch_by_query_with_all_relation(query, m_model);
 
+  // QStringList relMain;
+  // relMain << "list_item.list_samp.list_calib_data"
+  //         << "list_samp_type.list_samp.list_calib_data";
+  // qx::dao::fetch_all_with_relation(relMain, m_model);
+
   this->endResetModel();
 }
 

@@ -68,7 +68,6 @@ INCLUDEPATH += Public/Utils/magic_enum
 
 SOURCES += \
     Database/Base/APo.cpp \
-    Database/Memory/TItemGroupPo.cpp \
     Database/Po/CalibDataPo.cpp \
     Database/Po/ItemGroupPo.cpp \
     Database/Po/ItemPo.cpp \
@@ -139,7 +138,6 @@ HEADERS += \
     Database/Base/PoDef.h \
     Database/Base/export.h \
     Database/Base/precompiled.h \
-    Database/Memory/TItemGroupPo.h \
     Database/Po/CalibDataPo.h \
     Database/Po/ItemGroupPo.h \
     Database/Po/ItemPo.h \

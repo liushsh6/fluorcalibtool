@@ -38,14 +38,14 @@ ItemGroupPtr NewProjectDlg::getData() {
   itemGroup->m_name = ui->letName->text();
   itemGroup->m_collectingPoints = ui->sbxColle->value();
 
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 10; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
 
     sampTypePtr->m_id = -1;
     // sampTypePtr->m_sampIndex = i;
     sampTypePtr->m_sampType = SampType(i);
     sampTypePtr->m_itemGroupPtr = itemGroup;
-    sampTypePtr->m_isDelete = false;
+    sampTypePtr->m_isDelete = (i != 0);
     itemGroup->m_sampTypePtrVect << sampTypePtr;
   }
 
@@ -75,7 +75,7 @@ ItemGroupPtr NewProjectDlg::getData() {
       item->m_rangePtrVect << range;
     }
 
-    for (int j = 0; j < 3; j++) {
+    for (int j = 0; j < 10; j++) {
       auto sampTypePtr = itemGroup->m_sampTypePtrVect[j];
 
       SampPtr samp(new SampPo);
