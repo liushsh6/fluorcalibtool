@@ -1,5 +1,7 @@
 #include "DataSrv.h"
 
+#include <QVector>
+
 #include "Database/Po/CalibDataPo.h"
 #include "Database/Po/RangePo.h"
 
@@ -45,11 +47,46 @@ void DataSrv::initItemData() {
   for (auto itemPtr : m_igPtr->m_itemPtrVect) {
     m_itemPtrMap[itemPtr->m_itemType] = itemPtr;
 
-    for (auto sampPtr : itemPtr->m_sampPtrVect) {
-      m_sampPtrMap[{sampPtr->m_sampTypePtr->m_id, itemPtr->m_itemType}] =
-          sampPtr;
-      session += qx::dao::fetch_by_id_with_all_relation(sampPtr);
+    if (itemPtr->m_sampPtrVect.size() == m_igPtr->m_sampTypePtrVect.size()) {
+      std::sort(
+          itemPtr->m_sampPtrVect.begin(), itemPtr->m_sampPtrVect.end(),
+          [](SampPtr s1, SampPtr s2) -> bool { return s1->m_id < s2->m_id; });
+      for (int i = 0; i < itemPtr->m_sampPtrVect.size(); i++) {
+        auto sampPtr = itemPtr->m_sampPtrVect[i];
+        session += qx::dao::fetch_by_id_with_all_relation(sampPtr);
+        sampPtr->m_sampTypePtr = m_igPtr->m_sampTypePtrVect[i];
+
+        QVector<double> slobVect, reacVect;
+        sampPtr->getCalibData(slobVect, reacVect);
+        LOG_INFO << QString("============== %1,%2,%3")
+                        .arg((int)itemPtr->m_itemType)
+                        .arg(sampPtr->m_id)
+                        .arg(sampPtr->m_sampTypePtr->m_id)
+                 << slobVect << reacVect;
+
+        m_sampPtrMap[{sampPtr->m_sampTypePtr->m_id, itemPtr->m_itemType}] =
+            sampPtr;
+      }
     }
+
+    /*
+  int i = 0;
+  for (auto sampPtr : itemPtr->m_sampPtrVect) {
+    session += qx::dao::fetch_by_id_with_all_relation(sampPtr);
+    sampPtr->m_sampTypePtr = m_igPtr->m_sampTypePtrVect[i];
+
+    QVector<double> slobVect, reacVect;
+    sampPtr->getCalibData(slobVect, reacVect);
+    LOG_INFO << QString("============== %1,%2")
+                    .arg((int)itemPtr->m_itemType)
+                    .arg(sampPtr->m_sampTypePtr->m_id)
+             << slobVect << reacVect;
+
+    m_sampPtrMap[{sampPtr->m_sampTypePtr->m_id, itemPtr->m_itemType}] =
+        sampPtr;
+    i++;
+  }
+*/
   }
 
   if (!session.isValid()) {
