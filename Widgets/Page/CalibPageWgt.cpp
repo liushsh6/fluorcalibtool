@@ -505,7 +505,7 @@ void CalibPageWgt::on_btnSampDel_clicked() {
   for (auto val : sTypeMap) {
     sum += val->m_isDelete;
   }
-  if (sum >= 2) return;
+  if (sum >= 9) return;
 
   if (m_sampleModel->rowCount() != sTypeMap.count()) {
     QMessageBox::warning(this, tr(""), tr("数据库数据有误！请重新打开软件"));
@@ -543,6 +543,13 @@ void CalibPageWgt::on_btnSampAdd_clicked() {
     QMessageBox::warning(this, tr(""), tr("数据库数据有误！请重新打开软件"));
     return;
   }
+
+  int sum = 0;
+  for (auto val : sTypeMap) {
+    sum += val->m_isDelete;
+  }
+  qDebug() << sum;
+  if (sum <= 7) return;
 
   for (int i = 0; i < m_sampleModel->rowCount(); i++) {
     if (ui->listViewSamp->isRowHidden(i)) {
