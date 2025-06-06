@@ -3,7 +3,6 @@
 #include <QxOrm_Impl.h>
 
 #include "../Base/precompiled.h"
-#include "CalibDataPo.h"
 #include "RangePo.h"
 #include "SampPo.h"
 

@@ -39,13 +39,11 @@ class CardPageWgt : public QWidget {
 
   void on_btnSaveQRcode_clicked();
 
-  void on_btnTest_clicked();
-
-  void on_btnTest_2_clicked();
-
   void on_btnBrowserClear_clicked();
 
   void on_btnSave_clicked();
+
+  void on_btnReagentQRcode_clicked();
 
  private:
   void setSerialControlsEnabled(bool enabled);

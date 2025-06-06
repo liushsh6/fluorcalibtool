@@ -7,5 +7,6 @@
         <file>Res/csszxsw.png</file>
         <file>Res/main/measure.svg</file>
         <file>Res/other/refresh.svg</file>
+        <file>Res/trigger.sql</file>
     </qresource>
 </RCC>

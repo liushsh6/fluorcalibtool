@@ -2,8 +2,9 @@
 
 #include <QVector>
 
-#include "Database/Po/CalibDataPo.h"
 #include "Database/Po/RangePo.h"
+#include "Database/Po/SampPo.h"
+#include "Database/Po/SampTypePo.h"
 
 DataSrv::DataSrv(QObject *parent) : QObject{parent} {
   m_model = new IGroupModel(this);
@@ -58,11 +59,6 @@ void DataSrv::initItemData() {
 
         QVector<double> slobVect, reacVect;
         sampPtr->getCalibData(slobVect, reacVect);
-        LOG_INFO << QString("============== %1,%2,%3")
-                        .arg((int)itemPtr->m_itemType)
-                        .arg(sampPtr->m_id)
-                        .arg(sampPtr->m_sampTypePtr->m_id)
-                 << slobVect << reacVect;
 
         m_sampPtrMap[{sampPtr->m_sampTypePtr->m_id, itemPtr->m_itemType}] =
             sampPtr;

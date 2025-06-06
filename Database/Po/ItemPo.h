@@ -8,10 +8,6 @@
 
 class RangePo;
 class SampPo;
-class CalibDataPo;
-
-typedef QSharedPointer<CalibDataPo> CalibDataPtr;
-typedef QVector<CalibDataPtr> CalibDataPtrVect;
 
 typedef QSharedPointer<RangePo> RangePtr;
 typedef QVector<RangePtr> RangePtrVect;

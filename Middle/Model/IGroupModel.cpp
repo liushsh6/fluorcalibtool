@@ -136,7 +136,9 @@ void IGroupModel::remove(int row) {
   auto index = m_model.size() - 1 - row;
 
   // 刷新数据库
-  qx::dao::delete_by_id(m_model.at(index));
+  // qx::dao::delete_by_id(m_model.at(index));
+
+  qx::dao::destroy_by_id(m_model.at(index));
 
   // 内存中删除一条数据
   m_model.erase(m_model.begin() + index);

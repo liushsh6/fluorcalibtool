@@ -378,56 +378,8 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 }
 
 void CardPageWgt::on_btnSaveQRcode_clicked() {
-  auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""));
-
+  auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""), "*.png");
   m_qrCode.save(fileName);
-}
-
-void CardPageWgt::on_btnTest_clicked() {
-  auto igPtr = DataSrv::instance().itemGroup();
-  auto jzgModel = JzgCtrl::fromItemGroupPtr(igPtr);
-
-  QByteArray buffer;
-  QDataStream tempStream(&buffer, QIODevice::WriteOnly);
-  tempStream.setVersion(QDataStream::Qt_4_8);
-  tempStream << jzgModel;
-
-  qint8 data1 = 2;
-  qint16 dataSize = buffer.size() - 2;
-
-  QFile file("wode.bin");
-  if (!file.open(QIODevice::WriteOnly)) {
-    return;
-  }
-
-  QDataStream out(&file);
-  out.setVersion(QDataStream::Qt_4_8);
-
-  out << data1 << dataSize;                        // 写入数据大小
-  out.writeRawData(buffer.constData(), dataSize);  // 写入实际数据
-
-  file.close();
-}
-
-void CardPageWgt::on_btnTest_2_clicked() {
-  QString hexString =
-      "000000000000000800580058004300430000000100258c92000000040041004100000004"
-      "0042004201000000000000000100000000000000ea600000000000000001f40000000200"
-      "000000000000000000000000000000000000000000000000000001000000020052000000"
-      "000000000000000000000000000000000000000000000000000000000100000000000000"
-      "0000000000000000000000000000000001ff000000000000000000010000000000000000"
-      "00000000000000000000000000000000000000000000000000000000";
-
-  m_dataBuffer = QByteArray::fromHex(hexString.toUtf8());
-
-  quint64 sum = 0;
-  for (int i = 0; i < m_dataBuffer.size(); i++) {
-    sum += m_dataBuffer[i];
-  }
-  LOG_DEBUG << "!!!!!!!!" << sum << sum % 8;
-
-  m_curSta = WriteReady;
-  CardReader::instance().readUid();
 }
 
 void CardPageWgt::on_btnBrowserClear_clicked() { ui->textBrowser->clear(); }
@@ -447,4 +399,24 @@ void CardPageWgt::on_btnSave_clicked() {
 
   auto mainWgt = MainCtrl::instance().mainWin();
   mainWgt->setSideBarText(MainWindow::SB_Card, tr("制卡"));
+}
+
+void CardPageWgt::on_btnReagentQRcode_clicked() {
+  auto igPtr = DataSrv::instance().itemGroup();
+  QString stdStrBuf =
+      QString("%1 %2").arg(igPtr->m_code).arg(igPtr->m_batchNumber);
+
+  ui->textBrowser->append(stdStrBuf);
+
+  LOG_INFO << "generate qr code" << stdStrBuf.size();
+  std::string filePath = "out2.png";
+  std::string errStr;
+  if (QrCodeSrv::writeQrCode(stdStrBuf.toStdString(), filePath, errStr)) {
+    // if (QrCodeSrv::writeQrCode(compData.toStdString(), filePath, errStr)) {
+    QMessageBox::warning(this, tr("警告"), QString::fromStdString(errStr));
+    return;
+  }
+
+  m_qrCode = QPixmap(QString::fromStdString(filePath));
+  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
 }

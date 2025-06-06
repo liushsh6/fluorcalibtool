@@ -4,7 +4,7 @@
 #include <QScatterSeries>
 #include <QValueAxis>
 
-#include "Database/Po/CalibDataPo.h"
+#include "Database/Po/SampPo.h"
 #include "Public/CalAlgo/Detail/CalDetail.h"
 #include "Public/CalAlgo/Srv/CalAlgoAgent.h"
 #include "QrCode/CalibrateParam.h"
@@ -59,13 +59,13 @@ void CalibGraphWgt::saveSamp() {
 }
 
 void CalibGraphWgt::setText(ECalibrateMethod method,
-                           std::vector<double> paramVect) {
+                            std::vector<double> paramVect) {
   auto text = calParaStr(paramVect, CalDetail::paramNameVect(method));
   ui->lblParamsShow->setText(text);
 }
 
 QString CalibGraphWgt::calParaStr(const std::vector<double> &paraVect,
-                                 const std::vector<QString> &paramNameVect) {
+                                  const std::vector<QString> &paramNameVect) {
   QStringList paramList;
   for (std::size_t index = 0;
        (index < paraVect.size() && index < paramNameVect.size()); ++index) {
@@ -77,8 +77,8 @@ QString CalibGraphWgt::calParaStr(const std::vector<double> &paraVect,
 }
 
 void CalibGraphWgt::setGraph(ECalibrateMethod method, QVector<double> slobVect,
-                            QVector<double> reacVect,
-                            std::vector<double> paramVect) {
+                             QVector<double> reacVect,
+                             std::vector<double> paramVect) {
   m_paramsVect.assign(paramVect.begin(), paramVect.end());
 
   double xMinValue;

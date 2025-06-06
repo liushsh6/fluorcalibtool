@@ -25,7 +25,7 @@ class APP_DLL_EXPORT SampPo : public APo {
   ItemPtr m_itemPtr;         /** 对应的项目 **/
   SampTypePtr m_sampTypePtr; /** 对应的样本 **/
 
-  CalibDataPtrVect m_calibDataPtrVect; /** 定标数据 1->n **/
+  // CalibDataPtrVect m_calibDataPtrVect; /** 定标数据 1->n **/
 };
 
 QX_REGISTER_HPP_PO(SampPo, APo, 0)

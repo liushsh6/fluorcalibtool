@@ -5,6 +5,7 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 # this will make all Makefile includes to absolute paths
 QMAKE_PROJECT_DEPTH = 0
 
+DEFINES += _QX_ENABLE_SQLITE_FOREIGN_KEYS_ON
 
 CONFIG += c++17
 
@@ -68,7 +69,6 @@ INCLUDEPATH += Public/Utils/magic_enum
 
 SOURCES += \
     Database/Base/APo.cpp \
-    Database/Po/CalibDataPo.cpp \
     Database/Po/ItemGroupPo.cpp \
     Database/Po/ItemPo.cpp \
     Database/Po/PeakValuePo.cpp \
@@ -138,7 +138,6 @@ HEADERS += \
     Database/Base/PoDef.h \
     Database/Base/export.h \
     Database/Base/precompiled.h \
-    Database/Po/CalibDataPo.h \
     Database/Po/ItemGroupPo.h \
     Database/Po/ItemPo.h \
     Database/Po/PeakValuePo.h \
@@ -246,3 +245,6 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 RESOURCES += \
     res.qrc
+
+DISTFILES += \
+    Res/trigger.sql

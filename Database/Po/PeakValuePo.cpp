@@ -11,7 +11,7 @@ namespace qx {
 
 template <>
 void register_class(QxClass<PeakValuePo> &t) {
-  t.setName("t_peak_value");
+  t.setName("d_peak_value");
 
   t.id(&PeakValuePo::m_id, "id");
 

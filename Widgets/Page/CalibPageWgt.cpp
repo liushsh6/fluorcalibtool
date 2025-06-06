@@ -8,7 +8,6 @@
 #include <QValueAxis>
 
 #include "Common/GlobalEnum.h"
-#include "Database/Po/CalibDataPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampPo.h"
@@ -64,8 +63,9 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
     if (!sampType->m_isDelete && !isSel) {
       ui->listViewSamp->selectionModel()->clearSelection();
       ui->listViewSamp->selectionModel()->select(
-          QItemSelection(spIndex, spIndex),
-          QItemSelectionModel::Select | QItemSelectionModel::Rows);
+          spIndex, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+      ui->listViewSamp->selectionModel()->setCurrentIndex(
+          spIndex, QItemSelectionModel::NoUpdate);
       this->updateSampData(ItemType::IT_T1, sampType->m_id);
       isSel = true;
     }
@@ -107,6 +107,8 @@ void CalibPageWgt::hideEvent(QHideEvent *e) {
     ui->toolBox->removeItem(0);
     ui->cbbVerifyItemSel->removeItem(0);
   }
+
+  ui->listViewSamp->selectionModel()->clearSelection();
 
   ui->toolBox->blockSignals(false);
 
@@ -194,8 +196,11 @@ void CalibPageWgt::createDataGui() {
           &QItemSelectionModel::currentRowChanged, this,
           [=](const QModelIndex &current, const QModelIndex &previous) {
             Q_UNUSED(previous)
+            if (!current.isValid()) return;
+
             // m_sampleModel->blockSignals(true);
 
+            LOG_INFO << "change...";
             auto itemType = (ItemType)ui->toolBox->currentIndex();
             auto sIndex = m_sampleModel->data(current, Qt::UserRole).toInt();
             this->updateSampData(itemType, sIndex);
@@ -274,6 +279,8 @@ long CalibPageWgt::currentSampIndex() {
 void CalibPageWgt::updateSampData(ItemType itemType, long sampIndex) {
   auto sampMap = DataSrv::instance().sampPtrMap();
   auto sampPtr = sampMap[{sampIndex, itemType}];
+
+  if (sampPtr == nullptr) return;
 
   // 将内存数据同步到界面
   QByteArray buf = sampPtr->m_calibDataBlob;

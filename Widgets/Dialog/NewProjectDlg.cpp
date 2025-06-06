@@ -16,7 +16,8 @@ NewProjectDlg::NewProjectDlg(QWidget *parent)
   ui->letCode->setValidator(new QRegExpValidator(rx, this));
   ui->letName->setValidator(new QRegExpValidator(rx, this));
 
-  ui->detExpire->setDate(QDate::currentDate());
+  ui->detExpire->setDate(QDate::currentDate().addYears(2));
+  ui->letBatch->setText(QDate::currentDate().toString("yyyyMMdd"));
 
   connect(ui->buttonBox, &QDialogButtonBox::accepted, this,
           &NewProjectDlg::accept);
