@@ -148,37 +148,27 @@
             <string>计算验证</string>
            </property>
            <layout class="QGridLayout" name="gridLayout_3">
-            <item row="2" column="1">
+            <item row="1" column="1">
              <widget class="QPushButton" name="btnCalcAbs">
               <property name="text">
                <string>计算幅度</string>
               </property>
              </widget>
             </item>
-            <item row="2" column="3">
-             <widget class="QPushButton" name="btnClear">
-              <property name="text">
-               <string>清空</string>
-              </property>
-             </widget>
+            <item row="0" column="1" colspan="3">
+             <widget class="QTableView" name="tableViewVerify"/>
             </item>
-            <item row="2" column="2">
+            <item row="1" column="2">
              <widget class="QPushButton" name="btnCalcSlob">
               <property name="text">
                <string>反算溶度</string>
               </property>
              </widget>
             </item>
-            <item row="1" column="1" colspan="3">
-             <widget class="QTableView" name="tableViewVerify"/>
-            </item>
-            <item row="0" column="2" colspan="2">
-             <widget class="QComboBox" name="cbbVerifyItemSel"/>
-            </item>
-            <item row="0" column="1">
-             <widget class="QLabel" name="label_2">
+            <item row="1" column="3">
+             <widget class="QPushButton" name="btnClear">
               <property name="text">
-               <string>项目</string>
+               <string>清空</string>
               </property>
              </widget>
             </item>

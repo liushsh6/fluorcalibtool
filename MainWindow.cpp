@@ -85,16 +85,6 @@ MainWindow::MainWindow(QWidget *parent)
     qCritical() << "创建 trg_item_delete 失败：" << query.lastError().text();
   }
 
-  // 4) 创建 trg_samp_delete
-  // if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_samp_delete "
-  //                 "AFTER DELETE ON d_samp "
-  //                 "FOR EACH ROW "
-  //                 "BEGIN "
-  //                 "  DELETE FROM d_peak_value WHERE samp_id = OLD.id; "
-  //                 "END")) {
-  //   qCritical() << "创建 trg_samp_delete 失败：" << query.lastError().text();
-  // }
-
   // 5) 重新启用外键约束
   if (!query.exec("PRAGMA foreign_keys = ON")) {
     qCritical() << "执行 PRAGMA foreign_keys = ON 失败："

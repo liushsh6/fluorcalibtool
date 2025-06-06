@@ -23,7 +23,7 @@
       </font>
      </property>
      <property name="text">
-      <string>中弦生物科技有限公司</string>
+      <string>用户登陆</string>
      </property>
      <property name="alignment">
       <set>Qt::AlignCenter</set>

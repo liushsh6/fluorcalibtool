@@ -82,7 +82,7 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
     if (!itemMap[key]->m_isDelete) {
       auto &itemWgt = m_itemWgtMap[key];
       ui->toolBox->addItem(itemWgt.m_toolWgt, itemWgt.m_name);
-      ui->cbbVerifyItemSel->addItem(itemWgt.m_name, (int)key);
+      // ui->cbbVerifyItemSel->addItem(itemWgt.m_name, (int)key);
 
       itemWgt.m_toolWgt->setItemPtr(itemMap[key]);
     } else {
@@ -105,7 +105,7 @@ void CalibPageWgt::hideEvent(QHideEvent *e) {
 
   while (ui->toolBox->count() > 0) {
     ui->toolBox->removeItem(0);
-    ui->cbbVerifyItemSel->removeItem(0);
+    // ui->cbbVerifyItemSel->removeItem(0);
   }
 
   ui->listViewSamp->selectionModel()->clearSelection();
@@ -199,8 +199,6 @@ void CalibPageWgt::createDataGui() {
             if (!current.isValid()) return;
 
             // m_sampleModel->blockSignals(true);
-
-            LOG_INFO << "change...";
             auto itemType = (ItemType)ui->toolBox->currentIndex();
             auto sIndex = m_sampleModel->data(current, Qt::UserRole).toInt();
             this->updateSampData(itemType, sIndex);
@@ -213,6 +211,11 @@ void CalibPageWgt::createDataGui() {
     if (sampId != -1) {
       this->updateSampData(itemType, sampId);
     }
+
+    m_calibModel->setHeaderData(0, Qt::Horizontal,
+                                QString(tr("T%1溶度")).arg(index + 1));
+    m_calibModel->setHeaderData(1, Qt::Horizontal,
+                                QString(tr("T%1反应度")).arg(index + 1));
   });
   connect(
       m_sampleModel, &QStandardItemModel::dataChanged, this,
@@ -226,9 +229,6 @@ void CalibPageWgt::createDataGui() {
               (SampType)m_sampleModel->data(topLeft, Qt::EditRole).toInt();
 
           ui->wgtGraphics->setTitle(enumToUiString(sTypeMap[sId]->m_sampType));
-
-          LOG_DEBUG << topLeft << bottomRight << roles
-                    << (int)sTypeMap[sId]->m_sampType;
         }
       });
 
@@ -468,7 +468,8 @@ void CalibPageWgt::on_btnClear_clicked() {
 }
 
 void CalibPageWgt::on_btnCalcSlob_clicked() {
-  auto itemType = (ItemType)ui->cbbVerifyItemSel->currentData().toInt();
+  // auto itemType = (ItemType)ui->cbbVerifyItemSel->currentData().toInt();
+  auto itemType = (ItemType)ui->toolBox->currentIndex();
   auto method = (ECalibrateMethod)ui->cbbCalibType->currentData().toInt();
   auto calPtr = CalAlgoAgent::instance().create(method);
   if (calPtr->init(ui->wgtGraphics->paramsVect())) {
@@ -481,9 +482,12 @@ void CalibPageWgt::on_btnCalcSlob_clicked() {
       m_itemWgtMap[itemType].m_toolWgt->getLineRange(min, max);
       if (calPtr->calcC(x, y, min, max)) {
         m_verifyModel->setData(m_verifyModel->index(i, 0), y);
+        return;
       }
     }
   }
+
+  QMessageBox::warning(this, tr("警告"), tr("溶度计算失败！"));
 }
 
 void CalibPageWgt::on_btnCalcAbs_clicked() {
@@ -497,9 +501,12 @@ void CalibPageWgt::on_btnCalcAbs_clicked() {
 
       if (calPtr->calcR(y, x)) {
         m_verifyModel->setData(m_verifyModel->index(i, 1), x);
+        return;
       }
     }
   }
+
+  QMessageBox::warning(this, tr("警告"), tr("幅度计算失败！"));
 }
 
 void CalibPageWgt::on_btnSampDel_clicked() {
