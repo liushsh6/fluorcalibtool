@@ -51,6 +51,14 @@ class CardPageWgt : public QWidget {
   QString getStatusMessage(HXW523::CardStatus status) const;
 
  private:
+  void serialOpen();
+  void serialClose();
+  void readOpen();
+  void readClose();
+  void writeOpen();
+  void writeClose();
+
+ private:
   Ui::CardPageWgt *ui;
 
   ItemGroupPtr m_curIgPtr;

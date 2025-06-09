@@ -56,6 +56,9 @@
       </item>
       <item row="1" column="4">
        <widget class="QPushButton" name="btnWriteCard">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
         <property name="text">
          <string>开始写卡</string>
         </property>
@@ -81,6 +84,9 @@
       </item>
       <item row="2" column="4">
        <widget class="QPushButton" name="btnReadCard">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
         <property name="text">
          <string>开始验卡</string>
         </property>

@@ -35,7 +35,7 @@ void CardReader::close() { m_hxw523->close(); }
 
 bool CardReader::isOpen() { return m_hxw523->isOpen(); }
 
-bool CardReader::isExecute() { return m_isExec; }
+bool CardReader::isBusy() { return m_isExec; }
 
 bool CardReader::writeData(QByteArray buf) {
   if (!isOpen()) {
@@ -343,7 +343,7 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
       // other cmd
       else if (cmd == HXW523::ECC_GetUid) {
         m_cardUid = data;
-        emit readCardId();
+        emit readCardId(m_cardUid);
       }
 
       if (m_cmdQueue.isEmpty()) {

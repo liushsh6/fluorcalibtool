@@ -27,7 +27,7 @@ class CardReader : public QObject, public Singleton<CardReader> {
   bool open(QString dev);
   void close();
   bool isOpen();
-  bool isExecute();
+  bool isBusy();
 
   // 读写块
   bool writeData(QByteArray buf);
@@ -46,7 +46,7 @@ class CardReader : public QObject, public Singleton<CardReader> {
   void cardStatus(HXW523::CardStatus);
   void readReady(QByteArray);
   void closing();
-  void readCardId();
+  void readCardId(QByteArray cardId);
 
  private slots:
   void protocolError(HXW523::ProtocolError err);
