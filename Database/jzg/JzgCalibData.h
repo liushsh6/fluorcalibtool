@@ -36,8 +36,8 @@ class JzgCalibData {
   QList<double> m_c;
 
   QList<double> m_rangeMax;       // 幅度上限分段点
-  QList<double> m_densityMax;     // 溶度上限
-  QList<double> m_scalerDensity;  // 定标溶度值
+  QList<double> m_densityMax;     // 浓度上限
+  QList<double> m_scalerDensity;  // 定标浓度值
   QList<double> m_scalerRange;    // 定标幅度值
 
   // 在 JzgCalibData 中

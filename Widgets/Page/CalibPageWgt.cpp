@@ -167,9 +167,9 @@ void CalibPageWgt::createDataGui() {
   ui->cbbCalibType->blockSignals(false);
   //[1]
   m_calibModel = new QStandardItemModel(0, 4, this);
-  m_calibModel->setHeaderData(0, Qt::Horizontal, tr("T1溶度"));
+  m_calibModel->setHeaderData(0, Qt::Horizontal, tr("T1浓度"));
   m_calibModel->setHeaderData(1, Qt::Horizontal, tr("T1反应度"));
-  m_calibModel->setHeaderData(2, Qt::Horizontal, tr("计算溶度"));
+  m_calibModel->setHeaderData(2, Qt::Horizontal, tr("计算浓度"));
   m_calibModel->setHeaderData(3, Qt::Horizontal, tr("偏差"));
 
   ui->tableViewCalib->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
@@ -213,7 +213,7 @@ void CalibPageWgt::createDataGui() {
     }
 
     m_calibModel->setHeaderData(0, Qt::Horizontal,
-                                QString(tr("T%1溶度")).arg(index + 1));
+                                QString(tr("T%1浓度")).arg(index + 1));
     m_calibModel->setHeaderData(1, Qt::Horizontal,
                                 QString(tr("T%1反应度")).arg(index + 1));
   });
@@ -234,7 +234,7 @@ void CalibPageWgt::createDataGui() {
 
   //[1]
   m_verifyModel = new QStandardItemModel(5, 2, this);
-  m_verifyModel->setHeaderData(0, Qt::Horizontal, tr("溶度"));
+  m_verifyModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
   m_verifyModel->setHeaderData(1, Qt::Horizontal, tr("反应度"));
 
   ui->tableViewVerify->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate);
@@ -487,7 +487,7 @@ void CalibPageWgt::on_btnCalcSlob_clicked() {
     }
   }
 
-  QMessageBox::warning(this, tr("警告"), tr("溶度计算失败！"));
+  QMessageBox::warning(this, tr("警告"), tr("浓度计算失败！"));
 }
 
 void CalibPageWgt::on_btnCalcAbs_clicked() {

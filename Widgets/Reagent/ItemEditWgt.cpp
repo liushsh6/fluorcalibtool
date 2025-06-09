@@ -14,7 +14,7 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
   QRegExp rx("^[A-Za-z0-9_-]+$");
   ui->letName->setValidator(new QRegExpValidator(rx, this));
 
-  QRegExp rx2("^[-A-Za-z0-9_+=*/><]+$");
+  QRegExp rx2("^[-A-Za-z0-9_+=%*/><]+$");
   ui->letUnit->setValidator(new QRegExpValidator(rx2, this));
 
   //[0]

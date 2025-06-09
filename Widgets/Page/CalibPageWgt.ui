@@ -161,7 +161,7 @@
             <item row="1" column="2">
              <widget class="QPushButton" name="btnCalcSlob">
               <property name="text">
-               <string>反算溶度</string>
+               <string>反算浓度</string>
               </property>
              </widget>
             </item>

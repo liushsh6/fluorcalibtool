@@ -22,7 +22,7 @@ CalibGraphWgt::CalibGraphWgt(QWidget *parent)
   // 添加坐标轴
   auto axisX = new QValueAxis();
   auto axisY = new QValueAxis();
-  axisX->setTitleText(tr("溶度(X)"));
+  axisX->setTitleText(tr("浓度(X)"));
   axisY->setTitleText(tr("反应度(Y)"));
   chart->addAxis(axisX, Qt::AlignBottom);
   chart->addAxis(axisY, Qt::AlignLeft);

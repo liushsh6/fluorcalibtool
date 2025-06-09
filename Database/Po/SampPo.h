@@ -15,7 +15,7 @@ class APP_DLL_EXPORT SampPo : public APo {
                     const QVector<double> &reacVect);
   void getCalibData(QVector<double> &slobVect, QVector<double> &reacVect);
 
-  QByteArray m_calibDataBlob; /** {溶度,反应度}列表 **/
+  QByteArray m_calibDataBlob; /** {浓度,反应度}列表 **/
 
  public:
   ECalibrateMethod m_calibMethon; /** 定标方法 **/
