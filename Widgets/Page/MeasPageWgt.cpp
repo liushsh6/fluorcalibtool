@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include "CalAlgo/MeasAlgoSrv.h"
+#include "CalAlgo/SignalAnalyzer.h"
 #include "Middle/Control/MainCtrl.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
@@ -123,71 +124,114 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
     auto axisY = chart->axes(Qt::Vertical).first();
 
     m_testTimes++;
+    QString showText =
+        QString(QString::fromStdString("第%1次")).arg(m_testTimes);
 
     QList<QStandardItem *> dataItems;
-    std::vector<uint16_t> dataVect;
 
-    //[1]
     ContiMeasRpy rpy;
     if (rpy.jsonFrom(data)) {
-      QLineSeries *series = new QLineSeries(chart);
+      // 1.准备原始数据
+      std::vector<uint16_t> rawSignal(rpy.m_data.size() / 2);
+      int maxVal = 0;
       for (int i = 0; i < rpy.m_data.size(); i += 2) {
         uint16_t yDat =
             ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
+        rawSignal[i / 2] = yDat;
 
-        dataVect.push_back(yDat);
+        if (maxVal < yDat) maxVal = yDat;
+      }
 
-        series->append(i / 2, yDat);
+      const auto igPtr = DataSrv::instance().itemGroup();
+      std::vector<range_t> rangeVect;
+      std::vector<int> numVect;
+      for (int i = 0; i < igPtr->m_peakValuePtrVect.size(); i++) {
+        auto peakPtr = igPtr->m_peakValuePtrVect.at(i);
+        numVect.push_back(peakPtr->m_number);
+        rangeVect.push_back({peakPtr->m_startPos, peakPtr->m_endPos});
+      }
+
+      // 1.信号处理
+      SignalAnalyzer analyzer(rawSignal);
+      auto peakVect = analyzer.findPeaks(rangeVect);
+
+      uint16_t baseLine = 0;
+      if (ui->cbxIsRemoveBase->isChecked()) baseLine = analyzer.findBaseLine();
+
+      QList<QAbstractSeries *> attached;
+
+      // 2.显示处理后的信号
+      QLineSeries *series = new QLineSeries(chart);
+      for (int i = 0; i < rawSignal.size(); i++) {
+        auto val = rawSignal[i] - baseLine;
+
+        series->append(i, val);
 
         auto *item = new QStandardItem();
-        item->setData(yDat, Qt::EditRole);
+        item->setData(val, Qt::EditRole);
         dataItems.append(item);
       }
-      m_dataVectVect.push_back(dataVect);
+      axisY->setRange(0, maxVal);
 
       chart->addSeries(series);
       series->attachAxis(axisX);
       series->attachAxis(axisY);
-
       m_seriesVect.push_back(series);
 
-      QString showText =
-          QString(QString::fromStdString("第%1次")).arg(m_testTimes);
+      attached << series;
+
+      // 3.为每个峰画一条红色虚线
+      for (const auto &pk : peakVect) {
+        QLineSeries *peakLine = new QLineSeries(chart);
+        peakLine->append(pk.first, 0);                     // 底部
+        peakLine->append(pk.first, pk.second - baseLine);  // 顶部
+
+        QPen pen(Qt::red);
+        pen.setStyle(Qt::SolidLine);
+        pen.setWidth(1);
+        peakLine->setPen(pen);
+
+        chart->addSeries(peakLine);
+        peakLine->attachAxis(axisX);
+        peakLine->attachAxis(axisY);
+
+        chart->legend()->markers(peakLine).back()->setVisible(false);
+        attached << peakLine;
+      }
 
       m_dataModel->appendRow(dataItems);
       m_dataModel->setHeaderData(m_dataModel->rowCount() - 1, Qt::Vertical,
                                  showText);
 
-      const auto marker = chart->legend()->markers().back();
+      const auto marker = chart->legend()->markers(series).back();
       marker->setLabel(showText);
+
+      m_seriesGroup[marker] = attached;
+
       connect(marker, &QLegendMarker::clicked, this,
               &MeasPageWgt::handleMarkerClicked);
 
-      //[2]
-      const auto igPtr = DataSrv::instance().itemGroup();
-      QMap<PeakType, int> resultMap;
-      for (int i = 0; i < igPtr->m_peakValuePtrVect.size(); i++) {
-        auto peakPtr = igPtr->m_peakValuePtrVect.at(i);
-        auto begin = dataVect.begin() + peakPtr->m_startPos;
-        auto end = dataVect.begin() + peakPtr->m_endPos;
-
-        std::vector<uint16_t> data{begin, end};
-        if (igPtr->m_peakAlgor == PeakAlgor::PCM_Area) {
-          MeasAlgoSrv::areaMethod(data, peakPtr->m_number,
-                                  resultMap[peakPtr->m_peakType]);
-        } else {
-          MeasAlgoSrv::meanMethod(data, peakPtr->m_number, peakPtr->m_number,
-                                  resultMap[peakPtr->m_peakType]);
-        }
-      }
-
-      if (resultMap.size() >= 4) {
+      // 计算相关值
+      if (peakVect.size() >= 4) {
         QList<QStandardItem *> resultItems;
 
-        double c = resultMap[PeakType::PT_C];
-        double t1 = resultMap[PeakType::PT_T1];
-        double t2 = resultMap[PeakType::PT_T2];
-        double t3 = resultMap[PeakType::PT_T3] + 1;
+        double c, t1, t2, t3;
+        if (igPtr->m_peakAlgor == PeakAlgor::PCM_Area) {
+          c = analyzer.areaMethod(peakVect[0], numVect[0]);
+          t1 = analyzer.areaMethod(peakVect[0], numVect[0]);
+          t2 = analyzer.areaMethod(peakVect[0], numVect[0]);
+          t3 = analyzer.areaMethod(peakVect[0], numVect[0]);
+        } else {
+          c = analyzer.meanMethod(peakVect[0], numVect[0]);
+          t1 = analyzer.meanMethod(peakVect[0], numVect[0]);
+          t2 = analyzer.meanMethod(peakVect[0], numVect[0]);
+          t3 = analyzer.meanMethod(peakVect[0], numVect[0]);
+        }
+
+        // double c = peakVect[0].second;
+        // double t1 = peakVect[1].second;
+        // double t2 = peakVect[2].second;
+        // double t3 = peakVect[3].second;
 
         std::array<double, c_algoNum> rstArr;
         rstArr[0] = c;
@@ -263,45 +307,44 @@ void MeasPageWgt::on_btnStartMeasure_clicked() {
 }
 
 void MeasPageWgt::handleMarkerClicked() {
-  auto marker = qobject_cast<QLegendMarker *>(sender());
-  Q_ASSERT(marker);
+  auto *marker = qobject_cast<QLegendMarker *>(sender());
+  if (!marker) return;
 
-  switch (marker->type()) {
-    case QLegendMarker::LegendMarkerTypeXY: {
-      marker->series()->setVisible(!marker->series()->isVisible());
-      marker->setVisible(true);
+  const QList<QAbstractSeries *> group = m_seriesGroup.value(marker);
+  const bool willBeVisible = !marker->series()->isVisible();
+  auto chart = ui->chartView->chart();
 
-      // Dim the marker, if series is not visible
-      qreal alpha = 1.0;
-
-      if (!marker->series()->isVisible()) alpha = 0.5;
-
-      QColor color;
-      QBrush brush = marker->labelBrush();
-      color = brush.color();
-      color.setAlphaF(alpha);
-      brush.setColor(color);
-      marker->setLabelBrush(brush);
-
-      brush = marker->brush();
-      color = brush.color();
-      color.setAlphaF(alpha);
-      brush.setColor(color);
-      marker->setBrush(brush);
-
-      QPen pen = marker->pen();
-      color = pen.color();
-      color.setAlphaF(alpha);
-      pen.setColor(color);
-      marker->setPen(pen);
-
-      break;
+  if (!group.isEmpty()) {
+    for (auto *s : group) {
+      s->setVisible(willBeVisible);
+      chart->legend()->markers(s).back()->setVisible(false);
     }
-    default: {
-      qDebug("Unknown marker type");
-      break;
-    }
+  } else {
+    marker->series()->setVisible(willBeVisible);
   }
+
+  marker->setVisible(true);
+
+  // 2. 根据新状态把图例调半透明
+  qreal alpha = willBeVisible ? 1.0 : 0.5;
+
+  auto setAlpha = [alpha](auto &&obj) {
+    QColor c = obj.color();
+    c.setAlphaF(alpha);
+    obj.setColor(c);
+  };
+
+  QBrush labelBrush = marker->labelBrush();
+  setAlpha(labelBrush);
+  marker->setLabelBrush(labelBrush);
+
+  QBrush brush = marker->brush();
+  setAlpha(brush);
+  marker->setBrush(brush);
+
+  QPen pen = marker->pen();
+  setAlpha(pen);
+  marker->setPen(pen);
 }
 
 void MeasPageWgt::onSelectModel(const QItemSelection &selected,

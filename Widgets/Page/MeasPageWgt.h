@@ -4,6 +4,7 @@
 #include <QAbstractSocket>
 #include <QChartGlobal>
 #include <QItemSelection>
+#include <QLegendMarker>
 #include <QLineSeries>
 #include <QStandardItemModel>
 #include <QWidget>
@@ -38,6 +39,7 @@ class MeasPageWgt : public QWidget {
 
  private slots:
   void on_btnStartMeasure_clicked();
+
   void on_btnClear_clicked();
 
   void on_btnCalcResult_clicked();
@@ -52,6 +54,7 @@ class MeasPageWgt : public QWidget {
   QStandardItemModel *m_resultModel;
   QStandardItemModel *m_statisModel;
   std::vector<QLineSeries *> m_seriesVect;
+  QMap<QLegendMarker *, QList<QAbstractSeries *>> m_seriesGroup;
 
   std::vector<std::vector<uint16_t>> m_dataVectVect;
   std::vector<std::array<double, c_algoNum>> m_resultVectVect;

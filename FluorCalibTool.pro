@@ -106,6 +106,7 @@ SOURCES += \
     Public/CalAlgo/Nonlinear/Impl/Logic4P.cpp \
     Public/CalAlgo/Nonlinear/Impl/Logic5P.cpp \
     Public/CalAlgo/Nonlinear/Impl/Poly5P.cpp \
+    Public/CalAlgo/SignalAnalyzer.cpp \
     Public/CalAlgo/Srv/CalAlgoAgent.cpp \
     Public/CalAlgo/Srv/CalAlgoFactory.cpp \
     Public/CalAlgo/Srv/CalAlgoSrv.cpp \
@@ -180,6 +181,7 @@ HEADERS += \
     Public/CalAlgo/Nonlinear/Impl/Logic4P.h \
     Public/CalAlgo/Nonlinear/Impl/Logic5P.h \
     Public/CalAlgo/Nonlinear/Impl/Poly5P.h \
+    Public/CalAlgo/SignalAnalyzer.h \
     Public/CalAlgo/Srv/CalAlgoAgent.h \
     Public/CalAlgo/Srv/CalAlgoFactory.h \
     Public/CalAlgo/Srv/CalAlgoSrv.h \

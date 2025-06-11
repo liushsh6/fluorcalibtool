@@ -8,10 +8,15 @@ class MeasAlgoSrv {
   static bool meanMethod(const std::vector<uint16_t> &data, int num, int defau,
                          int &result);
 
-  static bool removeBase(std::vector<uint16_t> &data);
+  static uint16_t findBaseLine(const std::vector<uint16_t> &signal);
 
  private:
-  static bool findPeakPos(const std::vector<uint16_t> data, int &result);
+  static std::pair<std::size_t, uint16_t> findPeakPos(
+      const std::vector<uint16_t> data, std::size_t l, std::size_t r);
+
+ private:
+  static int sm_radius;
+  static std::vector<double> sm_kernel;
 };
 
 #endif  // MEASALGOSRV_H
