@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Public/NetWork/Frame/InstrDef.h"
+#include "Public/NetWork/TcpSocket.h"
 
 const uint c_algoNum = 16;
 
@@ -32,7 +33,8 @@ class MeasPageWgt : public QWidget {
 
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
-  void frameReady(Instruction instruction, QByteArray data);
+  void frameReady(TcpSocket::EventType event, Instruction instruction,
+                  QByteArray data);
   void handleMarkerClicked();
   void onSelectModel(const QItemSelection &selected,
                      const QItemSelection &deselected);
@@ -53,11 +55,17 @@ class MeasPageWgt : public QWidget {
   QStandardItemModel *m_dataModel;
   QStandardItemModel *m_resultModel;
   QStandardItemModel *m_statisModel;
-  std::vector<QLineSeries *> m_seriesVect;
+
+  struct SerialDat {
+    QList<QAbstractSeries *> m_allSeries;
+    std::array<double, c_algoNum> m_resultArr;
+  };
+  std::vector<SerialDat> m_seriesDatVect;
+
   QMap<QLegendMarker *, QList<QAbstractSeries *>> m_seriesGroup;
 
-  std::vector<std::vector<uint16_t>> m_dataVectVect;
-  std::vector<std::array<double, c_algoNum>> m_resultVectVect;
+  // std::vector<QList<QAbstractSeries *>> m_seriesVect;
+  // std::vector<std::array<double, c_algoNum>> m_resultVectVect;
 };
 
 #endif  // MEASPAGEWGT_H

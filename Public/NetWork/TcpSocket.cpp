@@ -12,7 +12,7 @@ TcpSocket::TcpSocket(QObject *parent) : QObject{parent} {
 
   m_timer.setInterval(3000);
   m_timer.setSingleShot(true);
-  connect(&m_timer, SIGNAL(timeout()), this, SLOT(timeout()));
+  connect(&m_timer, SIGNAL(timeout()), this, SLOT(slotTimeout()));
 }
 
 void TcpSocket::connectToHost(const QString &hostName) {
@@ -20,7 +20,7 @@ void TcpSocket::connectToHost(const QString &hostName) {
                           QTcpSocket::AnyIPProtocol);
 }
 
-bool TcpSocket::sendFrame(Instruction instr, QByteArray data) {
+bool TcpSocket::sendFrame(Instruction instr, QByteArray data, int timeout) {
   if (!m_socket->isOpen()) return false;
 
   QByteArray buf;
@@ -40,6 +40,8 @@ bool TcpSocket::sendFrame(Instruction instr, QByteArray data) {
   buf.append(data);
 
   m_socket->write(buf);
+
+  m_timer.start(timeout);
 
   return true;
 }
@@ -106,9 +108,12 @@ void TcpSocket::readReady() {
   }
 }
 
-void TcpSocket::timeout() {
-  m_isConnect = false;
-  emit stateChanged(QAbstractSocket::UnconnectedState);
+void TcpSocket::slotTimeout() {
+  // m_isConnect = false;
+
+  emit frameReady(DE_Timeout);
+
+  // emit stateChanged(QAbstractSocket::UnconnectedState);
 }
 
 void TcpSocket::slotStateChanged(QAbstractSocket::SocketState sta) {
@@ -129,11 +134,12 @@ void TcpSocket::handFrame(Instruction instr, QByteArray data) {
       }
     }
   }
+  m_timer.stop();
 
   // m_cmdData = cdt::CDFactory::instance().create(instr);
   // if (m_cmdData != nullptr) {
   //   QJsonDocument doc = QJsonDocument::fromJson(data);
   //   m_cmdData->jsonFrom(doc.object());
   // }
-  emit frameReady(instr, data);
+  emit frameReady(DE_Sent, instr, data);
 }

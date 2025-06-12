@@ -15,19 +15,27 @@ class TcpSocket : public QObject, public Singleton<TcpSocket> {
   explicit TcpSocket(QObject *parent = nullptr);
 
  public:
+  enum EventType {
+    DE_Sent = 0,  // 发送完成
+    DE_Timeout,   // 接收超时
+  };
+
+ public:
   void connectToHost(const QString &hostName);
-  bool sendFrame(Instruction instr, QByteArray data);
+  bool sendFrame(Instruction instr, QByteArray data, int timeout = 5000);
   bool isConnection();
 
  signals:
   void errorOccurred(QAbstractSocket::SocketError sta);
   void stateChanged(QAbstractSocket::SocketState sta);
 
-  void frameReady(Instruction instr, QByteArray data);
+  void frameReady(TcpSocket::EventType event,
+                  Instruction instr = Instruction::Unknown,
+                  QByteArray data = QByteArray());
 
  private slots:
   void readReady();
-  void timeout();
+  void slotTimeout();
   void slotStateChanged(QAbstractSocket::SocketState sta);
 
  private:

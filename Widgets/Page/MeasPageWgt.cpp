@@ -14,7 +14,6 @@
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "Public/NetWork/Protocol/ContiMeas.h"
-#include "Public/NetWork/TcpSocket.h"
 #include "ui_MeasPageWgt.h"
 
 MeasPageWgt::MeasPageWgt(QWidget *parent)
@@ -59,7 +58,10 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
   ui->tableViewStatis->setModel(m_statisModel);
 
   ui->tableViewResult->setItemDelegate(new DoubleSpinBoxDelegate(7));
-  ui->tableViewStatis->setItemDelegate(new DoubleSpinBoxDelegate(7));
+
+  DoubleSpinBoxDelegate *delegate;
+  ui->tableViewStatis->setItemDelegate(delegate = new DoubleSpinBoxDelegate(7));
+  delegate->setRange(0, 65535);
 
   ui->tableViewResult->verticalHeader()->hide();
 
@@ -117,7 +119,15 @@ void MeasPageWgt::stateChanged(QAbstractSocket::SocketState sta) {
   }
 }
 
-void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
+void MeasPageWgt::frameReady(TcpSocket::EventType event,
+                             Instruction instruction, QByteArray data) {
+  MainCtrl::instance().mainWin()->setEnabled(true);
+
+  // 超时处理
+  if (event == TcpSocket::DE_Timeout) {
+    return;
+  }
+
   if (instruction == Instruction::ContinuousMeasure) {
     auto chart = ui->chartView->chart();
     auto axisX = chart->axes(Qt::Horizontal).first();
@@ -132,12 +142,12 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
     ContiMeasRpy rpy;
     if (rpy.jsonFrom(data)) {
       // 1.准备原始数据
-      std::vector<uint16_t> rawSignal(rpy.m_data.size() / 2);
+      std::vector<uint16_t> rawSignal(rpy.m_data.size() / 2 - 1);
       int maxVal = 0;
-      for (int i = 0; i < rpy.m_data.size(); i += 2) {
+      for (int i = 2; i < rpy.m_data.size(); i += 2) {
         uint16_t yDat =
             ((uchar)rpy.m_data.at(i) << 8) + (uchar)rpy.m_data.at(i + 1);
-        rawSignal[i / 2] = yDat;
+        rawSignal[i / 2 - 1] = yDat;
 
         if (maxVal < yDat) maxVal = yDat;
       }
@@ -156,7 +166,7 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
       auto peakVect = analyzer.findPeaks(rangeVect);
 
       uint16_t baseLine = 0;
-      if (ui->cbxIsRemoveBase->isChecked()) baseLine = analyzer.findBaseLine();
+      if (igPtr->m_isRemoveBase) baseLine = analyzer.findBaseLine();
 
       QList<QAbstractSeries *> attached;
 
@@ -176,11 +186,10 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
       chart->addSeries(series);
       series->attachAxis(axisX);
       series->attachAxis(axisY);
-      m_seriesVect.push_back(series);
 
       attached << series;
 
-      // 3.为每个峰画一条红色虚线
+      // 3.为每个峰画一条红色直线
       for (const auto &pk : peakVect) {
         QLineSeries *peakLine = new QLineSeries(chart);
         peakLine->append(pk.first, 0);                     // 底部
@@ -199,33 +208,22 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
         attached << peakLine;
       }
 
-      m_dataModel->appendRow(dataItems);
-      m_dataModel->setHeaderData(m_dataModel->rowCount() - 1, Qt::Vertical,
-                                 showText);
-
-      const auto marker = chart->legend()->markers(series).back();
-      marker->setLabel(showText);
-
-      m_seriesGroup[marker] = attached;
-
-      connect(marker, &QLegendMarker::clicked, this,
-              &MeasPageWgt::handleMarkerClicked);
-
-      // 计算相关值
+      // 4.计算相关值数值
+      std::array<double, c_algoNum> rstArr;
       if (peakVect.size() >= 4) {
         QList<QStandardItem *> resultItems;
 
         double c, t1, t2, t3;
         if (igPtr->m_peakAlgor == PeakAlgor::PCM_Area) {
           c = analyzer.areaMethod(peakVect[0], numVect[0]);
-          t1 = analyzer.areaMethod(peakVect[0], numVect[0]);
-          t2 = analyzer.areaMethod(peakVect[0], numVect[0]);
-          t3 = analyzer.areaMethod(peakVect[0], numVect[0]);
+          t1 = analyzer.areaMethod(peakVect[1], numVect[1]);
+          t2 = analyzer.areaMethod(peakVect[2], numVect[2]);
+          t3 = analyzer.areaMethod(peakVect[3], numVect[3]);
         } else {
           c = analyzer.meanMethod(peakVect[0], numVect[0]);
-          t1 = analyzer.meanMethod(peakVect[0], numVect[0]);
-          t2 = analyzer.meanMethod(peakVect[0], numVect[0]);
-          t3 = analyzer.meanMethod(peakVect[0], numVect[0]);
+          t1 = analyzer.meanMethod(peakVect[1], numVect[1]);
+          t2 = analyzer.meanMethod(peakVect[2], numVect[2]);
+          t3 = analyzer.meanMethod(peakVect[3], numVect[3]);
         }
 
         // double c = peakVect[0].second;
@@ -233,7 +231,6 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
         // double t2 = peakVect[2].second;
         // double t3 = peakVect[3].second;
 
-        std::array<double, c_algoNum> rstArr;
         rstArr[0] = c;
         rstArr[1] = t1;
         rstArr[2] = c / t1;
@@ -251,7 +248,7 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
         rstArr[14] = t2 / t3;
         rstArr[15] = t3 / t2;
 
-        m_resultVectVect.push_back(rstArr);
+        // m_resultVectVect.push_back(rstArr);
 
         for (auto val : rstArr) {
           auto *item = new QStandardItem();
@@ -278,7 +275,22 @@ void MeasPageWgt::frameReady(Instruction instruction, QByteArray data) {
           m_resultModel->setHeaderData(14, Qt::Horizontal, "T2/T3");
           m_resultModel->setHeaderData(15, Qt::Horizontal, "T3/T2");
         }
-      }
+      } else
+        return;
+
+      // 界面显示
+      m_dataModel->appendRow(dataItems);
+      m_dataModel->setHeaderData(m_dataModel->rowCount() - 1, Qt::Vertical,
+                                 showText);
+
+      const auto marker = chart->legend()->markers(series).back();
+      marker->setLabel(showText);
+
+      m_seriesGroup[marker] = attached;
+      m_seriesDatVect.push_back({attached, rstArr});
+
+      connect(marker, &QLegendMarker::clicked, this,
+              &MeasPageWgt::handleMarkerClicked);
 
       MainCtrl::instance().mainWin()->setEnabled(true);
     }
@@ -361,12 +373,14 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
              &MeasPageWgt::onSelectModel);
   for (QModelIndex index : selected.indexes()) {
     QItemSelection itemSelection;
-    selectionModel->select(index, QItemSelectionModel::Select);
+    selectionModel->select(
+        index, QItemSelectionModel::Select | QItemSelectionModel::Rows);
     // ui->tableViewResult->selectRow(index.row());
   }
   for (QModelIndex index : deselected.indexes()) {
     QItemSelection itemSelection;
-    selectionModel->select(index, QItemSelectionModel::Deselect);
+    selectionModel->select(
+        index, QItemSelectionModel::Deselect | QItemSelectionModel::Rows);
     // ui->tableViewResult->selectRow(index.row());
   }
   connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
@@ -378,7 +392,7 @@ void MeasPageWgt::on_btnClear_clicked() {
       QMessageBox::question(this, tr("询问"), tr("是否清除全部测量结果？"));
   if (rst == QMessageBox::Yes) {
     m_testTimes = 0;
-    m_seriesVect.clear();
+    m_seriesDatVect.clear();
     ui->chartView->chart()->removeAllSeries();
     while (m_dataModel->rowCount() > 0) {
       m_dataModel->removeRow(0);
@@ -392,27 +406,27 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
   std::array<double, c_algoNum> stddvtArr{};
   std::array<double, c_algoNum> cvArr{};
 
-  for (int i = 0; i < c_algoNum; i++) {
-    for (int j = 0; j < m_resultVectVect.size(); j++) {
-      arvArr[i] += m_resultVectVect[j][i];
+  for (uint i = 0; i < c_algoNum; i++) {
+    for (uint j = 0; j < m_seriesDatVect.size(); j++) {
+      arvArr[i] += m_seriesDatVect[j].m_resultArr[i];
     }
-    arvArr[i] /= m_resultVectVect.size();
+    arvArr[i] /= m_seriesDatVect.size();
   }
 
-  for (int i = 0; i < c_algoNum; i++) {
+  for (uint i = 0; i < c_algoNum; i++) {
     double val1 = 0;
-    for (int j = 0; j < m_resultVectVect.size(); j++) {
-      double val2 = arvArr[i] - m_resultVectVect[j][i];
+    for (uint j = 0; j < m_seriesDatVect.size(); j++) {
+      double val2 = arvArr[i] - m_seriesDatVect[j].m_resultArr[i];
       val1 += (val2 * val2);
     }
-    stddvtArr[i] = std::sqrt(val1 / m_resultVectVect.size());
+    stddvtArr[i] = std::sqrt(val1 / m_seriesDatVect.size());
   }
 
-  for (int i = 0; i < c_algoNum; i++) {
+  for (uint i = 0; i < c_algoNum; i++) {
     cvArr[i] = stddvtArr[i] / arvArr[i];
   }
 
-  for (int i = 0; i < c_algoNum; i++) {
+  for (uint i = 0; i < c_algoNum; i++) {
     m_statisModel->setData(m_statisModel->index(i, 0), arvArr[i]);
     m_statisModel->setData(m_statisModel->index(i, 1), stddvtArr[i]);
     m_statisModel->setData(m_statisModel->index(i, 2), cvArr[i]);
@@ -442,12 +456,14 @@ void MeasPageWgt::on_btnRemoveRow_clicked() {
     m_resultModel->removeRow(row);
 
     // 处理图表系列
-    if (row < m_seriesVect.size()) {
+    if (row < m_seriesDatVect.size()) {
       QChart *chart = ui->chartView->chart();
-      QAbstractSeries *series = m_seriesVect.at(row);
-      chart->removeSeries(series);
-      delete series;  // 确保释放内存
-      m_seriesVect.erase(m_seriesVect.begin() + row);
+      auto seriesList = m_seriesDatVect[row].m_allSeries;
+      for (auto series : seriesList) {
+        chart->removeSeries(series);
+        delete series;  // 确保释放内存
+      }
+      m_seriesDatVect.erase(m_seriesDatVect.begin() + row);
     }
   }
 }

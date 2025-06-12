@@ -10,12 +10,17 @@ DoubleSpinBoxDelegate::DoubleSpinBoxDelegate(int dec, QObject *parent)
 
 void DoubleSpinBoxDelegate::setDecimals(int dec) { m_decimals = dec; }
 
+void DoubleSpinBoxDelegate::setRange(double min, double max) {
+  m_min = min;
+  m_max = max;
+}
+
 QWidget *DoubleSpinBoxDelegate::createEditor(QWidget *parent,
                                              const QStyleOptionViewItem &option,
                                              const QModelIndex &index) const {
   QDoubleSpinBox *editor = new QDoubleSpinBox(parent);
   editor->setMaximum(2550);
-  editor->setDecimals(5);
+  editor->setRange(m_min, m_max);
   return editor;
 }
 
