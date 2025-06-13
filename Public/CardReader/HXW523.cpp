@@ -73,7 +73,7 @@ bool HXW523::sendCmd(CardCmd cmd, const QByteArray &data, int timout) {
 
   m_currCmd = cmd;
 
-  LOG_DEBUG << "serial write:" << buffer.toHex() << "timeOut:" << timout;
+  // LOG_DEBUG << "serial write:" << buffer.toHex() << "timeOut:" << timout;
   m_timer->start(timout);
   auto writeSize = m_serialPort->write(buffer);
   if (writeSize != buffer.size()) {
@@ -81,7 +81,7 @@ bool HXW523::sendCmd(CardCmd cmd, const QByteArray &data, int timout) {
     LOG_WARN << "card serail write fail!" << writeSize << buffer.size();
     return false;
   }
-  LOG_DEBUG << "card serail write success!";
+  // LOG_DEBUG << "card serail write success!";
 
   return true;
 }

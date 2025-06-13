@@ -41,6 +41,15 @@ CardPageWgt::CardPageWgt(QWidget *parent)
               m_cardTimer->stop();
             }
           });
+  connect(&CardReader::instance(), &CardReader::errorStatus, this,
+          [=](CardReader::ErrorSta sta) {
+            if (sta == CardReader::ES_CheckErr) {
+              QString text = tr("卡无效！请更换卡片后重试...");
+              ui->textBrowser->append(text);
+              QMessageBox::warning(this, tr("提示"), text);
+              m_cardTimer->start(1000);
+            }
+          });
 
   m_qrCode = QPixmap(":/Res/csszxsw.png");
   ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
@@ -58,6 +67,13 @@ void CardPageWgt::showEvent(QShowEvent *e) {
 
   // on_btnGenerateQRcode_clicked();
 
+  m_dataBuffer.clear();
+  auto jzgModel = JzgCtrl::fromItemGroupPtr(m_curIgPtr);
+  QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
+  out.setVersion(QDataStream::Qt_4_8);
+  out << jzgModel;
+  LOG_DEBUG << m_dataBuffer.toHex();
+
   QWidget::showEvent(e);
 }
 
@@ -72,10 +88,10 @@ void CardPageWgt::testCard() { CardReader::instance().readUid(); }
 void CardPageWgt::readData(QByteArray buf) {
   LOG_DEBUG << buf.size() << buf.toHex();
 
-  QString logBuf;
-  for (int i = 0; i < buf.size(); i += 16) {
-    logBuf += buf.mid(i, 16).toHex() + "\n";
-  }
+  // QString logBuf;
+  // for (int i = 0; i < buf.size(); i += 16) {
+  //   logBuf += buf.mid(i, 16).toHex() + "\n";
+  // }
   buf.remove(0, 3);
 
   QBuffer buffer1(&buf);
@@ -85,7 +101,7 @@ void CardPageWgt::readData(QByteArray buf) {
 
   quint8 checkSum;
   JzgCardData jzgDat;
-  out >> jzgDat >> checkSum;
+  out >> jzgDat;
 
   ui->textBrowser->append(QString(R"(
 %1 read =========================================
@@ -111,6 +127,12 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
       // LOG_DEBUG << "WHY" << m_cardUid << CardReader::instance().cardUid();
       if (m_cardUid != CardReader::instance().cardUid()) {
         m_cardUid = CardReader::instance().cardUid();
+
+        m_dataBuffer.clear();
+        auto jzgModel = JzgCtrl::fromItemGroupPtr(m_curIgPtr);
+        QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
+        out.setVersion(QDataStream::Qt_4_8);
+        out << jzgModel;
 
         m_curSta = Write;
         CardReader::instance().writeData(m_dataBuffer);
@@ -144,7 +166,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
   } else if (m_curSta == Read) {
     m_curSta = ReadReady;
     if (HXW523::ECS_Success == sta) {
-      ui->sbxVerifyNum->setValue(ui->sbxVerifyNum->value() + 1);
+      // ui->sbxVerifyNum->setValue(ui->sbxVerifyNum->value() + 1);
       showStatusMessage(tr("读卡成功"));
       m_cardTimer->start(1000);
     } else if (HXW523::ECS_NoCard != sta) {
@@ -436,12 +458,7 @@ void CardPageWgt::readClose() {
 }
 
 void CardPageWgt::writeOpen() {
-  auto jzgModel = JzgCtrl::fromItemGroupPtr(m_curIgPtr);
-
   m_dataBuffer.clear();
-  QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
-  out.setVersion(QDataStream::Qt_4_8);
-  out << jzgModel;
 
   m_curSta = WriteReady;
   // CardReader::instance().readUid();

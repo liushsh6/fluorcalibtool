@@ -16,8 +16,10 @@ class CardReader : public QObject, public Singleton<CardReader> {
  public:
   enum ErrorSta {
     ES_Unknown,
-    ES_CmdExecuteErr,
-    ES_CardStatusErr,
+    ES_CheckErr,
+
+    // ES_CmdExecuteErr,
+    // ES_CardStatusErr,
     // ES_ExecutingCmd,  // 命令正在执行
   };
 
@@ -27,11 +29,11 @@ class CardReader : public QObject, public Singleton<CardReader> {
   bool open(QString dev);
   void close();
   bool isOpen();
-  bool isBusy();
+  bool isExecute();
 
   // 读写块
   bool writeData(QByteArray buf);
-  bool readData();
+  bool readData(bool onSearch = true);
 
   // 读uid
   bool readUid();
@@ -46,7 +48,8 @@ class CardReader : public QObject, public Singleton<CardReader> {
   void cardStatus(HXW523::CardStatus);
   void readReady(QByteArray);
   void closing();
-  void readCardId(QByteArray cardId);
+  void readCardId(QByteArray);
+  void errorStatus(CardReader::ErrorSta);
 
  private slots:
   void protocolError(HXW523::ProtocolError err);

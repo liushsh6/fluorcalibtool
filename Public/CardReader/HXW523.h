@@ -1,6 +1,7 @@
 #ifndef HXW523_H
 #define HXW523_H
 
+#include <QAbstractSocket>
 #include <QObject>
 #include <QSerialPort>
 #include <QTimer>
@@ -64,7 +65,7 @@ class HXW523 : public QObject {
  private slots:
   void receiveInfo();
   void onRecvTimeout();
-  void handError(QSerialPort::SerialPortError error);
+  void handError(QSerialPort::SerialPortError);
 
  private:
   enum FrameFormat {

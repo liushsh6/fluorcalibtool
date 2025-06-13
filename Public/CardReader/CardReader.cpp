@@ -35,7 +35,7 @@ void CardReader::close() { m_hxw523->close(); }
 
 bool CardReader::isOpen() { return m_hxw523->isOpen(); }
 
-bool CardReader::isBusy() { return m_isExec; }
+bool CardReader::isExecute() { return m_isExec; }
 
 bool CardReader::writeData(QByteArray buf) {
   if (!isOpen()) {
@@ -60,7 +60,7 @@ bool CardReader::writeData(QByteArray buf) {
   out.writeRawData(buf.constData(), buf.size());     // 写入实际数据
 
   quint64 sum = 0;
-  for (int i = 1; i < dataBuf.size(); i++) {
+  for (int i = 3; i < dataBuf.size(); i++) {
     sum += dataBuf[i];
   }
   LOG_DEBUG << "sum:" << sum << sum % 8;
@@ -156,7 +156,7 @@ bool CardReader::writeData(QByteArray buf) {
   return true;
 }
 
-bool CardReader::readData() {
+bool CardReader::readData(bool onSearch) {
   if (!isOpen()) {
     LOG_WARN << "Serial is do not open...";
     return false;
@@ -169,8 +169,10 @@ bool CardReader::readData() {
 
   QByteArray data;
 
-  data.clear();
-  m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
+  if (onSearch) {
+    data.clear();
+    m_cmdQueue.enqueue({HXW523::ECC_GetUid, data});
+  }
 
   data.resize(8);
   data[0] = m_canUseBlockVect.at(0);
@@ -336,7 +338,24 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
         m_cardData.append(data.left(m_readSize - m_cardData.size()));
 
         if (m_cmdQueue.isEmpty()) {
-          emit readReady(m_cardData);
+          LOG_DEBUG << "WHY1";
+          if (m_cardData.size() < 6) {
+            emit errorStatus(CardReader::ES_CheckErr);
+          } else {
+            LOG_DEBUG << "WHY2";
+            quint64 sum = 0;
+            for (int i = 3; i < m_cardData.size() - 2; i++) {
+              sum += m_cardData[i];
+            }
+            LOG_DEBUG << "WHY2" << quint8(sum % 8)
+                      << quint8(m_cardData[m_cardData.size() - 2]);
+            if (quint8(sum % 8) != m_cardData[m_cardData.size() - 2]) {
+              emit errorStatus(CardReader::ES_CheckErr);
+            } else {
+              LOG_DEBUG << "WHY3";
+              emit readReady(m_cardData);
+            }
+          }
         }
       }
 
@@ -370,11 +389,11 @@ void CardReader::executeCmdQueue() {
   if (m_currCmd.m_cmd == HXW523::ECC_Delay) {
     auto &arr = m_currCmd.m_data;
     auto time = quint16((quint8(arr[0]) << 8) + quint8(arr[1]));
-    LOG_DEBUG << time;
+    // LOG_DEBUG << time;
     m_timer->start(time);
   } else {
     m_hxw523->sendCmd(m_currCmd.m_cmd, m_currCmd.m_data);
   }
-  LOG_DEBUG << "===>" << QString::number(m_currCmd.m_cmd, 16)
-            << m_currCmd.m_data.toHex() << m_cmdQueue.size();
+  // LOG_DEBUG << "===>" << QString::number(m_currCmd.m_cmd, 16)
+  //           << m_currCmd.m_data.toHex() << m_cmdQueue.size();
 }

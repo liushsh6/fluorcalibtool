@@ -72,7 +72,7 @@ class JzgCalibData {
 
   friend QDataStream &operator<<(QDataStream &out, const JzgCalibData &v) {
     out << v.m_sampleType;
-    out << v.m_calAlgType;
+    out << qint8(v.m_calAlgType);
     out << v.m_isSplite;
     out << v.m_pointNo;
     out << v.m_polyLen;
@@ -90,6 +90,7 @@ class JzgCalibData {
 
     return out;
   }
+
   friend QDataStream &operator>>(QDataStream &in, JzgCalibData &v) {
     in >> v.m_sampleType;
     in >> v.m_calAlgType;

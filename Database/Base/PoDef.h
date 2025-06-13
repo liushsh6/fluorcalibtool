@@ -2,19 +2,24 @@
 #define PODEF_H
 
 // 适用机型
-enum class DeviceType { DT_Fluor = 0, DT_FluorPet, DT_Handle, DT_Fluor2025 };
+enum class DeviceType : uint32_t {
+  DT_Fluor = 0,
+  DT_FluorPet,
+  DT_Handle,
+  DT_Fluor2025
+};
 
 // 峰值算法
-enum class PeakAlgor { PCM_Mean = 0, PCM_Area };
+enum class PeakAlgor : uint32_t { PCM_Mean = 0, PCM_Area };
 
 // 峰值类别
-enum class PeakType { PT_C = 0, PT_T1, PT_T2, PT_T3 };
+enum class PeakType : uint32_t { PT_C = 0, PT_T1, PT_T2, PT_T3 };
 
 // 项目类别
-enum class ItemType { IT_T1 = 0, IT_T2, IT_T3, IT_Unknow };
+enum class ItemType : uint32_t { IT_T1 = 0, IT_T2, IT_T3, IT_Unknow };
 
 // 样本类型
-enum class SampType {
+enum class SampType : uint32_t {
   WholeBlood = 0,      // 全血
   Serum,               // 血清
   Plasma,              // 血浆
@@ -36,7 +41,7 @@ enum class SampType {
 };
 
 // 计算类型
-enum class CalculateType {
+enum class CalculateType : uint32_t {
   CT_C = 0,
 
   CT_T1,
