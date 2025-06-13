@@ -1,5 +1,7 @@
 ﻿#include "NewProjectDlg.h"
 
+#include <QMessageBox>
+
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakValuePo.h"
 #include "Database/Po/RangePo.h"
@@ -18,11 +20,6 @@ NewProjectDlg::NewProjectDlg(QWidget *parent)
 
   ui->detExpire->setDate(QDate::currentDate().addYears(2));
   ui->letBatch->setText(QDate::currentDate().toString("yyyyMMdd"));
-
-  connect(ui->buttonBox, &QDialogButtonBox::accepted, this,
-          &NewProjectDlg::accept);
-  connect(ui->buttonBox, &QDialogButtonBox::rejected, this,
-          &NewProjectDlg::reject);
 }
 
 NewProjectDlg::~NewProjectDlg() { delete ui; }
@@ -70,7 +67,7 @@ ItemGroupPtr NewProjectDlg::getData() {
       range->m_id = -1;
       range->m_minValue = i * 10;
       range->m_maxValue = range->m_minValue + 10;
-      range->m_label = QString("%1").arg(j);
+      range->m_label = "" /*QString("%1").arg(j)*/;
       range->m_itemPtr = item;
       range->m_isDelete = (j != 0);
       item->m_rangePtrVect << range;
@@ -110,3 +107,15 @@ ItemGroupPtr NewProjectDlg::getData() {
 
   return itemGroup;
 }
+
+void NewProjectDlg::on_btnOk_clicked() {
+  if (ui->letBatch->text().trimmed() == "" ||
+      ui->letCode->text().trimmed() == "" ||
+      ui->letName->text().trimmed() == "") {
+    QMessageBox::warning(this, tr("警告"), tr("存在空字段"));
+    return;
+  }
+  accept();
+}
+
+void NewProjectDlg::on_btnCancel_clicked() { reject(); }

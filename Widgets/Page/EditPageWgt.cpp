@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QMessageBox>
 #include <QSplineSeries>
 #include <QStandardItemModel>
 #include <QTableWidget>
@@ -181,7 +182,14 @@ void EditPageWgt::createDataGui() {
   connect(m_peakModel, &QStandardItemModel::dataChanged, this, modelChangefunc);
 }
 
-void EditPageWgt::updateViewToModel() {
+bool EditPageWgt::updateViewToModel() {
+  if (ui->letBatch->text().trimmed() == "" ||
+      ui->letCode->text().trimmed() == "" ||
+      ui->letName->text().trimmed() == "") {
+    QMessageBox::warning(this, tr("警告"), tr("存在空字段"));
+    return false;
+  }
+
   auto igPtr = DataSrv::instance().itemGroup();
 
   // [1]
@@ -206,7 +214,7 @@ void EditPageWgt::updateViewToModel() {
   igPtr->m_topThreshold = ui->sbxTopThreshold->value();
   igPtr->m_bottomThreshold = ui->sbxBottomThreshold->value();
 
-  if (igPtr->m_peakValuePtrVect.size() != 4) return;
+  if (igPtr->m_peakValuePtrVect.size() != 4) return false;
 
   auto peakMap = DataSrv::instance().peakPtrMap();
   auto itemMap = DataSrv::instance().itemPtrMap();
@@ -242,6 +250,8 @@ void EditPageWgt::updateViewToModel() {
       }
     }
   }
+
+  return true;
 }
 
 void EditPageWgt::onCardTypeBtnClicked(QAbstractButton *btn, bool checked) {
@@ -285,7 +295,8 @@ void EditPageWgt::on_cbbPeakType_currentIndexChanged(int index) {
 }
 
 void EditPageWgt::on_btnSave_clicked() {
-  updateViewToModel();
+  if (!updateViewToModel()) return;
+
   auto igPtr = DataSrv::instance().itemGroup();
   qx::dao::save_with_all_relation(igPtr);
 

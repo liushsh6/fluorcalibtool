@@ -85,12 +85,12 @@ void CalibPageWgt::showEvent(QShowEvent *e) {
       // ui->cbbVerifyItemSel->addItem(itemWgt.m_name, (int)key);
 
       itemWgt.m_toolWgt->setItemPtr(itemMap[key]);
-    } else {
+    } /*else {
       for (int row = 0; row < m_calibModel->rowCount(); row++) {
         m_calibModel->setData(m_calibModel->index(row, 0), 0);
         m_calibModel->setData(m_calibModel->index(row, 1), 0);
       }
-    }
+    }*/
   }
 
   ui->toolBox->blockSignals(false);
@@ -282,6 +282,11 @@ void CalibPageWgt::updateSampData(ItemType itemType, long sampIndex) {
 
   if (sampPtr == nullptr) return;
 
+  ui->wgtGraphics->setSampPtr(sampPtr);
+
+  auto calPtr = CalAlgoAgent::instance().create(sampPtr->m_calibMethon);
+  bool isCalPtr = calPtr->init(ui->wgtGraphics->paramsVect());
+
   // 将内存数据同步到界面
   QByteArray buf = sampPtr->m_calibDataBlob;
   QVector<double> slobVect, reacVect;
@@ -292,13 +297,26 @@ void CalibPageWgt::updateSampData(ItemType itemType, long sampIndex) {
     }
     m_calibModel->setData(m_calibModel->index(row, 0), slobVect[row]);
     m_calibModel->setData(m_calibModel->index(row, 1), reacVect[row]);
+
+    if (isCalPtr) {
+      double y0 = slobVect[row];
+      double x = reacVect[row];
+      if (x == 0) continue;
+
+      double min, max;
+      m_itemWgtMap[itemType].m_toolWgt->getLineRange(min, max);
+
+      double y = 0;
+      if (calPtr->calcC(x, y, min, max)) {
+        m_calibModel->setData(m_calibModel->index(row, 2), y);
+        m_calibModel->setData(m_calibModel->index(row, 3), std::abs(y - y0));
+        // return;
+      }
+    }
   }
 
   auto cbbIdx = ui->cbbCalibType->findData((int)sampPtr->m_calibMethon);
   ui->cbbCalibType->setCurrentIndex(cbbIdx);
-
-  // ui->wgtGraphics->setTitle();
-  ui->wgtGraphics->setSampPtr(sampPtr);
 }
 
 void CalibPageWgt::decimalChanged(int dec) {
@@ -400,6 +418,25 @@ void CalibPageWgt::on_btnCalcCalibCurve_clicked() {
 
   m_itemWgtMap[itemPtr->m_itemType].m_toolWgt->setLineRange(min_second,
                                                             max_second);
+
+  // 计算溶度和偏差
+  for (int i = 0; i < m_calibModel->rowCount(); i++) {
+    auto y0 = m_calibModel->data(m_calibModel->index(i, 0)).toDouble();
+    auto x = m_calibModel->data(m_calibModel->index(i, 1)).toDouble();
+    if (x == 0) continue;
+
+    double min, max;
+    auto itemType = (ItemType)ui->toolBox->currentIndex();
+    m_itemWgtMap[itemType].m_toolWgt->getLineRange(min, max);
+
+    double y = 0;
+    if (calPtr->calcC(x, y, min, max)) {
+      m_calibModel->setData(m_calibModel->index(i, 2), y);
+      m_calibModel->setData(m_calibModel->index(i, 3), std::abs(y - y0));
+      // return;
+    }
+  }
+
   // 同步到内存
   auto sampId = currentSampIndex();
   auto sampMap = DataSrv::instance().sampPtrMap();
@@ -447,7 +484,7 @@ void CalibPageWgt::on_btnSave_clicked() {
   auto itemMap = DataSrv::instance().itemPtrMap();
   for (auto key : itemMap.keys()) {
     if (!itemMap[key]->m_isDelete) {
-      m_itemWgtMap[key].m_toolWgt->saveItem();
+      if (!m_itemWgtMap[key].m_toolWgt->saveItem()) return;
     }
   }
 

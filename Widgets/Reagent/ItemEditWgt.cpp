@@ -1,5 +1,7 @@
 #include "ItemEditWgt.h"
 
+#include <QMessageBox>
+
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/RangePo.h"
 #include "MacrosLog.h"
@@ -98,7 +100,12 @@ void ItemEditWgt::setItemPtr(ItemPtr itemPtr) {
   }
 }
 
-void ItemEditWgt::saveItem() {
+bool ItemEditWgt::saveItem() {
+  if (ui->letName->text().trimmed() == "") {
+    QMessageBox::warning(this, tr("警告"), tr("名称不能为空"));
+    return false;
+  }
+
   m_itemPtr->m_name = ui->letName->text();
   m_itemPtr->m_unit = ui->letUnit->text();
   // m_itemPtr->m_calibMethon =
@@ -118,6 +125,8 @@ void ItemEditWgt::saveItem() {
         m_rangeModel->data(m_rangeModel->index(i, 2)).toString();
     rangePtr->m_isDelete = ui->tableVRange->isRowHidden(i);
   }
+
+  return true;
 }
 
 void ItemEditWgt::setLineRange(double min, double max) {

@@ -18,6 +18,11 @@ class NewProjectDlg : public QDialog {
 
   ItemGroupPtr getData();
 
+ private slots:
+  void on_btnOk_clicked();
+
+  void on_btnCancel_clicked();
+
  private:
   Ui::NewProjectDlg *ui;
 };

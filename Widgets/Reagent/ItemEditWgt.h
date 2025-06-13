@@ -19,7 +19,7 @@ class ItemEditWgt : public QWidget {
   ~ItemEditWgt();
 
   void setItemPtr(ItemPtr itemPtr);
-  void saveItem();
+  bool saveItem();
 
   void setLineRange(double min, double max);
   void getLineRange(double &min, double &max);
