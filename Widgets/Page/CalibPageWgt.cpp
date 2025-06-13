@@ -312,6 +312,9 @@ void CalibPageWgt::updateSampData(ItemType itemType, long sampIndex) {
         m_calibModel->setData(m_calibModel->index(row, 3), std::abs(y - y0));
         // return;
       }
+    } else {
+      m_calibModel->setData(m_calibModel->index(row, 2), 0);
+      m_calibModel->setData(m_calibModel->index(row, 3), 0);
     }
   }
 

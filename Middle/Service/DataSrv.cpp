@@ -14,6 +14,7 @@ IGroupModel *DataSrv::model() { return m_model; }
 
 void DataSrv::setItemGroup(ItemGroupPtr ptr) {
   m_igPtr = ptr;
+  m_sampTypePtrMap.clear();
   for (auto SampTypePtr : m_igPtr->m_sampTypePtrVect) {
     m_sampTypePtrMap[SampTypePtr->m_id] = SampTypePtr;
   }
