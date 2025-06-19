@@ -7,6 +7,7 @@
 #include "MacrosLog.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/LineEditDelegate.h"
+#include "Middle/Service/DataSrv.h"
 #include "ui_ItemEditWgt.h"
 
 ItemEditWgt::ItemEditWgt(QWidget *parent)
@@ -80,6 +81,12 @@ ItemEditWgt::~ItemEditWgt() { delete ui; }
 void ItemEditWgt::setItemPtr(ItemPtr itemPtr) {
   m_itemPtr = itemPtr;
 
+  // const auto igPtr = DataSrv::instance().itemGroup();
+  // for (int i = 0; i < igPtr->m_peakValuePtrVect.size(); i++) {
+  //   auto peakPtr = igPtr->m_peakValuePtrVect.at(i);
+  //   if (peakPtr->m_peakType == PeakType::PT_C && !peakPtr->m_isDelete) {
+  //   }
+  // }
   ui->letName->setText(itemPtr->m_name);
   ui->letUnit->setText(itemPtr->m_unit);
 

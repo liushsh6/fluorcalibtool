@@ -172,8 +172,13 @@ void CalibPageWgt::createDataGui() {
   m_calibModel->setHeaderData(2, Qt::Horizontal, tr("计算浓度"));
   m_calibModel->setHeaderData(3, Qt::Horizontal, tr("偏差"));
 
-  ui->tableViewCalib->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
-  ui->tableViewCalib->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
+  DoubleSpinBoxDelegate *delegate;
+  ui->tableViewCalib->setItemDelegateForColumn(
+      0, delegate = new DoubleSpinBoxDelegate());
+  delegate->setRange(0, 99999);
+  ui->tableViewCalib->setItemDelegateForColumn(
+      1, delegate = new DoubleSpinBoxDelegate());
+  delegate->setRange(0, 99999);
   ui->tableViewCalib->setItemDelegateForColumn(2, new NoEditDelegate());
   ui->tableViewCalib->setItemDelegateForColumn(3, new NoEditDelegate());
 
@@ -237,8 +242,12 @@ void CalibPageWgt::createDataGui() {
   m_verifyModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
   m_verifyModel->setHeaderData(1, Qt::Horizontal, tr("反应度"));
 
-  ui->tableViewVerify->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate);
-  ui->tableViewVerify->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate);
+  ui->tableViewVerify->setItemDelegateForColumn(
+      0, delegate = new DoubleSpinBoxDelegate);
+  delegate->setRange(0, 99999);
+  ui->tableViewVerify->setItemDelegateForColumn(
+      1, delegate = new DoubleSpinBoxDelegate);
+  delegate->setRange(0, 99999);
   ui->tableViewVerify->setModel(m_verifyModel);
   ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);

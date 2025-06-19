@@ -242,10 +242,10 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
         rstArr[8] = t2 / t1;
         rstArr[9] = t3;
         rstArr[10] = c / t3;
-        rstArr[11] = t3 / c;
-        rstArr[12] = t1 / t3;
-        rstArr[13] = t3 / t1;
-        rstArr[14] = t2 / t3;
+        rstArr[11] = t1 / t3;
+        rstArr[12] = t2 / t3;
+        rstArr[13] = t3 / c;
+        rstArr[14] = t3 / t1;
         rstArr[15] = t3 / t2;
 
         // m_resultVectVect.push_back(rstArr);
@@ -269,10 +269,10 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
           m_resultModel->setHeaderData(8, Qt::Horizontal, "T2/T1");
           m_resultModel->setHeaderData(9, Qt::Horizontal, "T3");
           m_resultModel->setHeaderData(10, Qt::Horizontal, "C/T3");
-          m_resultModel->setHeaderData(11, Qt::Horizontal, "T3/C");
-          m_resultModel->setHeaderData(12, Qt::Horizontal, "T1/T3");
-          m_resultModel->setHeaderData(13, Qt::Horizontal, "T3/T1");
-          m_resultModel->setHeaderData(14, Qt::Horizontal, "T2/T3");
+          m_resultModel->setHeaderData(11, Qt::Horizontal, "T1/T3");
+          m_resultModel->setHeaderData(12, Qt::Horizontal, "T2/T3");
+          m_resultModel->setHeaderData(13, Qt::Horizontal, "T3/C");
+          m_resultModel->setHeaderData(14, Qt::Horizontal, "T2/T1");
           m_resultModel->setHeaderData(15, Qt::Horizontal, "T3/T2");
         }
       } else
