@@ -15,6 +15,8 @@ void QrCtrl::convertItemGroupToQrModel(const ItemGroupPtr &src, QrModel &dst) {
   strncpy(dst.m_batchNumber, src->m_batchNumber.toUtf8().constData(), 20);
   dst.m_serialNumber = src->m_serialNumber;
   dst.m_expiration = src->m_expiration.toJulianDay();  // 假设是 int (YYYYMMDD)
+  dst.m_hatchTime = src->m_incubationTime;
+  dst.m_collectCount = src->m_collectingPoints;
 
   // 2) 项目代号 / 名称
   strncpy(dst.m_code, src->m_code.toUtf8().constData(), 20);

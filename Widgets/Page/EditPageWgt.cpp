@@ -52,6 +52,7 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   // ui->cbbSampType->setCurrentIndex(stIdx);
   auto ptIdx = ui->cbbPeakType->findData((int)igPtr->m_peakAlgor);
   ui->cbbPeakType->setCurrentIndex(ptIdx);
+  ui->sbxHatch->setValue(igPtr->m_incubationTime);
   ui->tableView->setColumnHidden(3, ui->cbbPeakType->currentData().toBool());
 
   ui->cbxIsRmBottom->setChecked(igPtr->m_isRemoveBase);
@@ -205,6 +206,7 @@ bool EditPageWgt::updateViewToModel() {
   // igPtr->m_sampleType =
   //     (ItemGroupPo::SampleType)ui->cbbSampType->currentData().toInt();
   igPtr->m_peakAlgor = (PeakAlgor)ui->cbbPeakType->currentData().toInt();
+  igPtr->m_incubationTime = ui->sbxHatch->value();
 
   igPtr->m_isRemoveBase = ui->cbxIsRmBottom->isChecked();
   igPtr->m_isToTop = ui->cbxIsTop->isChecked();

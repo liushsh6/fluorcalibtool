@@ -17,10 +17,11 @@ char *serializeQrModel(const struct QrModel *model) {
   if (!buffer) return NULL;
 
   // 主结构序列化
-  int pos = snprintf(buffer, size, "%X|%s|%X|%X|%s|%s|%X|%X",
+  int pos = snprintf(buffer, size, "%X|%s|%X|%X|%s|%s|%X|%X|%X|%X",
                      model->m_deviceType, model->m_batchNumber,
                      model->m_serialNumber, model->m_expiration, model->m_code,
-                     model->m_name, model->m_isRemoveBase, model->m_peakAlgor);
+                     model->m_name, model->m_isRemoveBase, model->m_peakAlgor,
+                     model->m_hatchTime, model->m_collectCount);
 
   // 峰值列表序列化
   pos += snprintf(buffer + pos, size - pos, "|");

@@ -9,6 +9,11 @@
 #include "MacrosLog.h"
 #include "ui_NewProjectDlg.h"
 
+#define MAX_SAMP_TYPE 5
+#define MAX_PEAK 4
+#define MAX_RANGE 6
+#define MAX_ITEM 3
+
 NewProjectDlg::NewProjectDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::NewProjectDlg) {
   ui->setupUi(this);
@@ -36,7 +41,7 @@ ItemGroupPtr NewProjectDlg::getData() {
   itemGroup->m_name = ui->letName->text();
   itemGroup->m_collectingPoints = ui->sbxColle->value();
 
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < MAX_SAMP_TYPE; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
 
     sampTypePtr->m_id = -1;
@@ -48,7 +53,7 @@ ItemGroupPtr NewProjectDlg::getData() {
   }
 
   //[0]
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < MAX_ITEM; i++) {
     ItemPtr item(new ItemPo);
 
     item->m_id = -1;
@@ -61,7 +66,7 @@ ItemGroupPtr NewProjectDlg::getData() {
     item->m_isDelete = (i != 0);
     item->m_itemGroupPtr = itemGroup;
 
-    for (int j = 0; j < 6; j++) {
+    for (int j = 0; j < MAX_RANGE; j++) {
       RangePtr range(new RangePo);
 
       range->m_id = -1;
@@ -73,7 +78,7 @@ ItemGroupPtr NewProjectDlg::getData() {
       item->m_rangePtrVect << range;
     }
 
-    for (int j = 0; j < 10; j++) {
+    for (int j = 0; j < MAX_SAMP_TYPE; j++) {
       auto sampTypePtr = itemGroup->m_sampTypePtrVect[j];
 
       SampPtr samp(new SampPo);
@@ -91,7 +96,7 @@ ItemGroupPtr NewProjectDlg::getData() {
   }
 
   //[1]
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < MAX_PEAK; i++) {
     PeakValuePtr peak(new PeakValuePo);
 
     peak->m_id = -1;

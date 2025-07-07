@@ -55,7 +55,10 @@ struct QrModel {
   char m_code[20]; /** 项目代号 **/
   char m_name[20]; /** 项目名称 **/
 
+  uint32_t m_collectCount; /** 采集个数 **/
+
   uint8_t m_isRemoveBase; /** 是否去除本底 **/
+  uint32_t m_hatchTime;   /** 孵育时间 **/
   PeakAlgor m_peakAlgor;  /** 峰值算法 **/
 
   uint8_t m_peakLen;
