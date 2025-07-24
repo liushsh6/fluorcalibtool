@@ -18,35 +18,20 @@ class MainWindow : public QMainWindow {
 
  public:
   enum SideBar {
-    SB_Home = 0,
-    SB_Edit,
-    SB_Test,
-    SB_Calib,
-    SB_Card,
+    EHome = 0,
+    EItem,
+    ETest,
+    EFitting,
+    EGenerate,
+    EDebug,
   };
 
  public:
   MainWindow(QWidget *parent = nullptr);
   ~MainWindow();
 
-  void setSideBarText(SideBar sideBar, QString text);
-
-  void enNavButton(bool en);
-  QStatusBar *bar();
-
- public slots:
-  void on_actionInstr_triggered();
-
- private slots:
-  void on_actionLogin_triggered();
-
-  void on_actionLogout_triggered();
-
  private:
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;
-
-  EditPageWgt *m_editPageWgt;
-  CalibPageWgt *m_calibPageWgt;
 };
 #endif  // MAINWINDOW_H

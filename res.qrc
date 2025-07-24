@@ -8,5 +8,8 @@
         <file>Res/main/measure.svg</file>
         <file>Res/other/refresh.svg</file>
         <file>Res/trigger.sql</file>
+        <file>Res/main/debug.svg</file>
+        <file>Res/main/fitting.svg</file>
+        <file>Res/main/test.svg</file>
     </qresource>
 </RCC>

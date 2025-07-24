@@ -4,7 +4,7 @@
 #include <QObject>
 
 #include "../Base/APo.h"
-#include "ItemPo.h"
+#include "SubItemPo.h"
 
 class APP_DLL_EXPORT RangePo {
   // QX_PERSISTABLE_HPP(RangePo)
@@ -16,7 +16,7 @@ class APP_DLL_EXPORT RangePo {
 
   bool m_isDelete;
 
-  ItemPtr m_itemPtr; /** 所属项目 **/
+  SubItemPtr m_itemPtr; /** 所属项目 **/
 };
 
 QX_REGISTER_HPP_PO(RangePo, qx::trait::no_base_class_defined, 0)

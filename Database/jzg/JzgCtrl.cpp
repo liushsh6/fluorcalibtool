@@ -1,7 +1,7 @@
 ﻿#include "JzgCtrl.h"
 
-#include "Database/Po/ItemPo.h"
-#include "Database/Po/PeakValuePo.h"
+#include "Database/Po/SubItemPo.h"
+#include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampPo.h"
 #include "Database/Po/SampTypePo.h"
@@ -9,7 +9,9 @@
 
 JzgCtrl::JzgCtrl() {}
 
-JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
+#if 0
+
+JzgCardData JzgCtrl::fromItemPtr(ItemPtr igPtr) {
   JzgCardData cardData;
 
   // JzgBaseInfo
@@ -137,8 +139,8 @@ JzgCardData JzgCtrl::fromItemGroupPtr(ItemGroupPtr igPtr) {
   return cardData;
 }
 
-ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
-  ItemGroupPtr igPtr(new ItemGroupPo);
+ItemPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
+  ItemPtr igPtr(new ItemPo);
   igPtr->m_id = -1;
 
   // JzgBaseInfo
@@ -166,13 +168,13 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
 
     sampTypePtr->m_id = -1;
     sampTypePtr->m_sampType = SampType(i);
-    sampTypePtr->m_itemGroupPtr = igPtr;
+    sampTypePtr->m_ItemPtr = igPtr;
     sampTypePtr->m_isDelete = true;
     igPtr->m_sampTypePtrVect << sampTypePtr;
   }
 
   for (int i = 0; i < 4; i++) {
-    PeakValuePtr ptr(new PeakValuePo);
+    PeakValuePtr ptr(new PeakPo);
 
     ptr->m_id = -1;
     ptr->m_peakType = (PeakType)i;
@@ -189,7 +191,7 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
     }
 
     ptr->m_isDelete = !isExist;
-    ptr->m_itemGroupPtr = igPtr;
+    ptr->m_ItemPtr = igPtr;
     igPtr->m_peakValuePtrVect << ptr;
   }
 
@@ -346,9 +348,11 @@ ItemGroupPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
     }
 
     ptr->m_isDelete = !isExist;
-    ptr->m_itemGroupPtr = igPtr;
+    ptr->m_ItemPtr = igPtr;
     igPtr->m_itemPtrVect << ptr;
   }
 
   return igPtr;
 }
+
+#endif

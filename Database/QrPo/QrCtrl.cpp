@@ -3,13 +3,15 @@
 #include <cstring>
 #include <string>
 
-#include "Database/Po/ItemPo.h"
-#include "Database/Po/PeakValuePo.h"
+#include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampPo.h"
+#include "Database/Po/SubItemPo.h"
 #include "Public/QrCode/CalibrateParam.h"
 
-void QrCtrl::convertItemGroupToQrModel(const ItemGroupPtr &src, QrModel &dst) {
+#if 0
+
+void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
   // 1) 机型、批次号、序列号、过期时间
   dst.m_deviceType = static_cast<DeviceType>(src->m_deviceType);
   strncpy(dst.m_batchNumber, src->m_batchNumber.toUtf8().constData(), 20);
@@ -90,3 +92,5 @@ void QrCtrl::convertItemGroupToQrModel(const ItemGroupPtr &src, QrModel &dst) {
     }
   }
 }
+
+#endif

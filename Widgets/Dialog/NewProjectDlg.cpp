@@ -2,10 +2,10 @@
 
 #include <QMessageBox>
 
-#include "Database/Po/ItemPo.h"
-#include "Database/Po/PeakValuePo.h"
+#include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampPo.h"
+#include "Database/Po/SubItemPo.h"
 #include "MacrosLog.h"
 #include "ui_NewProjectDlg.h"
 
@@ -29,17 +29,17 @@ NewProjectDlg::NewProjectDlg(QWidget *parent)
 
 NewProjectDlg::~NewProjectDlg() { delete ui; }
 
-ItemGroupPtr NewProjectDlg::getData() {
-  ItemGroupPtr itemGroup(new ItemGroupPo);
+ItemPtr NewProjectDlg::getData() {
+  ItemPtr Item(new ItemPo);
 
-  itemGroup->m_id = -1;
-  itemGroup->m_deviceType = DeviceType::DT_Fluor;
-  itemGroup->m_batchNumber = ui->letBatch->text();
-  itemGroup->m_serialNumber = ui->sbxSerial->value();
-  itemGroup->m_expiration = ui->detExpire->date();
-  itemGroup->m_code = ui->letCode->text();
-  itemGroup->m_name = ui->letName->text();
-  itemGroup->m_collectingPoints = ui->sbxColle->value();
+  Item->m_id = -1;
+  Item->m_deviceType = DeviceType::DT_Fluor;
+  Item->m_batchNumber = ui->letBatch->text();
+  Item->m_serialNumber = ui->sbxSerial->value();
+  Item->m_expiration = ui->detExpire->date();
+  Item->m_code = ui->letCode->text();
+  Item->m_name = ui->letName->text();
+  Item->m_collectingPoints = ui->sbxColle->value();
 
   for (int i = 0; i < MAX_SAMP_TYPE; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
@@ -47,14 +47,14 @@ ItemGroupPtr NewProjectDlg::getData() {
     sampTypePtr->m_id = -1;
     // sampTypePtr->m_sampIndex = i;
     sampTypePtr->m_sampType = SampType(i);
-    sampTypePtr->m_itemGroupPtr = itemGroup;
+    sampTypePtr->m_ItemPtr = Item;
     sampTypePtr->m_isDelete = (i != 0);
-    itemGroup->m_sampTypePtrVect << sampTypePtr;
+    Item->m_sampTypePtrVect << sampTypePtr;
   }
 
   //[0]
   for (int i = 0; i < MAX_ITEM; i++) {
-    ItemPtr item(new ItemPo);
+    SubItemPtr item(new SubItemPo);
 
     item->m_id = -1;
     item->m_name = QString("T%1").arg(i + 1);
@@ -63,8 +63,8 @@ ItemGroupPtr NewProjectDlg::getData() {
     item->m_lineMax = 100;
     item->m_decimal = 2;
     item->m_calcType = CalculateType::CT_C;
-    item->m_isDelete = (i != 0);
-    item->m_itemGroupPtr = itemGroup;
+    // item->m_isDelete = (i != 0);
+    item->m_ItemPtr = Item;
 
     for (int j = 0; j < MAX_RANGE; j++) {
       RangePtr range(new RangePo);
@@ -79,7 +79,7 @@ ItemGroupPtr NewProjectDlg::getData() {
     }
 
     for (int j = 0; j < MAX_SAMP_TYPE; j++) {
-      auto sampTypePtr = itemGroup->m_sampTypePtrVect[j];
+      auto sampTypePtr = Item->m_sampTypePtrVect[j];
 
       SampPtr samp(new SampPo);
       samp->m_id = -1;
@@ -92,12 +92,12 @@ ItemGroupPtr NewProjectDlg::getData() {
       sampTypePtr->m_sampPtrVect << samp;
     }
 
-    itemGroup->m_itemPtrVect << item;
+    Item->m_itemPtrVect << item;
   }
 
   //[1]
   for (int i = 0; i < MAX_PEAK; i++) {
-    PeakValuePtr peak(new PeakValuePo);
+    PeakPtr peak(new PeakPo);
 
     peak->m_id = -1;
     peak->m_peakType = static_cast<PeakType>(i);
@@ -105,12 +105,12 @@ ItemGroupPtr NewProjectDlg::getData() {
     peak->m_endPos = 100;
     peak->m_number = 20;
     peak->m_isDelete = (i != 1);
-    peak->m_itemGroupPtr = itemGroup;
+    peak->m_ItemPtr = Item;
 
-    itemGroup->m_peakValuePtrVect << peak;
+    Item->m_peakValuePtrVect << peak;
   }
 
-  return itemGroup;
+  return Item;
 }
 
 void NewProjectDlg::on_btnOk_clicked() {

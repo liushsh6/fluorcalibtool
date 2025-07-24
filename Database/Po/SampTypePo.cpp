@@ -19,7 +19,7 @@ void register_class(QxClass<SampTypePo> &t) {
 
   t.data(&SampTypePo::m_isDelete, "is_delete");
 
-  t.relationManyToOne(&SampTypePo::m_itemGroupPtr, "item_group_id");
+  t.relationManyToOne(&SampTypePo::m_ItemPtr, "item_group_id");
   t.relationOneToMany(&SampTypePo::m_sampPtrVect, "list_samp", "samp_type_id");
 }
 }  // namespace qx

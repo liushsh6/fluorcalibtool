@@ -1,6 +1,6 @@
 ﻿#include "IGroupModel.h"
 
-#include "Database/Po/ItemPo.h"
+#include "Database/Po/SubItemPo.h"
 #include "MacrosLog.h"
 
 IGroupModel::IGroupModel(QObject *parent) : QAbstractTableModel{parent} {}
@@ -112,7 +112,7 @@ bool IGroupModel::setData(const QModelIndex &index, const QVariant &value,
   return false;
 }
 
-void IGroupModel::pushBack(ItemGroupPtr poPtr) {
+void IGroupModel::pushBack(ItemPtr poPtr) {
   this->beginInsertRows(QModelIndex(), 0, 0);
 
   LOG_INFO << poPtr->m_peakValuePtrVect.size();
@@ -146,7 +146,7 @@ void IGroupModel::remove(int row) {
   this->endRemoveRows();
 }
 
-ItemGroupPtr IGroupModel::atRow(int row) {
+ItemPtr IGroupModel::atRow(int row) {
   return m_model.at(m_model.size() - 1 - row);
 }
 

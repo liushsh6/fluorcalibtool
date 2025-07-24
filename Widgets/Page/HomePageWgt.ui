@@ -38,21 +38,7 @@
       <property name="spacing">
        <number>20</number>
       </property>
-      <item row="0" column="0">
-       <widget class="QPushButton" name="btnAdd">
-        <property name="text">
-         <string>新增试剂卡</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="0">
-       <widget class="QPushButton" name="btnDel">
-        <property name="text">
-         <string>删除试剂卡</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="0">
+      <item row="2" column="0">
        <spacer name="verticalSpacer">
         <property name="orientation">
          <enum>Qt::Vertical</enum>
@@ -65,10 +51,17 @@
         </property>
        </spacer>
       </item>
-      <item row="2" column="0">
-       <widget class="QPushButton" name="btnSave">
+      <item row="0" column="0">
+       <widget class="QPushButton" name="btnAdd">
         <property name="text">
-         <string>保存修改</string>
+         <string>新增试剂卡</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QPushButton" name="btnDel">
+        <property name="text">
+         <string>删除试剂卡</string>
         </property>
        </widget>
       </item>

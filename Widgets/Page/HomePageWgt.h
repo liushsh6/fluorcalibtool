@@ -18,18 +18,6 @@ class HomePageWgt : public QWidget {
   explicit HomePageWgt(QWidget *parent = nullptr);
   ~HomePageWgt();
 
-  void showEvent(QShowEvent *e) override;
-
- private slots:
-  void on_btnAdd_clicked();
-
-  void on_btnDel_clicked();
-
-  void on_btnSave_clicked();
-
-  void onSelectionChanged(const QItemSelection &selected,
-                          const QItemSelection &deselected);
-
  private:
   Ui::HomePageWgt *ui;
 };

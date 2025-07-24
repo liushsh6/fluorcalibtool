@@ -3,7 +3,7 @@
 
 #include <QDialog>
 
-#include "Database/Po/ItemGroupPo.h"
+#include "Database/Po/ItemPo.h"
 
 namespace Ui {
 class NewProjectDlg;
@@ -16,7 +16,7 @@ class NewProjectDlg : public QDialog {
   explicit NewProjectDlg(QWidget *parent = nullptr);
   ~NewProjectDlg();
 
-  ItemGroupPtr getData();
+  ItemPtr getData();
 
  private slots:
   void on_btnOk_clicked();

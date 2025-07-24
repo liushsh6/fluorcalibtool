@@ -3,7 +3,7 @@
 
 #include <QAbstractTableModel>
 
-#include "Database/Po/ItemGroupPo.h"
+#include "Database/Po/ItemPo.h"
 
 class IGroupModel : public QAbstractTableModel {
   Q_OBJECT
@@ -23,15 +23,15 @@ class IGroupModel : public QAbstractTableModel {
                int role = Qt::EditRole) override;
 
   // 数据操作
-  void pushBack(ItemGroupPtr poPtr);
+  void pushBack(ItemPtr poPtr);
   void remove(int row);
-  ItemGroupPtr atRow(int row);
+  ItemPtr atRow(int row);
 
   void fetchAll();
   void save();
 
  private:
-  std::vector<ItemGroupPtr> m_model;
+  std::vector<ItemPtr> m_model;
 };
 
 #endif  // IGROUPMODEL_H

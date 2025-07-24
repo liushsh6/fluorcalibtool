@@ -4,7 +4,7 @@
 #include <QObject>
 
 #include "../Base/APo.h"
-#include "ItemGroupPo.h"
+#include "ItemPo.h"
 
 class SampPo;
 typedef QSharedPointer<SampPo> SampPtr;
@@ -17,7 +17,7 @@ class APP_DLL_EXPORT SampTypePo : public APo {
 
   bool m_isDelete;
 
-  ItemGroupPtr m_itemGroupPtr; /** 所属项目组 **/
+  ItemPtr m_ItemPtr; /** 所属项目组 **/
   SampPtrVect m_sampPtrVect;   /** 样本实例 1->n **/
 };
 

@@ -4,8 +4,8 @@
 #include <QObject>
 
 #include "../Base/APo.h"
-#include "ItemPo.h"
 #include "SampTypePo.h"
+#include "SubItemPo.h"
 
 class APP_DLL_EXPORT SampPo : public APo {
   QX_PERSISTABLE_HPP(SampPo)
@@ -22,7 +22,7 @@ class APP_DLL_EXPORT SampPo : public APo {
   /** @brief: 定标参数，多个double组成的blob **/
   QByteArray m_calParam; /** 定标参数 **/
 
-  ItemPtr m_itemPtr;         /** 对应的项目 **/
+  SubItemPtr m_itemPtr;      /** 对应的项目 **/
   SampTypePtr m_sampTypePtr; /** 对应的样本 **/
 
   // CalibDataPtrVect m_calibDataPtrVect; /** 定标数据 1->n **/

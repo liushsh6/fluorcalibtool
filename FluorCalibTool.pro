@@ -69,12 +69,12 @@ INCLUDEPATH += Public/Utils/magic_enum
 
 SOURCES += \
     Database/Base/APo.cpp \
-    Database/Po/ItemGroupPo.cpp \
     Database/Po/ItemPo.cpp \
-    Database/Po/PeakValuePo.cpp \
+    Database/Po/PeakPo.cpp \
     Database/Po/RangePo.cpp \
     Database/Po/SampPo.cpp \
     Database/Po/SampTypePo.cpp \
+    Database/Po/SubItemPo.cpp \
     Database/QrPo/QrCtrl.cpp \
     Database/QrPo/QrModel.cpp \
     Database/jzg/JzgBaseInfo.cpp \
@@ -124,6 +124,7 @@ SOURCES += \
     Widgets/Graphics/ChartView.cpp \
     Widgets/Page/CalibPageWgt.cpp \
     Widgets/Page/CardPageWgt.cpp \
+    Widgets/Page/DebugPageWgt.cpp \
     Widgets/Page/EditPageWgt.cpp \
     Widgets/Page/HomePageWgt.cpp \
     Widgets/Page/MeasPageWgt.cpp \
@@ -139,12 +140,12 @@ HEADERS += \
     Database/Base/PoDef.h \
     Database/Base/export.h \
     Database/Base/precompiled.h \
-    Database/Po/ItemGroupPo.h \
     Database/Po/ItemPo.h \
-    Database/Po/PeakValuePo.h \
+    Database/Po/PeakPo.h \
     Database/Po/RangePo.h \
     Database/Po/SampPo.h \
     Database/Po/SampTypePo.h \
+    Database/Po/SubItemPo.h \
     Database/QrPo/QrCtrl.h \
     Database/QrPo/QrModel.h \
     Database/jzg/JzgBaseInfo.h \
@@ -219,6 +220,7 @@ HEADERS += \
     Widgets/Graphics/ChartView.h \
     Widgets/Page/CalibPageWgt.h \
     Widgets/Page/CardPageWgt.h \
+    Widgets/Page/DebugPageWgt.h \
     Widgets/Page/EditPageWgt.h \
     Widgets/Page/HomePageWgt.h \
     Widgets/Page/MeasPageWgt.h \
@@ -233,6 +235,7 @@ FORMS += \
     Widgets/Dialog/LoginDlg.ui \
     Widgets/Page/CalibPageWgt.ui \
     Widgets/Page/CardPageWgt.ui \
+    Widgets/Page/DebugPageWgt.ui \
     Widgets/Page/EditPageWgt.ui \
     Widgets/Page/HomePageWgt.ui \
     Widgets/Page/MeasPageWgt.ui \
