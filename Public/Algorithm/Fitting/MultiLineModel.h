@@ -1,0 +1,111 @@
+#ifndef MULTILINEMODEL_H
+#define MULTILINEMODEL_H
+
+#include "Interface/FitModel.h"
+
+namespace calib {
+
+// 6. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
+
+class MultiLineModel : public FitModel {
+  std::vector<double> m_para;  // k,b,xmin,... (per‑segment 3 值)
+  std::vector<int> m_cuts;     // segment start indices
+ public:
+  explicit MultiLineModel(std::vector<int> cuts = {})
+      : m_cuts(std::move(cuts)) {}
+
+  bool fit(const std::vector<double> &x,
+           const std::vector<double> &y) override {
+    if (x.size() != y.size() || x.size() < 2) return false;
+
+    // 若未传入 cut，则默认对连续点做折线：0,1,2,...,N-1
+    if (m_cuts.empty()) {
+      m_cuts.resize(x.size());
+      std::iota(m_cuts.begin(), m_cuts.end(), 0);
+    }
+    if (m_cuts.front() != 0) m_cuts.insert(m_cuts.begin(), 0);
+    if (m_cuts.back() != (int)x.size() - 1)
+      m_cuts.push_back(static_cast<int>(x.size()) - 1);
+
+    // 检查 cut 递增且差值>=1
+    for (size_t i = 1; i < m_cuts.size(); ++i)
+      if (m_cuts[i] <= m_cuts[i - 1]) return false;
+
+    int seg = static_cast<int>(m_cuts.size()) - 1;
+    m_para.resize(seg * 3);
+
+    for (int s = 0; s < seg; ++s) {
+      int i0 = m_cuts[s];
+      int i1 = m_cuts[s + 1];         // inclusive
+      if (i1 - i0 < 1) return false;  // 至少两个点
+
+      double sumx = 0, sumy = 0, sumxx = 0, sumxy = 0;
+      int n = i1 - i0 + 1;
+      for (int i = i0; i <= i1; ++i) {
+        sumx += x[i];
+        sumy += y[i];
+        sumxx += x[i] * x[i];
+        sumxy += x[i] * y[i];
+      }
+      double denom = n * sumxx - sumx * sumx;
+      if (std::fabs(denom) < 1e-15) return false;
+      double k = (n * sumxy - sumx * sumy) / denom;
+      double b = (sumy - k * sumx) / n;
+      m_para[3 * s] = k;
+      m_para[3 * s + 1] = b;
+      m_para[3 * s + 2] = x[i0];  // xmin
+    }
+    return true;
+  }
+  double predict(double x) const override {
+    if (m_para.empty()) throw std::runtime_error("not fitted");
+    int seg = static_cast<int>(m_para.size()) / 3;
+    int idx = 0;
+    for (int i = seg - 1; i >= 0; --i)
+      if (x >= m_para[3 * i + 2]) {
+        idx = i;
+        break;
+      }
+    return m_para[3 * idx] * x + m_para[3 * idx + 1];
+  }
+  double inverse(double y) const override {
+    int seg = static_cast<int>(m_para.size()) / 3;
+    for (int i = 0; i < seg; ++i) {
+      double k = m_para[3 * i], b = m_para[3 * i + 1];
+      if (std::fabs(k) < 1e-15) continue;
+      double x = (y - b) / k;
+      if (x >= m_para[3 * i + 2] &&
+          (i == seg - 1 || x <= m_para[3 * (i + 1) + 2]))
+        return x;
+    }
+    throw std::runtime_error("y outside range");
+  }
+  std::string serialise() const override {
+    std::ostringstream os;
+    os << "MLN;" << detail::joinDoubles(m_para) << ';'
+       << detail::joinInts(m_cuts);
+    return os.str();
+  }
+  bool deserialise(const std::string &s) override {
+    if (s.find("MLN;") != 0) return false;
+    auto semi = s.find(';', 4);
+    if (semi == std::string::npos) return false;
+    m_para = detail::splitDoubles(s.substr(4, semi - 4));
+    m_cuts = detail::splitInts(s.substr(semi + 1));
+    return (m_para.size() % 3 == 0) && (m_cuts.size() >= 2);
+  }
+  std::string toString() const override {
+    std::ostringstream os;
+    int seg = static_cast<int>(m_para.size()) / 3;
+    for (int i = 0; i < seg; ++i) {
+      if (i) os << " | ";
+      os << "seg" << i << ": k=" << m_para[3 * i] << ", b=" << m_para[3 * i + 1]
+         << ", x_min=" << m_para[3 * i + 2];
+    }
+    return os.str();
+  }
+};
+
+}  // namespace calib
+
+#endif  // MULTILINEMODEL_H

@@ -6,19 +6,25 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>973</width>
-    <height>575</height>
+    <width>917</width>
+    <height>647</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <layout class="QGridLayout" name="gridLayout" rowstretch="0,1" columnstretch="1,1,1">
+  <layout class="QGridLayout" name="gridLayout_3" rowstretch="0,1" columnstretch="1,1,1">
    <property name="spacing">
     <number>15</number>
    </property>
    <item row="0" column="0">
     <widget class="QGroupBox" name="groupBox">
+     <property name="maximumSize">
+      <size>
+       <width>350</width>
+       <height>16777215</height>
+      </size>
+     </property>
      <property name="title">
       <string>基本参数</string>
      </property>
@@ -26,7 +32,7 @@
       <item row="0" column="0">
        <widget class="QLabel" name="label">
         <property name="text">
-         <string>适用机型</string>
+         <string>适用机型：</string>
         </property>
        </widget>
       </item>
@@ -57,7 +63,7 @@
       <item row="1" column="0">
        <widget class="QLabel" name="label_2">
         <property name="text">
-         <string>试剂批号</string>
+         <string>试剂批号：</string>
         </property>
        </widget>
       </item>
@@ -71,7 +77,7 @@
       <item row="2" column="0">
        <widget class="QLabel" name="label_4">
         <property name="text">
-         <string>试剂序号</string>
+         <string>试剂序号：</string>
         </property>
        </widget>
       </item>
@@ -91,7 +97,7 @@
       <item row="3" column="0">
        <widget class="QLabel" name="label_5">
         <property name="text">
-         <string>过期时间</string>
+         <string>过期时间：</string>
         </property>
        </widget>
       </item>
@@ -101,7 +107,7 @@
       <item row="4" column="0">
        <widget class="QLabel" name="label_6">
         <property name="text">
-         <string>项目代号</string>
+         <string>项目代号：</string>
         </property>
        </widget>
       </item>
@@ -118,7 +124,7 @@
       <item row="5" column="0">
        <widget class="QLabel" name="label_7">
         <property name="text">
-         <string>项目名称</string>
+         <string>项目名称：</string>
         </property>
        </widget>
       </item>
@@ -135,7 +141,7 @@
       <item row="6" column="0">
        <widget class="QLabel" name="label_3">
         <property name="text">
-         <string>采样个数</string>
+         <string>采样个数：</string>
         </property>
        </widget>
       </item>
@@ -161,7 +167,7 @@
       <item row="0" column="0">
        <widget class="QLabel" name="label_9">
         <property name="text">
-         <string>峰值算法</string>
+         <string>峰值算法：</string>
         </property>
        </widget>
       </item>
@@ -171,7 +177,7 @@
       <item row="1" column="0">
        <widget class="QLabel" name="label_11">
         <property name="text">
-         <string>孵育时间</string>
+         <string>孵育时间：</string>
         </property>
        </widget>
       </item>
@@ -188,7 +194,7 @@
       <item row="2" column="0">
        <widget class="QLabel" name="label_14">
         <property name="text">
-         <string>去除本底</string>
+         <string>去除本底：</string>
         </property>
        </widget>
       </item>
@@ -205,7 +211,7 @@
       <item row="3" column="0">
        <widget class="QLabel" name="label_15">
         <property name="text">
-         <string>判断冲顶</string>
+         <string>判断冲顶：</string>
         </property>
        </widget>
       </item>
@@ -256,7 +262,7 @@
       <item row="4" column="0">
        <widget class="QLabel" name="label_17">
         <property name="text">
-         <string>冲顶阈值</string>
+         <string>冲顶阈值：</string>
         </property>
        </widget>
       </item>
@@ -279,7 +285,7 @@
       <item row="5" column="0">
        <widget class="QLabel" name="label_16">
         <property name="text">
-         <string>判断加样</string>
+         <string>判断加样：</string>
         </property>
        </widget>
       </item>
@@ -324,7 +330,7 @@
       <item row="6" column="0">
        <widget class="QLabel" name="label_18">
         <property name="text">
-         <string>加样阈值</string>
+         <string>加样阈值：</string>
         </property>
        </widget>
       </item>
@@ -404,12 +410,71 @@
      </layout>
     </widget>
    </item>
-   <item row="1" column="0" colspan="3">
+   <item row="1" column="0">
+    <widget class="QGroupBox" name="groupBox_5">
+     <property name="maximumSize">
+      <size>
+       <width>350</width>
+       <height>16777215</height>
+      </size>
+     </property>
+     <property name="title">
+      <string>样本类型</string>
+     </property>
+     <layout class="QGridLayout" name="gridLayout">
+      <item row="0" column="0" colspan="2">
+       <widget class="QTableView" name="tableView_2"/>
+      </item>
+      <item row="1" column="0">
+       <widget class="QPushButton" name="pushButton">
+        <property name="text">
+         <string>添加</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QPushButton" name="pushButton_2">
+        <property name="text">
+         <string>删除</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item row="1" column="1" colspan="2">
     <widget class="QGroupBox" name="groupBox_4">
      <property name="title">
       <string>子项目配置</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
+      <item row="0" column="2">
+       <spacer name="horizontalSpacer_2">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>368</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item row="1" column="0" colspan="3">
+       <widget class="QTabWidget" name="tabWidget">
+        <property name="currentIndex">
+         <number>-1</number>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="0">
+       <widget class="QLabel" name="label_10">
+        <property name="text">
+         <string>子项目个数：</string>
+        </property>
+       </widget>
+      </item>
       <item row="0" column="1">
        <widget class="QComboBox" name="cbbPeak_2">
         <property name="minimumSize">
@@ -433,33 +498,6 @@
           <string>3</string>
          </property>
         </item>
-       </widget>
-      </item>
-      <item row="0" column="0">
-       <widget class="QLabel" name="label_10">
-        <property name="text">
-         <string>子项目个数：</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="2">
-       <spacer name="horizontalSpacer_2">
-        <property name="orientation">
-         <enum>Qt::Horizontal</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>726</width>
-          <height>20</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-      <item row="1" column="0" colspan="3">
-       <widget class="QTabWidget" name="tabWidget">
-        <property name="currentIndex">
-         <number>-1</number>
-        </property>
        </widget>
       </item>
      </layout>

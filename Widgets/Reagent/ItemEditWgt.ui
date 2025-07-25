@@ -6,18 +6,18 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>974</width>
-    <height>614</height>
+    <width>361</width>
+    <height>412</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
-  <layout class="QGridLayout" name="gridLayout_2" columnstretch="0,1,0,1,0,1,0,1">
+  <layout class="QGridLayout" name="gridLayout_2">
    <item row="0" column="0">
     <widget class="QLabel" name="label_28">
      <property name="text">
-      <string>名称</string>
+      <string>名称：</string>
      </property>
     </widget>
    </item>
@@ -34,7 +34,7 @@
    <item row="0" column="2">
     <widget class="QLabel" name="label_29">
      <property name="text">
-      <string>单位</string>
+      <string>单位：</string>
      </property>
     </widget>
    </item>
@@ -48,14 +48,14 @@
      </property>
     </widget>
    </item>
-   <item row="0" column="4">
+   <item row="1" column="0">
     <widget class="QLabel" name="label_30">
      <property name="text">
-      <string>小数位</string>
+      <string>小数位：</string>
      </property>
     </widget>
    </item>
-   <item row="0" column="5">
+   <item row="1" column="1">
     <widget class="QComboBox" name="cbbDecimal">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
@@ -90,14 +90,14 @@
      </item>
     </widget>
    </item>
-   <item row="0" column="6">
+   <item row="1" column="2">
     <widget class="QLabel" name="label_31">
      <property name="text">
-      <string>幅值计算</string>
+      <string>幅值计算：</string>
      </property>
     </widget>
    </item>
-   <item row="0" column="7">
+   <item row="1" column="3">
     <widget class="QComboBox" name="cbbCalc">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
@@ -107,18 +107,15 @@
      </property>
     </widget>
    </item>
-   <item row="1" column="0">
+   <item row="2" column="0">
     <widget class="QLabel" name="label_32">
      <property name="text">
-      <string>线性范围</string>
+      <string>线性范围：</string>
      </property>
     </widget>
    </item>
-   <item row="1" column="1" colspan="3">
-    <layout class="QHBoxLayout" name="horizontalLayout_5" stretch="1,0,1">
-     <property name="spacing">
-      <number>3</number>
-     </property>
+   <item row="2" column="1" colspan="3">
+    <layout class="QHBoxLayout" name="horizontalLayout">
      <item>
       <widget class="QDoubleSpinBox" name="dsbxLineMin">
        <property name="minimum">
@@ -151,7 +148,7 @@
      </item>
     </layout>
    </item>
-   <item row="2" column="0" colspan="4">
+   <item row="3" column="0" colspan="4">
     <widget class="QTabWidget" name="tabWidget">
      <property name="currentIndex">
       <number>0</number>

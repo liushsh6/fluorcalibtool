@@ -92,24 +92,10 @@ SOURCES += \
     Middle/Delegate/SpinBoxDelegate.cpp \
     Middle/Model/IGroupModel.cpp \
     Middle/Service/DataSrv.cpp \
-    Public/CalAlgo/Abs/ACalAlgo.cpp \
-    Public/CalAlgo/Alg/AlgUtil.cpp \
-    Public/CalAlgo/Alg/CurveFitting.cpp \
-    Public/CalAlgo/Alg/Matrix.cpp \
-    Public/CalAlgo/Alg/Scale.cpp \
-    Public/CalAlgo/Detail/CalDetail.cpp \
-    Public/CalAlgo/Linear/Linear1P.cpp \
-    Public/CalAlgo/Linear/Linear2P.cpp \
-    Public/CalAlgo/MeasAlgoSrv.cpp \
-    Public/CalAlgo/Nonlinear/Agent/NonlinearAgent.cpp \
-    Public/CalAlgo/Nonlinear/Impl/Exp5P.cpp \
-    Public/CalAlgo/Nonlinear/Impl/Logic4P.cpp \
-    Public/CalAlgo/Nonlinear/Impl/Logic5P.cpp \
-    Public/CalAlgo/Nonlinear/Impl/Poly5P.cpp \
-    Public/CalAlgo/SignalAnalyzer.cpp \
-    Public/CalAlgo/Srv/CalAlgoAgent.cpp \
-    Public/CalAlgo/Srv/CalAlgoFactory.cpp \
-    Public/CalAlgo/Srv/CalAlgoSrv.cpp \
+    Public/Algorithm/Alg/AlgUtil.cpp \
+    Public/Algorithm/Alg/CurveFitting.cpp \
+    Public/Algorithm/Alg/Matrix.cpp \
+    Public/Algorithm/Alg/Scale.cpp \
     Public/CardReader/CardReader.cpp \
     Public/CardReader/HXW523.cpp \
     Public/NetWork/TcpSocket.cpp \
@@ -165,27 +151,21 @@ HEADERS += \
     Middle/Model/IGroupModel.h \
     MainWindow.h \
     Middle/Service/DataSrv.h \
-    Public/CalAlgo/Abs/ACalAlgo.h \
-    Public/CalAlgo/Abs/ICalAlgo.h \
-    Public/CalAlgo/Abs/ICalAlgoCreator.h \
-    Public/CalAlgo/Alg/AlgUtil.h \
-    Public/CalAlgo/Alg/BaseType.h \
-    Public/CalAlgo/Alg/CurveFitting.h \
-    Public/CalAlgo/Alg/Matrix.h \
-    Public/CalAlgo/Alg/Scale.h \
-    Public/CalAlgo/Detail/CalDetail.h \
-    Public/CalAlgo/Linear/Linear1P.h \
-    Public/CalAlgo/Linear/Linear2P.h \
-    Public/CalAlgo/MeasAlgoSrv.h \
-    Public/CalAlgo/Nonlinear/Agent/NonlinearAgent.h \
-    Public/CalAlgo/Nonlinear/Impl/Exp5P.h \
-    Public/CalAlgo/Nonlinear/Impl/Logic4P.h \
-    Public/CalAlgo/Nonlinear/Impl/Logic5P.h \
-    Public/CalAlgo/Nonlinear/Impl/Poly5P.h \
-    Public/CalAlgo/SignalAnalyzer.h \
-    Public/CalAlgo/Srv/CalAlgoAgent.h \
-    Public/CalAlgo/Srv/CalAlgoFactory.h \
-    Public/CalAlgo/Srv/CalAlgoSrv.h \
+    Public/Algorithm/Alg/AlgUtil.h \
+    Public/Algorithm/Alg/BaseType.h \
+    Public/Algorithm/Alg/CurveFitting.h \
+    Public/Algorithm/Alg/Matrix.h \
+    Public/Algorithm/Alg/Scale.h \
+    Public/Algorithm/Fitting/Exp5PModel.h \
+    Public/Algorithm/Fitting/Interface/FitModel.h \
+    Public/Algorithm/Fitting/Interface/FittingEnumDef.h \
+    Public/Algorithm/Fitting/Log4XModel.h \
+    Public/Algorithm/Fitting/MultiLineModel.h \
+    Public/Algorithm/Fitting/LineModel.h \
+    Public/Algorithm/Fitting/Log4PModel.h \
+    Public/Algorithm/Fitting/Log5PModel.h \
+    Public/Algorithm/Fitting/PolyModel.h \
+    Public/Algorithm/Fitting/SplineModel.h \
     Public/CardReader/CardReader.h \
     Public/CardReader/HXW523.h \
     Public/Common/GlobalEnum.h \
