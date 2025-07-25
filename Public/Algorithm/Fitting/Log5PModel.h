@@ -5,7 +5,7 @@
 
 namespace calib {
 
-// 4. 5-PL  y = R + K / (1 + (x/A)^B)^C
+// 5.  逻辑斯蒂4参数  y = R + K / (1 +exp( -(A + Bln x + Cx))
 
 class Log5PModel : public FitModel {
   double m_p[5]{0};
@@ -41,8 +41,11 @@ class Log5PModel : public FitModel {
   }
   std::string toString() const override {
     std::ostringstream os;
-    os << "K=" << m_p[0] << ",  A=" << m_p[1] << ",  B=" << m_p[2]
-       << ",  C=" << m_p[3] << ",  R=" << m_p[4];
+    os << "K=" << m_p[0]      // 上平台 K
+       << ",  A=" << m_p[1]   // EC50-样参数 A
+       << ",  B=" << m_p[2]   // 斜率 B
+       << ",  C=" << m_p[3]   // 不对称/曲率 C
+       << ",  R=" << m_p[4];  // 下平台 R
     return os.str();
   }
 };

@@ -13,10 +13,10 @@ enum class DeviceType : uint32_t {
 enum class PeakAlgor : uint32_t { PCM_Mean = 0, PCM_Area };
 
 // 峰值类别
-enum class PeakType : uint32_t { PT_C = 0, PT_T1, PT_T2, PT_T3 };
+enum class PeakType : uint32_t { PT_X1 = 0, PT_X2, PT_X3, PT_X4 };
 
 // 项目类别
-enum class ItemType : uint32_t { IT_T1 = 0, IT_T2, IT_T3, IT_Unknow };
+enum class ItemType : uint32_t { IT_T1 = 0, IT_T2, IT_T3 };
 
 // 样本类型
 enum class SampType : uint32_t {

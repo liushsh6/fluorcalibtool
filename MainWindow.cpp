@@ -8,18 +8,18 @@
 #include "Widgets/Dialog/LoginDlg.h"
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/CardPageWgt.h"
+#include "Widgets/Page/DebugPageWgt.h"
 #include "Widgets/Page/EditPageWgt.h"
 #include "Widgets/Page/HomePageWgt.h"
 #include "Widgets/Page/MeasPageWgt.h"
-#include "Widgets/Page/DebugPageWgt.h"
 #include "ui_MainWindow.h"
 
 // PO
 #include "Database/Po/ItemPo.h"
-#include "Database/Po/SubItemPo.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
-#include "Database/Po/SampPo.h"
+#include "Database/Po/FittingPo.h"
+#include "Database/Po/SubItemPo.h"
 #include "Middle/Control/MainCtrl.h"
 
 // Comm
@@ -29,7 +29,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
 
-  resize(1280, 800);
+  resize(1480, 870);
 
   setWindowTitle(
       QString("%1(%2)").arg(windowTitle()).arg(MainCtrl::instance().version()));

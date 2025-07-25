@@ -3,7 +3,7 @@
 #include "Database/Po/SubItemPo.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
-#include "Database/Po/SampPo.h"
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/SampTypePo.h"
 #include "QrCode/CalibrateParam.h"
 
@@ -236,7 +236,7 @@ ItemPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
       for (int j = 0; j < cardData.m_itemList[i]->m_calList.size(); j++) {
         const auto &jzgCalib = cardData.m_itemList[i]->m_calList[j];
 
-        SampPtr sampPtr(new SampPo);
+        SampPtr sampPtr(new FittingPo);
 
         sampPtr->m_id = -1;
 
@@ -332,7 +332,7 @@ ItemPtr JzgCtrl::fromJzgCardData(JzgCardData &cardData) {
       for (int j = 0; j < 3; j++) {
         auto sampTypePtr = igPtr->m_sampTypePtrVect[j];
 
-        SampPtr sampPtr(new SampPo);
+        SampPtr sampPtr(new FittingPo);
         sampPtr->m_id = -1;
         sampPtr->m_sampTypePtr = sampTypePtr;
         sampPtr->m_calibMethon = ECalibrateMethod::FivePointLogic;

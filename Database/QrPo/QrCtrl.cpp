@@ -5,7 +5,7 @@
 
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
-#include "Database/Po/SampPo.h"
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "Public/QrCode/CalibrateParam.h"
 

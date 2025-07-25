@@ -5,7 +5,7 @@
 
 namespace calib {
 
-// 6. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
+// 7. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
 
 class MultiLineModel : public FitModel {
   std::vector<double> m_para;  // k,b,xmin,... (per‑segment 3 值)

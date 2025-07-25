@@ -4,7 +4,7 @@
 
 #include "../Base/precompiled.h"
 #include "RangePo.h"
-#include "SampPo.h"
+#include "FittingPo.h"
 
 QX_REGISTER_CPP_PO(SubItemPo)
 QX_PERSISTABLE_CPP(SubItemPo)
@@ -13,7 +13,7 @@ namespace qx {
 
 template <>
 void register_class(QxClass<SubItemPo> &t) {
-  t.setName("t_item");
+  t.setName("t_sub_item");
 
   t.data(&SubItemPo::m_itemType, "item_type");
 

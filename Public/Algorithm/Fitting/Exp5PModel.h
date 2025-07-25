@@ -6,10 +6,10 @@
 namespace calib {
 
 /*
- * Exp-5P（内部实现版）
+ * 6. 逻辑斯蒂5参数（多项式法）
  *
  * 数学形式
- *   y = a4 + a0 · exp( a1·ln x + a2·(ln x)² + a3·(ln x)³ )
+ *   y = e + a · exp( b·ln x + c·(ln x)² + d·(ln x)³ )
  *
  * 参数与 m_p 数组一一对应
  *   m_p[0] = a0   // 指数项幅度
@@ -56,8 +56,8 @@ class Exp5PModel : public FitModel {
   }
   std::string toString() const override {
     std::ostringstream os;
-    os << "a0=" << m_p[0] << ",  a1=" << m_p[1] << ",  a2=" << m_p[2]
-       << ",  a3=" << m_p[3] << ",  a4=" << m_p[4];
+    os << "a=" << m_p[0] << ",  b=" << m_p[1] << ",  x=" << m_p[2]
+       << ",  d=" << m_p[3] << ",  e=" << m_p[4];
     return os.str();
   }
 };

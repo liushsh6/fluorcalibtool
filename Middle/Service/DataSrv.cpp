@@ -3,7 +3,7 @@
 #include <QVector>
 
 #include "Database/Po/RangePo.h"
-#include "Database/Po/SampPo.h"
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/SampTypePo.h"
 
 DataSrv::DataSrv(QObject *parent) : QObject{parent} {

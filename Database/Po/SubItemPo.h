@@ -7,12 +7,12 @@
 #include "ItemPo.h"
 
 class RangePo;
-class SampPo;
+class FittingPo;
 
 typedef QSharedPointer<RangePo> RangePtr;
 typedef QVector<RangePtr> RangePtrVect;
 
-typedef QSharedPointer<SampPo> SampPtr;
+typedef QSharedPointer<FittingPo> SampPtr;
 typedef QVector<SampPtr> SampPtrVect;
 
 class APP_DLL_EXPORT SubItemPo : public APo {
@@ -29,9 +29,7 @@ class APP_DLL_EXPORT SubItemPo : public APo {
   double m_lineMin; /** 线性最小值 **/
   double m_lineMax; /** 线性最大值 **/
 
-  // bool m_isDelete;
-
-  ItemPtr m_ItemPtr; /** 所属项目组 **/
+  ItemPtr m_ItemPtr;           /** 所属项目组 **/
   RangePtrVect m_rangePtrVect; /** 范围标准 1->n **/
   SampPtrVect m_sampPtrVect;   /** 样本数据 1->n **/
 };

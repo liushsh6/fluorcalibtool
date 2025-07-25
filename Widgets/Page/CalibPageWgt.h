@@ -9,7 +9,7 @@
 #include <QWidget>
 
 #include "Database/Po/SubItemPo.h"
-#include "Database/Po/SampPo.h"
+#include "Database/Po/FittingPo.h"
 #include "NetWork/Frame/InstrDef.h"
 #include "Widgets/Reagent/CalibGraphWgt.h"
 #include "Widgets/Reagent/ItemEditWgt.h"

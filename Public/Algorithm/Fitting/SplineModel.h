@@ -5,7 +5,7 @@
 
 namespace calib {
 
-// 7. 样条  y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
+// 3. 样条  y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
 class SplineModel : public FitModel {
   std::vector<double> m_para;    // per‑segment 5 参数
   std::vector<double> m_xnodes;  // 原始 x

@@ -5,7 +5,7 @@
 
 namespace calib {
 
-// 3. 3-/4-PL  y = R + K / (1 + (x/A)^B)
+// 4. 逻辑斯蒂4参数  y = (a-d)/(1+(x/c)^b)+d
 
 class Log4PModel : public FitModel {
   double m_p[4]{0};
@@ -53,9 +53,11 @@ class Log4PModel : public FitModel {
   }
   std::string toString() const override {
     std::ostringstream os;
-    os << "K=" << m_p[0] << ",  A=" << m_p[1] << ",  B=" << m_p[2]
-       << ",  R=" << m_p[3];
-    return os.str();  // 若 m_forceR0==true 则 R 恒为 0
+    os << "a=" << m_p[0]      // 上平台 K
+       << ",  c=" << m_p[1]   // EC50  A
+       << ",  b=" << m_p[2]   // 斜率   B
+       << ",  d=" << m_p[3];  // 下平台 R
+    return os.str();
   }
 };
 

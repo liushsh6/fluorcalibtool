@@ -69,10 +69,10 @@ INCLUDEPATH += Public/Utils/magic_enum
 
 SOURCES += \
     Database/Base/APo.cpp \
+    Database/Po/FittingPo.cpp \
     Database/Po/ItemPo.cpp \
     Database/Po/PeakPo.cpp \
     Database/Po/RangePo.cpp \
-    Database/Po/SampPo.cpp \
     Database/Po/SampTypePo.cpp \
     Database/Po/SubItemPo.cpp \
     Database/QrPo/QrCtrl.cpp \
@@ -126,10 +126,10 @@ HEADERS += \
     Database/Base/PoDef.h \
     Database/Base/export.h \
     Database/Base/precompiled.h \
+    Database/Po/FittingPo.h \
     Database/Po/ItemPo.h \
     Database/Po/PeakPo.h \
     Database/Po/RangePo.h \
-    Database/Po/SampPo.h \
     Database/Po/SampTypePo.h \
     Database/Po/SubItemPo.h \
     Database/QrPo/QrCtrl.h \
@@ -159,7 +159,6 @@ HEADERS += \
     Public/Algorithm/Fitting/Exp5PModel.h \
     Public/Algorithm/Fitting/Interface/FitModel.h \
     Public/Algorithm/Fitting/Interface/FittingEnumDef.h \
-    Public/Algorithm/Fitting/Log4XModel.h \
     Public/Algorithm/Fitting/MultiLineModel.h \
     Public/Algorithm/Fitting/LineModel.h \
     Public/Algorithm/Fitting/Log4PModel.h \

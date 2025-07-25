@@ -6,8 +6,8 @@
 #include "../Base/APo.h"
 #include "ItemPo.h"
 
-class SampPo;
-typedef QSharedPointer<SampPo> SampPtr;
+class FittingPo;
+typedef QSharedPointer<FittingPo> SampPtr;
 typedef QVector<SampPtr> SampPtrVect;
 
 class APP_DLL_EXPORT SampTypePo : public APo {
@@ -15,10 +15,8 @@ class APP_DLL_EXPORT SampTypePo : public APo {
  public:
   SampType m_sampType; /** 样本类别 **/
 
-  bool m_isDelete;
-
-  ItemPtr m_ItemPtr; /** 所属项目组 **/
-  SampPtrVect m_sampPtrVect;   /** 样本实例 1->n **/
+  ItemPtr m_ItemPtr;         /** 所属项目组 **/
+  SampPtrVect m_sampPtrVect; /** 样本实例 1->n **/
 };
 
 QX_REGISTER_HPP_PO(SampTypePo, APo, 0)

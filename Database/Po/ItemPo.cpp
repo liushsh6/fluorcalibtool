@@ -3,9 +3,9 @@
 #include <QxOrm_Impl.h>
 
 #include "../Base/precompiled.h"
-#include "SubItemPo.h"
 #include "PeakPo.h"
 #include "SampTypePo.h"
+#include "SubItemPo.h"
 
 QX_REGISTER_CPP_PO(ItemPo)
 // 用于将某个C++类声明为可以持久化的对象
@@ -15,7 +15,7 @@ namespace qx {
 
 template <>
 void register_class(QxClass<ItemPo> &t) {
-  t.setName("t_item_group");
+  t.setName("t_item");
 
   t.data(&ItemPo::m_deviceType, "device_type");
 
@@ -37,8 +37,7 @@ void register_class(QxClass<ItemPo> &t) {
 
   t.data(&ItemPo::m_collectingPoints, "collecting_points");
 
-  t.relationOneToMany(&ItemPo::m_itemPtrVect, "list_item",
-                      "item_group_id");
+  t.relationOneToMany(&ItemPo::m_itemPtrVect, "list_item", "item_group_id");
   t.relationOneToMany(&ItemPo::m_sampTypePtrVect, "list_samp_type",
                       "item_group_id");
   t.relationOneToMany(&ItemPo::m_peakValuePtrVect, "list_peak_value",
