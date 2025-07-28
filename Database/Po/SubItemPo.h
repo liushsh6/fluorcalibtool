@@ -21,13 +21,13 @@ class APP_DLL_EXPORT SubItemPo : public APo {
  public:
   ItemType m_itemType; /** 项目类型 **/
 
-  QString m_name;           /** 项目名称 **/
-  QString m_unit;           /** 单位 **/
-  quint32 m_decimal;        /** 小数位数 **/
-  CalculateType m_calcType; /** 幅值计算类型 **/
+  QString m_name = "Item";                         /** 项目名称 **/
+  QString m_unit;                                  /** 单位 **/
+  quint32 m_decimal = 2;                           /** 小数位数 **/
+  CalculateType m_calcType = CalculateType::CT_X1; /** 幅值计算类型 **/
 
-  double m_lineMin; /** 线性最小值 **/
-  double m_lineMax; /** 线性最大值 **/
+  double m_lineMin = 0;   /** 线性最小值 **/
+  double m_lineMax = 100; /** 线性最大值 **/
 
   ItemPtr m_itemPtr;               /** 所属项目组 **/
   RangePtrVect m_rangePtrVect;     /** 范围标准 1->n **/

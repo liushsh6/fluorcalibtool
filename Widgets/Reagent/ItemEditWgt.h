@@ -30,12 +30,18 @@ class ItemEditWgt : public QWidget {
  private slots:
   void onRangeItemChanged(QStandardItem *item);
 
+  void on_btnAdd_clicked();
+
+  void on_btnMinus_clicked();
+
  private:
   Ui::ItemEditWgt *ui;
 
-  SubItemPtr m_ptr;
   bool m_blockSignal = false;
   QStandardItemModel *m_rangeModel = nullptr;
+
+  SubItemPtr m_ptr;
+  RangePtrVect m_delRangeVect;
 };
 
 #endif  // ITEMEDITWGT_H

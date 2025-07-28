@@ -38,26 +38,17 @@ void ItemEditWgt::loadRangeModel() {
   if (!m_ptr) return;
 
   m_rangeModel->blockSignals(true);
-  m_rangeModel->removeRows(0, m_rangeModel->rowCount());
-
-  // :contentReference[oaicite:2]{index=2}
   const auto &vect = m_ptr->m_rangePtrVect;
-  for (int r = 0; r < vect.size(); ++r) {
-    const auto &rp = vect.at(r);
-    QList<QStandardItem *> rowItems;
-
-    // :contentReference[oaicite:3]{index=3}
-    auto *itMin = new QStandardItem(QString::number(rp->m_minValue));
-    auto *itMax = new QStandardItem(QString::number(rp->m_maxValue));
-    auto *itLabel = new QStandardItem(rp->m_label);
-
-    itMin->setData(r, Qt::UserRole);
-    itMax->setData(r, Qt::UserRole);
-    itLabel->setData(r, Qt::UserRole);
-
-    rowItems << itMin << itMax << itLabel;
-    m_rangeModel->appendRow(rowItems);
+  for (int r = 0; r < 6; ++r) {
+    ui->tableVRange->setRowHidden(r, (r >= vect.size()));
+    if (r < vect.size()) {
+      const auto &rp = vect.at(r);
+      m_rangeModel->setData(m_rangeModel->index(r, 0), rp->m_minValue);
+      m_rangeModel->setData(m_rangeModel->index(r, 1), rp->m_maxValue);
+      m_rangeModel->setData(m_rangeModel->index(r, 2), rp->m_label);
+    }
   }
+
   m_rangeModel->blockSignals(false);
 }
 
@@ -75,25 +66,25 @@ void ItemEditWgt::initUi() {
   ui->letUnit->setValidator(new QRegExpValidator(rx2, this));
 
   //[0]
-  ui->cbbCalcType->addItem("C", (int)CalculateType::CT_C);
+  ui->cbbCalcType->addItem("X1", (int)CalculateType::CT_X1);
 
-  ui->cbbCalcType->addItem("T1", (int)CalculateType::CT_T1);
-  ui->cbbCalcType->addItem("C/T1", (int)CalculateType::CT_C_T1);
-  ui->cbbCalcType->addItem("T1/C", (int)CalculateType::CT_T1_C);
+  ui->cbbCalcType->addItem("X2", (int)CalculateType::CT_X2);
+  ui->cbbCalcType->addItem("X1/X2", (int)CalculateType::CT_X1_X2);
+  ui->cbbCalcType->addItem("X2/X1", (int)CalculateType::CT_X2_X1);
 
-  ui->cbbCalcType->addItem("T2", (int)CalculateType::CT_T2);
-  ui->cbbCalcType->addItem("C/T2", (int)CalculateType::CT_C_T2);
-  ui->cbbCalcType->addItem("T1/T2", (int)CalculateType::CT_T1_T2);
-  ui->cbbCalcType->addItem("T2/C", (int)CalculateType::CT_T2_C);
-  ui->cbbCalcType->addItem("T2/T1", (int)CalculateType::CT_T2_T1);
+  ui->cbbCalcType->addItem("X3", (int)CalculateType::CT_X3);
+  ui->cbbCalcType->addItem("X1/X3", (int)CalculateType::CT_X1_X3);
+  ui->cbbCalcType->addItem("X2/X3", (int)CalculateType::CT_X2_X3);
+  ui->cbbCalcType->addItem("X3/X1", (int)CalculateType::CT_X3_X1);
+  ui->cbbCalcType->addItem("X3/X2", (int)CalculateType::CT_X3_X2);
 
-  ui->cbbCalcType->addItem("T3", (int)CalculateType::CT_T3);
-  ui->cbbCalcType->addItem("C/T3", (int)CalculateType::CT_C_T3);
-  ui->cbbCalcType->addItem("T1/T3", (int)CalculateType::CT_T1_T3);
-  ui->cbbCalcType->addItem("T2/T3", (int)CalculateType::CT_T2_T3);
-  ui->cbbCalcType->addItem("T3/C", (int)CalculateType::CT_T3_C);
-  ui->cbbCalcType->addItem("T3/T1", (int)CalculateType::CT_T3_T1);
-  ui->cbbCalcType->addItem("T3/T2", (int)CalculateType::CT_T3_T2);
+  ui->cbbCalcType->addItem("X4", (int)CalculateType::CT_X4);
+  ui->cbbCalcType->addItem("X1/X4", (int)CalculateType::CT_X1_X4);
+  ui->cbbCalcType->addItem("X2/X4", (int)CalculateType::CT_X2_X4);
+  ui->cbbCalcType->addItem("X3/X4", (int)CalculateType::CT_X3_X4);
+  ui->cbbCalcType->addItem("X4/X1", (int)CalculateType::CT_X4_X1);
+  ui->cbbCalcType->addItem("X4/X2", (int)CalculateType::CT_X4_X2);
+  ui->cbbCalcType->addItem("X4/X3", (int)CalculateType::CT_X4_X3);
 }
 
 void ItemEditWgt::loadDataFromPtr() {
@@ -153,7 +144,6 @@ void ItemEditWgt::createLiveBindings() {
       },
       Qt::UniqueConnection);
 
-  /* 单元格修改 -> onRangeItemChanged() */
   connect(m_rangeModel, &QStandardItemModel::itemChanged, this,
           &ItemEditWgt::onRangeItemChanged, Qt::UniqueConnection);
 }
@@ -178,4 +168,38 @@ void ItemEditWgt::onRangeItemChanged(QStandardItem *item) {
     default:
       break;
   }
+}
+
+void ItemEditWgt::on_btnAdd_clicked() {
+  if (m_ptr->m_rangePtrVect.size() >= 6) return;
+
+  RangePtr rangePtr;
+  if (!m_delRangeVect.isEmpty()) {
+    rangePtr = m_delRangeVect.takeLast();
+  } else {
+    rangePtr = QSharedPointer<RangePo>::create();
+    rangePtr->m_id = -1;
+    rangePtr->m_minValue = 0;
+    rangePtr->m_maxValue = 100;
+    rangePtr->m_label = "";
+    rangePtr->m_subItemPtr = m_ptr;
+  }
+
+  ui->tableVRange->setRowHidden(m_ptr->m_rangePtrVect.size(), false);
+  m_rangeModel->setData(m_rangeModel->index(m_ptr->m_rangePtrVect.size(), 0),
+                        rangePtr->m_minValue);
+  m_rangeModel->setData(m_rangeModel->index(m_ptr->m_rangePtrVect.size(), 1),
+                        rangePtr->m_maxValue);
+  m_rangeModel->setData(m_rangeModel->index(m_ptr->m_rangePtrVect.size(), 2),
+                        rangePtr->m_label);
+  m_ptr->m_rangePtrVect.append(rangePtr);
+}
+
+void ItemEditWgt::on_btnMinus_clicked() {
+  if (m_ptr->m_rangePtrVect.size() <= 1) return;
+
+  auto rangePtr = m_ptr->m_rangePtrVect.takeLast();
+  m_delRangeVect.append(rangePtr);
+
+  ui->tableVRange->setRowHidden(m_ptr->m_rangePtrVect.size(), true);
 }

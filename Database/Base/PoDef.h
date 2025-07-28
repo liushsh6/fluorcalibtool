@@ -14,7 +14,7 @@ enum class PeakAlgor : uint32_t {
 enum class PeakType : uint32_t { PT_X1 = 0, PT_X2, PT_X3, PT_X4 };
 
 // 项目类别
-enum class ItemType : uint32_t { IT_T1 = 0, IT_T2, IT_T3 };
+enum class ItemType : uint32_t { IT_X2 = 0, IT_X3, IT_X4 };
 
 // 样本类型
 enum class SampType : uint32_t {
@@ -40,25 +40,25 @@ enum class SampType : uint32_t {
 
 // 计算类型
 enum class CalculateType : uint32_t {
-  CT_C = 0,
+  CT_X1 = 0,
 
-  CT_T1,
-  CT_C_T1,
-  CT_T1_C,
+  CT_X2,
+  CT_X1_X2,
+  CT_X2_X1,
 
-  CT_T2,
-  CT_C_T2,
-  CT_T1_T2,
-  CT_T2_C,
-  CT_T2_T1,
+  CT_X3,
+  CT_X1_X3,
+  CT_X2_X3,
+  CT_X3_X1,
+  CT_X3_X2,
 
-  CT_T3,
-  CT_C_T3,
-  CT_T1_T3,
-  CT_T2_T3,
-  CT_T3_C,
-  CT_T3_T1,
-  CT_T3_T2,
+  CT_X4,
+  CT_X1_X4,
+  CT_X2_X4,
+  CT_X3_X4,
+  CT_X4_X1,
+  CT_X4_X2,
+  CT_X4_X3,
 
 };
 

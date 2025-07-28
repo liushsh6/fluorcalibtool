@@ -49,7 +49,7 @@ class APP_DLL_EXPORT ItemPo : public APo {
 
   SubItemPtrVect m_subItemPtrVect;   /** 项目列表 1->n **/
   SampTypePtrVect m_sampTypePtrVect; /** 样本类型列表 1->n **/
-  PeakPtrVect m_peakValuePtrVect;    /** 峰值列表 1->n **/
+  PeakPtrVect m_peakPtrVect;         /** 峰值列表 1->n **/
 };
 
 typedef QSharedPointer<ItemPo> ItemPtr;

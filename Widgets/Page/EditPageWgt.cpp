@@ -1,16 +1,11 @@
 #include "EditPageWgt.h"
 
-#include <QChartView>
-#include <QGraphicsPixmapItem>
-#include <QGraphicsProxyWidget>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonValue>
 #include <QMessageBox>
-#include <QSplineSeries>
 #include <QStandardItemModel>
-#include <QTableWidget>
 
+#include "Database/Po/RangePo.h"
+#include "Middle/Delegate/ComboBoxDelegate.h"
+#include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "Widgets/Reagent/ItemEditWgt.h"
 #include "ui_EditPageWgt.h"
@@ -27,6 +22,7 @@ EditPageWgt::EditPageWgt(QWidget *parent)
   // ui->tabWidget->addTab(m_subItemWgtVect[1], tr("T2"));
   // ui->tabWidget->addTab(m_subItemWgtVect[2], tr("T3"));
 
+  this->initTable();
   this->bindUiToItem();
 }
 
@@ -35,8 +31,15 @@ EditPageWgt::~EditPageWgt() { delete ui; }
 void EditPageWgt::showEvent(QShowEvent *e) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
+  // 基本参数 &测试参数
   loadItemToUi(ptr);
 
+  // 峰值信息
+  const auto &peaks = ptr->m_peakPtrVect;
+  ui->cbbPeakSize->setCurrentIndex(peaks.size() - 2);
+  on_cbbSubItemSize_currentIndexChanged(peaks.size() - 2);
+
+  // 子项目信息
   const auto &subs = ptr->m_subItemPtrVect;
   ui->cbbSubItemSize->setCurrentIndex(subs.size() - 1);
   on_cbbSubItemSize_currentIndexChanged(subs.size() - 1);
@@ -45,6 +48,29 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   }
 
   QWidget::showEvent(e);
+}
+
+void EditPageWgt::onPeakItemChanged(QStandardItem *item) {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  if (!item || !ptr) return;
+
+  int row = item->data(Qt::UserRole).toInt();
+  if (row >= ptr->m_peakPtrVect.size()) return;
+
+  auto rp = ptr->m_peakPtrVect[row];
+  switch (item->column()) {
+    case 0:
+      rp->m_startPos = item->data(Qt::DisplayRole).toInt();
+      break;
+    case 1:
+      rp->m_endPos = item->data(Qt::DisplayRole).toInt();
+      break;
+    case 2:
+      rp->m_number = item->data(Qt::DisplayRole).toInt();
+      break;
+    default:
+      break;
+  }
 }
 
 void EditPageWgt::bindUiToItem() {
@@ -126,6 +152,9 @@ void EditPageWgt::bindUiToItem() {
           p->m_bottomPeakType = static_cast<PeakType>(idx);
       },
       Qt::UniqueConnection);
+
+  connect(m_peakModel, &QStandardItemModel::itemChanged, this,
+          &EditPageWgt::onPeakItemChanged, Qt::UniqueConnection);
 }
 
 void EditPageWgt::loadItemToUi(const ItemPtr &p) {
@@ -149,13 +178,27 @@ void EditPageWgt::loadItemToUi(const ItemPtr &p) {
   ui->cbxIsBootom->setChecked(p->m_isToBottom);
   ui->sbxBottomThreshold->setValue(static_cast<int>(p->m_bottomThreshold));
   ui->cbbBottomType->setCurrentIndex(static_cast<int>(p->m_bottomPeakType));
+
+  loadPeakModel(p);
 }
 
-void EditPageWgt::on_cbbSubItemSize_currentIndexChanged(int index) {
-  ui->tabWidget->clear();
-  for (int i = 0; i < (index + 1); i++) {
-    ui->tabWidget->addTab(m_subItemWgtVect.at(i), QString("T%1").arg(i + 1));
+void EditPageWgt::loadPeakModel(const ItemPtr &ptr) {
+  m_peakModel->blockSignals(true);
+  const auto &vect = ptr->m_peakPtrVect;
+  for (int r = 0; r < 4; ++r) {
+    ui->tableView->setRowHidden(r, (r >= vect.size()));
+    if (r < vect.size()) {
+      const auto &rp = vect.at(r);
+      m_peakModel->setData(m_peakModel->index(r, 0), rp->m_startPos);
+      m_peakModel->setData(m_peakModel->index(r, 1), rp->m_endPos);
+      m_peakModel->setData(m_peakModel->index(r, 2), rp->m_number);
+    }
   }
+  m_peakModel->blockSignals(false);
+}
+
+void EditPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
+  adjustSubItemCount(idx + 1);
 }
 
 void EditPageWgt::on_cbxIsTop_checkStateChanged(const Qt::CheckState &arg1) {
@@ -166,4 +209,142 @@ void EditPageWgt::on_cbxIsTop_checkStateChanged(const Qt::CheckState &arg1) {
 void EditPageWgt::on_cbxIsBootom_checkStateChanged(const Qt::CheckState &arg1) {
   ui->cbbBottomType->setEnabled(arg1);
   ui->sbxBottomThreshold->setEnabled(arg1);
+}
+
+void EditPageWgt::initTable() {
+  m_peakModel = new QStandardItemModel(4, 3, this);
+  m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
+  m_peakModel->setHeaderData(1, Qt::Vertical, QString("X2"));
+  m_peakModel->setHeaderData(2, Qt::Vertical, QString("X3"));
+  m_peakModel->setHeaderData(3, Qt::Vertical, QString("X4"));
+
+  m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_X1,
+                             Qt::UserRole);
+  m_peakModel->setHeaderData(1, Qt::Vertical, (int)PeakType::PT_X2,
+                             Qt::UserRole);
+  m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_X3,
+                             Qt::UserRole);
+  m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_X4,
+                             Qt::UserRole);
+
+  m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起点"));
+  m_peakModel->setHeaderData(1, Qt::Horizontal, tr("终点"));
+  m_peakModel->setHeaderData(2, Qt::Horizontal, tr("取值"));
+
+  ui->tableView->setModel(m_peakModel);
+  ui->tableView->setItemDelegate(new SpinBoxDelegate());
+  ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+
+  m_sampTypeModel = new QStandardItemModel(0, 1, this);
+
+  QHash<QVariant, QString> sampleItems = {
+      {(int)SampType::WholeBlood, tr("全血")},
+      {(int)SampType::Serum, tr("血清")},
+      {(int)SampType::Plasma, tr("血浆")},
+      {(int)SampType::Hair, tr("毛发")},
+      {(int)SampType::Urine, tr("尿液")},
+      {(int)SampType::Feces, tr("粪便")},
+      {(int)SampType::CerebrospinalFluid, tr("脑脊液")},
+      {(int)SampType::JointFluid, tr("关节液")},
+      {(int)SampType::Tears, tr("泪液")},
+      {(int)SampType::Semen, tr("精液")},
+      {(int)SampType::ProstateFluid, tr("前列腺液")},
+      {(int)SampType::VaginalSecretions, tr("阴道分泌物")},
+      {(int)SampType::Sputum, tr("痰液")},
+      {(int)SampType::Saliva, tr("唾液")},
+      {(int)SampType::SerosalFluid, tr("浆膜腔积液")},
+      {(int)SampType::Others, tr("其他")},
+      {(int)SampType::Cat, tr("猫")},
+      {(int)SampType::Dog, tr("狗")},
+  };
+  auto *listDeleg = new ComboBoxDelegate(sampleItems);
+  ui->listViewSamp->setItemDelegateForColumn(0, listDeleg);
+  ui->listViewSamp->setModel(m_sampTypeModel);
+}
+
+void EditPageWgt::adjustSubItemCount(int newCount) {
+  ItemPtr itemPtr = DataSrv::instance().itemPtr();
+  if (!itemPtr) return;
+
+  int oldCount = itemPtr->m_subItemPtrVect.size();
+
+  if (newCount > oldCount) {  // 追加
+    for (int i = oldCount; i < newCount; ++i) {
+      SubItemPtr subPtr;
+      if (!m_delSubItemVect.isEmpty()) {
+        subPtr = m_delSubItemVect.takeLast();
+      } else {
+        subPtr = QSharedPointer<SubItemPo>::create();
+        subPtr->m_id = -1;
+        subPtr->m_name = QString("Item%1").arg(i + 1);
+        subPtr->m_itemType = static_cast<ItemType>(i);
+        subPtr->m_itemPtr = itemPtr;
+
+        for (int j = 0; j < 6; j++) {
+          RangePtr range(new RangePo);
+
+          range->m_id = -1;
+          range->m_minValue = j * 10;
+          range->m_maxValue = range->m_minValue + 10;
+          range->m_label = "";
+          range->m_subItemPtr = subPtr;
+          subPtr->m_rangePtrVect << range;
+        }
+      }
+      itemPtr->m_subItemPtrVect.append(subPtr);
+
+      m_subItemWgtVect[i]->setSubItemPtr(subPtr);
+    }
+  } else if (newCount < oldCount) {  // 删除多余
+    for (int i = oldCount - 1; i >= newCount; --i) {
+      SubItemPtr subPtr = itemPtr->m_subItemPtrVect.takeLast();
+      m_delSubItemVect.append(subPtr);
+    }
+  }
+
+  ui->tabWidget->clear();
+  for (int i = 0; i < newCount && i < m_subItemWgtVect.size(); ++i) {
+    ui->tabWidget->addTab(m_subItemWgtVect[i],
+                          QStringLiteral("T%1").arg(i + 1));
+  }
+}
+
+void EditPageWgt::adjustPeakCount(int newCount) {
+  ItemPtr itemPtr = DataSrv::instance().itemPtr();
+  if (!itemPtr) return;
+
+  int oldCount = itemPtr->m_peakPtrVect.size();
+
+  if (newCount > oldCount) {  // 追加
+    for (int i = oldCount; i < newCount; ++i) {
+      PeakPtr peakPtr;
+      if (!m_delSubItemVect.isEmpty()) {
+        peakPtr = m_delPeakVect.takeLast();
+      } else {
+        peakPtr = QSharedPointer<PeakPo>::create();
+        peakPtr->m_id = -1;
+        peakPtr->m_startPos = 0;
+        peakPtr->m_endPos = 100;
+        peakPtr->m_number = 20;
+        peakPtr->m_peakType = static_cast<PeakType>(i);
+        peakPtr->m_itemPtr = itemPtr;
+      }
+      // 显示行，并把内存数据写到界面
+      ui->tableView->setRowHidden(itemPtr->m_peakPtrVect.size(), false);
+      m_peakModel->setData(m_peakModel->index(i, 0), peakPtr->m_startPos);
+      m_peakModel->setData(m_peakModel->index(i, 1), peakPtr->m_endPos);
+      m_peakModel->setData(m_peakModel->index(i, 2), peakPtr->m_number);
+      itemPtr->m_peakPtrVect.append(peakPtr);
+    }
+  } else if (newCount < oldCount) {  // 删除多余
+    for (int i = oldCount - 1; i >= newCount; --i) {
+      PeakPtr subPtr = itemPtr->m_peakPtrVect.takeLast();
+      m_delPeakVect.append(subPtr);
+      ui->tableView->setRowHidden(itemPtr->m_peakPtrVect.size(), true);
+    }
+  }
+}
+
+void EditPageWgt::on_cbbPeakSize_currentIndexChanged(int index) {
+  adjustPeakCount(index + 2);
 }

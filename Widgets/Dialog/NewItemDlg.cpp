@@ -48,17 +48,13 @@ ItemPtr NewItemDlg::getData() {
     subPtr->m_id = -1;
     subPtr->m_name = QString("Item%1").arg(i + 1);
     subPtr->m_itemType = static_cast<ItemType>(i);
-    subPtr->m_lineMin = 0;
-    subPtr->m_lineMax = 100;
-    subPtr->m_decimal = 2;
-    subPtr->m_calcType = CalculateType::CT_C;
     subPtr->m_itemPtr = itemPtr;
 
     for (int j = 0; j < 6; j++) {
       RangePtr range(new RangePo);
 
       range->m_id = -1;
-      range->m_minValue = i * 10;
+      range->m_minValue = j * 10;
       range->m_maxValue = range->m_minValue + 10;
       range->m_label = "";
       range->m_subItemPtr = subPtr;
@@ -78,7 +74,7 @@ ItemPtr NewItemDlg::getData() {
     peak->m_number = 20;
     peak->m_itemPtr = itemPtr;
 
-    itemPtr->m_peakValuePtrVect << peak;
+    itemPtr->m_peakPtrVect << peak;
   }
 
   return itemPtr;
