@@ -17,9 +17,7 @@ class APP_DLL_EXPORT PeakPo {
   quint32 m_endPos;   /** 结束位 **/
   quint32 m_number;   /** 取值数量 **/
 
-  bool m_isDelete;
-
-  ItemPtr m_ItemPtr; /** 所属项目组 **/
+  ItemPtr m_itemPtr; /** 所属项目组 **/
 };
 
 QX_REGISTER_HPP_PO(PeakPo, qx::trait::no_base_class_defined, 0)

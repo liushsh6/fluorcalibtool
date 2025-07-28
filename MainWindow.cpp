@@ -15,10 +15,10 @@
 #include "ui_MainWindow.h"
 
 // PO
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
-#include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "Middle/Control/MainCtrl.h"
 
@@ -30,16 +30,82 @@ MainWindow::MainWindow(QWidget *parent)
   ui->setupUi(this);
 
   resize(1480, 870);
-
   setWindowTitle(
       QString("%1(%2)").arg(windowTitle()).arg(MainCtrl::instance().version()));
 
-  ui->stackedWidget->addWidget(new HomePageWgt());
+  this->createDb();
+  this->createPages();
+}
+
+MainWindow::~MainWindow() { delete ui; }
+
+void MainWindow::createDb() {
+  qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");
+  qx::QxSqlDatabase::getSingleton()->setDatabaseName("database.db");
+
+  qx::dao::create_table<ItemPo>();
+  qx::dao::create_table<SubItemPo>();
+  qx::dao::create_table<SampTypePo>();
+  qx::dao::create_table<PeakPo>();
+  qx::dao::create_table<RangePo>();
+  qx::dao::create_table<FittingPo>();
+
+  QSqlDatabase db = qx::QxSqlDatabase::getSingleton()->getDatabase();
+  QSqlQuery query(db);
+
+  // 1) 创建 trg_item_delete
+  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_item_delete "
+                  "AFTER DELETE ON t_item "
+                  "FOR EACH ROW "
+                  "BEGIN "
+                  "  DELETE FROM t_sub_item WHERE item_id = OLD.id; "
+                  "  DELETE FROM t_samp_type WHERE item_id = OLD.id; "
+                  "  DELETE FROM d_peak WHERE item_id = OLD.id; "
+                  "END")) {
+    qCritical() << "create trg_item_delete fail:" << query.lastError().text();
+  }
+
+  // 2) 创建 trg_sub_item_delete
+  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_sub_item_delete "
+                  "AFTER DELETE ON t_sub_item "
+                  "FOR EACH ROW "
+                  "BEGIN "
+                  "  DELETE FROM t_range WHERE sub_item_id = OLD.id; "
+                  "  DELETE FROM d_fitting WHERE sub_item_id = OLD.id; "
+                  "END")) {
+    qCritical() << "create trg_sub_item_delete fail:"
+                << query.lastError().text();
+  }
+
+  // 3) 创建 trg_samp_type_delete
+  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_samp_type_delete "
+                  "AFTER DELETE ON t_samp_type "
+                  "FOR EACH ROW "
+                  "BEGIN "
+                  "  DELETE FROM d_fitting WHERE samp_type_id = OLD.id; "
+                  "END;"))  // 记得加分号
+  {
+    qCritical() << "create trg_samp_type_delete fail:"
+                << query.lastError().text();
+  }
+}
+
+void MainWindow::createPages() {
+  HomePageWgt *homePage;
+  ui->stackedWidget->addWidget(homePage = new HomePageWgt());
   ui->stackedWidget->addWidget(new EditPageWgt());
   ui->stackedWidget->addWidget(new MeasPageWgt());
   ui->stackedWidget->addWidget(new CalibPageWgt());
   ui->stackedWidget->addWidget(new CardPageWgt());
   ui->stackedWidget->addWidget(new DebugPageWgt());
+
+  connect(homePage, &HomePageWgt::hasSelectRow, this, [=](int row) {
+    bool isOK = (row != -1);
+    ui->tbtnItem->setEnabled(isOK);
+    ui->tbtnTest->setEnabled(isOK);
+    ui->tbtnFitting->setEnabled(isOK);
+    ui->tbtnGenerate->setEnabled(isOK);
+  });
 
   m_navBtnGroup = new QButtonGroup(this);
   m_navBtnGroup->addButton(ui->tbtnHome, EHome);
@@ -51,5 +117,3 @@ MainWindow::MainWindow(QWidget *parent)
   connect(m_navBtnGroup, &QButtonGroup::idClicked, ui->stackedWidget,
           &QStackedWidget::setCurrentIndex);
 }
-
-MainWindow::~MainWindow() { delete ui; }

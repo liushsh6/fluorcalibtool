@@ -20,9 +20,7 @@ void register_class(QxClass<PeakPo> &t) {
   t.data(&PeakPo::m_endPos, "end_pos");
   t.data(&PeakPo::m_number, "number");
 
-  t.data(&PeakPo::m_isDelete, "is_delete");
-
-  t.relationManyToOne(&PeakPo::m_ItemPtr, "item_group_id");
+  t.relationManyToOne(&PeakPo::m_itemPtr, "item_id");
 }
 
 }  // namespace qx

@@ -3,8 +3,8 @@
 #include <QxOrm_Impl.h>
 
 #include "../Base/precompiled.h"
-#include "RangePo.h"
 #include "FittingPo.h"
+#include "RangePo.h"
 
 QX_REGISTER_CPP_PO(SubItemPo)
 QX_PERSISTABLE_CPP(SubItemPo)
@@ -24,11 +24,10 @@ void register_class(QxClass<SubItemPo> &t) {
   t.data(&SubItemPo::m_lineMin, "line_min");
   t.data(&SubItemPo::m_lineMax, "line_max");
 
-  // t.data(&SubItemPo::m_isDelete, "is_delete");
-
-  t.relationManyToOne(&SubItemPo::m_ItemPtr, "item_group_id");
-  t.relationOneToMany(&SubItemPo::m_rangePtrVect, "list_range", "item_id");
-  t.relationOneToMany(&SubItemPo::m_sampPtrVect, "list_samp", "item_id");
+  t.relationManyToOne(&SubItemPo::m_itemPtr, "item_id");
+  t.relationOneToMany(&SubItemPo::m_rangePtrVect, "list_range", "sub_item_id");
+  t.relationOneToMany(&SubItemPo::m_fittingPtrVect, "list_fitting",
+                      "sub_item_id");
 }
 
 }  // namespace qx

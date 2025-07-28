@@ -30,6 +30,11 @@ class MainWindow : public QMainWindow {
   MainWindow(QWidget *parent = nullptr);
   ~MainWindow();
 
+  void createDb();
+  void createPages();
+
+ private slots:
+
  private:
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;

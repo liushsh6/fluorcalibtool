@@ -14,9 +14,7 @@ class APP_DLL_EXPORT RangePo {
   double m_maxValue; /** 最大值 **/
   QString m_label;   /** 标签 **/
 
-  bool m_isDelete;
-
-  SubItemPtr m_itemPtr; /** 所属项目 **/
+  SubItemPtr m_subItemPtr; /** 所属项目 **/
 };
 
 QX_REGISTER_HPP_PO(RangePo, qx::trait::no_base_class_defined, 0)

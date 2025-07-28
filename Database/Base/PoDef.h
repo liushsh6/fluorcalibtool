@@ -2,15 +2,13 @@
 #define PODEF_H
 
 // 适用机型
-enum class DeviceType : uint32_t {
-  DT_Fluor = 0,
-  DT_FluorPet,
-  DT_Handle,
-  DT_Fluor2025
-};
+enum class DeviceType : uint32_t { DT_Fluor = 0, DT_Handle, DT_Fluor2025 };
 
 // 峰值算法
-enum class PeakAlgor : uint32_t { PCM_Mean = 0, PCM_Area };
+enum class PeakAlgor : uint32_t {
+  PCM_Mean = 0,  // 峰值法
+  PCM_Area       // 均值法
+};
 
 // 峰值类别
 enum class PeakType : uint32_t { PT_X1 = 0, PT_X2, PT_X3, PT_X4 };

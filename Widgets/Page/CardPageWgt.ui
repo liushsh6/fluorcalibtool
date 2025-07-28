@@ -20,24 +20,20 @@
       <string>IC卡</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_3">
-      <item row="0" column="0">
-       <widget class="QLabel" name="label">
+      <item row="0" column="5">
+       <widget class="QLabel" name="label_3">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
         <property name="text">
-         <string>端口</string>
+         <string/>
         </property>
        </widget>
       </item>
-      <item row="1" column="3">
-       <widget class="QPushButton" name="btnWriteCard">
-        <property name="enabled">
-         <bool>false</bool>
-        </property>
-        <property name="text">
-         <string>开始写卡</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="3">
+      <item row="3" column="4">
        <spacer name="verticalSpacer_2">
         <property name="orientation">
          <enum>Qt::Vertical</enum>
@@ -50,18 +46,24 @@
         </property>
        </spacer>
       </item>
-      <item row="0" column="1">
-       <widget class="QToolButton" name="tbtnRefreshPort">
-        <property name="text">
-         <string>o</string>
+      <item row="1" column="4">
+       <widget class="QPushButton" name="btnWriteCard">
+        <property name="enabled">
+         <bool>false</bool>
         </property>
-        <property name="icon">
-         <iconset resource="../../res.qrc">
-          <normaloff>:/Res/other/refresh.svg</normaloff>:/Res/other/refresh.svg</iconset>
+        <property name="text">
+         <string>开始写卡</string>
         </property>
        </widget>
       </item>
-      <item row="2" column="3">
+      <item row="0" column="4">
+       <widget class="QPushButton" name="btnOpenSerial">
+        <property name="text">
+         <string>打开</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="4">
        <widget class="QPushButton" name="btnReadCard">
         <property name="enabled">
          <bool>false</bool>
@@ -71,26 +73,24 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="3">
-       <widget class="QPushButton" name="btnOpenSerial">
+      <item row="0" column="0">
+       <widget class="QLabel" name="label">
         <property name="text">
-         <string>打开</string>
+         <string>端口：</string>
         </property>
        </widget>
       </item>
       <item row="0" column="2">
        <widget class="QComboBox" name="cbbPort"/>
       </item>
-      <item row="0" column="4">
-       <widget class="QLabel" name="label_3">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
+      <item row="0" column="3">
+       <widget class="QToolButton" name="tbtnRefreshPort">
         <property name="text">
-         <string/>
+         <string>o</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../../res.qrc">
+          <normaloff>:/Res/other/refresh.svg</normaloff>:/Res/other/refresh.svg</iconset>
         </property>
        </widget>
       </item>

@@ -14,11 +14,11 @@ template <>
 void register_class(QxClass<SampTypePo> &t) {
   t.setName("t_samp_type");
 
-  // t.data(&SampTypePo::m_sampIndex, "samp_index");
   t.data(&SampTypePo::m_sampType, "samp_type");
 
-  t.relationManyToOne(&SampTypePo::m_ItemPtr, "item_group_id");
-  t.relationOneToMany(&SampTypePo::m_sampPtrVect, "list_samp", "samp_type_id");
+  t.relationManyToOne(&SampTypePo::m_itemPtr, "item_id");
+  t.relationOneToMany(&SampTypePo::m_fittingPtrVect, "list_fitting",
+                      "samp_type_id");
 }
 }  // namespace qx
 

@@ -4,13 +4,31 @@
 namespace calib {
 
 enum class FiitingAlgo {
-  Linear = 0,     // 1. 直线拟合
-  Ploynomial,     // 2. 多项式
-  Spline,         // 3. 三次样条
-  Logistic4P,     // 4. 逻辑斯蒂4参数
-  Logistic5P,     // 5. 逻辑斯蒂5参数
-  Logistic5PExp,  // 6. 逻辑斯蒂5参数（多项式法）
-  MultiLine,      // 7. 分段线性
+  // 1. 直线拟合  y = k x + b
+  Linear = 0,
+
+  // 2. 多项式 y = Σ a_i x^i
+  Ploynomial,
+
+  // 3. 三次样条
+  // y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
+  Spline,
+
+  // 4. 逻辑斯蒂4参数
+  // y = (a-d)/(1+(x/c)^b)+d
+  Logistic4P,
+
+  // 5. 逻辑斯蒂5参数
+  // y = R + K / (1 +exp( -(A + Bln x + Cx))
+  Logistic5P,
+
+  // 6. 逻辑斯蒂5参数（多项式法）
+  // y = e + a · exp( b·ln x + c·(ln x)² + d·(ln x)³ )
+  Logistic5PExp,
+
+  // 7. 分段线性
+  // y = k_i x + b_i   (x_i ≤ x < x_{i+1})
+  MultiLine,
 };
 
 }

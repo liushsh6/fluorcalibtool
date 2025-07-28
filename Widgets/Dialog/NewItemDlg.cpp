@@ -1,0 +1,97 @@
+﻿#include "NewItemDlg.h"
+
+#include <QMessageBox>
+
+#include "Database/Po/FittingPo.h"
+#include "Database/Po/PeakPo.h"
+#include "Database/Po/RangePo.h"
+#include "Database/Po/SubItemPo.h"
+#include "MacrosLog.h"
+#include "ui_NewItemDlg.h"
+
+NewItemDlg::NewItemDlg(QWidget *parent)
+    : QDialog(parent), ui(new Ui::NewItemDlg) {
+  ui->setupUi(this);
+
+  QRegExp rx("^[A-Za-z0-9_-]+$");
+  ui->letBatch->setValidator(new QRegExpValidator(rx, this));
+  ui->letCode->setValidator(new QRegExpValidator(rx, this));
+  ui->letName->setValidator(new QRegExpValidator(rx, this));
+
+  ui->detExpire->setDate(QDate::currentDate().addYears(2));
+  ui->letBatch->setText(QDate::currentDate().toString("yyyyMMdd"));
+}
+
+NewItemDlg::~NewItemDlg() { delete ui; }
+
+ItemPtr NewItemDlg::getData() {
+  ItemPtr itemPtr(new ItemPo);
+  itemPtr->m_id = -1;
+  itemPtr->m_deviceType = DeviceType::DT_Fluor;
+  itemPtr->m_batchNumber = ui->letBatch->text();
+  itemPtr->m_expiration = ui->detExpire->date();
+  itemPtr->m_code = ui->letCode->text();
+  itemPtr->m_name = ui->letName->text();
+  itemPtr->m_collectingPoints = ui->sbxColle->value();
+
+  for (int i = 0; i < 1; i++) {
+    SampTypePtr sampTypePtr(new SampTypePo);
+    sampTypePtr->m_id = -1;
+    sampTypePtr->m_sampType = SampType(i);
+    sampTypePtr->m_itemPtr = itemPtr;
+    itemPtr->m_sampTypePtrVect << sampTypePtr;
+  }
+
+  for (int i = 0; i < 1; i++) {
+    SubItemPtr subPtr(new SubItemPo);
+
+    subPtr->m_id = -1;
+    subPtr->m_name = QString("Item%1").arg(i + 1);
+    subPtr->m_itemType = static_cast<ItemType>(i);
+    subPtr->m_lineMin = 0;
+    subPtr->m_lineMax = 100;
+    subPtr->m_decimal = 2;
+    subPtr->m_calcType = CalculateType::CT_C;
+    subPtr->m_itemPtr = itemPtr;
+
+    for (int j = 0; j < 6; j++) {
+      RangePtr range(new RangePo);
+
+      range->m_id = -1;
+      range->m_minValue = i * 10;
+      range->m_maxValue = range->m_minValue + 10;
+      range->m_label = "";
+      range->m_subItemPtr = subPtr;
+      subPtr->m_rangePtrVect << range;
+    }
+
+    itemPtr->m_subItemPtrVect << subPtr;
+  }
+
+  for (int i = 0; i < 2; i++) {
+    PeakPtr peak(new PeakPo);
+
+    peak->m_id = -1;
+    peak->m_peakType = static_cast<PeakType>(i);
+    peak->m_startPos = 0;
+    peak->m_endPos = 100;
+    peak->m_number = 20;
+    peak->m_itemPtr = itemPtr;
+
+    itemPtr->m_peakValuePtrVect << peak;
+  }
+
+  return itemPtr;
+}
+
+void NewItemDlg::on_btnOk_clicked() {
+  if (ui->letBatch->text().trimmed() == "" ||
+      ui->letCode->text().trimmed() == "" ||
+      ui->letName->text().trimmed() == "") {
+    QMessageBox::warning(this, tr("警告"), tr("存在空字段"));
+    return;
+  }
+  accept();
+}
+
+void NewItemDlg::on_btnCancel_clicked() { reject(); }

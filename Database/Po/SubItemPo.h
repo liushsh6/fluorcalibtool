@@ -12,8 +12,8 @@ class FittingPo;
 typedef QSharedPointer<RangePo> RangePtr;
 typedef QVector<RangePtr> RangePtrVect;
 
-typedef QSharedPointer<FittingPo> SampPtr;
-typedef QVector<SampPtr> SampPtrVect;
+typedef QSharedPointer<FittingPo> FittingPtr;
+typedef QVector<FittingPtr> FittingPtrVect;
 
 class APP_DLL_EXPORT SubItemPo : public APo {
   QX_PERSISTABLE_HPP(SubItemPo)
@@ -29,9 +29,9 @@ class APP_DLL_EXPORT SubItemPo : public APo {
   double m_lineMin; /** 线性最小值 **/
   double m_lineMax; /** 线性最大值 **/
 
-  ItemPtr m_ItemPtr;           /** 所属项目组 **/
-  RangePtrVect m_rangePtrVect; /** 范围标准 1->n **/
-  SampPtrVect m_sampPtrVect;   /** 样本数据 1->n **/
+  ItemPtr m_itemPtr;               /** 所属项目组 **/
+  RangePtrVect m_rangePtrVect;     /** 范围标准 1->n **/
+  FittingPtrVect m_fittingPtrVect; /** 样本数据 1->n **/
 };
 
 QX_REGISTER_HPP_PO(SubItemPo, APo, 0)

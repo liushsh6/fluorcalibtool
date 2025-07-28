@@ -37,11 +37,9 @@ void register_class(QxClass<ItemPo> &t) {
 
   t.data(&ItemPo::m_collectingPoints, "collecting_points");
 
-  t.relationOneToMany(&ItemPo::m_itemPtrVect, "list_item", "item_group_id");
-  t.relationOneToMany(&ItemPo::m_sampTypePtrVect, "list_samp_type",
-                      "item_group_id");
-  t.relationOneToMany(&ItemPo::m_peakValuePtrVect, "list_peak_value",
-                      "item_group_id");
+  t.relationOneToMany(&ItemPo::m_subItemPtrVect, "list_item", "item_id");
+  t.relationOneToMany(&ItemPo::m_sampTypePtrVect, "list_samp_type", "item_id");
+  t.relationOneToMany(&ItemPo::m_peakValuePtrVect, "list_peak", "item_id");
 }
 
 }  // namespace qx

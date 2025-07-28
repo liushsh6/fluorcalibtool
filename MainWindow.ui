@@ -55,6 +55,9 @@
        </property>
        <item row="2" column="0">
         <widget class="QToolButton" name="tbtnTest">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
            <horstretch>0</horstretch>
@@ -84,6 +87,9 @@
        </item>
        <item row="3" column="0">
         <widget class="QToolButton" name="tbtnFitting">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
            <horstretch>0</horstretch>
@@ -174,6 +180,9 @@
        </item>
        <item row="1" column="0">
         <widget class="QToolButton" name="tbtnItem">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
            <horstretch>0</horstretch>
@@ -203,6 +212,9 @@
        </item>
        <item row="4" column="0">
         <widget class="QToolButton" name="tbtnGenerate">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
          <property name="sizePolicy">
           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
            <horstretch>0</horstretch>

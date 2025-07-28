@@ -90,7 +90,8 @@ SOURCES += \
     Middle/Delegate/EnumDelegate.cpp \
     Middle/Delegate/LineEditDelegate.cpp \
     Middle/Delegate/SpinBoxDelegate.cpp \
-    Middle/Model/IGroupModel.cpp \
+    Middle/Model/ItemModel.cpp \
+    Middle/Model/RangeModel.cpp \
     Middle/Service/DataSrv.cpp \
     Public/Algorithm/Alg/AlgUtil.cpp \
     Public/Algorithm/Alg/CurveFitting.cpp \
@@ -107,6 +108,7 @@ SOURCES += \
     Public/Widgets/ToggleButton.cpp \
     Widgets/Dialog/InstrConnDlg.cpp \
     Widgets/Dialog/LoginDlg.cpp \
+    Widgets/Dialog/NewItemDlg.cpp \
     Widgets/Graphics/ChartView.cpp \
     Widgets/Page/CalibPageWgt.cpp \
     Widgets/Page/CardPageWgt.cpp \
@@ -116,7 +118,6 @@ SOURCES += \
     Widgets/Page/MeasPageWgt.cpp \
     Widgets/Reagent/CalibGraphWgt.cpp \
     Widgets/Reagent/ItemEditWgt.cpp \
-    Widgets/Dialog/NewProjectDlg.cpp \
     main.cpp \
     MainWindow.cpp
 
@@ -148,8 +149,9 @@ HEADERS += \
     Middle/Delegate/LineEditDelegate.h \
     Middle/Delegate/NoEditDelegate.h \
     Middle/Delegate/SpinBoxDelegate.h \
-    Middle/Model/IGroupModel.h \
     MainWindow.h \
+    Middle/Model/ItemModel.h \
+    Middle/Model/RangeModel.h \
     Middle/Service/DataSrv.h \
     Public/Algorithm/Alg/AlgUtil.h \
     Public/Algorithm/Alg/BaseType.h \
@@ -196,6 +198,7 @@ HEADERS += \
     Public/Widgets/ToggleButton.h \
     Widgets/Dialog/InstrConnDlg.h \
     Widgets/Dialog/LoginDlg.h \
+    Widgets/Dialog/NewItemDlg.h \
     Widgets/Graphics/ChartView.h \
     Widgets/Page/CalibPageWgt.h \
     Widgets/Page/CardPageWgt.h \
@@ -204,14 +207,14 @@ HEADERS += \
     Widgets/Page/HomePageWgt.h \
     Widgets/Page/MeasPageWgt.h \
     Widgets/Reagent/CalibGraphWgt.h \
-    Widgets/Reagent/ItemEditWgt.h \
-    Widgets/Dialog/NewProjectDlg.h
+    Widgets/Reagent/ItemEditWgt.h
 
 FORMS += \
     MainWindow.ui \
     Public/Widgets/NetWorkEdit.ui \
     Widgets/Dialog/InstrConnDlg.ui \
     Widgets/Dialog/LoginDlg.ui \
+    Widgets/Dialog/NewItemDlg.ui \
     Widgets/Page/CalibPageWgt.ui \
     Widgets/Page/CardPageWgt.ui \
     Widgets/Page/DebugPageWgt.ui \
@@ -219,8 +222,7 @@ FORMS += \
     Widgets/Page/HomePageWgt.ui \
     Widgets/Page/MeasPageWgt.ui \
     Widgets/Reagent/CalibGraphWgt.ui \
-    Widgets/Reagent/ItemEditWgt.ui \
-    Widgets/Dialog/NewProjectDlg.ui
+    Widgets/Reagent/ItemEditWgt.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
@@ -230,5 +232,4 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 RESOURCES += \
     res.qrc
 
-DISTFILES += \
-    Res/trigger.sql
+DISTFILES +=

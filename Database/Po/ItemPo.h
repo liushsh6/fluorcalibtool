@@ -11,7 +11,7 @@ class SampTypePo;
 class PeakPo;
 
 typedef QSharedPointer<SubItemPo> SubItemPtr;
-typedef QVector<SubItemPtr> SubItemPoPtrVect;
+typedef QVector<SubItemPtr> SubItemPtrVect;
 
 typedef QSharedPointer<SampTypePo> SampTypePtr;
 typedef QVector<SampTypePtr> SampTypePtrVect;
@@ -47,7 +47,7 @@ class APP_DLL_EXPORT ItemPo : public APo {
   quint32 m_bottomThreshold = 0;               /** 加样阈值 **/
   PeakType m_bottomPeakType = PeakType::PT_X1; /** 加样峰值类别 **/
 
-  SubItemPoPtrVect m_itemPtrVect;    /** 项目列表 1->n **/
+  SubItemPtrVect m_subItemPtrVect;   /** 项目列表 1->n **/
   SampTypePtrVect m_sampTypePtrVect; /** 样本类型列表 1->n **/
   PeakPtrVect m_peakValuePtrVect;    /** 峰值列表 1->n **/
 };

@@ -18,9 +18,7 @@ void register_class(QxClass<RangePo> &t) {
   t.data(&RangePo::m_minValue, "min_value");
   t.data(&RangePo::m_label, "label");
 
-  t.data(&RangePo::m_isDelete, "is_delete");
-
-  t.relationManyToOne(&RangePo::m_itemPtr, "item_id");
+  t.relationManyToOne(&RangePo::m_subItemPtr, "sub_item_id");
 }
 
 }  // namespace qx
