@@ -13,7 +13,7 @@
 #include "NetWork/Frame/InstrDef.h"
 #include "Widgets/Reagent/CalibGraphWgt.h"
 #include "Widgets/Reagent/IPage.h"
-#include "Widgets/Reagent/ItemEditWgt.h"
+#include "Widgets/Reagent/SubItemWgt.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE

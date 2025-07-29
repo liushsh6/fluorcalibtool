@@ -1,5 +1,5 @@
-#ifndef ITEMEDITWGT_H
-#define ITEMEDITWGT_H
+#ifndef SUBITEMWGT_H
+#define SUBITEMWGT_H
 
 #include <QStandardItemModel>
 #include <QWidget>
@@ -8,15 +8,15 @@
 #include "Database/Po/SubItemPo.h"
 
 namespace Ui {
-class ItemEditWgt;
+class SubItemWgt;
 }
 
-class ItemEditWgt : public QWidget {
+class SubItemWgt : public QWidget {
   Q_OBJECT
 
  public:
-  explicit ItemEditWgt(QWidget *parent = nullptr);
-  ~ItemEditWgt();
+  explicit SubItemWgt(QWidget *parent = nullptr);
+  ~SubItemWgt();
 
   void setSubItemPtr(SubItemPtr ptr);
   RangePtrVect delRangeVect() { return m_delRangeVect; }
@@ -39,7 +39,7 @@ class ItemEditWgt : public QWidget {
   void on_btnMinus_clicked();
 
  private:
-  Ui::ItemEditWgt *ui;
+  Ui::SubItemWgt *ui;
 
   bool m_blockSignal = false;
   QStandardItemModel *m_rangeModel = nullptr;
@@ -48,4 +48,4 @@ class ItemEditWgt : public QWidget {
   RangePtrVect m_delRangeVect;
 };
 
-#endif  // ITEMEDITWGT_H
+#endif  // SUBITEMWGT_H

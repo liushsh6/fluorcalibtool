@@ -429,16 +429,16 @@
      </property>
      <layout class="QGridLayout" name="gridLayout">
       <item row="1" column="1">
-       <widget class="QPushButton" name="pushButton_2">
+       <widget class="QPushButton" name="btnDelSt">
         <property name="text">
-         <string>删除</string>
+         <string>删除样本</string>
         </property>
        </widget>
       </item>
       <item row="1" column="0">
-       <widget class="QPushButton" name="pushButton">
+       <widget class="QPushButton" name="btnAddSt">
         <property name="text">
-         <string>添加</string>
+         <string>添加样本</string>
         </property>
        </widget>
       </item>

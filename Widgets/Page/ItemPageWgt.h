@@ -11,7 +11,7 @@ namespace Ui {
 class ItemPageWgt;
 }
 
-class ItemEditWgt;
+class SubItemWgt;
 class ItemPageWgt : public QWidget, public IPage {
   Q_OBJECT
 
@@ -28,6 +28,7 @@ class ItemPageWgt : public QWidget, public IPage {
 
  private slots:
   void onPeakItemChanged(QStandardItem *item);
+  void onSampTypeItemChanged(QStandardItem *item);
 
   void on_cbbSubItemSize_currentIndexChanged(int index);
 
@@ -37,25 +38,34 @@ class ItemPageWgt : public QWidget, public IPage {
 
   void on_cbxIsBootom_clicked(bool checked);
 
+  void on_btnAddSt_clicked();
+
+  void on_btnDelSt_clicked();
+
  private:
   void initTable();
 
   void bindUiToItem();
   void loadItemToUi(const ItemPtr &p);
   void loadPeakModel(const ItemPtr &ptr);
+  void loadSpTyModel(const ItemPtr &ptr);
 
   void adjustPeakCount(int newCount);
   void adjustSubItemCount(int newCount);
 
  private:
   Ui::ItemPageWgt *ui;
-  QVector<ItemEditWgt *> m_subItemWgtVect;
+  QVector<SubItemWgt *> m_subItemWgtVect;
 
   QStandardItemModel *m_peakModel = nullptr;
   QStandardItemModel *m_sampTypeModel = nullptr;
 
   PeakPtrVect m_delPeakVect;
   SubItemPtrVect m_delSubItemVect;
+  SampTypePtrVect m_delSampTypeVect;
+
+  const int m_peakMax = 6;
+  const int m_sampTypeMax = 6;
 };
 
 #endif  // ITEMPAGEWGT_H

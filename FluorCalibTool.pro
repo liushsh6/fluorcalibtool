@@ -117,7 +117,7 @@ SOURCES += \
     Widgets/Page/ItemPageWgt.cpp \
     Widgets/Page/MeasPageWgt.cpp \
     Widgets/Reagent/CalibGraphWgt.cpp \
-    Widgets/Reagent/ItemEditWgt.cpp \
+    Widgets/Reagent/SubItemWgt.cpp \
     main.cpp \
     MainWindow.cpp
 
@@ -208,7 +208,7 @@ HEADERS += \
     Widgets/Page/MeasPageWgt.h \
     Widgets/Reagent/CalibGraphWgt.h \
     Widgets/Reagent/IPage.h \
-    Widgets/Reagent/ItemEditWgt.h
+    Widgets/Reagent/SubItemWgt.h
 
 FORMS += \
     MainWindow.ui \
@@ -223,7 +223,7 @@ FORMS += \
     Widgets/Page/ItemPageWgt.ui \
     Widgets/Page/MeasPageWgt.ui \
     Widgets/Reagent/CalibGraphWgt.ui \
-    Widgets/Reagent/ItemEditWgt.ui
+    Widgets/Reagent/SubItemWgt.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

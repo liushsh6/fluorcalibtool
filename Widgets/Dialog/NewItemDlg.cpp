@@ -44,7 +44,6 @@ ItemPtr NewItemDlg::getData() {
 
   for (int i = 0; i < 1; i++) {
     SubItemPtr subPtr(new SubItemPo);
-
     subPtr->m_id = -1;
     subPtr->m_name = QString("Item%1").arg(i + 1);
     subPtr->m_itemType = static_cast<ItemType>(i);
@@ -52,7 +51,6 @@ ItemPtr NewItemDlg::getData() {
 
     for (int j = 0; j < 6; j++) {
       RangePtr range(new RangePo);
-
       range->m_id = -1;
       range->m_minValue = j * 10;
       range->m_maxValue = range->m_minValue + 10;
@@ -60,7 +58,6 @@ ItemPtr NewItemDlg::getData() {
       range->m_subItemPtr = subPtr;
       subPtr->m_rangePtrVect << range;
     }
-
     itemPtr->m_subItemPtrVect << subPtr;
   }
 

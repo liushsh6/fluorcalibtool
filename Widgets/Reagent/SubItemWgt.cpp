@@ -1,4 +1,4 @@
-#include "ItemEditWgt.h"
+#include "SubItemWgt.h"
 
 #include <QMessageBox>
 
@@ -6,10 +6,10 @@
 #include "Database/Po/SubItemPo.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/LineEditDelegate.h"
-#include "ui_ItemEditWgt.h"
+#include "ui_SubItemWgt.h"
 
-ItemEditWgt::ItemEditWgt(QWidget *parent)
-    : QWidget(parent), ui(new Ui::ItemEditWgt) {
+SubItemWgt::SubItemWgt(QWidget *parent)
+    : QWidget(parent), ui(new Ui::SubItemWgt) {
   ui->setupUi(this);
 
   initUi();
@@ -17,9 +17,9 @@ ItemEditWgt::ItemEditWgt(QWidget *parent)
   createLiveBindings();
 }
 
-ItemEditWgt::~ItemEditWgt() { delete ui; }
+SubItemWgt::~SubItemWgt() { delete ui; }
 
-void ItemEditWgt::initRangeTable() {
+void SubItemWgt::initRangeTable() {
   m_rangeModel = new QStandardItemModel(6, 3, this);
   m_rangeModel->setHeaderData(0, Qt::Horizontal, tr("最小值"));
   m_rangeModel->setHeaderData(1, Qt::Horizontal, tr("最大值"));
@@ -34,7 +34,7 @@ void ItemEditWgt::initRangeTable() {
       QHeaderView::Stretch);
 }
 
-void ItemEditWgt::loadRangeModel() {
+void SubItemWgt::loadRangeModel() {
   if (!m_ptr) return;
 
   m_rangeModel->blockSignals(true);
@@ -52,13 +52,13 @@ void ItemEditWgt::loadRangeModel() {
   m_rangeModel->blockSignals(false);
 }
 
-void ItemEditWgt::setSubItemPtr(SubItemPtr ptr) {
+void SubItemWgt::setSubItemPtr(SubItemPtr ptr) {
   if (m_ptr == ptr) return;
   m_ptr = ptr;
   loadDataFromPtr();
 }
 
-void ItemEditWgt::initUi() {
+void SubItemWgt::initUi() {
   QRegularExpression re(QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
                         QRegularExpression::UseUnicodePropertiesOption);
   ui->letName->setValidator(new QRegularExpressionValidator(re, this));
@@ -89,7 +89,7 @@ void ItemEditWgt::initUi() {
   ui->cbbCalcType->addItem("X4/X3", (int)CalculateType::CT_X4_X3);
 }
 
-void ItemEditWgt::loadDataFromPtr() {
+void SubItemWgt::loadDataFromPtr() {
   if (!m_ptr) return;
   m_blockSignal = true;  // 先阻断信号
   ui->letName->setText(m_ptr->m_name);
@@ -104,7 +104,7 @@ void ItemEditWgt::loadDataFromPtr() {
   m_blockSignal = false;
 }
 
-void ItemEditWgt::createLiveBindings() {
+void SubItemWgt::createLiveBindings() {
   auto bindText = [this](QLineEdit *le, QString SubItemPo::*member) {
     connect(
         le, &QLineEdit::textChanged, this,
@@ -151,10 +151,10 @@ void ItemEditWgt::createLiveBindings() {
       Qt::UniqueConnection);
 
   connect(m_rangeModel, &QStandardItemModel::itemChanged, this,
-          &ItemEditWgt::onRangeItemChanged, Qt::UniqueConnection);
+          &SubItemWgt::onRangeItemChanged, Qt::UniqueConnection);
 }
 
-void ItemEditWgt::onRangeItemChanged(QStandardItem *item) {
+void SubItemWgt::onRangeItemChanged(QStandardItem *item) {
   if (!item || !m_ptr) return;
 
   int row = item->row();
@@ -177,7 +177,7 @@ void ItemEditWgt::onRangeItemChanged(QStandardItem *item) {
   emit valueChange();
 }
 
-void ItemEditWgt::on_btnAdd_clicked() {
+void SubItemWgt::on_btnAdd_clicked() {
   if (m_ptr->m_rangePtrVect.size() >= 6) return;
 
   RangePtr rangePtr;
@@ -203,7 +203,7 @@ void ItemEditWgt::on_btnAdd_clicked() {
   emit valueChange();
 }
 
-void ItemEditWgt::on_btnMinus_clicked() {
+void SubItemWgt::on_btnMinus_clicked() {
   if (m_ptr->m_rangePtrVect.size() <= 1) return;
 
   auto rangePtr = m_ptr->m_rangePtrVect.takeLast();

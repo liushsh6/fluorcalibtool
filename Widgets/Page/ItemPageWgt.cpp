@@ -4,10 +4,11 @@
 #include <QStandardItemModel>
 
 #include "Database/Po/RangePo.h"
+#include "Database/Po/SampTypePo.h"
 #include "Middle/Delegate/ComboBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
-#include "Widgets/Reagent/ItemEditWgt.h"
+#include "Widgets/Reagent/SubItemWgt.h"
 #include "ui_ItemPageWgt.h"
 
 ItemPageWgt::ItemPageWgt(QWidget *parent)
@@ -22,14 +23,14 @@ ItemPageWgt::ItemPageWgt(QWidget *parent)
   ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
   ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
 
-  m_subItemWgtVect.append(new ItemEditWgt());
-  m_subItemWgtVect.append(new ItemEditWgt());
-  m_subItemWgtVect.append(new ItemEditWgt());
-  connect(m_subItemWgtVect[0], &ItemEditWgt::valueChange, this,
+  m_subItemWgtVect.append(new SubItemWgt());
+  m_subItemWgtVect.append(new SubItemWgt());
+  m_subItemWgtVect.append(new SubItemWgt());
+  connect(m_subItemWgtVect[0], &SubItemWgt::valueChange, this,
           &ItemPageWgt::valueChange);
-  connect(m_subItemWgtVect[1], &ItemEditWgt::valueChange, this,
+  connect(m_subItemWgtVect[1], &SubItemWgt::valueChange, this,
           &ItemPageWgt::valueChange);
-  connect(m_subItemWgtVect[2], &ItemEditWgt::valueChange, this,
+  connect(m_subItemWgtVect[2], &SubItemWgt::valueChange, this,
           &ItemPageWgt::valueChange);
 
   // ui->tabWidget->addTab(m_subItemWgtVect[0], tr("T1"));
@@ -123,6 +124,20 @@ void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
   emit valueChange();
 }
 
+void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  if (!item || !ptr) return;
+
+  int row = item->row();
+  if (row >= ptr->m_sampTypePtrVect.size()) return;
+
+  auto rp = ptr->m_sampTypePtrVect[row];
+
+  rp->m_sampType = static_cast<SampType>(item->data(Qt::EditRole).toInt());
+
+  emit valueChange();
+}
+
 void ItemPageWgt::bindUiToItem() {
   auto ptrGetter = []() { return DataSrv::instance().itemPtr(); };
 
@@ -213,6 +228,8 @@ void ItemPageWgt::bindUiToItem() {
 
   connect(m_peakModel, &QStandardItemModel::itemChanged, this,
           &ItemPageWgt::onPeakItemChanged, Qt::UniqueConnection);
+  connect(m_sampTypeModel, &QStandardItemModel::itemChanged, this,
+          &ItemPageWgt::onSampTypeItemChanged, Qt::UniqueConnection);
 }
 
 void ItemPageWgt::loadItemToUi(const ItemPtr &p) {
@@ -238,12 +255,13 @@ void ItemPageWgt::loadItemToUi(const ItemPtr &p) {
   ui->cbbBottomType->setCurrentIndex(static_cast<int>(p->m_bottomPeakType));
 
   loadPeakModel(p);
+  loadSpTyModel(p);
 }
 
 void ItemPageWgt::loadPeakModel(const ItemPtr &ptr) {
   m_peakModel->blockSignals(true);
   const auto &vect = ptr->m_peakPtrVect;
-  for (int r = 0; r < 4; ++r) {
+  for (int r = 0; r < m_peakMax; ++r) {
     ui->tableView->setRowHidden(r, (r >= vect.size()));
     if (r < vect.size()) {
       const auto &rp = vect.at(r);
@@ -255,12 +273,30 @@ void ItemPageWgt::loadPeakModel(const ItemPtr &ptr) {
   m_peakModel->blockSignals(false);
 }
 
+void ItemPageWgt::loadSpTyModel(const ItemPtr &ptr) {
+  m_sampTypeModel->blockSignals(true);
+
+  const auto &vect = ptr->m_sampTypePtrVect;
+  for (int r = 0; r < m_sampTypeMax; ++r) {
+    ui->listViewSamp->setRowHidden(r, (r >= vect.size()));
+    if (r < vect.size()) {
+      const auto &stPtr = vect.at(r);
+      m_sampTypeModel->setData(m_sampTypeModel->index(r, 0),
+                               (int)stPtr->m_sampType);
+      // m_sampTypeModel->setData(m_sampTypeModel->index(r, 0),
+      //                          (int)sp->m_sampType, Qt::UserRole);
+    }
+  }
+
+  m_sampTypeModel->blockSignals(false);
+}
+
 void ItemPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
   adjustSubItemCount(idx + 1);
 }
 
 void ItemPageWgt::initTable() {
-  m_peakModel = new QStandardItemModel(4, 3, this);
+  m_peakModel = new QStandardItemModel(m_peakMax, 3, this);
   m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
   m_peakModel->setHeaderData(1, Qt::Vertical, QString("X2"));
   m_peakModel->setHeaderData(2, Qt::Vertical, QString("X3"));
@@ -283,9 +319,9 @@ void ItemPageWgt::initTable() {
   ui->tableView->setItemDelegate(new SpinBoxDelegate());
   ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 
-  m_sampTypeModel = new QStandardItemModel(0, 1, this);
+  m_sampTypeModel = new QStandardItemModel(m_sampTypeMax, 1, this);
 
-  QHash<QVariant, QString> sampleItems = {
+  QMap<QVariant, QString> sampleItems = {
       {(int)SampType::WholeBlood, tr("全血")},
       {(int)SampType::Serum, tr("血清")},
       {(int)SampType::Plasma, tr("血浆")},
@@ -405,4 +441,44 @@ void ItemPageWgt::on_cbxIsTop_clicked(bool checked) {
 void ItemPageWgt::on_cbxIsBootom_clicked(bool checked) {
   ui->cbbBottomType->setEnabled(checked);
   ui->sbxBottomThreshold->setEnabled(checked);
+}
+
+void ItemPageWgt::on_btnAddSt_clicked() {
+  ItemPtr itemPtr = DataSrv::instance().itemPtr();
+  if (!itemPtr) return;
+
+  if (itemPtr->m_sampTypePtrVect.size() >= 6) return;
+
+  SampTypePtr stPtr;
+  if (!m_delSampTypeVect.isEmpty()) {
+    stPtr = m_delSampTypeVect.takeLast();
+  } else {
+    stPtr = QSharedPointer<SampTypePo>::create();
+    stPtr->m_id = -1;
+    stPtr->m_sampType = SampType::WholeBlood;
+    stPtr->m_itemPtr = itemPtr;
+  }
+
+  ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), false);
+  m_sampTypeModel->setData(
+      m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
+      (int)stPtr->m_sampType);
+  // m_sampTypeModel->setData(
+  //     m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
+  //     (int)stPtr->m_sampType, Qt::UserRole);
+  itemPtr->m_sampTypePtrVect.append(stPtr);
+  emit valueChange();
+}
+
+void ItemPageWgt::on_btnDelSt_clicked() {
+  ItemPtr itemPtr = DataSrv::instance().itemPtr();
+  if (!itemPtr) return;
+
+  if (itemPtr->m_sampTypePtrVect.size() <= 1) return;
+
+  auto rangePtr = itemPtr->m_sampTypePtrVect.takeLast();
+  m_delSampTypeVect.append(rangePtr);
+
+  ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
+  emit valueChange();
 }

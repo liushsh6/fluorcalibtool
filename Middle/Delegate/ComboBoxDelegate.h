@@ -9,7 +9,7 @@ class ComboBoxDelegate : public QStyledItemDelegate {
   Q_OBJECT
  public:
   // 使用 QList<QPair<显示文本, 用户数据>> 初始化
-  explicit ComboBoxDelegate(const QHash<QVariant, QString>& items,
+  explicit ComboBoxDelegate(const QMap<QVariant, QString>& items,
                             QObject* parent = nullptr)
       : QStyledItemDelegate(parent), m_valueToText(items) {}
 
@@ -59,8 +59,7 @@ class ComboBoxDelegate : public QStyledItemDelegate {
   }
 
  private:
-  // QList<QPair<QString, QVariant>> m_items;
-  QHash<QVariant, QString> m_valueToText;
+  QMap<QVariant, QString> m_valueToText;
 };
 
 #endif  // COMBOBOXDELEGATE_H
