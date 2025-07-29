@@ -73,6 +73,7 @@ SOURCES += \
     Database/Po/ItemPo.cpp \
     Database/Po/PeakPo.cpp \
     Database/Po/RangePo.cpp \
+    Database/Po/RawDataPo.cpp \
     Database/Po/SampTypePo.cpp \
     Database/Po/SubItemPo.cpp \
     Database/QrPo/QrCtrl.cpp \
@@ -132,6 +133,7 @@ HEADERS += \
     Database/Po/ItemPo.h \
     Database/Po/PeakPo.h \
     Database/Po/RangePo.h \
+    Database/Po/RawDataPo.h \
     Database/Po/SampTypePo.h \
     Database/Po/SubItemPo.h \
     Database/QrPo/QrCtrl.h \

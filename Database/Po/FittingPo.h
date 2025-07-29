@@ -1,8 +1,6 @@
 #ifndef FITTINGPO_H
 #define FITTINGPO_H
 
-#include <QObject>
-
 #include "../Base/APo.h"
 #include "Algorithm/Fitting/Interface/FittingEnumDef.h"
 #include "SampTypePo.h"

@@ -1,6 +1,7 @@
 #ifndef IPAGEWIDGET_H
 #define IPAGEWIDGET_H
 
+#include <QToolButton>
 #include <QWidget>
 
 enum EPageModel {
@@ -15,14 +16,30 @@ enum EPageModel {
 class IPageWidget : public QWidget {
   Q_OBJECT
  public:
-  IPageWidget(QWidget* parent = nullptr) : QWidget(parent) {}
+  IPageWidget(QWidget* parent = nullptr) : QWidget(parent) {
+    connect(this, &IPageWidget::valueChange, this,
+            [=]() { m_bindBtn->setText("*" + m_text); });
+  }
+
+  void bindButton(QString text, QToolButton* btn) {
+    m_text = text;
+    m_bindBtn = btn;
+  }
+  void setValueChange() { emit valueChange(); }
+  bool isChangeData() { return m_bindBtn->text().contains("*"); }
 
   virtual void onEnter(EPageModel) {}
-  virtual void onLeave(EPageModel) {}
-  virtual void save() {}
+  virtual bool onLeave(EPageModel) { return true; }
+  virtual void save() { m_bindBtn->setText(m_text); }
+  virtual void giveUp() { m_bindBtn->setText(m_text); }
 
  signals:
   void valueChange();
+  void changeEnable(bool on);
+
+ private:
+  QString m_text;
+  QToolButton* m_bindBtn = nullptr;
 };
 
 #endif  // IPAGEWIDGET_H

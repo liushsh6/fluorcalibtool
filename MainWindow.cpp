@@ -51,6 +51,7 @@ void MainWindow::createDb() {
   qx::dao::create_table<PeakPo>();
   qx::dao::create_table<RangePo>();
   qx::dao::create_table<FittingPo>();
+  qx::dao::create_table<RawDataPo>();
 
   QSqlDatabase db = qx::QxSqlDatabase::getSingleton()->getDatabase();
   QSqlQuery query(db);
@@ -100,6 +101,13 @@ void MainWindow::createPages() {
   CardPageWgt *cardPage = new CardPageWgt();
   DebugPageWgt *debugPage = new DebugPageWgt();
 
+  homePage->bindButton(tr("主页"), ui->tbtnHome);
+  itemPage->bindButton(tr("项目"), ui->tbtnItem);
+  measurePage->bindButton(tr("实验"), ui->tbtnTest);
+  calibPage->bindButton(tr("拟合"), ui->tbtnFitting);
+  cardPage->bindButton(tr("生成"), ui->tbtnGenerate);
+  debugPage->bindButton(tr("调试"), ui->tbtnDebug);
+
   ui->stackedWidget->addWidget(homePage);
   ui->stackedWidget->addWidget(itemPage);
   ui->stackedWidget->addWidget(measurePage);
@@ -114,12 +122,6 @@ void MainWindow::createPages() {
     ui->tbtnFitting->setEnabled(isOK);
     ui->tbtnGenerate->setEnabled(isOK);
   });
-  connect(itemPage, &ItemPageWgt::valueChange, this,
-          [=]() { ui->tbtnItem->setText(tr("*项目 ")); });
-  connect(measurePage, &MeasPageWgt::valueChange, this,
-          [=]() { ui->tbtnTest->setText(tr("*实验 ")); });
-  connect(calibPage, &CalibPageWgt::valueChange, this,
-          [=]() { ui->tbtnFitting->setText(tr("*拟合 ")); });
 
   m_navBtnGroup = new QButtonGroup(this);
   m_navBtnGroup->addButton(ui->tbtnHome, EHome);
@@ -129,17 +131,24 @@ void MainWindow::createPages() {
   m_navBtnGroup->addButton(ui->tbtnGenerate, EGenerate);
   m_navBtnGroup->addButton(ui->tbtnDebug, EDebug);
   connect(m_navBtnGroup, &QButtonGroup::idClicked, this, [&](int idx) {
+    // 页面切换接口逻辑
     auto next = static_cast<EPageModel>(idx);
     auto last = static_cast<EPageModel>(ui->stackedWidget->currentIndex());
 
+    bool isSwitch = true;
     if (auto exitPage =
             dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-      exitPage->onLeave(next);
+      isSwitch = exitPage->onLeave(next);
     }
-    ui->stackedWidget->setCurrentIndex(idx);
-    if (auto enterPage =
-            dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-      enterPage->onEnter(last);
+
+    if (isSwitch) {
+      ui->stackedWidget->setCurrentIndex(idx);
+      if (auto enterPage =
+              dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+        enterPage->onEnter(last);
+      }
+    } else {
+      m_navBtnGroup->button(last)->setChecked(true);
     }
   });
 }
@@ -163,28 +172,9 @@ void MainWindow::initStatusBar() {
 }
 
 void MainWindow::on_actionSave_triggered() {
-  auto itemPage =
-      dynamic_cast<ItemPageWgt *>(ui->stackedWidget->currentWidget());
-  if (itemPage) {
-    itemPage->save();
-    ui->tbtnItem->setText(tr("项目"));
-    return;
-  }
-
-  auto measPage =
-      dynamic_cast<MeasPageWgt *>(ui->stackedWidget->currentWidget());
-  if (measPage) {
-    measPage->save();
-    ui->tbtnItem->setText(tr("实验"));
-    return;
-  }
-
-  auto calibPage =
-      dynamic_cast<CalibPageWgt *>(ui->stackedWidget->currentWidget());
-  if (calibPage) {
-    calibPage->save();
-    ui->tbtnItem->setText(tr("拟合"));
-    return;
+  if (auto page =
+          dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+    page->save();
   }
 }
 

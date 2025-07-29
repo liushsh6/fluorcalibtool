@@ -27,11 +27,11 @@ ItemPageWgt::ItemPageWgt(QWidget *parent)
   m_subItemWgtVect.append(new SubItemWgt());
   m_subItemWgtVect.append(new SubItemWgt());
   connect(m_subItemWgtVect[0], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::valueChange);
+          &ItemPageWgt::setValueChange);
   connect(m_subItemWgtVect[1], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::valueChange);
+          &ItemPageWgt::setValueChange);
   connect(m_subItemWgtVect[2], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::valueChange);
+          &ItemPageWgt::setValueChange);
 
   // ui->tabWidget->addTab(m_subItemWgtVect[0], tr("T1"));
   // ui->tabWidget->addTab(m_subItemWgtVect[1], tr("T2"));
@@ -63,6 +63,36 @@ void ItemPageWgt::onEnter(EPageModel) {
   }
 }
 
+bool ItemPageWgt::onLeave(EPageModel next) {
+  if (next == EDebug || !isChangeData()) {
+    return true;
+  }
+
+  QMessageBox msgBox(this);
+  msgBox.setIcon(QMessageBox::Question);
+  msgBox.setWindowTitle(tr("提示"));
+  msgBox.setText(tr("是否保存更改？"));
+  QPushButton *btnEdit =
+      msgBox.addButton(tr("继续编辑"), QMessageBox::DestructiveRole);
+  QPushButton *btnExit =
+      msgBox.addButton(tr("放弃更改"), QMessageBox::RejectRole);
+  QPushButton *btnSave =
+      msgBox.addButton(tr("保存更改"), QMessageBox::AcceptRole);
+
+  msgBox.setDefaultButton(btnSave);
+  msgBox.exec();
+
+  if (msgBox.clickedButton() == btnSave) {
+    this->save();  // 执行保存逻辑
+  } else if (msgBox.clickedButton() == btnExit) {
+    this->giveUp();  // 退出而不保存
+  } else if (msgBox.clickedButton() == btnEdit) {
+    return false;
+  }
+
+  return true;
+}
+
 void ItemPageWgt::save() {
   PeakPtrVect delPeakVect;
   RangePtrVect delRangeVect;
@@ -72,6 +102,7 @@ void ItemPageWgt::save() {
     for (auto range : subWgt->delRangeVect()) {
       if (range->m_id != -1) delRangeVect.append(range);
     }
+    subWgt->clearDelRangeVect();
   }
 
   for (auto peak : m_delPeakVect) {
@@ -96,6 +127,23 @@ void ItemPageWgt::save() {
     session.rollback();
     LOG_DEBUG << session.lastError().text();
   }
+
+  m_delPeakVect.clear();
+  m_delSubItemVect.clear();
+  m_delSampTypeVect.clear();
+
+  IPageWidget::save();
+}
+
+void ItemPageWgt::giveUp() {
+  DataSrv::instance().resetItemPtr();
+
+  m_delPeakVect.clear();
+  m_delSubItemVect.clear();
+  m_delSampTypeVect.clear();
+  for (auto subWgt : m_subItemWgtVect) subWgt->clearDelRangeVect();
+
+  IPageWidget::giveUp();
 }
 
 void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
@@ -119,7 +167,7 @@ void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
     default:
       break;
   }
-  emit valueChange();
+  this->setValueChange();
 }
 
 void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
@@ -133,7 +181,7 @@ void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
 
   rp->m_sampType = static_cast<SampType>(item->data(Qt::EditRole).toInt());
 
-  emit valueChange();
+  this->setValueChange();
 }
 
 void ItemPageWgt::bindUiToItem() {
@@ -144,7 +192,7 @@ void ItemPageWgt::bindUiToItem() {
         le, &QLineEdit::textChanged, this,
         [ptrGetter, member, this](const QString &v) {
           if (auto p = ptrGetter()) p.data()->*member = v;
-          emit valueChange();
+          this->setValueChange();
         },
         Qt::UniqueConnection);
   };
@@ -154,7 +202,8 @@ void ItemPageWgt::bindUiToItem() {
         sb, qOverload<int>(&QSpinBox::valueChanged), this,
         [ptrGetter, member, this](int v) {
           if (auto p = ptrGetter()) p.data()->*member = static_cast<quint32>(v);
-          emit valueChange();
+
+          this->setValueChange();
         },
         Qt::UniqueConnection);
   };
@@ -164,7 +213,8 @@ void ItemPageWgt::bindUiToItem() {
         ck, &QCheckBox::toggled, this,
         [ptrGetter, member, this](bool b) {
           if (auto p = ptrGetter()) p.data()->*member = b;
-          emit valueChange();
+
+          this->setValueChange();
         },
         Qt::UniqueConnection);
   };
@@ -174,7 +224,8 @@ void ItemPageWgt::bindUiToItem() {
         de, &QDateEdit::dateChanged, this,
         [ptrGetter, member, this](const QDate &d) {
           if (auto p = ptrGetter()) p.data()->*member = d;
-          emit valueChange();
+
+          this->setValueChange();
         },
         Qt::UniqueConnection);
   };
@@ -184,7 +235,8 @@ void ItemPageWgt::bindUiToItem() {
       [ptrGetter, this](int idx) {
         if (auto p = ptrGetter())
           p->m_deviceType = static_cast<DeviceType>(idx);
-        emit valueChange();
+
+        this->setValueChange();
       },
       Qt::UniqueConnection);
   bindText(ui->letCode, &ItemPo::m_code);
@@ -198,7 +250,8 @@ void ItemPageWgt::bindUiToItem() {
       ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
       [ptrGetter, this](int idx) {
         if (auto p = ptrGetter()) p->m_peakAlgor = static_cast<PeakAlgor>(idx);
-        emit valueChange();
+
+        this->setValueChange();
       },
       Qt::UniqueConnection);
   bindUInt(ui->sbxHatch, &ItemPo::m_incubationTime);
@@ -212,7 +265,8 @@ void ItemPageWgt::bindUiToItem() {
       ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
       [ptrGetter, this](int idx) {
         if (auto p = ptrGetter()) p->m_topPeakType = static_cast<PeakType>(idx);
-        emit valueChange();
+
+        this->setValueChange();
       },
       Qt::UniqueConnection);
   connect(
@@ -220,7 +274,8 @@ void ItemPageWgt::bindUiToItem() {
       [ptrGetter, this](int idx) {
         if (auto p = ptrGetter())
           p->m_bottomPeakType = static_cast<PeakType>(idx);
-        emit valueChange();
+
+        this->setValueChange();
       },
       Qt::UniqueConnection);
 
@@ -465,7 +520,7 @@ void ItemPageWgt::on_btnAddSt_clicked() {
   //     m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
   //     (int)stPtr->m_sampType, Qt::UserRole);
   itemPtr->m_sampTypePtrVect.append(stPtr);
-  emit valueChange();
+  this->setValueChange();
 }
 
 void ItemPageWgt::on_btnDelSt_clicked() {
@@ -478,5 +533,5 @@ void ItemPageWgt::on_btnDelSt_clicked() {
   m_delSampTypeVect.append(rangePtr);
 
   ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
-  emit valueChange();
+  this->setValueChange();
 }

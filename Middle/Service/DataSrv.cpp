@@ -33,3 +33,25 @@ ItemPtr DataSrv::itemPtr() {
 
   return m_itemPtr;
 }
+
+void DataSrv::resetItemPtr() {
+  ItemPtr itemPtr(new ItemPo);
+  itemPtr->m_id = m_itemPtr->m_id;
+
+  qx::QxSession session;
+  session += qx::dao::fetch_by_id_with_all_relation(itemPtr);
+  for (auto subItem : itemPtr->m_subItemPtrVect) {
+    session += qx::dao::fetch_by_id_with_all_relation(subItem);
+  }
+
+  if (session.isValid()) {
+    m_itemPtr = itemPtr;
+    session.commit();
+    LOG_DEBUG << "RESET OK";
+  } else {
+    session.rollback();
+    LOG_DEBUG << session.lastError().text();
+  }
+
+  m_model->setRowItem(m_selectRow, m_itemPtr);
+}

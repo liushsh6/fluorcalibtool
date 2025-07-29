@@ -20,6 +20,7 @@ class SubItemWgt : public QWidget {
 
   void setSubItemPtr(SubItemPtr ptr);
   RangePtrVect delRangeVect() { return m_delRangeVect; }
+  void clearDelRangeVect() { m_delRangeVect.clear(); }
 
  signals:
   void valueChange();

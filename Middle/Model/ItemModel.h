@@ -24,6 +24,7 @@ class ItemModel : public QAbstractTableModel {
   void pushBack(const ItemPtr& po);   // 插入（显示在第一行）
   void removeRowPersistent(int row);  // 删除并同步数据库（级联）
   ItemPtr atRow(int row) const;       // 行 → 对象
+  void setRowItem(int row, ItemPtr ptr);
 
   void fetchAll();  // 从数据库读取全部
   void saveAll();   // 保存全部

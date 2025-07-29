@@ -19,6 +19,7 @@ class DataSrv : public QObject, public Singleton<DataSrv> {
   int selectRow() { return m_selectRow; }
 
   ItemPtr itemPtr();
+  void resetItemPtr();
 
  private:
   ItemPtr m_itemPtr;

@@ -20,8 +20,10 @@ class ItemPageWgt : public IPageWidget {
   ~ItemPageWgt();
 
   void onEnter(EPageModel) override;
+  bool onLeave(EPageModel next) override;
 
   void save() override;
+  void giveUp() override;
 
  private slots:
   void onPeakItemChanged(QStandardItem *item);

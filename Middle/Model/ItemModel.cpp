@@ -129,6 +129,12 @@ ItemPtr ItemModel::atRow(int row) const {
                                         : m_model.at(realIndex(row));
 }
 
+void ItemModel::setRowItem(int row, ItemPtr ptr) {
+  if ((row < 0 || row >= rowCount())) {
+    m_model[realIndex(row)] = ptr;
+  }
+}
+
 void ItemModel::fetchAll() {
   beginResetModel();
   m_model.clear();
