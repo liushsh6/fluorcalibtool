@@ -4,13 +4,14 @@
 #include <QxOrm_Impl.h>
 
 // PAGE
+#include "Public/NetWork/TcpSocket.h"
 #include "Widgets/Dialog/InstrConnDlg.h"
 #include "Widgets/Dialog/LoginDlg.h"
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/CardPageWgt.h"
 #include "Widgets/Page/DebugPageWgt.h"
-#include "Widgets/Page/ItemPageWgt.h"
 #include "Widgets/Page/HomePageWgt.h"
+#include "Widgets/Page/ItemPageWgt.h"
 #include "Widgets/Page/MeasPageWgt.h"
 #include "ui_MainWindow.h"
 
@@ -35,6 +36,7 @@ MainWindow::MainWindow(QWidget *parent)
 
   this->createDb();
   this->createPages();
+  this->initStatusBar();
 }
 
 MainWindow::~MainWindow() { delete ui; }
@@ -92,14 +94,14 @@ void MainWindow::createDb() {
 
 void MainWindow::createPages() {
   HomePageWgt *homePage = new HomePageWgt();
-  ItemPageWgt *editPage = new ItemPageWgt();
+  ItemPageWgt *itemPage = new ItemPageWgt();
   MeasPageWgt *measurePage = new MeasPageWgt();
   CalibPageWgt *calibPage = new CalibPageWgt();
   CardPageWgt *cardPage = new CardPageWgt();
   DebugPageWgt *debugPage = new DebugPageWgt();
 
   ui->stackedWidget->addWidget(homePage);
-  ui->stackedWidget->addWidget(editPage);
+  ui->stackedWidget->addWidget(itemPage);
   ui->stackedWidget->addWidget(measurePage);
   ui->stackedWidget->addWidget(calibPage);
   ui->stackedWidget->addWidget(cardPage);
@@ -112,8 +114,12 @@ void MainWindow::createPages() {
     ui->tbtnFitting->setEnabled(isOK);
     ui->tbtnGenerate->setEnabled(isOK);
   });
-  connect(editPage, &ItemPageWgt::valueChange, this,
+  connect(itemPage, &ItemPageWgt::valueChange, this,
           [=]() { ui->tbtnItem->setText(tr("*项目 ")); });
+  connect(measurePage, &MeasPageWgt::valueChange, this,
+          [=]() { ui->tbtnTest->setText(tr("*实验 ")); });
+  connect(calibPage, &CalibPageWgt::valueChange, this,
+          [=]() { ui->tbtnFitting->setText(tr("*拟合 ")); });
 
   m_navBtnGroup = new QButtonGroup(this);
   m_navBtnGroup->addButton(ui->tbtnHome, EHome);
@@ -123,20 +129,63 @@ void MainWindow::createPages() {
   m_navBtnGroup->addButton(ui->tbtnGenerate, EGenerate);
   m_navBtnGroup->addButton(ui->tbtnDebug, EDebug);
   connect(m_navBtnGroup, &QButtonGroup::idClicked, this, [&](int idx) {
+    auto next = static_cast<EPageModel>(idx);
+    auto last = static_cast<EPageModel>(ui->stackedWidget->currentIndex());
+
+    if (auto exitPage =
+            dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+      exitPage->onLeave(next);
+    }
     ui->stackedWidget->setCurrentIndex(idx);
-    auto page = dynamic_cast<IPage *>(ui->stackedWidget->widget(idx));
-    if (page) {
-      // 下一步操作
+    if (auto enterPage =
+            dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+      enterPage->onEnter(last);
     }
   });
 }
 
+void MainWindow::initStatusBar() {
+  m_netLed = new ClickableLabel;
+  connect(m_netLed, &ClickableLabel::clicked, this,
+          &MainWindow::on_actionNet_triggered);
+
+  connect(&TcpSocket::instance(), &TcpSocket::stateChanged, this,
+          [&](QAbstractSocket::SocketState sta) {
+            if (QAbstractSocket::ConnectedState == sta) {
+              m_netLed->setStatus(true);
+            } else if (QAbstractSocket::UnconnectedState == sta) {
+              m_netLed->setStatus(false);
+            }
+          });
+
+  ui->statusBar->addPermanentWidget(new QLabel(tr("服务器:")));
+  ui->statusBar->addPermanentWidget(m_netLed);
+}
+
 void MainWindow::on_actionSave_triggered() {
-  auto editPage =
+  auto itemPage =
       dynamic_cast<ItemPageWgt *>(ui->stackedWidget->currentWidget());
-  if (editPage) {
-    editPage->save();
+  if (itemPage) {
+    itemPage->save();
     ui->tbtnItem->setText(tr("项目"));
     return;
   }
+
+  auto measPage =
+      dynamic_cast<MeasPageWgt *>(ui->stackedWidget->currentWidget());
+  if (measPage) {
+    measPage->save();
+    ui->tbtnItem->setText(tr("实验"));
+    return;
+  }
+
+  auto calibPage =
+      dynamic_cast<CalibPageWgt *>(ui->stackedWidget->currentWidget());
+  if (calibPage) {
+    calibPage->save();
+    ui->tbtnItem->setText(tr("拟合"));
+    return;
+  }
 }
+
+void MainWindow::on_actionNet_triggered() { InstrConnDlg::instance().exec(); }

@@ -4,6 +4,8 @@
 #include <QChartGlobal>
 #include <QWidget>
 
+#include "Widgets/Widget/IPageWidget.h"
+
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
 
@@ -11,7 +13,7 @@ namespace Ui {
 class DebugPageWgt;
 }
 
-class DebugPageWgt : public QWidget {
+class DebugPageWgt : public IPageWidget {
   Q_OBJECT
 
  public:

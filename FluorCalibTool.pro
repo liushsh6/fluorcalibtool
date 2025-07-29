@@ -104,6 +104,7 @@ SOURCES += \
     Public/QrCode/QrCodeCombo.cpp \
     Public/QrCode/QrCodeItem.cpp \
     Public/QrCode/QrCodeSrv.cpp \
+    Public/Widgets/ClickableLabel.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
     Widgets/Dialog/InstrConnDlg.cpp \
@@ -116,8 +117,8 @@ SOURCES += \
     Widgets/Page/HomePageWgt.cpp \
     Widgets/Page/ItemPageWgt.cpp \
     Widgets/Page/MeasPageWgt.cpp \
-    Widgets/Reagent/CalibGraphWgt.cpp \
-    Widgets/Reagent/SubItemWgt.cpp \
+    Widgets/Widget/CalibGraphWgt.cpp \
+    Widgets/Widget/SubItemWgt.cpp \
     main.cpp \
     MainWindow.cpp
 
@@ -194,6 +195,7 @@ HEADERS += \
     Public/Utils/magic_enum/magic_enum_iostream.hpp \
     Public/Utils/magic_enum/magic_enum_switch.hpp \
     Public/Utils/magic_enum/magic_enum_utility.hpp \
+    Public/Widgets/ClickableLabel.h \
     Public/Widgets/NetWorkEdit.h \
     Public/Widgets/ToggleButton.h \
     Widgets/Dialog/InstrConnDlg.h \
@@ -206,9 +208,9 @@ HEADERS += \
     Widgets/Page/HomePageWgt.h \
     Widgets/Page/ItemPageWgt.h \
     Widgets/Page/MeasPageWgt.h \
-    Widgets/Reagent/CalibGraphWgt.h \
-    Widgets/Reagent/IPage.h \
-    Widgets/Reagent/SubItemWgt.h
+    Widgets/Widget/CalibGraphWgt.h \
+    Widgets/Widget/IPageWidget.h \
+    Widgets/Widget/SubItemWgt.h
 
 FORMS += \
     MainWindow.ui \
@@ -222,8 +224,8 @@ FORMS += \
     Widgets/Page/HomePageWgt.ui \
     Widgets/Page/ItemPageWgt.ui \
     Widgets/Page/MeasPageWgt.ui \
-    Widgets/Reagent/CalibGraphWgt.ui \
-    Widgets/Reagent/SubItemWgt.ui
+    Widgets/Widget/CalibGraphWgt.ui \
+    Widgets/Widget/SubItemWgt.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

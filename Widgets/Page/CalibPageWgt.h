@@ -11,9 +11,9 @@
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
-#include "Widgets/Reagent/CalibGraphWgt.h"
-#include "Widgets/Reagent/IPage.h"
-#include "Widgets/Reagent/SubItemWgt.h"
+#include "Widgets/Widget/CalibGraphWgt.h"
+#include "Widgets/Widget/IPageWidget.h"
+#include "Widgets/Widget/SubItemWgt.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -21,7 +21,7 @@ namespace Ui {
 class CalibPageWgt;
 }
 
-class CalibPageWgt : public QWidget, public IPage {
+class CalibPageWgt : public IPageWidget {
   Q_OBJECT
 
  public:

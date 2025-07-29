@@ -10,7 +10,7 @@
 #include "ui_HomePageWgt.h"
 
 HomePageWgt::HomePageWgt(QWidget *parent)
-    : QWidget(parent), ui(new Ui::HomePageWgt) {
+    : IPageWidget(parent), ui(new Ui::HomePageWgt) {
   ui->setupUi(this);
 
   this->initTable();

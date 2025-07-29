@@ -4,6 +4,7 @@
 #include <QButtonGroup>
 #include <QMainWindow>
 
+#include "Widgets/ClickableLabel.h"
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/ItemPageWgt.h"
 
@@ -17,28 +18,22 @@ class MainWindow : public QMainWindow {
   Q_OBJECT
 
  public:
-  enum SideBar {
-    EHome = 0,
-    EItem,
-    ETest,
-    EFitting,
-    EGenerate,
-    EDebug,
-  };
-
- public:
   MainWindow(QWidget *parent = nullptr);
   ~MainWindow();
 
+ private:
   void createDb();
   void createPages();
+  void initStatusBar();
 
  private slots:
-
   void on_actionSave_triggered();
+
+  void on_actionNet_triggered();
 
  private:
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;
+  ClickableLabel *m_netLed;
 };
 #endif  // MAINWINDOW_H

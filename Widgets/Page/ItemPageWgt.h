@@ -5,26 +5,23 @@
 #include <QWidget>
 
 #include "Database/Po/ItemPo.h"
-#include "Widgets/Reagent/IPage.h"
+#include "Widgets/Widget/IPageWidget.h"
 
 namespace Ui {
 class ItemPageWgt;
 }
 
 class SubItemWgt;
-class ItemPageWgt : public QWidget, public IPage {
+class ItemPageWgt : public IPageWidget {
   Q_OBJECT
 
  public:
   explicit ItemPageWgt(QWidget *parent = nullptr);
   ~ItemPageWgt();
 
-  void showEvent(QShowEvent *e) override;
+  void onEnter(EPageModel) override;
 
   void save() override;
-
- signals:
-  void valueChange();
 
  private slots:
   void onPeakItemChanged(QStandardItem *item);

@@ -11,7 +11,7 @@
 #include "ui_CalibPageWgt.h"
 
 CalibPageWgt::CalibPageWgt(QWidget *parent)
-    : QWidget(parent), ui(new Ui::CalibPageWgt) {
+    : IPageWidget(parent), ui(new Ui::CalibPageWgt) {
   ui->setupUi(this);
 }
 

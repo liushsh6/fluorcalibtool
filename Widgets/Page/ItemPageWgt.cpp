@@ -8,11 +8,11 @@
 #include "Middle/Delegate/ComboBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
-#include "Widgets/Reagent/SubItemWgt.h"
+#include "Widgets/Widget/SubItemWgt.h"
 #include "ui_ItemPageWgt.h"
 
 ItemPageWgt::ItemPageWgt(QWidget *parent)
-    : QWidget(parent), ui(new Ui::ItemPageWgt) {
+    : IPageWidget(parent), ui(new Ui::ItemPageWgt) {
   ui->setupUi(this);
 
   QRegularExpression re(QStringLiteral("^[A-Za-z0-9_-]+$"),
@@ -43,7 +43,7 @@ ItemPageWgt::ItemPageWgt(QWidget *parent)
 
 ItemPageWgt::~ItemPageWgt() { delete ui; }
 
-void ItemPageWgt::showEvent(QShowEvent *e) {
+void ItemPageWgt::onEnter(EPageModel) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
   // 基本参数 &测试参数
@@ -61,8 +61,6 @@ void ItemPageWgt::showEvent(QShowEvent *e) {
   for (int i = 0; i < m_subItemWgtVect.size() && i < subs.size(); ++i) {
     m_subItemWgtVect[i]->setSubItemPtr(subs.at(i));
   }
-
-  QWidget::showEvent(e);
 }
 
 void ItemPageWgt::save() {

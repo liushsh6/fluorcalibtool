@@ -5,11 +5,13 @@
 #include <QTableView>
 #include <QWidget>
 
+#include "Widgets/Widget/IPageWidget.h"
+
 namespace Ui {
 class HomePageWgt;
 }
 
-class HomePageWgt : public QWidget {
+class HomePageWgt : public IPageWidget {
   Q_OBJECT
 
  public:
