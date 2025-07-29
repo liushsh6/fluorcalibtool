@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>EditPageWgt</class>
- <widget class="QWidget" name="EditPageWgt">
+ <class>ItemPageWgt</class>
+ <widget class="QWidget" name="ItemPageWgt">
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>974</width>
-    <height>539</height>
+    <width>992</width>
+    <height>607</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -243,22 +243,22 @@
           </property>
           <item>
            <property name="text">
-            <string>C</string>
+            <string>X1</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>T1</string>
+            <string>X2</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>T2</string>
+            <string>X3</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>T3</string>
+            <string>X4</string>
            </property>
           </item>
          </widget>
@@ -311,22 +311,22 @@
           </property>
           <item>
            <property name="text">
-            <string>C</string>
+            <string>X1</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>T1</string>
+            <string>X2</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>T2</string>
+            <string>X3</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>T3</string>
+            <string>X4</string>
            </property>
           </item>
          </widget>

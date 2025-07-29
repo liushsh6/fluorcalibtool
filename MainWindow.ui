@@ -279,6 +279,7 @@
     <addaction name="actionLogin"/>
     <addaction name="actionLogout"/>
     <addaction name="separator"/>
+    <addaction name="actionSave"/>
    </widget>
    <widget class="QMenu" name="menu_4">
     <property name="title">
@@ -321,6 +322,14 @@
   <action name="actionAbout">
    <property name="text">
     <string>关于</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionSave">
+   <property name="text">
+    <string>保存</string>
    </property>
    <property name="menuRole">
     <enum>QAction::NoRole</enum>

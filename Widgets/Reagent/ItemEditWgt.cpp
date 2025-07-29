@@ -59,11 +59,13 @@ void ItemEditWgt::setSubItemPtr(SubItemPtr ptr) {
 }
 
 void ItemEditWgt::initUi() {
-  QRegExp rx("^[A-Za-z0-9_-]+$");
-  ui->letName->setValidator(new QRegExpValidator(rx, this));
+  QRegularExpression re(QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
+                        QRegularExpression::UseUnicodePropertiesOption);
+  ui->letName->setValidator(new QRegularExpressionValidator(re, this));
 
-  QRegExp rx2("^[-A-Za-z0-9_+=%*/><]+$");
-  ui->letUnit->setValidator(new QRegExpValidator(rx2, this));
+  QRegularExpression re2(QStringLiteral("^[-\\p{L}\\p{N}_+=%*/><]+$"),
+                         QRegularExpression::UseUnicodePropertiesOption);
+  ui->letUnit->setValidator(new QRegularExpressionValidator(re2, this));
 
   //[0]
   ui->cbbCalcType->addItem("X1", (int)CalculateType::CT_X1);
@@ -109,6 +111,7 @@ void ItemEditWgt::createLiveBindings() {
         [this, member](const QString &v) {
           if (m_blockSignal || !m_ptr) return;
           m_ptr.data()->*member = v;
+          emit valueChange();
         },
         Qt::UniqueConnection);
   };
@@ -119,6 +122,7 @@ void ItemEditWgt::createLiveBindings() {
         [this, member](double v) {
           if (m_blockSignal || !m_ptr) return;
           m_ptr.data()->*member = v;
+          emit valueChange();
         },
         Qt::UniqueConnection);
   };
@@ -133,6 +137,7 @@ void ItemEditWgt::createLiveBindings() {
       [this](int idx) {
         if (m_blockSignal || !m_ptr) return;
         m_ptr->m_decimal = idx;
+        emit valueChange();
       },
       Qt::UniqueConnection);
 
@@ -141,6 +146,7 @@ void ItemEditWgt::createLiveBindings() {
       [this](int idx) {
         if (m_blockSignal || !m_ptr) return;
         m_ptr->m_calcType = static_cast<CalculateType>(idx);
+        emit valueChange();
       },
       Qt::UniqueConnection);
 
@@ -151,7 +157,7 @@ void ItemEditWgt::createLiveBindings() {
 void ItemEditWgt::onRangeItemChanged(QStandardItem *item) {
   if (!item || !m_ptr) return;
 
-  int row = item->data(Qt::UserRole).toInt();
+  int row = item->row();
   if (row >= m_ptr->m_rangePtrVect.size()) return;
 
   auto rp = m_ptr->m_rangePtrVect[row];
@@ -168,6 +174,7 @@ void ItemEditWgt::onRangeItemChanged(QStandardItem *item) {
     default:
       break;
   }
+  emit valueChange();
 }
 
 void ItemEditWgt::on_btnAdd_clicked() {
@@ -193,6 +200,7 @@ void ItemEditWgt::on_btnAdd_clicked() {
   m_rangeModel->setData(m_rangeModel->index(m_ptr->m_rangePtrVect.size(), 2),
                         rangePtr->m_label);
   m_ptr->m_rangePtrVect.append(rangePtr);
+  emit valueChange();
 }
 
 void ItemEditWgt::on_btnMinus_clicked() {
@@ -202,4 +210,5 @@ void ItemEditWgt::on_btnMinus_clicked() {
   m_delRangeVect.append(rangePtr);
 
   ui->tableVRange->setRowHidden(m_ptr->m_rangePtrVect.size(), true);
+  emit valueChange();
 }

@@ -1,4 +1,4 @@
-#include "EditPageWgt.h"
+#include "ItemPageWgt.h"
 
 #include <QMessageBox>
 #include <QStandardItemModel>
@@ -8,15 +8,29 @@
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "Widgets/Reagent/ItemEditWgt.h"
-#include "ui_EditPageWgt.h"
+#include "ui_ItemPageWgt.h"
 
-EditPageWgt::EditPageWgt(QWidget *parent)
-    : QWidget(parent), ui(new Ui::EditPageWgt) {
+ItemPageWgt::ItemPageWgt(QWidget *parent)
+    : QWidget(parent), ui(new Ui::ItemPageWgt) {
   ui->setupUi(this);
 
+  QRegularExpression re(QStringLiteral("^[A-Za-z0-9_-]+$"),
+                        QRegularExpression::UseUnicodePropertiesOption);
+  QRegularExpression re_with_cn(QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
+                                QRegularExpression::UseUnicodePropertiesOption);
+  ui->letBatch->setValidator(new QRegularExpressionValidator(re, this));
+  ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
+  ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
+
   m_subItemWgtVect.append(new ItemEditWgt());
   m_subItemWgtVect.append(new ItemEditWgt());
   m_subItemWgtVect.append(new ItemEditWgt());
+  connect(m_subItemWgtVect[0], &ItemEditWgt::valueChange, this,
+          &ItemPageWgt::valueChange);
+  connect(m_subItemWgtVect[1], &ItemEditWgt::valueChange, this,
+          &ItemPageWgt::valueChange);
+  connect(m_subItemWgtVect[2], &ItemEditWgt::valueChange, this,
+          &ItemPageWgt::valueChange);
 
   // ui->tabWidget->addTab(m_subItemWgtVect[0], tr("T1"));
   // ui->tabWidget->addTab(m_subItemWgtVect[1], tr("T2"));
@@ -26,9 +40,9 @@ EditPageWgt::EditPageWgt(QWidget *parent)
   this->bindUiToItem();
 }
 
-EditPageWgt::~EditPageWgt() { delete ui; }
+ItemPageWgt::~ItemPageWgt() { delete ui; }
 
-void EditPageWgt::showEvent(QShowEvent *e) {
+void ItemPageWgt::showEvent(QShowEvent *e) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
   // 基本参数 &测试参数
@@ -50,11 +64,46 @@ void EditPageWgt::showEvent(QShowEvent *e) {
   QWidget::showEvent(e);
 }
 
-void EditPageWgt::onPeakItemChanged(QStandardItem *item) {
+void ItemPageWgt::save() {
+  PeakPtrVect delPeakVect;
+  RangePtrVect delRangeVect;
+  SubItemPtrVect delSubItemVect;
+
+  for (auto subWgt : m_subItemWgtVect) {
+    for (auto range : subWgt->delRangeVect()) {
+      if (range->m_id != -1) delRangeVect.append(range);
+    }
+  }
+
+  for (auto peak : m_delPeakVect) {
+    if (peak->m_id != -1) delPeakVect.append(peak);
+  }
+
+  for (auto subItem : m_delSubItemVect) {
+    if (subItem->m_id != -1) delSubItemVect.append(subItem);
+  }
+
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  qx::QxSession session;
+  if (!delPeakVect.isEmpty()) session += qx::dao::destroy_by_id(delPeakVect);
+  if (!delRangeVect.isEmpty()) session += qx::dao::destroy_by_id(delRangeVect);
+  if (!delSubItemVect.isEmpty())
+    session += qx::dao::destroy_by_id(delSubItemVect);
+  session += qx::dao::save_with_relation_recursive(ptr);
+  if (session.isValid()) {
+    session.commit();
+    LOG_DEBUG << "SAVE OK";
+  } else {
+    session.rollback();
+    LOG_DEBUG << session.lastError().text();
+  }
+}
+
+void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   if (!item || !ptr) return;
 
-  int row = item->data(Qt::UserRole).toInt();
+  int row = item->row();
   if (row >= ptr->m_peakPtrVect.size()) return;
 
   auto rp = ptr->m_peakPtrVect[row];
@@ -71,16 +120,18 @@ void EditPageWgt::onPeakItemChanged(QStandardItem *item) {
     default:
       break;
   }
+  emit valueChange();
 }
 
-void EditPageWgt::bindUiToItem() {
+void ItemPageWgt::bindUiToItem() {
   auto ptrGetter = []() { return DataSrv::instance().itemPtr(); };
 
   auto bindText = [this, ptrGetter](QLineEdit *le, QString ItemPo::*member) {
     connect(
         le, &QLineEdit::textChanged, this,
-        [ptrGetter, member](const QString &v) {
+        [ptrGetter, member, this](const QString &v) {
           if (auto p = ptrGetter()) p.data()->*member = v;
+          emit valueChange();
         },
         Qt::UniqueConnection);
   };
@@ -88,8 +139,9 @@ void EditPageWgt::bindUiToItem() {
   auto bindUInt = [this, ptrGetter](QSpinBox *sb, quint32 ItemPo::*member) {
     connect(
         sb, qOverload<int>(&QSpinBox::valueChanged), this,
-        [ptrGetter, member](int v) {
+        [ptrGetter, member, this](int v) {
           if (auto p = ptrGetter()) p.data()->*member = static_cast<quint32>(v);
+          emit valueChange();
         },
         Qt::UniqueConnection);
   };
@@ -97,8 +149,9 @@ void EditPageWgt::bindUiToItem() {
   auto bindBool = [this, ptrGetter](QCheckBox *ck, bool ItemPo::*member) {
     connect(
         ck, &QCheckBox::toggled, this,
-        [ptrGetter, member](bool b) {
+        [ptrGetter, member, this](bool b) {
           if (auto p = ptrGetter()) p.data()->*member = b;
+          emit valueChange();
         },
         Qt::UniqueConnection);
   };
@@ -106,17 +159,19 @@ void EditPageWgt::bindUiToItem() {
   auto bindDate = [this, ptrGetter](QDateEdit *de, QDate ItemPo::*member) {
     connect(
         de, &QDateEdit::dateChanged, this,
-        [ptrGetter, member](const QDate &d) {
+        [ptrGetter, member, this](const QDate &d) {
           if (auto p = ptrGetter()) p.data()->*member = d;
+          emit valueChange();
         },
         Qt::UniqueConnection);
   };
 
   connect(
       ui->cbbDevType, qOverload<int>(&QComboBox::currentIndexChanged), this,
-      [ptrGetter](int idx) {
+      [ptrGetter, this](int idx) {
         if (auto p = ptrGetter())
           p->m_deviceType = static_cast<DeviceType>(idx);
+        emit valueChange();
       },
       Qt::UniqueConnection);
   bindText(ui->letCode, &ItemPo::m_code);
@@ -128,8 +183,9 @@ void EditPageWgt::bindUiToItem() {
 
   connect(
       ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
-      [ptrGetter](int idx) {
+      [ptrGetter, this](int idx) {
         if (auto p = ptrGetter()) p->m_peakAlgor = static_cast<PeakAlgor>(idx);
+        emit valueChange();
       },
       Qt::UniqueConnection);
   bindUInt(ui->sbxHatch, &ItemPo::m_incubationTime);
@@ -141,23 +197,25 @@ void EditPageWgt::bindUiToItem() {
   bindUInt(ui->sbxBottomThreshold, &ItemPo::m_bottomThreshold);
   connect(
       ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
-      [ptrGetter](int idx) {
+      [ptrGetter, this](int idx) {
         if (auto p = ptrGetter()) p->m_topPeakType = static_cast<PeakType>(idx);
+        emit valueChange();
       },
       Qt::UniqueConnection);
   connect(
       ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
-      [ptrGetter](int idx) {
+      [ptrGetter, this](int idx) {
         if (auto p = ptrGetter())
           p->m_bottomPeakType = static_cast<PeakType>(idx);
+        emit valueChange();
       },
       Qt::UniqueConnection);
 
   connect(m_peakModel, &QStandardItemModel::itemChanged, this,
-          &EditPageWgt::onPeakItemChanged, Qt::UniqueConnection);
+          &ItemPageWgt::onPeakItemChanged, Qt::UniqueConnection);
 }
 
-void EditPageWgt::loadItemToUi(const ItemPtr &p) {
+void ItemPageWgt::loadItemToUi(const ItemPtr &p) {
   QSignalBlocker blocker(this);
 
   ui->cbbDevType->setCurrentIndex(static_cast<int>(p->m_deviceType));
@@ -182,7 +240,7 @@ void EditPageWgt::loadItemToUi(const ItemPtr &p) {
   loadPeakModel(p);
 }
 
-void EditPageWgt::loadPeakModel(const ItemPtr &ptr) {
+void ItemPageWgt::loadPeakModel(const ItemPtr &ptr) {
   m_peakModel->blockSignals(true);
   const auto &vect = ptr->m_peakPtrVect;
   for (int r = 0; r < 4; ++r) {
@@ -197,21 +255,11 @@ void EditPageWgt::loadPeakModel(const ItemPtr &ptr) {
   m_peakModel->blockSignals(false);
 }
 
-void EditPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
+void ItemPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
   adjustSubItemCount(idx + 1);
 }
 
-void EditPageWgt::on_cbxIsTop_checkStateChanged(const Qt::CheckState &arg1) {
-  ui->cbbTopType->setEnabled(arg1);
-  ui->sbxTopThreshold->setEnabled(arg1);
-}
-
-void EditPageWgt::on_cbxIsBootom_checkStateChanged(const Qt::CheckState &arg1) {
-  ui->cbbBottomType->setEnabled(arg1);
-  ui->sbxBottomThreshold->setEnabled(arg1);
-}
-
-void EditPageWgt::initTable() {
+void ItemPageWgt::initTable() {
   m_peakModel = new QStandardItemModel(4, 3, this);
   m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
   m_peakModel->setHeaderData(1, Qt::Vertical, QString("X2"));
@@ -262,7 +310,7 @@ void EditPageWgt::initTable() {
   ui->listViewSamp->setModel(m_sampTypeModel);
 }
 
-void EditPageWgt::adjustSubItemCount(int newCount) {
+void ItemPageWgt::adjustSubItemCount(int newCount) {
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
   if (!itemPtr) return;
 
@@ -309,7 +357,7 @@ void EditPageWgt::adjustSubItemCount(int newCount) {
   }
 }
 
-void EditPageWgt::adjustPeakCount(int newCount) {
+void ItemPageWgt::adjustPeakCount(int newCount) {
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
   if (!itemPtr) return;
 
@@ -345,6 +393,16 @@ void EditPageWgt::adjustPeakCount(int newCount) {
   }
 }
 
-void EditPageWgt::on_cbbPeakSize_currentIndexChanged(int index) {
+void ItemPageWgt::on_cbbPeakSize_currentIndexChanged(int index) {
   adjustPeakCount(index + 2);
+}
+
+void ItemPageWgt::on_cbxIsTop_clicked(bool checked) {
+  ui->cbbTopType->setEnabled(checked);
+  ui->sbxTopThreshold->setEnabled(checked);
+}
+
+void ItemPageWgt::on_cbxIsBootom_clicked(bool checked) {
+  ui->cbbBottomType->setEnabled(checked);
+  ui->sbxBottomThreshold->setEnabled(checked);
 }

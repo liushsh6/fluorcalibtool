@@ -9,7 +9,7 @@
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/CardPageWgt.h"
 #include "Widgets/Page/DebugPageWgt.h"
-#include "Widgets/Page/EditPageWgt.h"
+#include "Widgets/Page/ItemPageWgt.h"
 #include "Widgets/Page/HomePageWgt.h"
 #include "Widgets/Page/MeasPageWgt.h"
 #include "ui_MainWindow.h"
@@ -91,13 +91,19 @@ void MainWindow::createDb() {
 }
 
 void MainWindow::createPages() {
-  HomePageWgt *homePage;
-  ui->stackedWidget->addWidget(homePage = new HomePageWgt());
-  ui->stackedWidget->addWidget(new EditPageWgt());
-  ui->stackedWidget->addWidget(new MeasPageWgt());
-  ui->stackedWidget->addWidget(new CalibPageWgt());
-  ui->stackedWidget->addWidget(new CardPageWgt());
-  ui->stackedWidget->addWidget(new DebugPageWgt());
+  HomePageWgt *homePage = new HomePageWgt();
+  ItemPageWgt *editPage = new ItemPageWgt();
+  MeasPageWgt *measurePage = new MeasPageWgt();
+  CalibPageWgt *calibPage = new CalibPageWgt();
+  CardPageWgt *cardPage = new CardPageWgt();
+  DebugPageWgt *debugPage = new DebugPageWgt();
+
+  ui->stackedWidget->addWidget(homePage);
+  ui->stackedWidget->addWidget(editPage);
+  ui->stackedWidget->addWidget(measurePage);
+  ui->stackedWidget->addWidget(calibPage);
+  ui->stackedWidget->addWidget(cardPage);
+  ui->stackedWidget->addWidget(debugPage);
 
   connect(homePage, &HomePageWgt::hasSelectRow, this, [=](int row) {
     bool isOK = (row != -1);
@@ -106,6 +112,8 @@ void MainWindow::createPages() {
     ui->tbtnFitting->setEnabled(isOK);
     ui->tbtnGenerate->setEnabled(isOK);
   });
+  connect(editPage, &ItemPageWgt::valueChange, this,
+          [=]() { ui->tbtnItem->setText(tr("*项目 ")); });
 
   m_navBtnGroup = new QButtonGroup(this);
   m_navBtnGroup->addButton(ui->tbtnHome, EHome);
@@ -114,6 +122,21 @@ void MainWindow::createPages() {
   m_navBtnGroup->addButton(ui->tbtnFitting, EFitting);
   m_navBtnGroup->addButton(ui->tbtnGenerate, EGenerate);
   m_navBtnGroup->addButton(ui->tbtnDebug, EDebug);
-  connect(m_navBtnGroup, &QButtonGroup::idClicked, ui->stackedWidget,
-          &QStackedWidget::setCurrentIndex);
+  connect(m_navBtnGroup, &QButtonGroup::idClicked, this, [&](int idx) {
+    ui->stackedWidget->setCurrentIndex(idx);
+    auto page = dynamic_cast<IPage *>(ui->stackedWidget->widget(idx));
+    if (page) {
+      // 下一步操作
+    }
+  });
+}
+
+void MainWindow::on_actionSave_triggered() {
+  auto editPage =
+      dynamic_cast<ItemPageWgt *>(ui->stackedWidget->currentWidget());
+  if (editPage) {
+    editPage->save();
+    ui->tbtnItem->setText(tr("项目"));
+    return;
+  }
 }

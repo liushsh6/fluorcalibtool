@@ -19,6 +19,10 @@ class ItemEditWgt : public QWidget {
   ~ItemEditWgt();
 
   void setSubItemPtr(SubItemPtr ptr);
+  RangePtrVect delRangeVect() { return m_delRangeVect; }
+
+ signals:
+  void valueChange();
 
  private:
   void initUi();

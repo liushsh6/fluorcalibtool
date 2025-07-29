@@ -5,7 +5,7 @@
 #include <QMainWindow>
 
 #include "Widgets/Page/CalibPageWgt.h"
-#include "Widgets/Page/EditPageWgt.h"
+#include "Widgets/Page/ItemPageWgt.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -34,6 +34,8 @@ class MainWindow : public QMainWindow {
   void createPages();
 
  private slots:
+
+  void on_actionSave_triggered();
 
  private:
   Ui::MainWindow *ui;

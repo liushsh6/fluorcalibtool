@@ -1,35 +1,41 @@
-#ifndef EDITPAGEWGT_H
-#define EDITPAGEWGT_H
+#ifndef ITEMPAGEWGT_H
+#define ITEMPAGEWGT_H
 
 #include <QStandardItemModel>
 #include <QWidget>
 
 #include "Database/Po/ItemPo.h"
+#include "Widgets/Reagent/IPage.h"
 
 namespace Ui {
-class EditPageWgt;
+class ItemPageWgt;
 }
 
 class ItemEditWgt;
-class EditPageWgt : public QWidget {
+class ItemPageWgt : public QWidget, public IPage {
   Q_OBJECT
 
  public:
-  explicit EditPageWgt(QWidget *parent = nullptr);
-  ~EditPageWgt();
+  explicit ItemPageWgt(QWidget *parent = nullptr);
+  ~ItemPageWgt();
 
   void showEvent(QShowEvent *e) override;
+
+  void save() override;
+
+ signals:
+  void valueChange();
 
  private slots:
   void onPeakItemChanged(QStandardItem *item);
 
   void on_cbbSubItemSize_currentIndexChanged(int index);
 
-  void on_cbxIsTop_checkStateChanged(const Qt::CheckState &arg1);
-
-  void on_cbxIsBootom_checkStateChanged(const Qt::CheckState &arg1);
-
   void on_cbbPeakSize_currentIndexChanged(int index);
+
+  void on_cbxIsTop_clicked(bool checked);
+
+  void on_cbxIsBootom_clicked(bool checked);
 
  private:
   void initTable();
@@ -42,7 +48,7 @@ class EditPageWgt : public QWidget {
   void adjustSubItemCount(int newCount);
 
  private:
-  Ui::EditPageWgt *ui;
+  Ui::ItemPageWgt *ui;
   QVector<ItemEditWgt *> m_subItemWgtVect;
 
   QStandardItemModel *m_peakModel = nullptr;
@@ -52,4 +58,4 @@ class EditPageWgt : public QWidget {
   SubItemPtrVect m_delSubItemVect;
 };
 
-#endif  // EDITPAGEWGT_H
+#endif  // ITEMPAGEWGT_H

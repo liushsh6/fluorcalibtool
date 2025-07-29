@@ -113,8 +113,8 @@ SOURCES += \
     Widgets/Page/CalibPageWgt.cpp \
     Widgets/Page/CardPageWgt.cpp \
     Widgets/Page/DebugPageWgt.cpp \
-    Widgets/Page/EditPageWgt.cpp \
     Widgets/Page/HomePageWgt.cpp \
+    Widgets/Page/ItemPageWgt.cpp \
     Widgets/Page/MeasPageWgt.cpp \
     Widgets/Reagent/CalibGraphWgt.cpp \
     Widgets/Reagent/ItemEditWgt.cpp \
@@ -203,10 +203,11 @@ HEADERS += \
     Widgets/Page/CalibPageWgt.h \
     Widgets/Page/CardPageWgt.h \
     Widgets/Page/DebugPageWgt.h \
-    Widgets/Page/EditPageWgt.h \
     Widgets/Page/HomePageWgt.h \
+    Widgets/Page/ItemPageWgt.h \
     Widgets/Page/MeasPageWgt.h \
     Widgets/Reagent/CalibGraphWgt.h \
+    Widgets/Reagent/IPage.h \
     Widgets/Reagent/ItemEditWgt.h
 
 FORMS += \
@@ -218,8 +219,8 @@ FORMS += \
     Widgets/Page/CalibPageWgt.ui \
     Widgets/Page/CardPageWgt.ui \
     Widgets/Page/DebugPageWgt.ui \
-    Widgets/Page/EditPageWgt.ui \
     Widgets/Page/HomePageWgt.ui \
+    Widgets/Page/ItemPageWgt.ui \
     Widgets/Page/MeasPageWgt.ui \
     Widgets/Reagent/CalibGraphWgt.ui \
     Widgets/Reagent/ItemEditWgt.ui

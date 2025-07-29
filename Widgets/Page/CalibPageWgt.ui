@@ -78,20 +78,51 @@
           </item>
          </layout>
         </item>
-        <item row="1" column="0" colspan="2">
-         <widget class="QTableView" name="tableViewVerify_2"/>
-        </item>
-        <item row="2" column="0">
-         <widget class="QPushButton" name="btnCalcAbs_3">
-          <property name="text">
-           <string>自动排序</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="1">
+        <item row="3" column="1">
          <widget class="QPushButton" name="btnCalcAbs_6">
           <property name="text">
            <string>拟合曲线</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0" colspan="2">
+         <layout class="QHBoxLayout" name="horizontalLayout_2">
+          <item>
+           <widget class="QCheckBox" name="checkBox">
+            <property name="text">
+             <string>分段</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="label_5">
+            <property name="text">
+             <string>段数：</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSpinBox" name="spinBox"/>
+          </item>
+          <item>
+           <widget class="QLabel" name="label_6">
+            <property name="text">
+             <string>幂数：</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSpinBox" name="spinBox_2"/>
+          </item>
+         </layout>
+        </item>
+        <item row="2" column="0" colspan="2">
+         <widget class="QTableView" name="tableViewVerify_2"/>
+        </item>
+        <item row="3" column="0">
+         <widget class="QPushButton" name="btnCalcAbs_3">
+          <property name="text">
+           <string>自动排序</string>
           </property>
          </widget>
         </item>

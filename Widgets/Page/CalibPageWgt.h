@@ -8,10 +8,11 @@
 #include <QTcpSocket>
 #include <QWidget>
 
-#include "Database/Po/SubItemPo.h"
 #include "Database/Po/FittingPo.h"
+#include "Database/Po/SubItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
 #include "Widgets/Reagent/CalibGraphWgt.h"
+#include "Widgets/Reagent/IPage.h"
 #include "Widgets/Reagent/ItemEditWgt.h"
 
 QT_CHARTS_USE_NAMESPACE
@@ -20,7 +21,7 @@ namespace Ui {
 class CalibPageWgt;
 }
 
-class CalibPageWgt : public QWidget {
+class CalibPageWgt : public QWidget, public IPage {
   Q_OBJECT
 
  public:
