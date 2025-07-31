@@ -98,6 +98,8 @@ SOURCES += \
     Public/Algorithm/Alg/CurveFitting.cpp \
     Public/Algorithm/Alg/Matrix.cpp \
     Public/Algorithm/Alg/Scale.cpp \
+    Public/Algorithm/Fluor/MeasAlgoSrv.cpp \
+    Public/Algorithm/Fluor/SignalAnalyzer.cpp \
     Public/CardReader/CardReader.cpp \
     Public/CardReader/HXW523.cpp \
     Public/NetWork/TcpSocket.cpp \
@@ -119,6 +121,7 @@ SOURCES += \
     Widgets/Page/ItemPageWgt.cpp \
     Widgets/Page/MeasPageWgt.cpp \
     Widgets/Widget/CalibGraphWgt.cpp \
+    Widgets/Widget/RawDataChartView.cpp \
     Widgets/Widget/SubItemWgt.cpp \
     main.cpp \
     MainWindow.cpp
@@ -170,6 +173,8 @@ HEADERS += \
     Public/Algorithm/Fitting/Log5PModel.h \
     Public/Algorithm/Fitting/PolyModel.h \
     Public/Algorithm/Fitting/SplineModel.h \
+    Public/Algorithm/Fluor/MeasAlgoSrv.h \
+    Public/Algorithm/Fluor/SignalAnalyzer.h \
     Public/CardReader/CardReader.h \
     Public/CardReader/HXW523.h \
     Public/Common/GlobalEnum.h \
@@ -212,6 +217,7 @@ HEADERS += \
     Widgets/Page/MeasPageWgt.h \
     Widgets/Widget/CalibGraphWgt.h \
     Widgets/Widget/IPageWidget.h \
+    Widgets/Widget/RawDataChartView.h \
     Widgets/Widget/SubItemWgt.h
 
 FORMS += \

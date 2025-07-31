@@ -7,6 +7,8 @@
 class APP_DLL_EXPORT RawDataPo : public APo {
   QX_PERSISTABLE_HPP(RawDataPo)
  public:
+  ItemPtr m_itemPtr;  // 项目类别
+
   quint32 m_solubIdx;         // 溶度索引
   SubItemPtr m_subItemPtr;    // 子项目
   SampTypePtr m_sampTypePtr;  // 样本类别

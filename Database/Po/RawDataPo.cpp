@@ -19,6 +19,7 @@ void register_class(QxClass<RawDataPo> &t) {
 
   t.data(&RawDataPo::m_rawData, "raw_data");
 
+  t.relationManyToOne(&RawDataPo::m_itemPtr, "item_id");
   t.relationManyToOne(&RawDataPo::m_subItemPtr, "sub_item_id");
   t.relationManyToOne(&RawDataPo::m_sampTypePtr, "samp_type_id");
 }

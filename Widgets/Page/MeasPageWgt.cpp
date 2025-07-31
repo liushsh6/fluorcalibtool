@@ -1,25 +1,42 @@
 ﻿#include "MeasPageWgt.h"
 
+#include <QLegendMarker>
+#include <QLineSeries>
 #include <QMessageBox>
+#include <QStandardItem>
 #include <QValueAxis>
 
 #include "Database/Po/SampTypePo.h"
+#include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "NetWork/Protocol/ContiMeas.h"
+#include "Public/Algorithm/Fluor/SignalAnalyzer.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "ui_MeasPageWgt.h"
+
+static const QMap<CalculateType, QString> s_calStrHash{
+    {CalculateType::CT_X1, "X1"},       {CalculateType::CT_X2, "X2"},
+    {CalculateType::CT_X1_X2, "X1/X2"}, {CalculateType::CT_X2_X1, "X2/X1"},
+    {CalculateType::CT_X3, "X3"},       {CalculateType::CT_X1_X3, "X1/X3"},
+    {CalculateType::CT_X2_X3, "X2/X3"}, {CalculateType::CT_X3_X1, "X3/X1"},
+    {CalculateType::CT_X3_X2, "X3/X2"}, {CalculateType::CT_X4, "X4"},
+    {CalculateType::CT_X1_X4, "X1/X4"}, {CalculateType::CT_X2_X4, "X2/X4"},
+    {CalculateType::CT_X3_X4, "X3/X4"}, {CalculateType::CT_X4_X1, "X4/X1"},
+    {CalculateType::CT_X4_X2, "X4/X2"}, {CalculateType::CT_X4_X3, "X4/X3"}};
 
 MeasPageWgt::MeasPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::MeasPageWgt) {
   ui->setupUi(this);
 
   this->initUi();
+  this->initModel();
   this->initNetWork();
 }
 
 MeasPageWgt::~MeasPageWgt() { delete ui; }
 
 void MeasPageWgt::onEnter(EPageModel) {
+  // 1.初始化界面选择
   ItemPtr ptr = DataSrv::instance().itemPtr();
   ui->listSubItem->blockSignals(true);
   ui->listSubItem->clear();
@@ -37,18 +54,90 @@ void MeasPageWgt::onEnter(EPageModel) {
   ui->listSampType->setCurrentRow(0);
   ui->listSampType->blockSignals(false);
 
+  // 2.初始化数据
+  qx_query query;
+  query.where("item_id").isEqualTo((int)ptr->m_id);
+  QVector<RawDataPtr> rawDataVect;
+  qx::dao::fetch_by_query(query, rawDataVect);
+  for (auto rdPtr : rawDataVect) {
+    auto idx = rawDataIndex(rdPtr->m_subItemPtr->m_id,
+                            rdPtr->m_sampTypePtr->m_id, rdPtr->m_solubIdx);
+    if (m_rawDataMap.contains(idx)) {
+      m_rawDataMap[idx].append(rdPtr);
+    } else {
+      m_rawDataMap[idx] = {rdPtr};
+    }
+  }
+
+  ui->chartWgt->setPeakVect(ptr->m_peakPtrVect);
+  m_signalAnalyzer.setPeakVect(ptr->m_peakPtrVect);
   this->onSwitchRawData();
+}
+
+void MeasPageWgt::onSwitchRawData() {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  int subItemRow = ui->listSubItem->currentRow();
+  int sampTypeRow = ui->listSampType->currentRow();
+  if (subItemRow == -1 || sampTypeRow == -1) {
+    QMessageBox::critical(this, tr("错误"), "数据库错误！");
+    this->setEnabled(false);
+    return;
+  }
+  this->setEnabled(true);
+
+  auto subItem = ptr->m_subItemPtrVect[subItemRow];
+  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  int solubIdx = ui->cbbSolNo->currentIndex() + 1;
+
+  m_resultModel->setHeaderData(4, Qt::Horizontal,
+                               s_calStrHash[subItem->m_calcType]);
+  m_statisModel->setHeaderData(4, Qt::Vertical,
+                               s_calStrHash[subItem->m_calcType]);
+
+  // 移除老的数据
+  m_dataModel->removeRows(0, m_dataModel->rowCount());
+  m_resultModel->removeRows(0, m_resultModel->rowCount());
+  m_statisModel->removeRows(0, m_statisModel->rowCount());
+  ui->chartWgt->removeAllRawData();
+
+  // 设置新的数据
+  const QString key = rawDataIndex(subItem->m_id, sampType->m_id, solubIdx);
+  const auto &rawDataVect = m_rawDataMap[key];
+  for (auto rdPtr : rawDataVect) {
+    this->appendRawData(rdPtr->m_rawData, subItem->m_calcType);
+  }
+}
+
+void MeasPageWgt::onSelectModel(const QItemSelection &selected,
+                                const QItemSelection &deselected) {
+  auto *selectionModel = qobject_cast<QItemSelectionModel *>(sender());
+
+  if (selectionModel == ui->tableViewData->selectionModel()) {
+    selectionModel = ui->tableViewResult->selectionModel();
+  } else {
+    selectionModel = ui->tableViewData->selectionModel();
+  }
+
+  disconnect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+             &MeasPageWgt::onSelectModel);
+  for (QModelIndex index : selected.indexes()) {
+    QItemSelection itemSelection;
+    selectionModel->select(
+        index, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    // ui->tableViewResult->selectRow(index.row());
+  }
+  for (QModelIndex index : deselected.indexes()) {
+    QItemSelection itemSelection;
+    selectionModel->select(
+        index, QItemSelectionModel::Deselect | QItemSelectionModel::Rows);
+    // ui->tableViewResult->selectRow(index.row());
+  }
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &MeasPageWgt::onSelectModel);
 }
 
 void MeasPageWgt::frameReady(TcpSocket::EventType event,
                              Instruction instruction, QByteArray data) {
-  emit changeEnable(true);
-
-  // 超时处理
-  if (event == TcpSocket::DE_Timeout) return;
-}
-
-void MeasPageWgt::onSwitchRawData() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
@@ -56,42 +145,133 @@ void MeasPageWgt::onSwitchRawData() {
   auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
   int solubIdx = ui->cbbSolNo->currentIndex() + 1;
 
-  // 查出历史原始数据
-  qx_query query;
-  query.where("sub_item_id")
-      .isEqualTo((int)subItem->m_id)
-      .and_("samp_type_id")
-      .isEqualTo((int)sampType->m_id)
-      .and_("solub_idx")
-      .isEqualTo(solubIdx);
+  if (event == TcpSocket::DE_Timeout) return;
+
+  if (instruction == Instruction::ContinuousMeasure) {
+    const QString key = rawDataIndex(subItem->m_id, sampType->m_id, solubIdx);
+    auto &rawDataVect = m_rawDataMap[key];
+
+    ContiMeasRpy rpy;
+    if (rpy.jsonFrom(data)) {
+      RawDataPtr rdPtr(new RawDataPo);
+      rdPtr->m_id = -1;
+      rdPtr->m_rawData = rpy.m_data;
+      rdPtr->m_itemPtr = ptr;
+      rdPtr->m_solubIdx = solubIdx;
+      rdPtr->m_subItemPtr = subItem;
+      rdPtr->m_sampTypePtr = sampType;
+      rawDataVect.append(rdPtr);
+
+      emit valueChange();
+
+      this->appendRawData(rdPtr->m_rawData, subItem->m_calcType);
+    }
+  }
+
+  m_runTimes++;
+  if (m_runTimes == ui->sbxCount->value()) emit changeEnable(true);
 }
 
 void MeasPageWgt::initUi() {
-  QChart *chart = new QChart();
-  chart->setTitle(tr("原始数据"));
-
-  auto axisX = new QValueAxis();
-  auto axisY = new QValueAxis();
-  axisX->setTitleText("No.");
-  axisY->setTitleText("Ad");
-  chart->addAxis(axisX, Qt::AlignBottom);
-  chart->addAxis(axisY, Qt::AlignLeft);
-
-  axisX->setRange(0, 600);
-  axisY->setRange(0, 65535);
-  axisX->setTickCount(9);
-  axisY->setTickCount(9);
-  ui->chartView->setChart(chart);
-
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &MeasPageWgt::onSwitchRawData);
   connect(ui->listSampType, &QListWidget::currentRowChanged, this,
           &MeasPageWgt::onSwitchRawData);
 }
 
+void MeasPageWgt::initModel() {
+  m_dataModel = new QStandardItemModel(0, 600, this);
+  m_resultModel = new QStandardItemModel(0, 5, this);
+  m_statisModel = new QStandardItemModel(5, 3, this);
+
+  m_statisModel->setHorizontalHeaderLabels(
+      {tr("平均值"), tr("标准差"), tr("变异系数")});
+  m_resultModel->setHorizontalHeaderLabels({"X1", "X2", "X3", "X4", "--"});
+  m_statisModel->setVerticalHeaderLabels({"X1", "X2", "X3", "X4", "--"});
+
+  // ui->tableViewData->horizontalHeader()->setSectionResizeMode(
+  //     QHeaderView::ResizeToContents);
+  ui->tableViewResult->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
+  ui->tableViewStatis->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
+
+  ui->tableViewData->setModel(m_dataModel);
+  ui->tableViewResult->setModel(m_resultModel);
+  ui->tableViewStatis->setModel(m_statisModel);
+
+  ui->tableViewResult->setItemDelegate(new DoubleSpinBoxDelegate(7));
+
+  DoubleSpinBoxDelegate *delegate;
+  ui->tableViewStatis->setItemDelegate(delegate = new DoubleSpinBoxDelegate(7));
+  delegate->setRange(0, 65535);
+
+  ui->tableViewResult->verticalHeader()->hide();
+
+  auto *selectionModel = ui->tableViewData->selectionModel();
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &MeasPageWgt::onSelectModel);
+  selectionModel = ui->tableViewResult->selectionModel();
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &MeasPageWgt::onSelectModel);
+}
+
 void MeasPageWgt::initNetWork() {
   connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
           &MeasPageWgt::frameReady);
+}
+
+void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType) {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  auto peaks = m_signalAnalyzer.findPeaks(rawData, ptr->m_isRemoveBase);
+  auto resultVect = m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
+  resultVect.push_back(m_signalAnalyzer.calcFinalResult(calcType));
+
+  // 原始数据表格
+  QList<QStandardItem *> dataItems;
+  for (auto val : m_signalAnalyzer.rawSignal()) {
+    auto *item = new QStandardItem();
+    item->setData(val, Qt::EditRole);
+    dataItems.append(item);
+  }
+  m_dataModel->appendRow(dataItems);
+
+  // 结果表格
+  QList<QStandardItem *> resultItems;
+  for (auto val : resultVect) {
+    auto *item = new QStandardItem();
+    item->setData(val, Qt::EditRole);
+    resultItems.append(item);
+  }
+  m_resultModel->appendRow(resultItems);
+
+  // 图表显示
+  ui->chartWgt->appendRawData(m_signalAnalyzer.rawSignal(), peaks,
+                              m_signalAnalyzer.maxSignal());
+}
+
+QString MeasPageWgt::rawDataIndex(int si, int st, int sb) {
+  if (si == -1 || st == -1 || sb == -1) {
+    ItemPtr ptr = DataSrv::instance().itemPtr();
+    int subItemRow = ui->listSubItem->currentRow();
+    int sampTypeRow = ui->listSampType->currentRow();
+
+    if (subItemRow == -1 || sampTypeRow == -1) {
+      si = 0;
+      st = 0;
+      sb = 0;
+    } else {
+      auto subItem = ptr->m_subItemPtrVect[subItemRow];
+      auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+      int solubIdx = ui->cbbSolNo->currentIndex() + 1;
+
+      si = subItem->m_id;
+      st = sampType->m_id;
+      sb = solubIdx;
+    }
+  }
+
+  return QString("%1-%2-%3").arg(si).arg(st).arg(sb);
 }
 
 void MeasPageWgt::on_btnMeasure_clicked() {
@@ -101,6 +281,7 @@ void MeasPageWgt::on_btnMeasure_clicked() {
     return;
   }
 
+  m_runTimes = 0;
   emit changeEnable(false);
 
   const auto igPtr = DataSrv::instance().itemPtr();
@@ -108,4 +289,45 @@ void MeasPageWgt::on_btnMeasure_clicked() {
   rqs.m_count = igPtr->m_collectingPoints;
   rqs.m_times = ui->sbxCount->value();
   TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure, rqs.toJson());
+}
+
+void MeasPageWgt::on_btnClearAll_clicked() {
+  auto rst =
+      QMessageBox::question(this, tr(""), tr("你真的要删除选全部数据吗?"));
+  if (rst == QMessageBox::No) return;
+
+  auto key = rawDataIndex();
+  m_delRawDataVect = m_rawDataMap.take(key);
+
+  m_dataModel->removeRows(0, m_dataModel->rowCount());
+  m_resultModel->removeRows(0, m_resultModel->rowCount());
+  m_statisModel->removeRows(0, m_statisModel->rowCount());
+  ui->chartWgt->removeAllRawData();
+}
+
+void MeasPageWgt::on_btnDelRows_clicked() {
+  auto rst =
+      QMessageBox::question(this, tr(""), tr("你真的要删除选中行数据吗?"));
+  if (rst == QMessageBox::No) return;
+
+  auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();
+  // 提取并去重所有选中的行号，按从大到小排序
+  QSet<int> rowsSet;
+  for (const auto &idx : selIdxs) {
+    rowsSet.insert(idx.row());
+  }
+  QList<int> rows = rowsSet.values();
+  std::sort(rows.begin(), rows.end(), std::greater<int>());  // 降序排列
+
+  // 按逆序删除，避免行号变化影响
+  for (auto row : rows) {
+    // 确保行号有效
+    if (row < 0 || row >= m_dataModel->rowCount()) continue;
+
+    m_dataModel->removeRow(row);
+    m_resultModel->removeRow(row);
+
+    // 处理图表系列
+    ui->chartWgt->removeOneRawData(row);
+  }
 }

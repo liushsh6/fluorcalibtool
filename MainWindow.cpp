@@ -122,6 +122,10 @@ void MainWindow::createPages() {
     ui->tbtnFitting->setEnabled(isOK);
     ui->tbtnGenerate->setEnabled(isOK);
   });
+  connect(measurePage, &IPageWidget::changeEnable, this,
+          [&](bool on) { this->setEnabled(on); });
+  connect(debugPage, &IPageWidget::changeEnable, this,
+          [&](bool on) { this->setEnabled(on); });
 
   m_navBtnGroup = new QButtonGroup(this);
   m_navBtnGroup->addButton(ui->tbtnHome, EHome);
