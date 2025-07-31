@@ -48,7 +48,7 @@ class MeasPageWgt : public IPageWidget {
   void initNetWork();
 
   void appendRawData(QByteArray rawData, CalculateType calcType);
-  QString rawDataIndex(int si = -1, int st = -1, int sb = -1);
+  QString rawDataIndex(int si = -1, int st = -1);
 
  private:
   Ui::MeasPageWgt *ui;

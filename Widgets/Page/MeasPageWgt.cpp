@@ -60,8 +60,8 @@ void MeasPageWgt::onEnter(EPageModel) {
   QVector<RawDataPtr> rawDataVect;
   qx::dao::fetch_by_query(query, rawDataVect);
   for (auto rdPtr : rawDataVect) {
-    auto idx = rawDataIndex(rdPtr->m_subItemPtr->m_id,
-                            rdPtr->m_sampTypePtr->m_id, rdPtr->m_solubIdx);
+    auto idx =
+        rawDataIndex(rdPtr->m_subItemPtr->m_id, rdPtr->m_sampTypePtr->m_id);
     if (m_rawDataMap.contains(idx)) {
       m_rawDataMap[idx].append(rdPtr);
     } else {
@@ -87,7 +87,7 @@ void MeasPageWgt::onSwitchRawData() {
 
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
-  int solubIdx = ui->cbbSolNo->currentIndex() + 1;
+  // int solubIdx = ui->cbbSolNo->currentIndex() ;
 
   m_resultModel->setHeaderData(4, Qt::Horizontal,
                                s_calStrHash[subItem->m_calcType]);
@@ -101,10 +101,12 @@ void MeasPageWgt::onSwitchRawData() {
   ui->chartWgt->removeAllRawData();
 
   // 设置新的数据
-  const QString key = rawDataIndex(subItem->m_id, sampType->m_id, solubIdx);
+  const QString key = rawDataIndex(subItem->m_id, sampType->m_id);
   const auto &rawDataVect = m_rawDataMap[key];
   for (auto rdPtr : rawDataVect) {
-    this->appendRawData(rdPtr->m_rawData, subItem->m_calcType);
+    if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
+        ui->cbxSlobShowAll->isChecked())
+      this->appendRawData(rdPtr->m_rawData, subItem->m_calcType);
   }
 }
 
@@ -143,12 +145,12 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
   int sampTypeRow = ui->listSampType->currentRow();
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
-  int solubIdx = ui->cbbSolNo->currentIndex() + 1;
+  int solubIdx = ui->cbbSolNo->currentIndex();
 
   if (event == TcpSocket::DE_Timeout) return;
 
   if (instruction == Instruction::ContinuousMeasure) {
-    const QString key = rawDataIndex(subItem->m_id, sampType->m_id, solubIdx);
+    const QString key = rawDataIndex(subItem->m_id, sampType->m_id);
     auto &rawDataVect = m_rawDataMap[key];
 
     ContiMeasRpy rpy;
@@ -164,7 +166,9 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
 
       emit valueChange();
 
-      this->appendRawData(rdPtr->m_rawData, subItem->m_calcType);
+      if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
+          ui->cbxSlobShowAll->isChecked())
+        this->appendRawData(rdPtr->m_rawData, subItem->m_calcType);
     }
   }
 
@@ -176,6 +180,10 @@ void MeasPageWgt::initUi() {
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &MeasPageWgt::onSwitchRawData);
   connect(ui->listSampType, &QListWidget::currentRowChanged, this,
+          &MeasPageWgt::onSwitchRawData);
+  connect(ui->cbbSolNo, qOverload<int>(&QComboBox::currentIndexChanged), this,
+          &MeasPageWgt::onSwitchRawData);
+  connect(ui->cbxSlobShowAll, &QCheckBox::clicked, this,
           &MeasPageWgt::onSwitchRawData);
 }
 
@@ -250,8 +258,8 @@ void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType) {
                               m_signalAnalyzer.maxSignal());
 }
 
-QString MeasPageWgt::rawDataIndex(int si, int st, int sb) {
-  if (si == -1 || st == -1 || sb == -1) {
+QString MeasPageWgt::rawDataIndex(int si, int st) {
+  if (si == -1 || st == -1) {
     ItemPtr ptr = DataSrv::instance().itemPtr();
     int subItemRow = ui->listSubItem->currentRow();
     int sampTypeRow = ui->listSampType->currentRow();
@@ -259,19 +267,19 @@ QString MeasPageWgt::rawDataIndex(int si, int st, int sb) {
     if (subItemRow == -1 || sampTypeRow == -1) {
       si = 0;
       st = 0;
-      sb = 0;
+      // sb = 0;
     } else {
       auto subItem = ptr->m_subItemPtrVect[subItemRow];
       auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
-      int solubIdx = ui->cbbSolNo->currentIndex() + 1;
+      // int solubIdx = ui->cbbSolNo->currentIndex();
 
       si = subItem->m_id;
       st = sampType->m_id;
-      sb = solubIdx;
+      // sb = solubIdx;
     }
   }
 
-  return QString("%1-%2-%3").arg(si).arg(st).arg(sb);
+  return QString("%1-%2").arg(si).arg(st);
 }
 
 void MeasPageWgt::on_btnMeasure_clicked() {
