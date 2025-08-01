@@ -44,6 +44,9 @@
       <string>测量数据</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_4" columnstretch="2,1">
+      <property name="horizontalSpacing">
+       <number>1</number>
+      </property>
       <item row="0" column="0">
        <widget class="QTableView" name="tableViewData">
         <property name="editTriggers">

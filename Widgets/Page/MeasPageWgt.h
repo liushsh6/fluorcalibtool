@@ -47,19 +47,24 @@ class MeasPageWgt : public IPageWidget {
   void initModel();
   void initNetWork();
 
-  void appendRawData(QByteArray rawData, CalculateType calcType);
+  void appendRawData(QByteArray rawData, CalculateType calcType, int row);
   QString rawDataIndex(int si = -1, int st = -1);
 
  private:
   Ui::MeasPageWgt *ui;
+
+  // 表格模型
+  bool m_syncingSel = false;
   QStandardItemModel *m_dataModel;
   QStandardItemModel *m_resultModel;
   QStandardItemModel *m_statisModel;
 
+  // 数据处理
   int m_runTimes = 0;
   SignalAnalyzer m_signalAnalyzer;
   QMap<QString, QVector<RawDataPtr>> m_rawDataMap;
 
+  // 删除缓存
   QVector<RawDataPtr> m_delRawDataVect;
 };
 

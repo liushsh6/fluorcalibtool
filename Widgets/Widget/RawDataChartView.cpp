@@ -100,13 +100,13 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
 }
 
 void RawDataChartView::removeAllRawData() {
-  m_seriesDatVect.clear();
-  for (auto sList : m_seriesGroup.values()) {
-    for (auto series : sList) {
+  for (auto sData : m_seriesDatVect) {
+    for (auto series : sData.m_allSeries) {
       m_chartView->chart()->removeSeries(series);
       delete series;
     }
   }
+  m_seriesDatVect.clear();
   m_seriesGroup.clear();
 }
 

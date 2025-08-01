@@ -1,7 +1,8 @@
 ﻿#include "MainWindow.h"
 
 #include <QxModelView/QxModel.h>
-#include <QxOrm_Impl.h>
+
+#include <QCloseEvent>
 
 // PAGE
 #include "Public/NetWork/TcpSocket.h"
@@ -40,6 +41,20 @@ MainWindow::MainWindow(QWidget *parent)
 }
 
 MainWindow::~MainWindow() { delete ui; }
+
+void MainWindow::closeEvent(QCloseEvent *e) {
+  bool isSwitch = true;
+  if (auto exitPage =
+          dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+    isSwitch = exitPage->onLeave(EPageModel::EHome);
+  }
+
+  if (isSwitch) {
+    e->accept();  // 正常退出
+  } else {
+    e->ignore();  // 取消关闭
+  }
+}
 
 void MainWindow::createDb() {
   qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");

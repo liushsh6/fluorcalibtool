@@ -3,6 +3,7 @@
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
+#include <QScrollBar>
 #include <QStandardItem>
 #include <QValueAxis>
 
@@ -89,9 +90,9 @@ void MeasPageWgt::onSwitchRawData() {
   auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
   // int solubIdx = ui->cbbSolNo->currentIndex() ;
 
-  m_resultModel->setHeaderData(4, Qt::Horizontal,
+  m_resultModel->setHeaderData(0, Qt::Horizontal,
                                s_calStrHash[subItem->m_calcType]);
-  m_statisModel->setHeaderData(4, Qt::Vertical,
+  m_statisModel->setHeaderData(0, Qt::Vertical,
                                s_calStrHash[subItem->m_calcType]);
 
   // 移除老的数据
@@ -103,10 +104,11 @@ void MeasPageWgt::onSwitchRawData() {
   // 设置新的数据
   const QString key = rawDataIndex(subItem->m_id, sampType->m_id);
   const auto &rawDataVect = m_rawDataMap[key];
-  for (auto rdPtr : rawDataVect) {
+  for (int i = 0; i < rawDataVect.size(); i++) {
+    auto rdPtr = rawDataVect[i];
     if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
         ui->cbxSlobShowAll->isChecked())
-      this->appendRawData(rdPtr->m_rawData, subItem->m_calcType);
+      this->appendRawData(rdPtr->m_rawData, subItem->m_calcType, i);
   }
 }
 
@@ -168,7 +170,8 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
 
       if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
           ui->cbxSlobShowAll->isChecked())
-        this->appendRawData(rdPtr->m_rawData, subItem->m_calcType);
+        this->appendRawData(rdPtr->m_rawData, subItem->m_calcType,
+                            rawDataVect.size() - 1);
     }
   }
 
@@ -194,8 +197,8 @@ void MeasPageWgt::initModel() {
 
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
-  m_resultModel->setHorizontalHeaderLabels({"X1", "X2", "X3", "X4", "--"});
-  m_statisModel->setVerticalHeaderLabels({"X1", "X2", "X3", "X4", "--"});
+  m_resultModel->setHorizontalHeaderLabels({"--", "X1", "X2", "X3", "X4"});
+  m_statisModel->setVerticalHeaderLabels({"--", "X1", "X2", "X3", "X4"});
 
   // ui->tableViewData->horizontalHeader()->setSectionResizeMode(
   //     QHeaderView::ResizeToContents);
@@ -216,12 +219,35 @@ void MeasPageWgt::initModel() {
 
   ui->tableViewResult->verticalHeader()->hide();
 
+  ui->tableViewData->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  ui->tableViewResult->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+
+  // int columnCount = ui->tableViewData->model()->columnCount();
+  // for (int col = 0; col < columnCount; ++col) {
+  //   ui->tableViewData->setColumnWidth(col, 40);
+  // }
+  // columnCount = ui->tableViewResult->model()->columnCount();
+  // for (int col = 0; col < columnCount; ++col) {
+  //   ui->tableViewResult->setColumnWidth(col, 60);
+  // }
+
+  // 同步选中
   auto *selectionModel = ui->tableViewData->selectionModel();
   connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
           &MeasPageWgt::onSelectModel);
   selectionModel = ui->tableViewResult->selectionModel();
   connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
           &MeasPageWgt::onSelectModel);
+
+  // 同步滑块
+  auto sbData = ui->tableViewData->verticalScrollBar();
+  auto sbResult = ui->tableViewResult->verticalScrollBar();
+  connect(sbData, &QScrollBar::valueChanged, this, [sbResult](int v) {
+    if (sbResult->value() != v) sbResult->setValue(v);
+  });
+  connect(sbResult, &QScrollBar::valueChanged, this, [sbData](int v) {
+    if (sbData->value() != v) sbData->setValue(v);
+  });
 }
 
 void MeasPageWgt::initNetWork() {
@@ -229,17 +255,20 @@ void MeasPageWgt::initNetWork() {
           &MeasPageWgt::frameReady);
 }
 
-void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType) {
+void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType,
+                                int row) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   auto peaks = m_signalAnalyzer.findPeaks(rawData, ptr->m_isRemoveBase);
   auto resultVect = m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
-  resultVect.push_back(m_signalAnalyzer.calcFinalResult(calcType));
+  resultVect.insert(resultVect.begin(),
+                    m_signalAnalyzer.calcFinalResult(calcType));
 
   // 原始数据表格
   QList<QStandardItem *> dataItems;
   for (auto val : m_signalAnalyzer.rawSignal()) {
     auto *item = new QStandardItem();
     item->setData(val, Qt::EditRole);
+    item->setData(row, Qt::UserRole);
     dataItems.append(item);
   }
   m_dataModel->appendRow(dataItems);
@@ -249,6 +278,7 @@ void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType) {
   for (auto val : resultVect) {
     auto *item = new QStandardItem();
     item->setData(val, Qt::EditRole);
+    item->setData(row, Qt::UserRole);
     resultItems.append(item);
   }
   m_resultModel->appendRow(resultItems);
@@ -284,7 +314,9 @@ QString MeasPageWgt::rawDataIndex(int si, int st) {
 
 void MeasPageWgt::on_btnMeasure_clicked() {
   if (!TcpSocket::instance().isConnection()) {
-    QMessageBox::warning(this, tr("警告"), tr("未连接到仪器！"));
+    QMessageBox::warning(
+        this, tr("警告"),
+        tr("未连接到仪器！请点击右下角红色方块去连接服务器。"));
 
     return;
   }
@@ -304,9 +336,20 @@ void MeasPageWgt::on_btnClearAll_clicked() {
       QMessageBox::question(this, tr(""), tr("你真的要删除选全部数据吗?"));
   if (rst == QMessageBox::No) return;
 
+  // 移除模型
   auto key = rawDataIndex();
-  m_delRawDataVect = m_rawDataMap.take(key);
+  if (ui->cbxSlobShowAll->isChecked()) {
+    m_delRawDataVect.append(m_rawDataMap.take(key));
+  } else {
+    auto &rdVect = m_rawDataMap[key];
+    for (int i = rdVect.size() - 1; i >= 0; i--) {
+      if (rdVect[i]->m_solubIdx == ui->cbbSolNo->currentIndex()) {
+        m_delRawDataVect.append(rdVect.takeAt(i));
+      }
+    }
+  }
 
+  // 移除表格图表视图
   m_dataModel->removeRows(0, m_dataModel->rowCount());
   m_resultModel->removeRows(0, m_resultModel->rowCount());
   m_statisModel->removeRows(0, m_statisModel->rowCount());
@@ -332,10 +375,18 @@ void MeasPageWgt::on_btnDelRows_clicked() {
     // 确保行号有效
     if (row < 0 || row >= m_dataModel->rowCount()) continue;
 
+    // 处理数据模型
+    auto key = rawDataIndex();
+    auto vectIdx =
+        m_dataModel->data(m_dataModel->index(row, 0), Qt::UserRole).toInt();
+    m_delRawDataVect.append(m_rawDataMap[key].takeAt(vectIdx));
+    // if (ui->cbxSlobShowAll->isChecked()) {
+    //   m_delRawDataVect.append(m_rawDataMap[key].takeAt(row));
+    // }
+
+    // 移除表格、图表视图
     m_dataModel->removeRow(row);
     m_resultModel->removeRow(row);
-
-    // 处理图表系列
     ui->chartWgt->removeOneRawData(row);
   }
 }
