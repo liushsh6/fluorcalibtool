@@ -28,6 +28,10 @@ class MeasPageWgt : public IPageWidget {
   ~MeasPageWgt();
 
   void onEnter(EPageModel) override;
+  bool onLeave(EPageModel next) override;
+
+  void save() override;
+  void giveUp() override;
 
  private slots:
   void onSwitchRawData();
@@ -37,10 +41,11 @@ class MeasPageWgt : public IPageWidget {
   void frameReady(TcpSocket::EventType e, Instruction instr, QByteArray dat);
 
   void on_btnMeasure_clicked();
-
   void on_btnClearAll_clicked();
-
   void on_btnDelRows_clicked();
+  void on_btnClearAllData_clicked();
+  void on_btnCalcResult_clicked();
+  void on_commandLinkButton_clicked();
 
  private:
   void initUi();

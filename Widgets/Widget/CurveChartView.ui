@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>CalibGraphWgt</class>
- <widget class="QWidget" name="CalibGraphWgt">
+ <class>CurveChartView</class>
+ <widget class="QWidget" name="CurveChartView">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -31,16 +31,6 @@
    </property>
    <item row="0" column="0">
     <widget class="QChartView" name="chartView"/>
-   </item>
-   <item row="1" column="0">
-    <widget class="QLabel" name="lblParamsShow">
-     <property name="text">
-      <string>K:0 ,a:0 ,b:0 ,c:0 ,R0:0</string>
-     </property>
-     <property name="alignment">
-      <set>Qt::AlignCenter</set>
-     </property>
-    </widget>
    </item>
   </layout>
  </widget>

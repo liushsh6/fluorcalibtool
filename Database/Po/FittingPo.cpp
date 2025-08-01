@@ -24,3 +24,19 @@ void register_class(QxClass<FittingPo> &t) {
 }
 
 }  // namespace qx
+
+void FittingPo::setCalibData(const QVector<double> &xVect,
+                             const QVector<double> &yVect) {
+  QByteArray buf;
+  QDataStream stream(&buf, QIODevice::WriteOnly);
+  stream.setVersion(QDataStream::Qt_4_8);
+  stream << xVect << yVect;
+  this->m_calibData = buf;
+}
+
+void FittingPo::getCalibData(QVector<double> &xVect, QVector<double> &yVect) {
+  QByteArray buf = this->m_calibData;
+  QDataStream stream(&buf, QIODevice::ReadOnly);
+  stream.setVersion(QDataStream::Qt_4_8);
+  stream >> xVect >> yVect;
+}

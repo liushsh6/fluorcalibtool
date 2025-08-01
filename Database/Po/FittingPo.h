@@ -17,6 +17,10 @@ class APP_DLL_EXPORT FittingPo : public APo {
 
   SubItemPtr m_subItemPtr;   /** 对应的项目 **/
   SampTypePtr m_sampTypePtr; /** 对应的样本 **/
+
+ public:
+  void setCalibData(const QVector<double> &xVect, const QVector<double> &yVect);
+  void getCalibData(QVector<double> &xVect, QVector<double> &yVect);
 };
 
 QX_REGISTER_HPP_PO(FittingPo, APo, 0)

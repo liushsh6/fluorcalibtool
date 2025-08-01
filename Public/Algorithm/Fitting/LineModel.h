@@ -23,20 +23,40 @@ class LineModel : public FitModel {
     if (std::fabs(m_p[0]) < 1e-15) throw std::runtime_error("Slope≈0");
     return (y - m_p[1]) / m_p[0];
   }
-  std::string serialise() const override {
-    return std::string("LINE;") + detail::joinDoubles({m_p[0], m_p[1]});
+  // std::string serialise() const override {
+  //   return std::string("LINE;") + detail::joinDoubles({m_p[0], m_p[1]});
+  // }
+  // bool deserialise(const std::string &s) override {
+  //   if (s.find("LINE;") != 0) return false;
+  //   auto v = detail::splitDoubles(s.substr(5));
+  //   if (v.size() != 2) return false;
+  //   m_p[0] = v[0];
+  //   m_p[1] = v[1];
+  //   return true;
+  // }
+
+  QByteArray serialise() const override {
+    QByteArray out;
+    QDataStream ds(&out, QIODevice::WriteOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+    ds << quint8(0x01) << m_p[0] << m_p[1];
+    return out;
   }
-  bool deserialise(const std::string &s) override {
-    if (s.find("LINE;") != 0) return false;
-    auto v = detail::splitDoubles(s.substr(5));
-    if (v.size() != 2) return false;
-    m_p[0] = v[0];
-    m_p[1] = v[1];
-    return true;
+
+  bool deserialise(QByteArray &in) override {
+    QDataStream ds(&in, QIODevice::ReadOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+
+    quint8 tag;
+    ds >> tag;
+    if (tag != 0x01) return false;
+    ds >> m_p[0] >> m_p[1];
+    return ds.status() == QDataStream::Ok;
   }
+
   std::string toString() const override {
     std::ostringstream os;
-    os << "k=" << m_p[0] << ",  b=" << m_p[1];
+    os << "k=" << m_p[0] << "\nb=" << m_p[1];
     return os.str();
   }
 };

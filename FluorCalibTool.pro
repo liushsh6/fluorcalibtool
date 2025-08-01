@@ -120,7 +120,7 @@ SOURCES += \
     Widgets/Page/HomePageWgt.cpp \
     Widgets/Page/ItemPageWgt.cpp \
     Widgets/Page/MeasPageWgt.cpp \
-    Widgets/Widget/CalibGraphWgt.cpp \
+    Widgets/Widget/CurveChartView.cpp \
     Widgets/Widget/RawDataChartView.cpp \
     Widgets/Widget/SubItemWgt.cpp \
     main.cpp \
@@ -164,6 +164,7 @@ HEADERS += \
     Public/Algorithm/Alg/CurveFitting.h \
     Public/Algorithm/Alg/Matrix.h \
     Public/Algorithm/Alg/Scale.h \
+    Public/Algorithm/Fitting/AlgoAgent.h \
     Public/Algorithm/Fitting/Exp5PModel.h \
     Public/Algorithm/Fitting/Interface/FitModel.h \
     Public/Algorithm/Fitting/Interface/FittingEnumDef.h \
@@ -215,7 +216,7 @@ HEADERS += \
     Widgets/Page/HomePageWgt.h \
     Widgets/Page/ItemPageWgt.h \
     Widgets/Page/MeasPageWgt.h \
-    Widgets/Widget/CalibGraphWgt.h \
+    Widgets/Widget/CurveChartView.h \
     Widgets/Widget/IPageWidget.h \
     Widgets/Widget/RawDataChartView.h \
     Widgets/Widget/SubItemWgt.h
@@ -232,7 +233,7 @@ FORMS += \
     Widgets/Page/HomePageWgt.ui \
     Widgets/Page/ItemPageWgt.ui \
     Widgets/Page/MeasPageWgt.ui \
-    Widgets/Widget/CalibGraphWgt.ui \
+    Widgets/Widget/CurveChartView.ui \
     Widgets/Widget/SubItemWgt.ui
 
 # Default rules for deployment.

@@ -6,6 +6,7 @@
 #include <QScrollBar>
 #include <QStandardItem>
 #include <QValueAxis>
+#include <cmath>
 
 #include "Database/Po/SampTypePo.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
@@ -75,6 +76,63 @@ void MeasPageWgt::onEnter(EPageModel) {
   this->onSwitchRawData();
 }
 
+bool MeasPageWgt::onLeave(EPageModel next) {
+  if (!isChangeData()) {
+    return true;
+  }
+
+  QMessageBox msgBox(this);
+  msgBox.setIcon(QMessageBox::Question);
+  msgBox.setWindowTitle(tr("提示"));
+  msgBox.setText(tr("是否保存更改？"));
+  QPushButton *btnEdit =
+      msgBox.addButton(tr("继续实验"), QMessageBox::DestructiveRole);
+  QPushButton *btnExit =
+      msgBox.addButton(tr("放弃更改"), QMessageBox::RejectRole);
+  QPushButton *btnSave =
+      msgBox.addButton(tr("保存更改"), QMessageBox::AcceptRole);
+
+  msgBox.setDefaultButton(btnSave);
+  msgBox.exec();
+
+  if (msgBox.clickedButton() == btnSave) {
+    this->save();  // 执行保存逻辑
+  } else if (msgBox.clickedButton() == btnExit) {
+    this->giveUp();  // 退出而不保存
+  } else if (msgBox.clickedButton() == btnEdit) {
+    return false;
+  }
+
+  return true;
+}
+
+void MeasPageWgt::save() {
+  QVector<RawDataPtr> delRawDataVect;
+  for (auto rdPtr : m_delRawDataVect) {
+    if (rdPtr->m_id != -1) delRawDataVect.append(rdPtr);
+  }
+
+  QVector<RawDataPtr> saveRawDataVect;
+  for (auto rdPtrVect : m_rawDataMap.values()) {
+    saveRawDataVect.append(rdPtrVect);
+  }
+
+  qx::QxSession session;
+  if (!delRawDataVect.isEmpty())
+    session += qx::dao::destroy_by_id(delRawDataVect);
+  session += qx::dao::save(saveRawDataVect);
+
+  m_rawDataMap.clear();
+  m_delRawDataVect.clear();
+  IPageWidget::save();
+}
+
+void MeasPageWgt::giveUp() {
+  m_rawDataMap.clear();
+  m_delRawDataVect.clear();
+  IPageWidget::giveUp();
+}
+
 void MeasPageWgt::onSwitchRawData() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   int subItemRow = ui->listSubItem->currentRow();
@@ -98,7 +156,7 @@ void MeasPageWgt::onSwitchRawData() {
   // 移除老的数据
   m_dataModel->removeRows(0, m_dataModel->rowCount());
   m_resultModel->removeRows(0, m_resultModel->rowCount());
-  m_statisModel->removeRows(0, m_statisModel->rowCount());
+  // m_statisModel->removeRows(0, m_statisModel->rowCount());
   ui->chartWgt->removeAllRawData();
 
   // 设置新的数据
@@ -195,10 +253,10 @@ void MeasPageWgt::initModel() {
   m_resultModel = new QStandardItemModel(0, 5, this);
   m_statisModel = new QStandardItemModel(5, 3, this);
 
-  m_statisModel->setHorizontalHeaderLabels(
-      {tr("平均值"), tr("标准差"), tr("变异系数")});
   m_resultModel->setHorizontalHeaderLabels({"--", "X1", "X2", "X3", "X4"});
   m_statisModel->setVerticalHeaderLabels({"--", "X1", "X2", "X3", "X4"});
+  m_statisModel->setHorizontalHeaderLabels(
+      {tr("平均值"), tr("标准差"), tr("变异系数")});
 
   // ui->tableViewData->horizontalHeader()->setSectionResizeMode(
   //     QHeaderView::ResizeToContents);
@@ -332,8 +390,8 @@ void MeasPageWgt::on_btnMeasure_clicked() {
 }
 
 void MeasPageWgt::on_btnClearAll_clicked() {
-  auto rst =
-      QMessageBox::question(this, tr(""), tr("你真的要删除选全部数据吗?"));
+  auto rst = QMessageBox::question(this, tr(""),
+                                   tr("你真的要删除当前表格的全部数据吗?"));
   if (rst == QMessageBox::No) return;
 
   // 移除模型
@@ -352,13 +410,15 @@ void MeasPageWgt::on_btnClearAll_clicked() {
   // 移除表格图表视图
   m_dataModel->removeRows(0, m_dataModel->rowCount());
   m_resultModel->removeRows(0, m_resultModel->rowCount());
-  m_statisModel->removeRows(0, m_statisModel->rowCount());
+  // m_statisModel->removeRows(0, m_statisModel->rowCount());
   ui->chartWgt->removeAllRawData();
+
+  emit valueChange();
 }
 
 void MeasPageWgt::on_btnDelRows_clicked() {
   auto rst =
-      QMessageBox::question(this, tr(""), tr("你真的要删除选中行数据吗?"));
+      QMessageBox::question(this, tr(""), tr("你真的要删除选中行的数据吗?"));
   if (rst == QMessageBox::No) return;
 
   auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();
@@ -389,4 +449,95 @@ void MeasPageWgt::on_btnDelRows_clicked() {
     m_resultModel->removeRow(row);
     ui->chartWgt->removeOneRawData(row);
   }
+
+  emit valueChange();
+}
+
+void MeasPageWgt::on_btnClearAllData_clicked() {
+  auto rst =
+      QMessageBox::question(this, tr(""), tr("你真的要删除选所有数据吗?"));
+  if (rst == QMessageBox::No) return;
+
+  // 移除模型
+  QVector<RawDataPtr> saveRawDataVect;
+  for (auto key : m_rawDataMap.keys()) {
+    m_delRawDataVect.append(m_rawDataMap.take(key));
+  }
+
+  saveRawDataVect.clear();
+
+  // auto key = rawDataIndex();
+  // if (ui->cbxSlobShowAll->isChecked()) {
+  //   m_delRawDataVect.append(m_rawDataMap.take(key));
+  // } else {
+  //   auto &rdVect = m_rawDataMap[key];
+  //   for (int i = rdVect.size() - 1; i >= 0; i--) {
+  //     if (rdVect[i]->m_solubIdx == ui->cbbSolNo->currentIndex()) {
+  //       m_delRawDataVect.append(rdVect.takeAt(i));
+  //     }
+  //   }
+  // }
+
+  // 移除表格图表视图
+  m_dataModel->removeRows(0, m_dataModel->rowCount());
+  m_resultModel->removeRows(0, m_resultModel->rowCount());
+  // m_statisModel->removeRows(0, m_statisModel->rowCount());
+  ui->chartWgt->removeAllRawData();
+
+  emit valueChange();
+}
+
+void MeasPageWgt::on_btnCalcResult_clicked() {
+  const int cols = 5;  // X1‥X4
+  const int nRowsRes = m_resultModel->rowCount();
+  const int nStatCols = 3;  // 平均、标准差、CV
+  const auto nan = std::numeric_limits<double>::quiet_NaN();
+
+  // 先清空统计表（防止残留）
+  for (int r = 0; r < cols; ++r)
+    for (int c = 0; c < nStatCols; ++c)
+      m_statisModel->setData(m_statisModel->index(r, c), QVariant());
+
+  if (nRowsRes == 0) return;  // 没数据就退
+
+  for (int col = 0; col < cols; ++col) {
+    double sum = 0.0, sumSq = 0.0;
+    int cnt = 0;
+
+    // ── 遍历每一行，累加该列数值 ──
+    for (int row = 0; row < nRowsRes; ++row) {
+      bool ok = false;
+      double v =
+          m_resultModel->index(row, col).data(Qt::EditRole).toDouble(&ok);
+      if (!ok) continue;  // 无效单元格跳过
+
+      sum += v;
+      sumSq += v * v;
+      ++cnt;
+    }
+
+    // 若整列都空，则置 NaN
+    if (cnt == 0) {
+      m_statisModel->setData(m_statisModel->index(col, 0), nan);
+      m_statisModel->setData(m_statisModel->index(col, 1), nan);
+      m_statisModel->setData(m_statisModel->index(col, 2), nan);
+      continue;
+    }
+
+    const double mean = sum / cnt;
+    double var = 0.0;                                          // 方差
+    if (cnt > 1) var = (sumSq - sum * sum / cnt) / (cnt - 1);  // 无偏估计
+    const double sd = std::sqrt(std::max(0.0, var));
+    const double cv = (mean != 0.0) ? sd / mean : nan;  // 变异系数
+
+    // ── 写入 m_statisModel ──
+    m_statisModel->setData(m_statisModel->index(col, 0), mean);  // 平均值
+    m_statisModel->setData(m_statisModel->index(col, 1), sd);    // 标准差
+    m_statisModel->setData(m_statisModel->index(col, 2), cv);    // CV
+  }
+}
+
+void MeasPageWgt::on_commandLinkButton_clicked() {
+  // 计算每个溶度的数据
+  // TODO:
 }

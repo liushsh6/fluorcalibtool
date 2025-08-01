@@ -40,26 +40,46 @@ class PolyModel : public FitModel {
     calcons_poly_WithLinit(P, &x, y, m_lowLin, m_highLin);
     return x;
   }
-  std::string serialise() const override {
-    std::ostringstream os;
-    os << "POLY:" << m_para.size() - 1 << ';' << detail::joinDoubles(m_para);
-    return os.str();
+  // std::string serialise() const override {
+  //   std::ostringstream os;
+  //   os << "POLY:" << m_para.size() - 1 << ';' << detail::joinDoubles(m_para);
+  //   return os.str();
+  // }
+  // bool deserialise(const std::string &s) override {
+  //   if (s.find("POLY:") != 0) return false;
+  //   auto semi = s.find(';');
+  //   if (semi == std::string::npos) return false;
+  //   int deg = std::stoi(s.substr(5, semi - 5));
+  //   if (deg < 0) return false;
+  //   auto v = detail::splitDoubles(s.substr(semi + 1));
+  //   if (static_cast<int>(v.size()) != deg + 1) return false;
+  //   m_para = std::move(v);
+  //   return true;
+  // }
+
+  QByteArray serialise() const override {
+    QByteArray out;
+    QDataStream ds(&out, QIODevice::WriteOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+    ds << quint8(0x02) << m_para;
+    return out;
   }
-  bool deserialise(const std::string &s) override {
-    if (s.find("POLY:") != 0) return false;
-    auto semi = s.find(';');
-    if (semi == std::string::npos) return false;
-    int deg = std::stoi(s.substr(5, semi - 5));
-    if (deg < 0) return false;
-    auto v = detail::splitDoubles(s.substr(semi + 1));
-    if (static_cast<int>(v.size()) != deg + 1) return false;
-    m_para = std::move(v);
-    return true;
+
+  bool deserialise(QByteArray &in) override {
+    QDataStream ds(&in, QIODevice::ReadOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+
+    quint8 tag;
+    ds >> tag;
+    if (tag != 0x02) return false;
+    ds >> m_para;
+    return ds.status() == QDataStream::Ok;
   }
+
   std::string toString() const override {
     std::ostringstream os;
     for (size_t i = 0; i < m_para.size(); ++i) {
-      if (i) os << ", ";
+      if (i) os << "\n";
       os << "a" << i << '=' << m_para[i];
     }
     return os.str();

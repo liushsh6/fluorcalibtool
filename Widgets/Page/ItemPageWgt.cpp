@@ -64,7 +64,7 @@ void ItemPageWgt::onEnter(EPageModel) {
 }
 
 bool ItemPageWgt::onLeave(EPageModel next) {
-  if (next == EDebug || !isChangeData()) {
+  if (!isChangeData()) {
     return true;
   }
 

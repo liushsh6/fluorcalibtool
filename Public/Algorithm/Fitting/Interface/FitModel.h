@@ -1,6 +1,8 @@
 #ifndef FITMODEL_H
 #define FITMODEL_H
 
+#include <QByteArray>
+#include <QDataStream>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -15,6 +17,7 @@
 
 namespace calib {
 
+#if 0
 namespace detail {
 inline std::vector<double> splitDoubles(const std::string &csv) {
   std::vector<double> v;
@@ -50,6 +53,8 @@ inline std::string joinInts(const std::vector<int> &v) {
 }
 }  // namespace detail
 
+#endif
+
 class FitModel {
  public:
   virtual ~FitModel() = default;
@@ -65,10 +70,13 @@ class FitModel {
     m_highLin = hi;
   }
 
-  virtual std::string serialise() const = 0;           // params → string
-  virtual bool deserialise(const std::string &s) = 0;  // string → params
-
+  // virtual std::string serialise() const = 0;           // params → string
+  // virtual bool deserialise(const std::string &s) = 0;  // string → params
   virtual std::string toString() const = 0;  // human‑readable
+
+  virtual QByteArray serialise() const = 0;      // params → QByteArray
+  virtual bool deserialise(QByteArray &in) = 0;  // QByteArray → params
+  // virtual QString toString() const = 0;               // 人可读
 
  protected:
   // default search interval for y→x inversion

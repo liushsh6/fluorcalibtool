@@ -11,7 +11,7 @@
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
-#include "Widgets/Widget/CalibGraphWgt.h"
+#include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"
 #include "Widgets/Widget/SubItemWgt.h"
 
@@ -28,8 +28,32 @@ class CalibPageWgt : public IPageWidget {
   explicit CalibPageWgt(QWidget *parent = nullptr);
   ~CalibPageWgt();
 
+  void onEnter(EPageModel) override;
+  bool onLeave(EPageModel next) override;
+
+ private slots:
+  void onSwitchFitting();
+
+  void on_cbbFittingAlgo_activated(int index);
+
+  void on_btnClear_clicked();
+
+  void on_btnClearFP_clicked();
+
+  void on_btnFitting_clicked();
+
+ private:
+  void initModel();
+
+  QString fittingIndex(int si = -1, int st = -1);
+
  private:
   Ui::CalibPageWgt *ui;
+
+  QStandardItemModel *m_calibModel;
+  QStandardItemModel *m_verifyModel;
+
+  QMap<QString, FittingPtr> m_fittingMap;
 };
 
 #endif  // CALIBPAGEWGT_H

@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1015</width>
-    <height>704</height>
+    <width>1044</width>
+    <height>589</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -28,15 +28,8 @@
         <string>选项</string>
        </property>
        <layout class="QGridLayout" name="gridLayout">
-        <item row="0" column="0">
-         <widget class="QLabel" name="label_2">
-          <property name="text">
-           <string>子项目</string>
-          </property>
-         </widget>
-        </item>
         <item row="1" column="0">
-         <widget class="QTableView" name="tableView"/>
+         <widget class="QListWidget" name="listSubItem"/>
         </item>
         <item row="2" column="0">
          <widget class="QLabel" name="label_3">
@@ -45,8 +38,15 @@
           </property>
          </widget>
         </item>
+        <item row="0" column="0">
+         <widget class="QLabel" name="label_2">
+          <property name="text">
+           <string>子项目</string>
+          </property>
+         </widget>
+        </item>
         <item row="3" column="0">
-         <widget class="QListView" name="listView_2"/>
+         <widget class="QListWidget" name="listSampType"/>
         </item>
        </layout>
       </widget>
@@ -57,43 +57,32 @@
         <string>拟合点</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_4">
-        <item row="0" column="0" colspan="2">
-         <layout class="QHBoxLayout" name="horizontalLayout">
-          <item>
-           <widget class="QLabel" name="label">
-            <property name="text">
-             <string>拟合算法：</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QComboBox" name="comboBox">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-        <item row="3" column="1">
-         <widget class="QPushButton" name="btnCalcAbs_6">
+        <item row="3" column="2">
+         <widget class="QPushButton" name="btnFitting">
           <property name="text">
            <string>拟合曲线</string>
           </property>
          </widget>
         </item>
-        <item row="1" column="0" colspan="2">
+        <item row="3" column="1">
+         <widget class="QPushButton" name="btnAutoSort">
+          <property name="text">
+           <string>自动排序</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QPushButton" name="btnClearFP">
+          <property name="text">
+           <string>清空</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0" colspan="3">
+         <widget class="QTableView" name="tableViewCalib"/>
+        </item>
+        <item row="1" column="0" colspan="3">
          <layout class="QHBoxLayout" name="horizontalLayout_2">
-          <item>
-           <widget class="QCheckBox" name="checkBox">
-            <property name="text">
-             <string>分段</string>
-            </property>
-           </widget>
-          </item>
           <item>
            <widget class="QLabel" name="label_5">
             <property name="text">
@@ -102,7 +91,7 @@
            </widget>
           </item>
           <item>
-           <widget class="QSpinBox" name="spinBox"/>
+           <widget class="QSpinBox" name="sbxNumOfStep"/>
           </item>
           <item>
            <widget class="QLabel" name="label_6">
@@ -112,19 +101,65 @@
            </widget>
           </item>
           <item>
-           <widget class="QSpinBox" name="spinBox_2"/>
+           <widget class="QSpinBox" name="sbxPower"/>
           </item>
          </layout>
         </item>
-        <item row="2" column="0" colspan="2">
-         <widget class="QTableView" name="tableViewVerify_2"/>
-        </item>
-        <item row="3" column="0">
-         <widget class="QPushButton" name="btnCalcAbs_3">
-          <property name="text">
-           <string>自动排序</string>
-          </property>
-         </widget>
+        <item row="0" column="0" colspan="3">
+         <layout class="QHBoxLayout" name="horizontalLayout">
+          <item>
+           <widget class="QLabel" name="label">
+            <property name="text">
+             <string>拟合算法：</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QComboBox" name="cbbFittingAlgo">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <item>
+             <property name="text">
+              <string>1.直线拟合</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>2.多项式</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>3.三次样条</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>4.逻辑斯蒂4参数</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>5.逻辑斯蒂5参数</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>6.逻辑斯蒂5参数exp</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>7.分段线性</string>
+             </property>
+            </item>
+           </widget>
+          </item>
+         </layout>
         </item>
        </layout>
       </widget>
@@ -144,7 +179,7 @@
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
       <item row="0" column="0">
-       <widget class="QWidget" name="wgtGraphics" native="true"/>
+       <widget class="CurveChartView" name="wgtGraphics" native="true"/>
       </item>
      </layout>
     </widget>
@@ -158,7 +193,7 @@
       <item row="1" column="1">
        <widget class="QPushButton" name="btnCalcAbs">
         <property name="text">
-         <string>计算幅度</string>
+         <string>计算溶度</string>
         </property>
        </widget>
       </item>
@@ -168,7 +203,7 @@
       <item row="1" column="2">
        <widget class="QPushButton" name="btnCalcSlob">
         <property name="text">
-         <string>反算浓度</string>
+         <string>反算反应度</string>
         </property>
        </widget>
       </item>
@@ -199,7 +234,7 @@
          </attribute>
          <layout class="QGridLayout" name="gridLayout_9">
           <item row="0" column="0">
-           <widget class="QLabel" name="label_4">
+           <widget class="QLabel" name="lblFunc">
             <property name="text">
              <string>Function</string>
             </property>
@@ -247,6 +282,14 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>CurveChartView</class>
+   <extends>QWidget</extends>
+   <header>Widgets/Widget/CurveChartView.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

@@ -38,25 +38,45 @@ class Log4PModel : public FitModel {
                           m_highLin);
     return x;
   }
-  std::string serialise() const override {
-    std::string tag = m_forceR0 ? "LOG3" : "LOG4";
-    return tag + ';' + detail::joinDoubles({m_p[0], m_p[1], m_p[2], m_p[3]});
+  // std::string serialise() const override {
+  //   std::string tag = m_forceR0 ? "LOG3" : "LOG4";
+  //   return tag + ';' + detail::joinDoubles({m_p[0], m_p[1], m_p[2], m_p[3]});
+  // }
+  // bool deserialise(const std::string &s) override {
+  //   bool is3 = s.find("LOG3;") == 0, is4 = s.find("LOG4;") == 0;
+  //   if (!is3 && !is4) return false;
+  //   auto v = detail::splitDoubles(s.substr(5));
+  //   if (v.size() != 4) return false;
+  //   std::copy(v.begin(), v.end(), m_p);
+  //   m_forceR0 = is3;
+  //   return true;
+  // }
+
+  QByteArray serialise() const override {
+    QByteArray out;
+    QDataStream ds(&out, QIODevice::WriteOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+    ds << quint8(0x04) << m_p[0] << m_p[1] << m_p[2] << m_p[3];
+    return out;
   }
-  bool deserialise(const std::string &s) override {
-    bool is3 = s.find("LOG3;") == 0, is4 = s.find("LOG4;") == 0;
-    if (!is3 && !is4) return false;
-    auto v = detail::splitDoubles(s.substr(5));
-    if (v.size() != 4) return false;
-    std::copy(v.begin(), v.end(), m_p);
-    m_forceR0 = is3;
-    return true;
+
+  bool deserialise(QByteArray &in) override {
+    QDataStream ds(&in, QIODevice::ReadOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+
+    quint8 tag;
+    ds >> tag;
+    if (tag != 0x04) return false;
+    ds >> m_p[0] >> m_p[1] >> m_p[2] >> m_p[3];
+    return ds.status() == QDataStream::Ok;
   }
+
   std::string toString() const override {
     std::ostringstream os;
-    os << "a=" << m_p[0]      // 上平台 K
-       << ",  c=" << m_p[1]   // EC50  A
-       << ",  b=" << m_p[2]   // 斜率   B
-       << ",  d=" << m_p[3];  // 下平台 R
+    os << "a=" << m_p[0]     // 上平台 K
+       << "\nc=" << m_p[1]   // EC50  A
+       << "\nb=" << m_p[2]   // 斜率   B
+       << "\nd=" << m_p[3];  // 下平台 R
     return os.str();
   }
 };

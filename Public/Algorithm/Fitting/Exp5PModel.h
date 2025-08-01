@@ -43,21 +43,41 @@ class Exp5PModel : public FitModel {
                             m_highLin);
     return x;
   }
-  std::string serialise() const override {
-    return std::string("EXP5;") +
-           detail::joinDoubles({m_p[0], m_p[1], m_p[2], m_p[3], m_p[4]});
+  // std::string serialise() const override {
+  //   return std::string("EXP5;") +
+  //          detail::joinDoubles({m_p[0], m_p[1], m_p[2], m_p[3], m_p[4]});
+  // }
+  // bool deserialise(const std::string &s) override {
+  //   if (s.find("EXP5;") != 0) return false;
+  //   auto v = detail::splitDoubles(s.substr(5));
+  //   if (v.size() != 5) return false;
+  //   std::copy(v.begin(), v.end(), m_p);
+  //   return true;
+  // }
+
+  QByteArray serialise() const override {
+    QByteArray out;
+    QDataStream ds(&out, QIODevice::WriteOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+    ds << quint8(0x06) << m_p[0] << m_p[1] << m_p[2] << m_p[3] << m_p[4];
+    return out;
   }
-  bool deserialise(const std::string &s) override {
-    if (s.find("EXP5;") != 0) return false;
-    auto v = detail::splitDoubles(s.substr(5));
-    if (v.size() != 5) return false;
-    std::copy(v.begin(), v.end(), m_p);
-    return true;
+
+  bool deserialise(QByteArray &in) override {
+    QDataStream ds(&in, QIODevice::ReadOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+
+    quint8 tag;
+    ds >> tag;
+    if (tag != 0x06) return false;
+    ds >> m_p[0] >> m_p[1] >> m_p[2] >> m_p[3] >> m_p[4];
+    return ds.status() == QDataStream::Ok;
   }
+
   std::string toString() const override {
     std::ostringstream os;
-    os << "a=" << m_p[0] << ",  b=" << m_p[1] << ",  x=" << m_p[2]
-       << ",  d=" << m_p[3] << ",  e=" << m_p[4];
+    os << "a=" << m_p[0] << "\nb=" << m_p[1] << "\nc=" << m_p[2]
+       << "\nd=" << m_p[3] << "\ne=" << m_p[4];
     return os.str();
   }
 };

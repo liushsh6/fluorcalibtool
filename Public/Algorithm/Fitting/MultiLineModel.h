@@ -80,27 +80,47 @@ class MultiLineModel : public FitModel {
     }
     throw std::runtime_error("y outside range");
   }
-  std::string serialise() const override {
-    std::ostringstream os;
-    os << "MLN;" << detail::joinDoubles(m_para) << ';'
-       << detail::joinInts(m_cuts);
-    return os.str();
+  // std::string serialise() const override {
+  //   std::ostringstream os;
+  //   os << "MLN;" << detail::joinDoubles(m_para) << ';'
+  //      << detail::joinInts(m_cuts);
+  //   return os.str();
+  // }
+  // bool deserialise(const std::string &s) override {
+  //   if (s.find("MLN;") != 0) return false;
+  //   auto semi = s.find(';', 4);
+  //   if (semi == std::string::npos) return false;
+  //   m_para = detail::splitDoubles(s.substr(4, semi - 4));
+  //   m_cuts = detail::splitInts(s.substr(semi + 1));
+  //   return (m_para.size() % 3 == 0) && (m_cuts.size() >= 2);
+  // }
+
+  QByteArray serialise() const override {
+    QByteArray out;
+    QDataStream ds(&out, QIODevice::WriteOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+    ds << quint8(0x07) << m_para << m_cuts;
+    return out;
   }
-  bool deserialise(const std::string &s) override {
-    if (s.find("MLN;") != 0) return false;
-    auto semi = s.find(';', 4);
-    if (semi == std::string::npos) return false;
-    m_para = detail::splitDoubles(s.substr(4, semi - 4));
-    m_cuts = detail::splitInts(s.substr(semi + 1));
-    return (m_para.size() % 3 == 0) && (m_cuts.size() >= 2);
+
+  bool deserialise(QByteArray &in) override {
+    QDataStream ds(&in, QIODevice::ReadOnly);
+    ds.setVersion(QDataStream::Qt_4_8);
+
+    quint8 tag;
+    ds >> tag;
+    if (tag != 0x07) return false;
+    ds >> m_para >> m_cuts;
+    return ds.status() == QDataStream::Ok;
   }
+
   std::string toString() const override {
     std::ostringstream os;
     int seg = static_cast<int>(m_para.size()) / 3;
     for (int i = 0; i < seg; ++i) {
       if (i) os << " | ";
       os << "seg" << i << ": k=" << m_para[3 * i] << ", b=" << m_para[3 * i + 1]
-         << ", x_min=" << m_para[3 * i + 2];
+         << ", x_min=" << m_para[3 * i + 2] << "\n";
     }
     return os.str();
   }

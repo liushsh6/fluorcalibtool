@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1089</width>
-    <height>646</height>
+    <width>1113</width>
+    <height>620</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -57,16 +57,6 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="1">
-       <widget class="QTableView" name="tableViewResult">
-        <property name="editTriggers">
-         <set>QAbstractItemView::NoEditTriggers</set>
-        </property>
-        <property name="selectionBehavior">
-         <enum>QAbstractItemView::SelectRows</enum>
-        </property>
-       </widget>
-      </item>
       <item row="1" column="0" colspan="2">
        <layout class="QHBoxLayout" name="horizontalLayout">
         <item>
@@ -92,11 +82,21 @@
         <item>
          <widget class="QPushButton" name="btnClearAll">
           <property name="text">
-           <string>清除全部</string>
+           <string>清除全部行</string>
           </property>
          </widget>
         </item>
        </layout>
+      </item>
+      <item row="0" column="1">
+       <widget class="QTableView" name="tableViewResult">
+        <property name="editTriggers">
+         <set>QAbstractItemView::NoEditTriggers</set>
+        </property>
+        <property name="selectionBehavior">
+         <enum>QAbstractItemView::SelectRows</enum>
+        </property>
+       </widget>
       </item>
      </layout>
     </widget>
@@ -277,6 +277,13 @@
       <string>数据采集</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
+      <item row="6" column="0" colspan="4">
+       <widget class="QCommandLinkButton" name="commandLinkButton">
+        <property name="text">
+         <string>去拟合当前子项目的当前样本</string>
+        </property>
+       </widget>
+      </item>
       <item row="1" column="0">
        <widget class="QLabel" name="label_4">
         <property name="text">
@@ -291,13 +298,6 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="1" colspan="3">
-       <widget class="QSpinBox" name="sbxCount">
-        <property name="minimum">
-         <number>1</number>
-        </property>
-       </widget>
-      </item>
       <item row="1" column="1" colspan="3">
        <widget class="QSpinBox" name="sbxInterval">
         <property name="readOnly">
@@ -308,21 +308,14 @@
         </property>
        </widget>
       </item>
-      <item row="2" column="0" colspan="2">
-       <widget class="QPushButton" name="btnMeasure">
-        <property name="text">
-         <string>测试</string>
+      <item row="0" column="1" colspan="3">
+       <widget class="QSpinBox" name="sbxCount">
+        <property name="minimum">
+         <number>1</number>
         </property>
        </widget>
       </item>
-      <item row="2" column="2" colspan="2">
-       <widget class="QPushButton" name="btnExport">
-        <property name="text">
-         <string>导出全部</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="0" colspan="4">
+      <item row="4" column="0" colspan="4">
        <spacer name="verticalSpacer_2">
         <property name="orientation">
          <enum>Qt::Vertical</enum>
@@ -335,10 +328,24 @@
         </property>
        </spacer>
       </item>
-      <item row="5" column="0" colspan="4">
-       <widget class="QCommandLinkButton" name="commandLinkButton">
+      <item row="3" column="0" colspan="2">
+       <widget class="QPushButton" name="btnExport">
         <property name="text">
-         <string>去拟合</string>
+         <string>导出全部</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="2" colspan="2">
+       <widget class="QPushButton" name="btnClearAllData">
+        <property name="text">
+         <string>清除全部</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0" colspan="4">
+       <widget class="QPushButton" name="btnMeasure">
+        <property name="text">
+         <string>测试</string>
         </property>
        </widget>
       </item>
