@@ -11,9 +11,9 @@
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
+#include "Public/Algorithm/Fitting/Interface/FitModel.h"
 #include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"
-#include "Widgets/Widget/SubItemWgt.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -45,10 +45,15 @@ class CalibPageWgt : public IPageWidget {
 
   void on_btnFitting_clicked();
 
+  void on_btnCalcX_clicked();
+
+  void on_btnCalcY_clicked();
+
  private:
   void initUi();
   void initModel();
 
+  QSharedPointer<calib::FitModel> currentFitModel();
   QString fittingIndex(int si = -1, int st = -1);
 
  private:

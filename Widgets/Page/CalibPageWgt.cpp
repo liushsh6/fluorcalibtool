@@ -173,16 +173,16 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
     case calib::FiitingAlgo::Logistic4P:
     case calib::FiitingAlgo::Logistic5P:
     case calib::FiitingAlgo::Logistic5PExp:
+    case calib::FiitingAlgo::Spline:
       ui->sbxNumOfStep->setEnabled(false);
       ui->sbxPower->setEnabled(false);
       break;
     case calib::FiitingAlgo::MultiLine:
-    case calib::FiitingAlgo::Spline:
       ui->sbxNumOfStep->setEnabled(true);
       ui->sbxPower->setEnabled(false);
       break;
     case calib::FiitingAlgo::Ploynomial:
-      ui->sbxNumOfStep->setEnabled(true);
+      ui->sbxNumOfStep->setEnabled(false);
       ui->sbxPower->setEnabled(true);
       break;
   }
@@ -226,6 +226,33 @@ void CalibPageWgt::initModel() {
       QHeaderView::Stretch);
   on_btnClear_clicked();
   on_btnClearFP_clicked();
+}
+
+QSharedPointer<calib::FitModel> CalibPageWgt::currentFitModel() {
+  auto algo =
+      static_cast<calib::FiitingAlgo>(ui->cbbFittingAlgo->currentIndex());
+
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  int subItemRow = ui->listSubItem->currentRow();
+  int sampTypeRow = ui->listSampType->currentRow();
+  auto subItem = ptr->m_subItemPtrVect[subItemRow];
+  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  auto idx = fittingIndex(subItem->m_id, sampType->m_id);
+  if (!m_fittingMap.contains(idx)) return nullptr;
+
+  FittingPtr fitting = m_fittingMap[idx];
+  if (fitting->m_calibPara.isEmpty()) {
+    QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
+    return nullptr;
+  }
+
+  auto fitModel = calib::create(algo);
+  fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
+  if (!fitModel->deserialise(fitting->m_calibPara)) {
+    QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
+    return nullptr;
+  }
+  return fitModel;
 }
 
 QString CalibPageWgt::fittingIndex(int si, int st) {
@@ -288,10 +315,6 @@ void CalibPageWgt::on_btnFitting_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
-  if (subItemRow == -1 || sampTypeRow == -1) {
-    QMessageBox::critical(this, tr("错误"), "数据库错误！");
-    return;
-  }
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
@@ -307,4 +330,30 @@ void CalibPageWgt::on_btnFitting_clicked() {
   ui->textBrowser->setPlainText(QString::fromStdString(fitModel->toString()));
 
   emit valueChange();
+}
+
+void CalibPageWgt::on_btnCalcX_clicked() {
+  auto fitModel = currentFitModel();
+  if (fitModel == nullptr) return;
+
+  for (int i = 0; i < 20; i++) {
+    auto y = m_verifyModel->data(m_verifyModel->index(i, 0)).toDouble();
+    if (y == 0) break;
+
+    auto x = fitModel->inverse(y);
+    m_verifyModel->setData(m_verifyModel->index(i, 1), x);
+  }
+}
+
+void CalibPageWgt::on_btnCalcY_clicked() {
+  auto fitModel = currentFitModel();
+  if (fitModel == nullptr) return;
+
+  for (int i = 0; i < 20; i++) {
+    auto x = m_verifyModel->data(m_verifyModel->index(i, 1)).toDouble();
+    if (x == 0) break;
+
+    auto y = fitModel->predict(x);
+    m_verifyModel->setData(m_verifyModel->index(i, 0), y);
+  }
 }

@@ -5,7 +5,7 @@
 
 namespace calib {
 
-// 5.  逻辑斯蒂4参数  y = R + K / (1 +exp( -(A + Bln x + Cx))
+// 5.  逻辑斯蒂5参数  y = R + K / (1 +exp( -(A + Bln x + Cx))
 
 class Log5PModel : public FitModel {
   double m_p[5]{0};

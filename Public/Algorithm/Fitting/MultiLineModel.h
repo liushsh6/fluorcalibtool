@@ -10,7 +10,22 @@ namespace calib {
 class MultiLineModel : public FitModel {
   std::vector<double> m_para;  // k,b,xmin,... (per‑segment 3 值)
   std::vector<int> m_cuts;     // segment start indices
+  int m_segCnt = 0;
+
+  /* --- 把 N 个点平均切成 segCnt 段，首索引恒为 0 --- */
+  static std::vector<int> computeCuts(int nPts, int segCnt) {
+    segCnt = std::max(1, std::min(segCnt, nPts - 1));
+    std::vector<int> cuts(segCnt + 1, 0);
+    int base = (nPts - 1) / segCnt;  // 每段最少跨 base+1 个点
+    int rem = (nPts - 1) % segCnt;   // 余数前 rem 段各多 1
+    for (int i = 1; i <= segCnt; ++i)
+      cuts[i] = cuts[i - 1] + base + (i <= rem ? 1 : 0);
+    return cuts;
+  }
+
  public:
+  explicit MultiLineModel(int segCnt = 0) : m_segCnt(segCnt) {}
+
   explicit MultiLineModel(std::vector<int> cuts = {})
       : m_cuts(std::move(cuts)) {}
 
@@ -18,22 +33,18 @@ class MultiLineModel : public FitModel {
            const std::vector<double> &y) override {
     if (x.size() != y.size() || x.size() < 2) return false;
 
-    // 若未传入 cut，则默认对连续点做折线：0,1,2,...,N-1
-    if (m_cuts.empty()) {
+    /* 1) 生成 m_cuts */
+    if (m_segCnt <= 0) {  // “默认折线”：逐点分段
       m_cuts.resize(x.size());
       std::iota(m_cuts.begin(), m_cuts.end(), 0);
+    } else {
+      m_cuts = computeCuts(static_cast<int>(x.size()), m_segCnt);
     }
-    if (m_cuts.front() != 0) m_cuts.insert(m_cuts.begin(), 0);
-    if (m_cuts.back() != (int)x.size() - 1)
-      m_cuts.push_back(static_cast<int>(x.size()) - 1);
-
-    // 检查 cut 递增且差值>=1
-    for (size_t i = 1; i < m_cuts.size(); ++i)
-      if (m_cuts[i] <= m_cuts[i - 1]) return false;
 
     int seg = static_cast<int>(m_cuts.size()) - 1;
     m_para.resize(seg * 3);
 
+    /* 2) 每段做最小二乘 */
     for (int s = 0; s < seg; ++s) {
       int i0 = m_cuts[s];
       int i1 = m_cuts[s + 1];         // inclusive
@@ -118,7 +129,7 @@ class MultiLineModel : public FitModel {
     std::ostringstream os;
     int seg = static_cast<int>(m_para.size()) / 3;
     for (int i = 0; i < seg; ++i) {
-      if (i) os << " | ";
+      // if (i) os << " | ";
       os << "seg" << i << ": k=" << m_para[3 * i] << ", b=" << m_para[3 * i + 1]
          << ", x_min=" << m_para[3 * i + 2] << "\n";
     }

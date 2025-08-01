@@ -12,15 +12,15 @@
 #include "Algorithm/Fitting/SplineModel.h"
 
 namespace calib {
-inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo,
-                                       int degree = -1) {
+inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int segCnt = -1,
+                                       int power = -1) {
   QSharedPointer<FitModel> fitModel;
   switch (algo) {
     case calib::FiitingAlgo::Linear:
       fitModel.reset(new LineModel());
       break;
     case calib::FiitingAlgo::Ploynomial:
-      fitModel.reset(new PolyModel(degree));
+      fitModel.reset(new PolyModel(power));
       break;
     case calib::FiitingAlgo::Spline:
       fitModel.reset(new SplineModel());
@@ -35,7 +35,7 @@ inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo,
       fitModel.reset(new Exp5PModel());
       break;
     case calib::FiitingAlgo::MultiLine:
-      fitModel.reset(new MultiLineModel());
+      fitModel.reset(new MultiLineModel(segCnt));
       break;
   }
   return fitModel;
