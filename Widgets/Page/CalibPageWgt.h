@@ -31,10 +31,13 @@ class CalibPageWgt : public IPageWidget {
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel next) override;
 
+  void save() override;
+  void giveUp() override;
+
  private slots:
   void onSwitchFitting();
 
-  void on_cbbFittingAlgo_activated(int index);
+  void on_cbbFittingAlgo_currentIndexChanged(int index);
 
   void on_btnClear_clicked();
 
@@ -43,6 +46,7 @@ class CalibPageWgt : public IPageWidget {
   void on_btnFitting_clicked();
 
  private:
+  void initUi();
   void initModel();
 
   QString fittingIndex(int si = -1, int st = -1);

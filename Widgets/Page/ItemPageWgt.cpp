@@ -87,7 +87,7 @@ bool ItemPageWgt::onLeave(EPageModel next) {
   } else if (msgBox.clickedButton() == btnExit) {
     this->giveUp();  // 退出而不保存
   } else if (msgBox.clickedButton() == btnEdit) {
-    return false;
+    return false;  // 不退出
   }
 
   return true;

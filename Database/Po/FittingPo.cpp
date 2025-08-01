@@ -25,8 +25,8 @@ void register_class(QxClass<FittingPo> &t) {
 
 }  // namespace qx
 
-void FittingPo::setCalibData(const QVector<double> &xVect,
-                             const QVector<double> &yVect) {
+void FittingPo::setCalibData(const std::vector<double> &xVect,
+                             const std::vector<double> &yVect) {
   QByteArray buf;
   QDataStream stream(&buf, QIODevice::WriteOnly);
   stream.setVersion(QDataStream::Qt_4_8);
@@ -34,7 +34,8 @@ void FittingPo::setCalibData(const QVector<double> &xVect,
   this->m_calibData = buf;
 }
 
-void FittingPo::getCalibData(QVector<double> &xVect, QVector<double> &yVect) {
+void FittingPo::getCalibData(std::vector<double> &xVect,
+                             std::vector<double> &yVect) {
   QByteArray buf = this->m_calibData;
   QDataStream stream(&buf, QIODevice::ReadOnly);
   stream.setVersion(QDataStream::Qt_4_8);

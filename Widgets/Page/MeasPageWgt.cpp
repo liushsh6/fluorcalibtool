@@ -77,7 +77,10 @@ void MeasPageWgt::onEnter(EPageModel) {
 }
 
 bool MeasPageWgt::onLeave(EPageModel next) {
+  Q_UNUSED(next)
   if (!isChangeData()) {
+    m_rawDataMap.clear();
+    m_delRawDataVect.clear();
     return true;
   }
 
@@ -100,8 +103,10 @@ bool MeasPageWgt::onLeave(EPageModel next) {
   } else if (msgBox.clickedButton() == btnExit) {
     this->giveUp();  // 退出而不保存
   } else if (msgBox.clickedButton() == btnEdit) {
-    return false;
+    return false;  // 不退出
   }
+
+  m_rawDataMap.clear();
 
   return true;
 }
@@ -122,13 +127,11 @@ void MeasPageWgt::save() {
     session += qx::dao::destroy_by_id(delRawDataVect);
   session += qx::dao::save(saveRawDataVect);
 
-  m_rawDataMap.clear();
   m_delRawDataVect.clear();
   IPageWidget::save();
 }
 
 void MeasPageWgt::giveUp() {
-  m_rawDataMap.clear();
   m_delRawDataVect.clear();
   IPageWidget::giveUp();
 }

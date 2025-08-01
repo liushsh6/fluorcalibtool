@@ -19,8 +19,9 @@ class APP_DLL_EXPORT FittingPo : public APo {
   SampTypePtr m_sampTypePtr; /** 对应的样本 **/
 
  public:
-  void setCalibData(const QVector<double> &xVect, const QVector<double> &yVect);
-  void getCalibData(QVector<double> &xVect, QVector<double> &yVect);
+  void setCalibData(const std::vector<double> &xVect,
+                    const std::vector<double> &yVect);
+  void getCalibData(std::vector<double> &xVect, std::vector<double> &yVect);
 };
 
 QX_REGISTER_HPP_PO(FittingPo, APo, 0)

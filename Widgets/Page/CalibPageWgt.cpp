@@ -16,6 +16,7 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CalibPageWgt) {
   ui->setupUi(this);
 
+  this->initUi();
   this->initModel();
 }
 
@@ -43,6 +44,7 @@ void CalibPageWgt::onEnter(EPageModel) {
   // 2.初始化数据
   for (auto subItem : ptr->m_subItemPtrVect) {
     for (auto fitting : subItem->m_fittingPtrVect) {
+      // fitting->m_subItemPtr = subItem;
       auto idx = fittingIndex(subItem->m_id, fitting->m_sampTypePtr->m_id);
       m_fittingMap[idx] = fitting;
     }
@@ -52,8 +54,50 @@ void CalibPageWgt::onEnter(EPageModel) {
 }
 
 bool CalibPageWgt::onLeave(EPageModel next) {
-  // TODO:
+  Q_UNUSED(next)
+  if (!isChangeData()) {
+    m_fittingMap.clear();
+    return true;
+  }
+
+  QMessageBox msgBox(this);
+  msgBox.setIcon(QMessageBox::Question);
+  msgBox.setWindowTitle(tr("提示"));
+  msgBox.setText(tr("是否保存更改？"));
+  QPushButton *btnEdit =
+      msgBox.addButton(tr("继续拟合"), QMessageBox::DestructiveRole);
+  QPushButton *btnExit =
+      msgBox.addButton(tr("放弃更改"), QMessageBox::RejectRole);
+  QPushButton *btnSave =
+      msgBox.addButton(tr("保存更改"), QMessageBox::AcceptRole);
+
+  msgBox.setDefaultButton(btnSave);
+  msgBox.exec();
+
+  if (msgBox.clickedButton() == btnSave) {
+    this->save();  // 执行保存逻辑
+  } else if (msgBox.clickedButton() == btnExit) {
+    this->giveUp();  // 退出而不保存
+  } else if (msgBox.clickedButton() == btnEdit) {
+    return false;  // 不退出
+  }
+
+  m_fittingMap.clear();
+
+  return true;
 }
+
+void CalibPageWgt::save() {
+  FittingPtrVect fitVect;
+  for (auto fitting : m_fittingMap.values()) {
+    fitVect.append(fitting);
+  }
+  qx::dao::save(fitVect);
+
+  IPageWidget::save();
+}
+
+void CalibPageWgt::giveUp() { IPageWidget::giveUp(); }
 
 void CalibPageWgt::onSwitchFitting() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
@@ -69,15 +113,52 @@ void CalibPageWgt::onSwitchFitting() {
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
-  if (!m_fittingMap.contains(idx)) return;
+  FittingPtr fitting;
+  if (m_fittingMap.contains(idx)) {
+    fitting = m_fittingMap[idx];
 
-  // 加载数据
-  auto fitting = m_fittingMap[idx];
-  ui->cbbFittingAlgo->setCurrentIndex((int)fitting->m_calibMethon);
-  ui->wgtGraphics->setFitting(fitting);
+    ui->wgtGraphics->setFitting(fitting);
+    std::vector<double> xVect, yVect;
+    fitting->getCalibData(xVect, yVect);
+
+    std::size_t k = std::min({xVect.size(), yVect.size(), std::size_t(16)});
+    for (int i = 0; i < k; i++) {
+      m_calibModel->setData(m_calibModel->index(i, 0), xVect[i]);
+      m_calibModel->setData(m_calibModel->index(i, 1), yVect[i]);
+    }
+
+    auto fitModel = calib::create(fitting->m_calibMethon);
+    if (fitModel->deserialise(fitting->m_calibPara))
+      ui->textBrowser->setPlainText(
+          QString::fromStdString(fitModel->toString()));
+  } else {
+    auto algoIdx = ui->cbbFittingAlgo->currentIndex();
+    auto algo = static_cast<calib::FiitingAlgo>(algoIdx);
+    // 创建一个新拟合数据
+    fitting.reset(new FittingPo);
+    fitting->m_id = -1;
+    fitting->m_calibMethon = algo;
+    fitting->m_subItemPtr = subItem;
+    fitting->m_sampTypePtr = sampType;
+    m_fittingMap[idx] = fitting;
+    // emit valueChange();
+
+    ui->wgtGraphics->clearAll();
+    ui->textBrowser->clear();
+    this->on_btnClearFP_clicked();
+  }
+
+  if (ui->cbbFittingAlgo->currentIndex() == (int)fitting->m_calibMethon) {
+    ui->cbbFittingAlgo->setCurrentIndex((int)fitting->m_calibMethon);
+    this->on_cbbFittingAlgo_currentIndexChanged((int)fitting->m_calibMethon);
+  } else {
+    ui->cbbFittingAlgo->setCurrentIndex((int)fitting->m_calibMethon);
+  }
+
+  //
 }
 
-void CalibPageWgt::on_cbbFittingAlgo_activated(int index) {
+void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   static QStringList funcStr = {"1.line.svg",     "2.poly.svg",  "3.spline.svg",
                                 "4.log4p.svg",    "5.log5p.svg", "6.exp5p.svg",
                                 "7.multiline.svg"};
@@ -105,6 +186,13 @@ void CalibPageWgt::on_cbbFittingAlgo_activated(int index) {
       ui->sbxPower->setEnabled(true);
       break;
   }
+}
+
+void CalibPageWgt::initUi() {
+  connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
+          &CalibPageWgt::onSwitchFitting);
+  connect(ui->listSampType, &QListWidget::currentRowChanged, this,
+          &CalibPageWgt::onSwitchFitting);
 }
 
 void CalibPageWgt::initModel() {
@@ -179,29 +267,44 @@ void CalibPageWgt::on_btnClearFP_clicked() {
 void CalibPageWgt::on_btnFitting_clicked() {
   auto algo =
       static_cast<calib::FiitingAlgo>(ui->cbbFittingAlgo->currentIndex());
-  auto fitModel = calib::create(algo);
+  auto fitModel = calib::create(algo, ui->sbxPower->value());
   if (fitModel == nullptr) return;
 
   std::vector<double> xVect, yVect;
   for (int i = 0; i < m_calibModel->rowCount(); i++) {
     auto x = m_calibModel->data(m_calibModel->index(i, 0), 0).toDouble();
     auto y = m_calibModel->data(m_calibModel->index(i, 1), 0).toDouble();
-
     if (x == 0 && y == 0) break;
-
     xVect.push_back(x);
     yVect.push_back(y);
   }
 
+  // 拟合
   if (!fitModel->fit(xVect, yVect)) {
-    QMessageBox::warning(this, tr("提示"), tr("标定失败！"));
+    QMessageBox::warning(this, tr("提示"), tr("拟合失败！"));
     return;
   }
 
-  auto params = fitModel->serialise();
-  // std::cout << params << std::endl;
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  int subItemRow = ui->listSubItem->currentRow();
+  int sampTypeRow = ui->listSampType->currentRow();
+  if (subItemRow == -1 || sampTypeRow == -1) {
+    QMessageBox::critical(this, tr("错误"), "数据库错误！");
+    return;
+  }
+  auto subItem = ptr->m_subItemPtrVect[subItemRow];
+  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  auto idx = fittingIndex(subItem->m_id, sampType->m_id);
 
-  auto paramsStdStr = fitModel->toString();
+  if (!m_fittingMap.contains(idx)) return;
 
-  ui->textBrowser->setPlainText(QString::fromStdString(paramsStdStr));
+  FittingPtr fitting = m_fittingMap[idx];
+  fitting->m_calibMethon = algo;
+  fitting->m_calibPara = fitModel->serialise();
+  fitting->setCalibData(xVect, yVect);
+
+  ui->wgtGraphics->setFitting(fitting);
+  ui->textBrowser->setPlainText(QString::fromStdString(fitModel->toString()));
+
+  emit valueChange();
 }

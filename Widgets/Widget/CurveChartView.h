@@ -21,6 +21,7 @@ class CurveChartView : public QWidget {
   ~CurveChartView();
 
   void setFitting(FittingPtr ptr);
+  void clearAll();
 
  private:
   Ui::CurveChartView *ui;

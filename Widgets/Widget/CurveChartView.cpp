@@ -48,7 +48,7 @@ void CurveChartView::setFitting(FittingPtr ptr) {
     return;
   }
 
-  QVector<double> slobVect, reacVect;
+  std::vector<double> slobVect, reacVect;
   ptr->getCalibData(slobVect, reacVect);
   double xMinValue;
   double xMaxValue;
@@ -91,4 +91,9 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   chart->addSeries(series2);
   series2->attachAxis(axisX);
   series2->attachAxis(axisY);
+}
+
+void CurveChartView::clearAll() {
+  auto chart = ui->chartView->chart();
+  chart->removeAllSeries();
 }
