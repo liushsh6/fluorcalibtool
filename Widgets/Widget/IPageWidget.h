@@ -35,7 +35,8 @@ class IPageWidget : public QWidget {
 
  signals:
   void valueChange();
-  void changeEnable(bool on);
+  void changeEnable(bool);
+  void readyMessage(QString);
 
  private:
   QString m_text;

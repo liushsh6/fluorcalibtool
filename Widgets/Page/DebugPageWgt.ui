@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1096</width>
-    <height>658</height>
+    <width>1023</width>
+    <height>583</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -25,9 +25,9 @@
      <property name="title">
       <string>原始数据</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout_7" rowstretch="2">
+     <layout class="QGridLayout" name="gridLayout_7" rowstretch="0">
       <item row="0" column="0">
-       <widget class="QChartView" name="chartView"/>
+       <widget class="RawDataChartView" name="chartWgt" native="true"/>
       </item>
      </layout>
     </widget>
@@ -52,34 +52,7 @@
         <string>采集设置</string>
        </property>
        <layout class="QGridLayout" name="gridLayout">
-        <item row="0" column="0">
-         <widget class="QLabel" name="label">
-          <property name="text">
-           <string> 重复次数：</string>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="1">
-         <widget class="QSpinBox" name="sbxCount"/>
-        </item>
-        <item row="0" column="2">
-         <widget class="QLabel" name="label_2">
-          <property name="text">
-           <string>间隔时间：</string>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="3">
-         <widget class="QSpinBox" name="sbxInterval"/>
-        </item>
-        <item row="1" column="0" colspan="4">
-         <widget class="QPushButton" name="btnTest">
-          <property name="text">
-           <string>测试</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="0" colspan="4">
+        <item row="3" column="0" colspan="5">
          <widget class="QTabWidget" name="tabWidget">
           <property name="currentIndex">
            <number>0</number>
@@ -90,6 +63,16 @@
            </attribute>
            <layout class="QGridLayout" name="gridLayout_2">
             <item row="0" column="0">
+             <widget class="QLabel" name="label_4">
+              <property name="text">
+               <string>峰值算法：</string>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="0" colspan="4">
+             <widget class="QTableView" name="tableViewPeak"/>
+            </item>
+            <item row="1" column="0">
              <widget class="QLabel" name="label_3">
               <property name="text">
                <string>峰个数：</string>
@@ -97,6 +80,27 @@
              </widget>
             </item>
             <item row="0" column="1" colspan="2">
+             <widget class="QComboBox" name="cbbCalcType">
+              <item>
+               <property name="text">
+                <string>峰值法</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>均值法</string>
+               </property>
+              </item>
+             </widget>
+            </item>
+            <item row="0" column="3">
+             <widget class="QCheckBox" name="cbxIsRemove">
+              <property name="text">
+               <string>去本底</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="1" colspan="3">
              <widget class="QComboBox" name="cbbPeak">
               <item>
                <property name="text">
@@ -115,28 +119,43 @@
               </item>
              </widget>
             </item>
-            <item row="2" column="0" colspan="4">
-             <widget class="QTableView" name="tableView"/>
-            </item>
-            <item row="1" column="0">
-             <widget class="QLabel" name="label_4">
-              <property name="text">
-               <string>取峰算法：</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="1" colspan="3">
-             <widget class="QComboBox" name="cbbAlgo"/>
-            </item>
-            <item row="0" column="3">
-             <widget class="QCheckBox" name="cbxIsRemove">
-              <property name="text">
-               <string>去本底</string>
-              </property>
-             </widget>
-            </item>
            </layout>
           </widget>
+         </widget>
+        </item>
+        <item row="2" column="0" colspan="5">
+         <widget class="QPushButton" name="btnTest">
+          <property name="text">
+           <string>测试</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="2" colspan="3">
+         <widget class="QSpinBox" name="sbxCount">
+          <property name="minimum">
+           <number>1</number>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="2" colspan="3">
+         <widget class="QSpinBox" name="sbxInterval">
+          <property name="readOnly">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0" colspan="2">
+         <widget class="QLabel" name="label_2">
+          <property name="text">
+           <string>间隔时间：</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="0" colspan="2">
+         <widget class="QLabel" name="label">
+          <property name="text">
+           <string> 重复次数：</string>
+          </property>
          </widget>
         </item>
        </layout>
@@ -181,6 +200,9 @@
       <string>测量数据</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_4" columnstretch="2,1">
+      <property name="horizontalSpacing">
+       <number>1</number>
+      </property>
       <item row="0" column="0">
        <widget class="QTableView" name="tableViewData">
         <property name="editTriggers">
@@ -204,16 +226,9 @@
       <item row="1" column="0" colspan="2">
        <layout class="QHBoxLayout" name="horizontalLayout">
         <item>
-         <widget class="QPushButton" name="btnImport">
-          <property name="text">
-           <string>导入</string>
-          </property>
-         </widget>
-        </item>
-        <item>
          <widget class="QPushButton" name="btnExport">
           <property name="text">
-           <string>导出</string>
+           <string>导出表格</string>
           </property>
          </widget>
         </item>
@@ -253,9 +268,10 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>QChartView</class>
-   <extends>QGraphicsView</extends>
-   <header>QtCharts/qchartview.h</header>
+   <class>RawDataChartView</class>
+   <extends>QWidget</extends>
+   <header>Widgets/Widget/RawDataChartView.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <resources/>

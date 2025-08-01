@@ -23,11 +23,11 @@ class RawDataChartView : public QWidget {
   void removeAllRawData();
   void removeOneRawData(int row);
 
+  // private:
+  void drawPeakRanges();
+
  private slots:
   void handleMarkerClicked();
-
- private:
-  void drawPeakRanges();
 
  private:
   QChartView *m_chartView;

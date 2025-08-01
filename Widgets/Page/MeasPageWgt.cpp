@@ -32,12 +32,14 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
 
   this->initUi();
   this->initModel();
-  this->initNetWork();
 }
 
 MeasPageWgt::~MeasPageWgt() { delete ui; }
 
 void MeasPageWgt::onEnter(EPageModel) {
+  connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
+          &MeasPageWgt::frameReady);
+
   // 1.初始化界面选择
   ItemPtr ptr = DataSrv::instance().itemPtr();
   ui->listSubItem->blockSignals(true);
@@ -78,9 +80,16 @@ void MeasPageWgt::onEnter(EPageModel) {
 
 bool MeasPageWgt::onLeave(EPageModel next) {
   Q_UNUSED(next)
-  if (!isChangeData()) {
+
+  auto cleanUp = [this]() {
+    disconnect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
+               &MeasPageWgt::frameReady);
     m_rawDataMap.clear();
     m_delRawDataVect.clear();
+  };
+
+  if (!isChangeData()) {
+    cleanUp();
     return true;
   }
 
@@ -88,8 +97,9 @@ bool MeasPageWgt::onLeave(EPageModel next) {
   msgBox.setIcon(QMessageBox::Question);
   msgBox.setWindowTitle(tr("提示"));
   msgBox.setText(tr("是否保存更改？"));
-  QPushButton *btnEdit =
-      msgBox.addButton(tr("继续实验"), QMessageBox::DestructiveRole);
+
+  // QPushButton *btnEdit =
+  msgBox.addButton(tr("继续实验"), QMessageBox::DestructiveRole);
   QPushButton *btnExit =
       msgBox.addButton(tr("放弃更改"), QMessageBox::RejectRole);
   QPushButton *btnSave =
@@ -99,16 +109,19 @@ bool MeasPageWgt::onLeave(EPageModel next) {
   msgBox.exec();
 
   if (msgBox.clickedButton() == btnSave) {
-    this->save();  // 执行保存逻辑
-  } else if (msgBox.clickedButton() == btnExit) {
-    this->giveUp();  // 退出而不保存
-  } else if (msgBox.clickedButton() == btnEdit) {
-    return false;  // 不退出
+    save();
+    cleanUp();
+    return true;
   }
 
-  m_rawDataMap.clear();
+  if (msgBox.clickedButton() == btnExit) {
+    giveUp();
+    cleanUp();
+    return true;
+  }
 
-  return true;
+  // 继续编辑
+  return false;
 }
 
 void MeasPageWgt::save() {
@@ -309,11 +322,6 @@ void MeasPageWgt::initModel() {
   connect(sbResult, &QScrollBar::valueChanged, this, [sbData](int v) {
     if (sbData->value() != v) sbData->setValue(v);
   });
-}
-
-void MeasPageWgt::initNetWork() {
-  connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
-          &MeasPageWgt::frameReady);
 }
 
 void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType,

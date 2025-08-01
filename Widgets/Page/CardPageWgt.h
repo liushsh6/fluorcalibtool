@@ -18,8 +18,52 @@ class CardPageWgt : public IPageWidget {
   explicit CardPageWgt(QWidget *parent = nullptr);
   ~CardPageWgt();
 
+  void onEnter(EPageModel) override;
+  bool onLeave(EPageModel next) override;
+
+ private slots:
+  void on_tbtnRefreshPort_clicked();
+
+  void on_btnOpenSerial_clicked();
+
+  void on_btnWriteCard_clicked();
+
+  void on_btnReadCard_clicked();
+
+ private slots:
+  void testCard();
+  void readData(QByteArray buf);
+  void onReaderCardSta(HXW523::CardStatus sta);
+
+ private:
+  void initCardReader();
+
+  void serialOpen();
+  void serialClose();
+  void readOpen();
+  void readClose();
+  void writeOpen();
+  void writeClose();
+
+  void setSerialControlsEnabled(bool enabled);
+  QString getStatusMessage(HXW523::CardStatus status) const;
+
  private:
   Ui::CardPageWgt *ui;
+
+  enum {
+    Idle,
+    WriteReady,
+    Write,
+    ReadReady,
+    Read,
+  } m_curSta = Idle;
+  QTimer *m_cardTimer;
+  QByteArray m_cardUid;
+  QByteArray m_dataBuffer;
+
+  quint16 m_cardTime;
+  QPixmap m_qrCode;
 };
 
 #endif  // CARDPAGEWGT_H

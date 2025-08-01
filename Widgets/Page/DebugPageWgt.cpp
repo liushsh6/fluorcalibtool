@@ -1,10 +1,374 @@
 #include "DebugPageWgt.h"
 
+#include <QMessageBox>
+#include <QScrollBar>
+#include <cmath>
+
+#include "Middle/Delegate/DoubleSpinBoxDelegate.h"
+#include "Middle/Delegate/SpinBoxDelegate.h"
+#include "NetWork/Protocol/ContiMeas.h"
 #include "ui_DebugPageWgt.h"
 
 DebugPageWgt::DebugPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::DebugPageWgt) {
   ui->setupUi(this);
+
+  this->initPeak();
+  this->initModel();
 }
 
 DebugPageWgt::~DebugPageWgt() { delete ui; }
+
+void DebugPageWgt::onEnter(EPageModel) {
+  connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
+          &DebugPageWgt::frameReady);
+
+  m_signalAnalyzer.setPeakVect(m_peakVect);
+  ui->chartWgt->setPeakVect(m_peakVect);
+}
+
+bool DebugPageWgt::onLeave(EPageModel) {
+  disconnect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
+             &DebugPageWgt::frameReady);
+  return true;
+}
+
+void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
+  Q_UNUSED(item)
+  ui->chartWgt->drawPeakRanges();
+  m_signalAnalyzer.setPeakVect(m_peakVect);
+}
+
+void DebugPageWgt::onSelectModel(const QItemSelection &selected,
+                                 const QItemSelection &deselected) {
+  auto *selectionModel = qobject_cast<QItemSelectionModel *>(sender());
+
+  if (selectionModel == ui->tableViewData->selectionModel()) {
+    selectionModel = ui->tableViewResult->selectionModel();
+  } else {
+    selectionModel = ui->tableViewData->selectionModel();
+  }
+
+  disconnect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+             &DebugPageWgt::onSelectModel);
+  for (QModelIndex index : selected.indexes()) {
+    QItemSelection itemSelection;
+    selectionModel->select(
+        index, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    // ui->tableViewResult->selectRow(index.row());
+  }
+  for (QModelIndex index : deselected.indexes()) {
+    QItemSelection itemSelection;
+    selectionModel->select(
+        index, QItemSelectionModel::Deselect | QItemSelectionModel::Rows);
+    // ui->tableViewResult->selectRow(index.row());
+  }
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &DebugPageWgt::onSelectModel);
+}
+
+void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
+                              QByteArray dat) {
+  if (e == TcpSocket::DE_Timeout) return;
+
+  if (instr == Instruction::ContinuousMeasure) {
+    ContiMeasRpy rpy;
+    if (rpy.jsonFrom(dat)) {
+      auto peaks =
+          m_signalAnalyzer.findPeaks(rpy.m_data, ui->cbxIsRemove->isChecked());
+      m_signalAnalyzer.calcPeakResult(
+          (PeakAlgor)ui->cbbCalcType->currentIndex());
+      auto resultVect = m_signalAnalyzer.calcFinalResult();
+
+      // 原始数据表格
+      QList<QStandardItem *> dataItems;
+      for (auto val : m_signalAnalyzer.rawSignal()) {
+        auto *item = new QStandardItem();
+        item->setData(val, Qt::EditRole);
+        dataItems.append(item);
+      }
+      m_dataModel->appendRow(dataItems);
+
+      // 结果表格
+      QList<QStandardItem *> resultItems;
+      for (auto val : resultVect) {
+        auto *item = new QStandardItem();
+        item->setData(val, Qt::EditRole);
+        resultItems.append(item);
+      }
+      m_resultModel->appendRow(resultItems);
+
+      // 图表显示
+      ui->chartWgt->appendRawData(m_signalAnalyzer.rawSignal(), peaks,
+                                  m_signalAnalyzer.maxSignal());
+    }
+  }
+
+  m_runTimes++;
+  if (m_runTimes == ui->sbxCount->value()) emit changeEnable(true);
+}
+
+void DebugPageWgt::initModel() {
+  m_dataModel = new QStandardItemModel(0, 600, this);
+  m_resultModel = new QStandardItemModel(0, 16, this);
+  m_statisModel = new QStandardItemModel(16, 3, this);
+
+  QStringList labelStrList = {
+      "X1",    "X2", "X1/X2", "X2/X1", "X3",    "X1/X3", "X2/X3", "X3/X1",
+      "X3/X2", "X4", "X1/X4", "X2/X4", "X3/X4", "X4/X1", "X4/X2", "X4/X3"};
+  m_resultModel->setHorizontalHeaderLabels(labelStrList);
+  m_statisModel->setVerticalHeaderLabels(labelStrList);
+  m_statisModel->setHorizontalHeaderLabels(
+      {tr("平均值"), tr("标准差"), tr("变异系数")});
+
+  // ui->tableViewData->horizontalHeader()->setSectionResizeMode(
+  //     QHeaderView::ResizeToContents);
+  // ui->tableViewResult->horizontalHeader()->setSectionResizeMode(
+  //     QHeaderView::Stretch);
+  ui->tableViewStatis->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
+
+  ui->tableViewData->setModel(m_dataModel);
+  ui->tableViewResult->setModel(m_resultModel);
+  ui->tableViewStatis->setModel(m_statisModel);
+
+  ui->tableViewResult->setItemDelegate(new DoubleSpinBoxDelegate(7));
+
+  DoubleSpinBoxDelegate *delegate;
+  ui->tableViewStatis->setItemDelegate(delegate = new DoubleSpinBoxDelegate(7));
+  delegate->setRange(0, 65535);
+
+  ui->tableViewResult->verticalHeader()->hide();
+
+  ui->tableViewData->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  ui->tableViewResult->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+
+  // int columnCount = ui->tableViewData->model()->columnCount();
+  // for (int col = 0; col < columnCount; ++col) {
+  //   ui->tableViewData->setColumnWidth(col, 40);
+  // }
+  // columnCount = ui->tableViewResult->model()->columnCount();
+  // for (int col = 0; col < columnCount; ++col) {
+  //   ui->tableViewResult->setColumnWidth(col, 60);
+  // }
+
+  // 同步选中
+  auto *selectionModel = ui->tableViewData->selectionModel();
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &DebugPageWgt::onSelectModel);
+  selectionModel = ui->tableViewResult->selectionModel();
+  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
+          &DebugPageWgt::onSelectModel);
+
+  // 同步滑块
+  auto sbData = ui->tableViewData->verticalScrollBar();
+  auto sbResult = ui->tableViewResult->verticalScrollBar();
+  connect(sbData, &QScrollBar::valueChanged, this, [sbResult](int v) {
+    if (sbResult->value() != v) sbResult->setValue(v);
+  });
+  connect(sbResult, &QScrollBar::valueChanged, this, [sbData](int v) {
+    if (sbData->value() != v) sbData->setValue(v);
+  });
+}
+
+void DebugPageWgt::on_btnTest_clicked() {
+  if (!TcpSocket::instance().isConnection()) {
+    QMessageBox::warning(
+        this, tr("警告"),
+        tr("未连接到仪器！请点击右下角红色方块去连接服务器。"));
+
+    return;
+  }
+
+  m_runTimes = 0;
+  emit changeEnable(false);
+
+  ContiMeasRqs rqs;
+  rqs.m_count = 600;
+  rqs.m_times = ui->sbxCount->value();
+  TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure, rqs.toJson());
+}
+
+void DebugPageWgt::initPeak() {
+  // 0
+  ui->cbbCalcType->addItem("X1", (int)CalculateType::CT_X1);
+
+  ui->cbbCalcType->addItem("X2", (int)CalculateType::CT_X2);
+  ui->cbbCalcType->addItem("X1/X2", (int)CalculateType::CT_X1_X2);
+  ui->cbbCalcType->addItem("X2/X1", (int)CalculateType::CT_X2_X1);
+
+  ui->cbbCalcType->addItem("X3", (int)CalculateType::CT_X3);
+  ui->cbbCalcType->addItem("X1/X3", (int)CalculateType::CT_X1_X3);
+  ui->cbbCalcType->addItem("X2/X3", (int)CalculateType::CT_X2_X3);
+  ui->cbbCalcType->addItem("X3/X1", (int)CalculateType::CT_X3_X1);
+  ui->cbbCalcType->addItem("X3/X2", (int)CalculateType::CT_X3_X2);
+
+  ui->cbbCalcType->addItem("X4", (int)CalculateType::CT_X4);
+  ui->cbbCalcType->addItem("X1/X4", (int)CalculateType::CT_X1_X4);
+  ui->cbbCalcType->addItem("X2/X4", (int)CalculateType::CT_X2_X4);
+  ui->cbbCalcType->addItem("X3/X4", (int)CalculateType::CT_X3_X4);
+  ui->cbbCalcType->addItem("X4/X1", (int)CalculateType::CT_X4_X1);
+  ui->cbbCalcType->addItem("X4/X2", (int)CalculateType::CT_X4_X2);
+  ui->cbbCalcType->addItem("X4/X3", (int)CalculateType::CT_X4_X3);
+
+  // 1
+  for (int i = 0; i < 4; i++) {
+    auto peak = QSharedPointer<PeakPo>::create();
+    peak->m_startPos = i * 150;
+    peak->m_endPos = i * 150 + 150;
+    peak->m_number = 20;
+    peak->m_peakType = (PeakType)i;
+    m_peakVect.append(peak);
+  }
+  ui->cbbPeak->setCurrentText("4");
+
+  m_peakModel = new QStandardItemModel(4, 3, this);
+  m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
+  m_peakModel->setHeaderData(1, Qt::Vertical, QString("X2"));
+  m_peakModel->setHeaderData(2, Qt::Vertical, QString("X3"));
+  m_peakModel->setHeaderData(3, Qt::Vertical, QString("X4"));
+
+  m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_X1,
+                             Qt::UserRole);
+  m_peakModel->setHeaderData(1, Qt::Vertical, (int)PeakType::PT_X2,
+                             Qt::UserRole);
+  m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_X3,
+                             Qt::UserRole);
+  m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_X4,
+                             Qt::UserRole);
+
+  m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起点"));
+  m_peakModel->setHeaderData(1, Qt::Horizontal, tr("终点"));
+  m_peakModel->setHeaderData(2, Qt::Horizontal, tr("取值"));
+
+  for (int i = 0; i < m_peakModel->rowCount(); i++) {
+    m_peakModel->setData(m_peakModel->index(i, 0), m_peakVect[i]->m_startPos);
+    m_peakModel->setData(m_peakModel->index(i, 1), m_peakVect[i]->m_endPos);
+    m_peakModel->setData(m_peakModel->index(i, 2), m_peakVect[i]->m_number);
+  }
+
+  ui->tableViewPeak->setModel(m_peakModel);
+  ui->tableViewPeak->setItemDelegate(new SpinBoxDelegate());
+  ui->tableViewPeak->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
+
+  connect(m_peakModel, &QStandardItemModel::itemChanged, this,
+          &DebugPageWgt::onPeakItemChanged, Qt::UniqueConnection);
+}
+
+void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
+  auto newCount = index + 2;
+
+  int oldCount = m_peakVect.size();
+
+  if (newCount > oldCount) {  // 追加
+    for (int i = oldCount; i < newCount; ++i) {
+      PeakPtr peakPtr = m_delPeakVect.takeLast();
+
+      // 显示行，并把内存数据写到界面
+      ui->tableViewPeak->setRowHidden(m_peakVect.size(), false);
+      m_peakModel->setData(m_peakModel->index(i, 0), peakPtr->m_startPos);
+      m_peakModel->setData(m_peakModel->index(i, 1), peakPtr->m_endPos);
+      m_peakModel->setData(m_peakModel->index(i, 2), peakPtr->m_number);
+      m_peakVect.append(peakPtr);
+    }
+    m_signalAnalyzer.setPeakVect(m_peakVect);
+    ui->chartWgt->setPeakVect(m_peakVect);
+  } else if (newCount < oldCount) {  // 删除多余
+    for (int i = oldCount - 1; i >= newCount; --i) {
+      PeakPtr peakPtr = m_peakVect.takeLast();
+      m_delPeakVect.append(peakPtr);
+      ui->tableViewPeak->setRowHidden(m_peakVect.size(), true);
+    }
+    m_signalAnalyzer.setPeakVect(m_peakVect);
+    ui->chartWgt->setPeakVect(m_peakVect);
+  }
+}
+
+void DebugPageWgt::on_btnCalcResult_clicked() {
+  const int cols = 16;  // X1‥X4
+  const int nRowsRes = m_resultModel->rowCount();
+  const int nStatCols = 3;  // 平均、标准差、CV
+  const auto nan = std::numeric_limits<double>::quiet_NaN();
+
+  // 先清空统计表（防止残留）
+  for (int r = 0; r < cols; ++r)
+    for (int c = 0; c < nStatCols; ++c)
+      m_statisModel->setData(m_statisModel->index(r, c), QVariant());
+
+  if (nRowsRes == 0) return;  // 没数据就退
+
+  for (int col = 0; col < cols; ++col) {
+    double sum = 0.0, sumSq = 0.0;
+    int cnt = 0;
+
+    // ── 遍历每一行，累加该列数值 ──
+    for (int row = 0; row < nRowsRes; ++row) {
+      bool ok = false;
+      double v =
+          m_resultModel->index(row, col).data(Qt::EditRole).toDouble(&ok);
+      if (!ok) continue;  // 无效单元格跳过
+
+      sum += v;
+      sumSq += v * v;
+      ++cnt;
+    }
+
+    // 若整列都空，则置 NaN
+    if (cnt == 0) {
+      m_statisModel->setData(m_statisModel->index(col, 0), nan);
+      m_statisModel->setData(m_statisModel->index(col, 1), nan);
+      m_statisModel->setData(m_statisModel->index(col, 2), nan);
+      continue;
+    }
+
+    const double mean = sum / cnt;
+    double var = 0.0;                                          // 方差
+    if (cnt > 1) var = (sumSq - sum * sum / cnt) / (cnt - 1);  // 无偏估计
+    const double sd = std::sqrt(std::max(0.0, var));
+    const double cv = (mean != 0.0) ? sd / mean : nan;  // 变异系数
+
+    // ── 写入 m_statisModel ──
+    m_statisModel->setData(m_statisModel->index(col, 0), mean);  // 平均值
+    m_statisModel->setData(m_statisModel->index(col, 1), sd);    // 标准差
+    m_statisModel->setData(m_statisModel->index(col, 2), cv);    // CV
+  }
+}
+
+void DebugPageWgt::on_btnDelRows_clicked() {
+  auto rst =
+      QMessageBox::question(this, tr(""), tr("你真的要删除选中行的数据吗?"));
+  if (rst == QMessageBox::No) return;
+
+  auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();
+  // 提取并去重所有选中的行号，按从大到小排序
+  QSet<int> rowsSet;
+  for (const auto &idx : selIdxs) {
+    rowsSet.insert(idx.row());
+  }
+  QList<int> rows = rowsSet.values();
+  std::sort(rows.begin(), rows.end(), std::greater<int>());  // 降序排列
+
+  // 按逆序删除，避免行号变化影响
+  for (auto row : rows) {
+    // 确保行号有效
+    if (row < 0 || row >= m_dataModel->rowCount()) continue;
+
+    // 移除表格、图表视图
+    m_dataModel->removeRow(row);
+    m_resultModel->removeRow(row);
+    ui->chartWgt->removeOneRawData(row);
+  }
+}
+
+void DebugPageWgt::on_btnClearAll_clicked() {
+  auto rst = QMessageBox::question(this, tr(""),
+                                   tr("你真的要删除当前表格的全部数据吗?"));
+  if (rst == QMessageBox::No) return;
+
+  // 移除表格图表视图
+  m_dataModel->removeRows(0, m_dataModel->rowCount());
+  m_resultModel->removeRows(0, m_resultModel->rowCount());
+  m_statisModel->removeRows(0, m_statisModel->rowCount());
+  ui->chartWgt->removeAllRawData();
+}
