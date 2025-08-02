@@ -1,8 +1,9 @@
-#ifndef FITMODEL_H
+﻿#ifndef FITMODEL_H
 #define FITMODEL_H
 
 #include <QByteArray>
 #include <QDataStream>
+#include <array>
 #include <cmath>
 #include <iomanip>
 #include <iostream>

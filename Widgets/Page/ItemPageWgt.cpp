@@ -1,4 +1,4 @@
-#include "ItemPageWgt.h"
+﻿#include "ItemPageWgt.h"
 
 #include <QMessageBox>
 #include <QStandardItemModel>
@@ -346,6 +346,7 @@ void ItemPageWgt::loadSpTyModel(const ItemPtr &ptr) {
 
 void ItemPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
   adjustSubItemCount(idx + 1);
+  // emit valueChange();
 }
 
 void ItemPageWgt::initTable() {

@@ -1,4 +1,4 @@
-#ifndef EXP5PMODEL_H
+﻿#ifndef EXP5PMODEL_H
 #define EXP5PMODEL_H
 
 #include "Interface/FitModel.h"
@@ -24,7 +24,7 @@ namespace calib {
  */
 class Exp5PModel : public FitModel {
   // double m_p[5]{0};
-  std::array<double, 5> m_p{0};
+  std::array<double, 5> m_p{{}};
 
  public:
   bool fit(const std::vector<double> &x,
