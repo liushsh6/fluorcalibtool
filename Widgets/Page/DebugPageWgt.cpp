@@ -35,8 +35,26 @@ bool DebugPageWgt::onLeave(EPageModel) {
 
 void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
   Q_UNUSED(item)
+
+  int row = item->row();
+  if (row >= m_peakVect.size()) return;
+
+  auto rp = m_peakVect[row];
+  switch (item->column()) {
+    case 0:
+      rp->m_startPos = item->data(Qt::DisplayRole).toInt();
+      break;
+    case 1:
+      rp->m_endPos = item->data(Qt::DisplayRole).toInt();
+      break;
+    case 2:
+      rp->m_number = item->data(Qt::DisplayRole).toInt();
+      break;
+    default:
+      break;
+  }
   ui->chartWgt->drawPeakRanges();
-  m_signalAnalyzer.setPeakVect(m_peakVect);
+  // m_signalAnalyzer.setPeakVect(m_peakVect);
 }
 
 void DebugPageWgt::onSelectModel(const QItemSelection &selected,

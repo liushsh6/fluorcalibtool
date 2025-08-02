@@ -43,6 +43,7 @@ class CardReader : public QObject, public Singleton<CardReader> {
   bool openBuzzer(bool on);
 
   QByteArray cardUid();
+  void clearUid();
 
  signals:
   void cardStatus(HXW523::CardStatus);
@@ -56,6 +57,11 @@ class CardReader : public QObject, public Singleton<CardReader> {
   void recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
                  QByteArray data);
   void executeCmdQueue();
+
+  /** 把绝对块号映射成扇区号
+   *  MIFARE 1 K：0-127 块，每 4 块一扇区；
+   *  MIFARE 4 K：128-255 块，每 16 块一扇区。 */
+  static inline int blockToSector(int block);
 
  private:
   //

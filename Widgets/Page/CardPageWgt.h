@@ -35,6 +35,8 @@ class CardPageWgt : public IPageWidget {
   void readData(QByteArray buf);
   void onReaderCardSta(HXW523::CardStatus sta);
 
+  void on_btnClear_clicked();
+
  private:
   void initCardReader();
 

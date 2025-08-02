@@ -118,12 +118,13 @@ bool CardReader::writeData(QByteArray buf) {
   // 数据数据块
   int sector = -1;
   for (quint32 i = 0; i < blockCnt; i++) {
-    int secTemp = 0;
-    if (m_canUseBlockVect.at(i) < 0x80) {
-      secTemp = m_canUseBlockVect.at(i) / 4;
-    } else {
-      secTemp = m_canUseBlockVect.at(i) / 16;
-    }
+    // int secTemp = 0;
+    // if (m_canUseBlockVect.at(i) < 0x80) {
+    //   secTemp = m_canUseBlockVect.at(i) / 4;
+    // } else {
+    //   secTemp = m_canUseBlockVect.at(i) / 16;
+    // }
+    int secTemp = blockToSector(m_canUseBlockVect.at(i));  // 待验证...
 
     if (secTemp != sector) {
       sector = secTemp;
@@ -175,7 +176,7 @@ bool CardReader::readData(bool onSearch) {
   }
 
   data.resize(8);
-  data[0] = m_canUseBlockVect.at(0);
+  data[0] = m_canUseBlockVect[0];
   data[1] = 0x00;
   data[2] = 0xff;
   data[3] = 0xff;
@@ -260,6 +261,8 @@ bool CardReader::openBuzzer(bool on) {
 
 QByteArray CardReader::cardUid() { return m_cardUid; }
 
+void CardReader::clearUid() { m_cardUid.clear(); }
+
 bool CardReader::delay(quint16 time) {
   QByteArray buf;
   buf.append(time >> 8);
@@ -300,14 +303,17 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
           // data.remove(0, 3);
 
           LOG_DEBUG << "readSize:" << m_readSize;
+          // m_cmdQueue.clear();
 
           int sector = -1;
           quint32 blockCnt = (m_readSize / 16) + ((m_readSize % 16) > 0);
           for (quint32 i = 1; i < blockCnt; i++) {
-            int secTemp = m_canUseBlockVect.at(i) / 4;
+            // int secTemp = m_canUseBlockVect.at(i) / 4;
+            int secTemp = blockToSector(m_canUseBlockVect.at(i));  // 待验证...
 
             QByteArray data;
-            if (secTemp != sector) {
+            /* 只有后面一定还会再读块时才鉴权 */
+            if (secTemp != sector && i < blockCnt - 1) {
               sector = secTemp;
 
               // data.clear();
@@ -337,6 +343,7 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
         // recv data
         m_cardData.append(data.left(m_readSize - m_cardData.size()));
 
+        LOG_DEBUG << "========" << m_cmdQueue.size();
         if (m_cmdQueue.isEmpty()) {
           LOG_DEBUG << "WHY1";
           if (m_cardData.size() < 6) {
@@ -396,4 +403,9 @@ void CardReader::executeCmdQueue() {
   }
   // LOG_DEBUG << "===>" << QString::number(m_currCmd.m_cmd, 16)
   //           << m_currCmd.m_data.toHex() << m_cmdQueue.size();
+}
+
+int CardReader::blockToSector(int block) {
+  // 0x80 (128) 以前仍按 4 块/扇区；之后按 16 块/扇区。
+  return (block < 0x80) ? block / 4 : block / 16;
 }

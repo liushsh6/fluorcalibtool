@@ -29,7 +29,12 @@ ItemPtr DataSrv::itemPtr() {
     if (subItem->m_rangePtrVect.size() == 0) {
       session += qx::dao::fetch_by_id_with_all_relation(subItem);
       for (auto fitting : subItem->m_fittingPtrVect) {
-        session += qx::dao::fetch_by_id(fitting->m_sampTypePtr);
+        for (auto stPtr : m_itemPtr->m_sampTypePtrVect) {
+          if (stPtr->m_id == fitting->m_sampTypePtr->m_id) {
+            fitting->m_sampTypePtr = stPtr;
+          }
+        }
+        // session += qx::dao::fetch_by_id(fitting->m_sampTypePtr);
       }
     }
   }

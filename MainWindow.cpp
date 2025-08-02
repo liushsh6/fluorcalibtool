@@ -141,6 +141,8 @@ void MainWindow::createPages() {
           [&](bool on) { this->setEnabled(on); });
   connect(debugPage, &IPageWidget::changeEnable, this,
           [&](bool on) { this->setEnabled(on); });
+  connect(cardPage, &IPageWidget::readyMessage, this,
+          [&](QString msg) { ui->statusBar->showMessage(msg); });
 
   m_navBtnGroup = new QButtonGroup(this);
   m_navBtnGroup->addButton(ui->tbtnHome, EHome);

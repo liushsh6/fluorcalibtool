@@ -17,19 +17,30 @@
 #include "QrCode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
 
+const quint8 cg_cardVersion = 0x01;
+
 CardPageWgt::CardPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CardPageWgt) {
   ui->setupUi(this);
+  ui->lblVersion->setText(QString("版本: %1").arg(cg_cardVersion));
+
   this->initCardReader();
 }
 
 CardPageWgt::~CardPageWgt() { delete ui; }
 
 void CardPageWgt::onEnter(EPageModel) {
+  on_tbtnRefreshPort_clicked();
+
   ItemPtr ptr = DataSrv::instance().itemPtr();
+  ui->letName->setText(ptr->m_name);
+  ui->letBatch->setText(ptr->m_batchNumber);
+  ui->sbxSerial->setValue(ptr->m_serialNumber);
+  ui->detExpire->setDate(ptr->m_expiration);
 }
 
 bool CardPageWgt::onLeave(EPageModel next) {
+  Q_UNUSED(next)
   // TODO:
   return true;
 }
@@ -51,9 +62,10 @@ void CardPageWgt::initCardReader() {
   });
   connect(&CardReader::instance(), &CardReader::readCardId, this,
           [=](QByteArray readCardId) {
-            if (readCardId != m_cardUid) {
-              m_cardTimer->stop();
-            }
+            LOG_DEBUG << m_cardTimer->isActive();
+            // if (readCardId != m_cardUid) {
+            // m_cardTimer->stop();
+            // }
           });
   connect(&CardReader::instance(), &CardReader::errorStatus, this,
           [=](CardReader::ErrorSta sta) {
@@ -72,37 +84,36 @@ void CardPageWgt::initCardReader() {
 void CardPageWgt::testCard() { CardReader::instance().readUid(); }
 
 void CardPageWgt::readData(QByteArray buf) {
+  buf.remove(0, 3);
+  buf.remove(buf.size() - 2, 2);
   LOG_DEBUG << buf.size() << buf.toHex();
 
-  // QString logBuf;
-  // for (int i = 0; i < buf.size(); i += 16) {
-  //   logBuf += buf.mid(i, 16).toHex() + "\n";
-  // }
-  buf.remove(0, 3);
+  m_dataBuffer = qUncompress(buf);
 
-  QBuffer buffer1(&buf);
+  QBuffer buffer1(&m_dataBuffer);
   buffer1.open(QIODevice::ReadOnly);
   QDataStream out(&buffer1);
   out.setVersion(QDataStream::Qt_4_8);
 
-  quint8 checkSum;
-  JzgCardData jzgDat;
-  out >> jzgDat;
+  quint8 version;
+  out >> version;
 
-  ui->textBrowser->append(QString(R"(
-%1 read =========================================
-%2========================================= read %1
-)")
-                              .arg(QTime::currentTime().toString())
-                              .arg(jzgDat.toJson()));
+  if (version != cg_cardVersion) {
+    QMessageBox::warning(this, tr("提示"),
+                         QString(tr("卡格式版本不匹配\n卡版本:%1, 软件版本:%2"))
+                             .arg(version)
+                             .arg(cg_cardVersion));
+    return;
+  }
 
-  // m_curIgPtr = JzgCtrl::fromJzgCardData(jzgDat);
-  // ui->sbxVerifyNum->setValue(m_curIgPtr->m_serialNumber);
+  ItemPtr ptr;
+  out >> ptr;
 
-  // auto mainWgt = MainCtrl::instance().mainWin();
-  // mainWgt->setSideBarText(MainWindow::SB_Card, tr(" 制卡*"));
-
-  // ui->btnSave->setEnabled(true);
+  ui->letName->setText(ptr->m_name);
+  ui->letBatch->setText(ptr->m_batchNumber);
+  ui->sbxSerial->setValue(ptr->m_serialNumber);
+  ui->detExpire->setDate(ptr->m_expiration);
+  ui->textBrowser->append(ptr->toJson());
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -110,15 +121,17 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
 
   if (m_curSta == WriteReady) {
     if (HXW523::ECS_Success == sta) {
-      // LOG_DEBUG << "WHY" << m_cardUid << CardReader::instance().cardUid();
       if (m_cardUid != CardReader::instance().cardUid()) {
         m_cardUid = CardReader::instance().cardUid();
+        m_cardTimer->stop();
 
         m_dataBuffer.clear();
-        // auto jzgModel = JzgCtrl::fromItemGroupPtr(m_curIgPtr);
+        ItemPtr ptr = DataSrv::instance().itemPtr();
         QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
         out.setVersion(QDataStream::Qt_4_8);
-        // out << jzgModel;
+        out << cg_cardVersion << ptr;
+
+        m_dataBuffer = qCompress(m_dataBuffer);
 
         m_curSta = Write;
         CardReader::instance().writeData(m_dataBuffer);
@@ -130,9 +143,11 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
   } else if (m_curSta == Write) {
     m_curSta = WriteReady;
     if (HXW523::ECS_Success == sta) {
-      // ui->sbxWriterNum->setValue(ui->sbxWriterNum->value() + 1);
-      // m_curIgPtr->m_serialNumber++;
+      ui->sbxSerial->setValue(ui->sbxSerial->value() + 1);
+      ItemPtr ptr = DataSrv::instance().itemPtr();
+      // ptr->m_serialNumber++;
       emit readyMessage(tr("写卡成功"));
+      // TODO:
       m_cardTimer->start(1000);
     } else if (HXW523::ECS_NoCard != sta) {
       QMessageBox::warning(this, tr("提示"), text);
@@ -141,6 +156,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
     if (HXW523::ECS_Success == sta) {
       if (m_cardUid != CardReader::instance().cardUid()) {
         m_cardUid = CardReader::instance().cardUid();
+        m_cardTimer->stop();
 
         m_curSta = Read;
         CardReader::instance().readData();
@@ -152,7 +168,6 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
   } else if (m_curSta == Read) {
     m_curSta = ReadReady;
     if (HXW523::ECS_Success == sta) {
-      // ui->sbxVerifyNum->setValue(ui->sbxVerifyNum->value() + 1);
       emit readyMessage(tr("读卡成功"));
       m_cardTimer->start(1000);
     } else if (HXW523::ECS_NoCard != sta) {
@@ -165,7 +180,6 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
 void CardPageWgt::setSerialControlsEnabled(bool enabled) {
   ui->tbtnRefreshPort->setEnabled(enabled);
   ui->cbbPort->setEnabled(enabled);
-  // ui->btnOpenSerial->setEnabled(enabled);
 }
 
 QString CardPageWgt::getStatusMessage(HXW523::CardStatus status) const {
@@ -249,6 +263,7 @@ void CardPageWgt::readClose() {
   m_cardUid.clear();
   m_cardTimer->stop();
   m_curSta = Idle;
+  CardReader::instance().clearUid();
 
   ui->btnReadCard->setText(tr("开始验卡"));
 }
@@ -257,9 +272,7 @@ void CardPageWgt::writeOpen() {
   m_dataBuffer.clear();
 
   m_curSta = WriteReady;
-  // CardReader::instance().readUid();
   m_cardTimer->start(1000);
-  // CardReader::instance().writeData(m_dataBuffer);
 
   ui->btnWriteCard->setText(tr("结束写卡"));
 }
@@ -268,6 +281,7 @@ void CardPageWgt::writeClose() {
   m_cardUid.clear();
   m_cardTimer->stop();
   m_curSta = Idle;
+  CardReader::instance().clearUid();
 
   ui->btnWriteCard->setText(tr("开始写卡"));
 }
@@ -310,3 +324,5 @@ void CardPageWgt::on_btnReadCard_clicked() {
   }
   CardReader::instance().buzzer(500);
 }
+
+void CardPageWgt::on_btnClear_clicked() { ui->textBrowser->clear(); }
