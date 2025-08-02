@@ -193,7 +193,7 @@ int deserializeQrModel(const char *str, QrModel *model) {
           if (s0 && s1 && s2) {
             struct QrSample samp;
             samp.m_sampType = (SampType)strtoul(s0, NULL, 16);
-            samp.m_calibMethon = (ECalibrateMethod)strtoul(s1, NULL, 16);
+            samp.m_calibMethon = (calib::FiitingAlgo)strtoul(s1, NULL, 16);
             samp.m_paraLen = 0;
 
             // 单独解析参数列表

@@ -8,7 +8,8 @@ namespace calib {
 // 4. 逻辑斯蒂4参数  y = (a-d)/(1+(x/c)^b)+d
 
 class Log4PModel : public FitModel {
-  double m_p[4]{0};
+  // double m_p[4]{0};
+  std::array<double, 4> m_p{0};
   bool m_forceR0 = false;
 
  public:
@@ -19,13 +20,13 @@ class Log4PModel : public FitModel {
     if (x.size() != y.size() || x.size() < 4) return false;
     std::vector<double> xc(x.begin(), x.end());
     std::vector<double> yc(y.begin(), y.end());
-    bool ok =
-        mainlinefit(m_p, xc.data(), yc.data(), static_cast<int>(xc.size()));
+    bool ok = mainlinefit(m_p.data(), xc.data(), yc.data(),
+                          static_cast<int>(xc.size()));
     if (m_forceR0) m_p[3] = 0;
     return ok;
   }
   double predict(double x) const override {
-    return l4p(const_cast<double *>(m_p), 4, x);
+    return l4p(const_cast<double *>(m_p.data()), 4, x);
   }
   double inverse(double y) const override {
     if (m_forceR0) {
@@ -34,7 +35,7 @@ class Log4PModel : public FitModel {
       return A * std::pow(K / y - 1, 1.0 / B);
     }
     double x = 0;
-    calcons_l4p_WithLinit(const_cast<double *>(m_p), &x, y, m_lowLin,
+    calcons_l4p_WithLinit(const_cast<double *>(m_p.data()), &x, y, m_lowLin,
                           m_highLin);
     return x;
   }

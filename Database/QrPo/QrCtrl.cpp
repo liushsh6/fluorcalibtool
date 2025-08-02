@@ -3,13 +3,15 @@
 #include <cstring>
 #include <string>
 
+#include "Algorithm/Fitting/AlgoAgent.h"
+#include "Algorithm/Fitting/Interface/FitModel.h"
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
-#include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "Public/QrCode/CalibrateParam.h"
 
-#if 0
+#if 1
 
 void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
   // 1) 机型、批次号、序列号、过期时间
@@ -30,11 +32,11 @@ void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
 
   // 4) 峰值列表
   dst.m_peakLen = 0;
-  for (auto ptr : src->m_peakValuePtrVect) {
-    if (!ptr->m_isDelete) dst.m_peakLen++;
+  for (auto ptr : src->m_peakPtrVect) {
+    dst.m_peakLen++;
   }
   for (int i = 0; i < dst.m_peakLen; ++i) {
-    const PeakValuePtr &pv = src->m_peakValuePtrVect[i];
+    const PeakPtr &pv = src->m_peakPtrVect[i];
     dst.m_peakList[i].m_startPos = pv->m_startPos;
     dst.m_peakList[i].m_endPos = pv->m_endPos;
     dst.m_peakList[i].m_number = pv->m_number;
@@ -42,26 +44,26 @@ void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
 
   // 5) 项目列表
   dst.m_itemLen = 0;
-  for (auto ptr : src->m_itemPtrVect) {
-    if (!ptr->m_isDelete) dst.m_itemLen++;
+  for (auto ptr : src->m_subItemPtrVect) {
+    dst.m_itemLen++;
   }
   for (int i = 0; i < dst.m_itemLen; ++i) {
-    const ItemPtr &ip = src->m_itemPtrVect[i];
+    const SubItemPtr &siPtr = src->m_subItemPtrVect[i];
     QrItem &it = dst.m_itemList[i];
 
     // 基本字段
-    std::strncpy(it.m_name, ip->m_name.toUtf8().constData(), 20);
-    std::strncpy(it.m_unit, ip->m_unit.toUtf8().constData(), 20);
-    it.m_decimal = ip->m_decimal;
-    it.m_calcType = static_cast<CalculateType>(ip->m_calcType);
+    std::strncpy(it.m_name, siPtr->m_name.toUtf8().constData(), 20);
+    std::strncpy(it.m_unit, siPtr->m_unit.toUtf8().constData(), 20);
+    it.m_decimal = siPtr->m_decimal;
+    it.m_calcType = static_cast<CalculateType>(siPtr->m_calcType);
 
     // 范围标准
     it.m_rangeLen = 0;
-    for (auto ptr : ip->m_rangePtrVect) {
-      if (!ptr->m_isDelete) it.m_rangeLen++;
+    for (auto ptr : siPtr->m_rangePtrVect) {
+      it.m_rangeLen++;
     }
     for (int j = 0; j < it.m_rangeLen; ++j) {
-      const RangePtr &rp = ip->m_rangePtrVect[j];
+      const RangePtr &rp = siPtr->m_rangePtrVect[j];
       it.m_rangList[j].m_minValue = rp->m_minValue;
       it.m_rangList[j].m_maxValue = rp->m_maxValue;
       std::strncpy(it.m_rangList[j].m_label, rp->m_label.toUtf8().constData(),
@@ -70,25 +72,40 @@ void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
 
     // 样本数据
     it.m_sampLen = 0;
-    for (auto ptr : ip->m_sampPtrVect) {
-      if (!ptr->m_sampTypePtr->m_isDelete) it.m_sampLen++;
+    for (auto ptr : siPtr->m_fittingPtrVect) {
+      it.m_sampLen++;
     }
     for (int j = 0; j < it.m_sampLen; ++j) {
-      const SampPtr &sp = ip->m_sampPtrVect[j];
+      const SampPtr &sp = siPtr->m_fittingPtrVect[j];
       QrSample &qs = it.m_sampList[j];
 
       // 样本类别 & 定标方法
       qs.m_sampType = static_cast<SampType>(sp->m_sampTypePtr->m_sampType);
-      qs.m_calibMethon = static_cast<ECalibrateMethod>(sp->m_calibMethon);
+      qs.m_calibMethon = sp->m_calibMethon;
 
-      // 读取 5 个 double 校准参数
-      auto paraDoubleVect = CalibrateParam::cvtBytes2Param(sp->m_calParam);
-      if (paraDoubleVect.size() <= 5) {
-        qs.m_paraLen = paraDoubleVect.size();
-        for (int i = 0; i < paraDoubleVect.size(); i++) {
-          qs.m_paraList[i] = paraDoubleVect[i];
+      // 定标参数
+      auto fitModel = calib::create(qs.m_calibMethon);
+      if (fitModel->deserialise(sp->m_calibPara)) {
+        // TODO:这里要改成支持全部算法
+        qs.m_paraLen = 0;
+        for (int i = 0; i < 5; i++) {
+          qs.m_paraList[i] = i;
+        }
+      } else {
+        qs.m_paraLen = 0;
+        for (int i = 0; i < 5; i++) {
+          qs.m_paraList[i] = 0;
         }
       }
+
+      //  读取 5 个 double 校准参数
+      // auto paraDoubleVect = CalibrateParam::cvtBytes2Param(sp->m_calibPara);
+      // if (paraDoubleVect.size() <= 5) {
+      // qs.m_paraLen = paraDoubleVect.size();
+      // for (int i = 0; i < paraDoubleVect.size(); i++) {
+      //   qs.m_paraList[i] = paraDoubleVect[i];
+      // }
+      // }
     }
   }
 }

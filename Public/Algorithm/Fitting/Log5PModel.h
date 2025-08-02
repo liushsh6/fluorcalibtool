@@ -8,7 +8,8 @@ namespace calib {
 // 5.  逻辑斯蒂5参数  y = R + K / (1 +exp( -(A + Bln x + Cx))
 
 class Log5PModel : public FitModel {
-  double m_p[5]{0};
+  // double m_p[5]{0};
+  std::array<double, 5> m_p{0};
 
  public:
   bool fit(const std::vector<double> &x,
@@ -16,15 +17,15 @@ class Log5PModel : public FitModel {
     if (x.size() != y.size() || x.size() < 5) return false;
     std::vector<double> xc(x.begin(), x.end());
     std::vector<double> yc(y.begin(), y.end());
-    return mainlinefit5p(m_p, xc.data(), yc.data(),
+    return mainlinefit5p(m_p.data(), xc.data(), yc.data(),
                          static_cast<int>(xc.size()));
   }
   double predict(double x) const override {
-    return log5p(const_cast<double *>(m_p), 5, x);
+    return log5p(const_cast<double *>(m_p.data()), 5, x);
   }
   double inverse(double y) const override {
     double x = 0;
-    calcons_log5p_WithLinit(const_cast<double *>(m_p), &x, y, m_lowLin,
+    calcons_log5p_WithLinit(const_cast<double *>(m_p.data()), &x, y, m_lowLin,
                             m_highLin);
     return x;
   }

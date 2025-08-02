@@ -326,3 +326,51 @@ void CardPageWgt::on_btnReadCard_clicked() {
 }
 
 void CardPageWgt::on_btnClear_clicked() { ui->textBrowser->clear(); }
+
+void CardPageWgt::on_btnGenerateQRcode_clicked() {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+
+  std::string stdStrBuf;
+  if (ui->cbbDevice->currentIndex() == 0) {
+    QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+    ui->textBrowser->append(strBuf);
+    stdStrBuf = strBuf.toStdString();
+  } else {
+    QrModel model;
+    QrCtrl::convertItemToQrModel(ptr, model);
+    char *buf = serializeQrModel(&model);
+
+    QrModel model2;
+    int isOk = deserializeQrModel(buf, &model2);
+    if (!isOk) {
+      // 二维码生成失败
+      return;
+    }
+
+    stdStrBuf = buf;
+
+    ui->textBrowser->append(QByteArray::fromStdString(stdStrBuf));
+
+    if (stdStrBuf.size() >= 1023) {
+      QMessageBox::warning(this, tr("警告"), tr("数据太大无法生成二维码！"));
+    }
+  }
+
+  LOG_INFO << "generate qr code" << stdStrBuf.size();
+  std::string filePath = "out.png";
+  std::string errStr;
+  if (QrCodeSrv::writeQrCode(stdStrBuf, filePath, errStr)) {
+    // if (QrCodeSrv::writeQrCode(compData.toStdString(), filePath, errStr)) {
+    QMessageBox::warning(this, tr("警告"), QString::fromStdString(errStr));
+    return;
+  }
+
+  m_qrCode = QPixmap(QString::fromStdString(filePath));
+  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
+}
+
+void CardPageWgt::on_btnSaveQRcode_clicked() {
+  auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""), "*.png");
+  auto qrCode = ui->lblCode->pixmap(Qt::ReturnByValue);
+  qrCode.save(fileName);
+}

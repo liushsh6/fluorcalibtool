@@ -6,8 +6,7 @@
 
 class QrCtrl {
  public:
-  // static void convertItemToQrModel(const ItemPtr &src, QrModel
-  // &dst);
+  static void convertItemToQrModel(const ItemPtr &src, QrModel &dst);
 };
 
 #endif  // QRCTRL_H

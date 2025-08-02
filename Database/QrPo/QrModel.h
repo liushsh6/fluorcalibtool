@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "../Base/PoDef.h"
+#include "Algorithm/Fitting/Interface/FittingEnumDef.h"
 #include "Common/GlobalEnum.h"
 
 // #ifdef __cplusplus
@@ -14,7 +15,7 @@
 struct QrSample {
   SampType m_sampType; /** 样本类别 **/
 
-  ECalibrateMethod m_calibMethon; /** 定标方法 **/
+  calib::FiitingAlgo m_calibMethon; /** 定标方法 **/
 
   uint8_t m_paraLen;
   double m_paraList[5]; /** 定标参数 **/

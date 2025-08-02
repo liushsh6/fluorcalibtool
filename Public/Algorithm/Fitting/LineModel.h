@@ -8,7 +8,8 @@ namespace calib {
 // 1. 直线   y = k x + b
 
 class LineModel : public FitModel {
-  double m_p[2]{0, 0};  // k, b
+  // double m_p[2]{0, 0};  // k, b
+  std::array<double, 2> m_p{0};  // k,b
  public:
   bool fit(const std::vector<double> &x,
            const std::vector<double> &y) override {
@@ -16,7 +17,8 @@ class LineModel : public FitModel {
     // legacy C 接口需要 double* ，copy 一份确保只读
     std::vector<double> xc(x.begin(), x.end());
     std::vector<double> yc(y.begin(), y.end());
-    return linefit(m_p, xc.data(), yc.data(), static_cast<int>(xc.size()));
+    return linefit(m_p.data(), xc.data(), yc.data(),
+                   static_cast<int>(xc.size()));
   }
   double predict(double x) const override { return m_p[0] * x + m_p[1]; }
   double inverse(double y) const override {

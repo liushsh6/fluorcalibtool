@@ -23,7 +23,8 @@ namespace calib {
  *   并不相同，请勿混淆。
  */
 class Exp5PModel : public FitModel {
-  double m_p[5]{0};
+  // double m_p[5]{0};
+  std::array<double, 5> m_p{0};
 
  public:
   bool fit(const std::vector<double> &x,
@@ -32,14 +33,15 @@ class Exp5PModel : public FitModel {
     if (n != static_cast<int>(y.size()) || n < 5) return false;
     std::vector<double> xc(x.begin(), x.end());
     std::vector<double> yc(y.begin(), y.end());
-    return GetReferParasVal_Exponential5p(m_p, 4, xc.data(), yc.data(), n);
+    return GetReferParasVal_Exponential5p(m_p.data(), 4, xc.data(), yc.data(),
+                                          n);
   }
   double predict(double x) const override {
-    return exp5p(const_cast<double *>(m_p), 5, x);
+    return exp5p(const_cast<double *>(m_p.data()), 5, x);
   }
   double inverse(double y) const override {
     double x = 0;
-    calcons_exp5p_WithLinit(const_cast<double *>(m_p), &x, y, m_lowLin,
+    calcons_exp5p_WithLinit(const_cast<double *>(m_p.data()), &x, y, m_lowLin,
                             m_highLin);
     return x;
   }
