@@ -1,4 +1,4 @@
-#ifndef CARDREADER_H
+﻿#ifndef CARDREADER_H
 #define CARDREADER_H
 
 #include <QObject>
@@ -58,6 +58,7 @@ class CardReader : public QObject, public Singleton<CardReader> {
                  QByteArray data);
   void executeCmdQueue();
 
+ private:
   /** 把绝对块号映射成扇区号
    *  MIFARE 1 K：0-127 块，每 4 块一扇区；
    *  MIFARE 4 K：128-255 块，每 16 块一扇区。 */
