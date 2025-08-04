@@ -10,9 +10,9 @@ class APP_DLL_EXPORT RangePo {
   // QX_PERSISTABLE_HPP(RangePo)
  public:
   long m_id;
-  double m_minValue; /** 最小值 **/
-  double m_maxValue; /** 最大值 **/
-  QString m_label;   /** 标签 **/
+  float m_minValue; /** 最小值 **/
+  float m_maxValue; /** 最大值 **/
+  QString m_label;  /** 标签 **/
 
   SubItemPtr m_subItemPtr; /** 所属项目 **/
 };

@@ -313,7 +313,7 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
 
             QByteArray data;
             /* 只有后面一定还会再读块时才鉴权 */
-            if (secTemp != sector && i < blockCnt - 1) {
+            if (secTemp != sector /*&& i < blockCnt - 1*/) {
               sector = secTemp;
 
               // data.clear();
@@ -344,6 +344,9 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
         m_cardData.append(data.left(m_readSize - m_cardData.size()));
 
         LOG_DEBUG << "========" << m_cmdQueue.size();
+        if (m_cmdQueue.size() == 1) {
+          LOG_DEBUG << "okk";
+        }
         if (m_cmdQueue.isEmpty()) {
           LOG_DEBUG << "WHY1";
           if (m_cardData.size() < 6) {

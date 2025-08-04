@@ -116,7 +116,7 @@ void SubItemWgt::createLiveBindings() {
         Qt::UniqueConnection);
   };
 
-  auto bindSpinDouble = [this](QDoubleSpinBox *sb, double SubItemPo::*member) {
+  auto bindSpinDouble = [this](QDoubleSpinBox *sb, float SubItemPo::*member) {
     connect(
         sb, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
         [this, member](double v) {

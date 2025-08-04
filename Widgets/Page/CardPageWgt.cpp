@@ -38,6 +38,7 @@ void CardPageWgt::onEnter(EPageModel) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   ui->letName->setText(ptr->m_name);
   ui->letBatch->setText(ptr->m_batchNumber);
+  ui->letCode->setText(ptr->m_code);
   ui->sbxSerial->setValue(ptr->m_serialNumber);
   ui->detExpire->setDate(ptr->m_expiration);
 }
@@ -97,7 +98,7 @@ void CardPageWgt::readData(QByteArray buf) {
   QBuffer buffer1(&m_dataBuffer);
   buffer1.open(QIODevice::ReadOnly);
   QDataStream in(&buffer1);
-  in.setVersion(QDataStream::Qt_4_8);
+  in.setVersion(QDataStream::Qt_4_0);
   in.setByteOrder(QDataStream::BigEndian);
   in.setFloatingPointPrecision(QDataStream::SinglePrecision);
 
@@ -118,6 +119,7 @@ void CardPageWgt::readData(QByteArray buf) {
 
   ui->letName->setText(ptr->m_name);
   ui->letBatch->setText(ptr->m_batchNumber);
+  ui->letCode->setText(ptr->m_code);
   ui->sbxSerial->setValue(ptr->m_serialNumber);
   ui->detExpire->setDate(ptr->m_expiration);
   ui->textBrowser->append(ptr->toJson());
@@ -135,14 +137,15 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         m_dataBuffer.clear();
         ItemPtr ptr = DataSrv::instance().itemPtr();
         QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
-        out.setVersion(QDataStream::Qt_4_8);
+        out.setVersion(QDataStream::Qt_4_0);
         out.setByteOrder(QDataStream::BigEndian);
         out.setFloatingPointPrecision(QDataStream::SinglePrecision);
         // out << cg_cardVersion << ptr;
+        out << cg_cardVersion;
         serializeItemPo(out, ptr);
 
+        LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
         m_dataBuffer = qCompress(m_dataBuffer);
-        LOG_DEBUG << "==============" << m_dataBuffer.size();
 
         m_curSta = Write;
         CardReader::instance().writeData(m_dataBuffer);
@@ -343,7 +346,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
   std::string stdStrBuf;
   if (ui->cbbDevice->currentIndex() == 0) {
-    QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+    QString strBuf = QString("%1,%2").arg(ptr->m_code).arg(ptr->m_batchNumber);
     ui->textBrowser->append(strBuf);
     stdStrBuf = strBuf.toStdString();
   } else {

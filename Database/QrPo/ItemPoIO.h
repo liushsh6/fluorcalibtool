@@ -3,11 +3,11 @@
 
 #include <QDataStream>
 
-#include "Database/Po/FittingPo.h"
-#include "Database/Po/ItemPo.h"
-#include "Database/Po/PeakPo.h"
-#include "Database/Po/RangePo.h"
-#include "Database/Po/SubItemPo.h"
+#include "../Po/FittingPo.h"
+#include "../Po/ItemPo.h"
+#include "../Po/PeakPo.h"
+#include "../Po/RangePo.h"
+#include "../Po/SubItemPo.h"
 
 /*———————————————— 辅助宏 ————————————————*/
 #define WRITE_ENUM(e) out << static_cast<quint32>(e)
@@ -20,7 +20,8 @@
 
 /*───────────── 前置声明：子对象的序列化函数 ─────────────*/
 inline void serializeSubItemPo(QDataStream &, const SubItemPtr &);
-inline void deserializeSubItemPo(QDataStream &, SubItemPtr &);
+inline void deserializeSubItemPo(QDataStream &, SubItemPtr &,
+                                 SampTypePtrVect &);
 
 inline void serializeSampTypePo(QDataStream &, const SampTypePtr &);
 inline void deserializeSampTypePo(QDataStream &, SampTypePtr &);
@@ -52,15 +53,15 @@ inline void serializeItemPo(QDataStream &out, const ItemPtr &item) {
   WRITE_ENUM(item->m_bottomPeakType);
 
   /* ---- 关联关系 ---- */
-  /* 1) SubItemPo 列表 */
-  out << quint32(item->m_subItemPtrVect.size());
-  for (const SubItemPtr &sub : item->m_subItemPtrVect)
-    serializeSubItemPo(out, sub);
-
   /* 2) SampTypePo 列表 */
   out << quint32(item->m_sampTypePtrVect.size());
   for (const SampTypePtr &samp : item->m_sampTypePtrVect)
     serializeSampTypePo(out, samp);
+
+  /* 1) SubItemPo 列表 */
+  out << quint32(item->m_subItemPtrVect.size());
+  for (const SubItemPtr &sub : item->m_subItemPtrVect)
+    serializeSubItemPo(out, sub);
 
   /* 3) PeakPo 列表 */
   out << quint32(item->m_peakPtrVect.size());
@@ -78,7 +79,8 @@ inline void deserializeItemPo(QDataStream &in, ItemPtr &item) {
     return;
   }
 
-  item.reset(new ItemPo);  // 分配实例
+  // item.reset(new ItemPo);  // 分配实例
+  item = QSharedPointer<ItemPo>::create();
 
   /* ---- 基本字段 ---- */
   READ_ENUM(item->m_deviceType, DeviceType);
@@ -98,15 +100,6 @@ inline void deserializeItemPo(QDataStream &in, ItemPtr &item) {
   /* ---- 关联关系 ---- */
   quint32 cnt = 0;
 
-  /* 1) SubItemPo 列表 */
-  in >> cnt;
-  item->m_subItemPtrVect.resize(cnt);
-  for (quint32 i = 0; i < cnt; ++i) {
-    deserializeSubItemPo(in, item->m_subItemPtrVect[i]);
-    if (item->m_subItemPtrVect[i])  // 回填父指针
-      item->m_subItemPtrVect[i]->m_itemPtr = item;
-  }
-
   /* 2) SampTypePo 列表 */
   in >> cnt;
   item->m_sampTypePtrVect.resize(cnt);
@@ -114,6 +107,16 @@ inline void deserializeItemPo(QDataStream &in, ItemPtr &item) {
     deserializeSampTypePo(in, item->m_sampTypePtrVect[i]);
     if (item->m_sampTypePtrVect[i])
       item->m_sampTypePtrVect[i]->m_itemPtr = item;
+  }
+
+  /* 1) SubItemPo 列表 */
+  in >> cnt;
+  item->m_subItemPtrVect.resize(cnt);
+  for (quint32 i = 0; i < cnt; ++i) {
+    deserializeSubItemPo(in, item->m_subItemPtrVect[i],
+                         item->m_sampTypePtrVect);
+    if (item->m_subItemPtrVect[i])  // 回填父指针
+      item->m_subItemPtrVect[i]->m_itemPtr = item;
   }
 
   /* 3) PeakPo 列表 */
@@ -144,7 +147,9 @@ inline void deserializeRangePo(QDataStream &in, RangePtr &range) {
     return;
   }
 
-  range.reset(new RangePo);
+  // range.reset(new RangePo);
+  range = QSharedPointer<RangePo>::create();
+
   in >> range->m_id >> range->m_minValue >> range->m_maxValue >> range->m_label;
 }
 
@@ -167,7 +172,9 @@ inline void deserializeFittingPo(QDataStream &in, FittingPtr &fit) {
     return;
   }
 
-  fit.reset(new FittingPo);
+  // fit.reset(new FittingPo);
+  fit = QSharedPointer<FittingPo>::create();
+
   READ_ENUM(fit->m_calibMethon, calib::FiitingAlgo);
   in >> fit->m_calibPara >> fit->m_calibData;
 }
@@ -188,11 +195,16 @@ inline void serializeSubItemPo(QDataStream &out, const SubItemPtr &sub) {
   for (const RangePtr &r : sub->m_rangePtrVect) serializeRangePo(out, r);
 
   /* -- FittingPo 列表 -- */
+  std::sort(sub->m_fittingPtrVect.begin(), sub->m_fittingPtrVect.end(),
+            [](const FittingPtr &a, const FittingPtr &b) {
+              return a->m_id < b->m_id;
+            });
   out << quint32(sub->m_fittingPtrVect.size());
   for (const FittingPtr &f : sub->m_fittingPtrVect) serializeFittingPo(out, f);
 }
 
-inline void deserializeSubItemPo(QDataStream &in, SubItemPtr &sub) {
+inline void deserializeSubItemPo(QDataStream &in, SubItemPtr &sub,
+                                 SampTypePtrVect &stPtrVect) {
   quint8 hasData;
   in >> hasData;
   if (!hasData) {
@@ -200,7 +212,8 @@ inline void deserializeSubItemPo(QDataStream &in, SubItemPtr &sub) {
     return;
   }
 
-  sub.reset(new SubItemPo);
+  // sub.reset(new SubItemPo);
+  sub = QSharedPointer<SubItemPo>::create();
 
   in >> sub->m_name >> sub->m_unit >> sub->m_decimal;
   READ_ENUM(sub->m_calcType, CalculateType);
@@ -216,11 +229,15 @@ inline void deserializeSubItemPo(QDataStream &in, SubItemPtr &sub) {
   }
 
   /* -- FittingPo 列表 -- */
+  // auto &stPtrVect = sub->m_itemPtr->m_sampTypePtrVect;
+
   in >> cnt;
   sub->m_fittingPtrVect.resize(cnt);
   for (quint32 i = 0; i < cnt; ++i) {
     deserializeFittingPo(in, sub->m_fittingPtrVect[i]);
     if (sub->m_fittingPtrVect[i]) sub->m_fittingPtrVect[i]->m_subItemPtr = sub;
+    if (i < stPtrVect.size())
+      sub->m_fittingPtrVect[i]->m_sampTypePtr = stPtrVect[i];
   }
 }
 
@@ -246,7 +263,8 @@ inline void deserializeSampTypePo(QDataStream &in, SampTypePtr &samp) {
     return;
   }
 
-  samp.reset(new SampTypePo);
+  // samp.reset(new SampTypePo);
+  samp = QSharedPointer<SampTypePo>::create();
 
   READ_ENUM(samp->m_sampType, SampType);
 
@@ -281,7 +299,8 @@ inline void deserializePeakPo(QDataStream &in, PeakPtr &pk) {
     return;
   }
 
-  pk.reset(new PeakPo);
+  // pk.reset(new PeakPo);
+  pk = QSharedPointer<PeakPo>::create();
 
   in >> pk->m_id;
   READ_ENUM(pk->m_peakType, PeakType);
