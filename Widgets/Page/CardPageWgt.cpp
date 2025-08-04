@@ -17,6 +17,9 @@
 #include "QrCode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
 
+// ok
+#include "Database/QrPo/ItemPoIO.h"
+
 const quint8 cg_cardVersion = 0x01;
 
 CardPageWgt::CardPageWgt(QWidget *parent)
@@ -89,14 +92,17 @@ void CardPageWgt::readData(QByteArray buf) {
   LOG_DEBUG << buf.size() << buf.toHex();
 
   m_dataBuffer = qUncompress(buf);
+  LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
 
   QBuffer buffer1(&m_dataBuffer);
   buffer1.open(QIODevice::ReadOnly);
-  QDataStream out(&buffer1);
-  out.setVersion(QDataStream::Qt_4_8);
+  QDataStream in(&buffer1);
+  in.setVersion(QDataStream::Qt_4_8);
+  in.setByteOrder(QDataStream::BigEndian);
+  in.setFloatingPointPrecision(QDataStream::SinglePrecision);
 
   quint8 version;
-  out >> version;
+  in >> version;
 
   if (version != cg_cardVersion) {
     QMessageBox::warning(this, tr("提示"),
@@ -107,7 +113,8 @@ void CardPageWgt::readData(QByteArray buf) {
   }
 
   ItemPtr ptr;
-  out >> ptr;
+  // in >> ptr;
+  deserializeItemPo(in, ptr);
 
   ui->letName->setText(ptr->m_name);
   ui->letBatch->setText(ptr->m_batchNumber);
@@ -129,9 +136,13 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         ItemPtr ptr = DataSrv::instance().itemPtr();
         QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
         out.setVersion(QDataStream::Qt_4_8);
-        out << cg_cardVersion << ptr;
+        out.setByteOrder(QDataStream::BigEndian);
+        out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+        // out << cg_cardVersion << ptr;
+        serializeItemPo(out, ptr);
 
         m_dataBuffer = qCompress(m_dataBuffer);
+        LOG_DEBUG << "==============" << m_dataBuffer.size();
 
         m_curSta = Write;
         CardReader::instance().writeData(m_dataBuffer);
@@ -148,7 +159,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
       // ptr->m_serialNumber++;
       emit readyMessage(tr("写卡成功"));
       // TODO:
-      m_cardTimer->start(1000);
+      // m_cardTimer->start(1000);
     } else if (HXW523::ECS_NoCard != sta) {
       QMessageBox::warning(this, tr("提示"), text);
     }
@@ -169,7 +180,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
     m_curSta = ReadReady;
     if (HXW523::ECS_Success == sta) {
       emit readyMessage(tr("读卡成功"));
-      m_cardTimer->start(1000);
+      // m_cardTimer->start(1000);
     } else if (HXW523::ECS_NoCard != sta) {
       m_cardUid.clear();
       QMessageBox::warning(this, tr("提示"), text);

@@ -76,7 +76,7 @@ void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
       it.m_sampLen++;
     }
     for (int j = 0; j < it.m_sampLen; ++j) {
-      const SampPtr &sp = siPtr->m_fittingPtrVect[j];
+      const FittingPtr &sp = siPtr->m_fittingPtrVect[j];
       QrSample &qs = it.m_sampList[j];
 
       // 样本类别 & 定标方法

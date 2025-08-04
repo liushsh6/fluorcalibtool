@@ -26,6 +26,6 @@ class APP_DLL_EXPORT FittingPo : public APo {
 
 QX_REGISTER_HPP_PO(FittingPo, APo, 0)
 
-typedef QSharedPointer<FittingPo> SampPtr;
+typedef QSharedPointer<FittingPo> FittingPtr;
 
 #endif  // FITTINGPO_H
