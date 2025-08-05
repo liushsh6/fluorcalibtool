@@ -3,7 +3,6 @@
 
 #include <vector>
 
-// #include "Database/Base/PoDef.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/SubItemPo.h"
 
@@ -14,6 +13,7 @@ class SignalAnalyzer {
  public:
   SignalAnalyzer();
   void setPeakVect(PeakPtrVect peakVect);
+  void setPeakVect(std::vector<range_t> rVect, std::vector<int> nVect);
   std::vector<uint16_t> findPeaks(QByteArray rawData, bool rmBase);
 
   std::vector<double> calcPeakResult(PeakAlgor algo);

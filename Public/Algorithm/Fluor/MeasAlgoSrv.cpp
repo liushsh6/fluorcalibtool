@@ -1,7 +1,9 @@
 #include "MeasAlgoSrv.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <stdexcept>
 
 int MeasAlgoSrv::sm_radius = 3;
 std::vector<double> MeasAlgoSrv::sm_kernel = {0.03, 0.1, 0.2, 0.34,

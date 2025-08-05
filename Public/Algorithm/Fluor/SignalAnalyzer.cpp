@@ -1,9 +1,10 @@
 #include "SignalAnalyzer.h"
 
 #include <cmath>
-#include <limits>
+#include <cstdint>
 
 #include "Database/Base/PoDef.h"
+#include "Utils/MacrosLog.h"
 
 int SignalAnalyzer::sm_radius = 3;
 std::vector<double> SignalAnalyzer::sm_kernel = {0.03, 0.1, 0.2, 0.34,
@@ -47,28 +48,50 @@ static const std::map<CalculateType, CalcFunc> gc_calcMap = {
 SignalAnalyzer::SignalAnalyzer() {}
 
 void SignalAnalyzer::setPeakVect(PeakPtrVect peakVect) {
-  m_peakMap = {{PeakType::PT_X1, nullptr},
-               {PeakType::PT_X2, nullptr},
-               {PeakType::PT_X3, nullptr},
-               {PeakType::PT_X4, nullptr}};
+  m_peakMap[PeakType::PT_X1].clear();
+  m_peakMap[PeakType::PT_X2].clear();
+  m_peakMap[PeakType::PT_X3].clear();
+  m_peakMap[PeakType::PT_X4].clear();
+
   for (auto peak : peakVect) {
     m_peakMap[peak->m_peakType] = peak;
   }
 }
 
+void SignalAnalyzer::setPeakVect(std::vector<range_t> rVect,
+                                 std::vector<int> nVect) {
+  // m_peakMap[PeakType::PT_X1].clear();
+  // m_peakMap[PeakType::PT_X2].clear();
+  // m_peakMap[PeakType::PT_X3].clear();
+  // m_peakMap[PeakType::PT_X4].clear();
+
+  for (int i = 0; i < rVect.size(); i++) {
+    PeakPtr ptr(new PeakPo);
+    ptr->m_startPos = rVect[i].first;
+    ptr->m_endPos = rVect[i].second;
+    ptr->m_number = nVect[i];
+    ptr->m_peakType = (PeakType)i;
+    m_peakMap[ptr->m_peakType] = ptr;
+  }
+}
+
 std::vector<uint16_t> SignalAnalyzer::findPeaks(QByteArray rawData,
                                                 bool rmBase) {
-  auto rsSize = rawData.size() / 2 - 1;
-  if (rsSize < 0) return {};
+  if (rawData.size() < 4 || (rawData.size() & 1)) return {};
 
-  m_rawSignal.clear();
-  m_rawSignal.resize(rsSize);
+  auto sampleCount = rawData.size() / 2 - 2;
+  if (sampleCount < 0) return {};
 
   m_maxSignal = 0;
-  for (int i = 2; i < rawData.size(); i += 2) {
-    uint16_t yDat = ((uchar)rawData.at(i) << 8) + (uchar)rawData.at(i + 1);
-    m_rawSignal[i / 2 - 1] = yDat;
-    if (m_maxSignal < yDat) m_maxSignal = yDat;
+  m_rawSignal.clear();
+  m_rawSignal.resize(sampleCount);
+  for (int sigIdx = 0; sigIdx < sampleCount; ++sigIdx) {
+    int byteIdx = (sigIdx + 2) * 2;  // real byte offset
+
+    uint16_t yDat = (static_cast<uchar>(rawData[byteIdx]) << 8) |
+                    static_cast<uchar>(rawData[byteIdx + 1]);
+    m_rawSignal[sigIdx] = yDat;
+    m_maxSignal = std::max(m_maxSignal, yDat);
   }
 
   if (rmBase) {
@@ -80,7 +103,10 @@ std::vector<uint16_t> SignalAnalyzer::findPeaks(QByteArray rawData,
 
   m_peaks.clear();
   for (auto peak : m_peakMap.values()) {
-    m_peaks.push_back(findHighestPeak(peak->m_startPos, peak->m_endPos));
+    if (peak) {
+      LOG_DEBUG << peak->m_startPos << peak->m_endPos;
+      m_peaks.push_back(findHighestPeak(peak->m_startPos, peak->m_endPos));
+    }
   }
   return m_peaks;
 }
@@ -132,39 +158,42 @@ std::vector<double> SignalAnalyzer::calcFinalResult() {
 const std::vector<uint16_t> &SignalAnalyzer::rawSignal() const {
   return m_rawSignal;
 }
-
 double SignalAnalyzer::areaMethod(PeakType peakType, int pos) {
-  auto peak = m_peakMap[peakType];
-  if (peak == nullptr) return 0;
+  if (!m_peakMap.contains(peakType)) return 0;
+  auto peak = m_peakMap.value(peakType);
+  if (!peak) return 0;
 
-  int left = peak->m_startPos - pos / 2;
-  if (left < 0) left = 0;
-  int right = peak->m_endPos + pos / 2 - 1;
-  if (right >= m_rawSignal.size()) right = m_rawSignal.size() - 1;
+  int left = std::max((quint32)0, pos - peak->m_number / 2);
+  int right =
+      std::min((quint32)m_rawSignal.size() - 1, pos + peak->m_number / 2 - 1);
+
+  if (left > right) return 0;
 
   double sum = 0;
-  for (int i = left; i < right; i++) {
-    sum += (m_rawSignal[i] /* - m_baseLine*/);
+  for (int i = left; i <= right; i++) {
+    sum += (m_rawSignal[i] /* - m_baseLine */);
   }
-
   return sum;
 }
 
 double SignalAnalyzer::meanMethod(PeakType peakType, int pos) {
-  auto peak = m_peakMap[peakType];
-  if (peak == nullptr) return 0;
+  if (!m_peakMap.contains(peakType)) return 0;
+  auto peak = m_peakMap.value(peakType);
+  if (!peak) return 0;
 
-  int left = peak->m_startPos - pos / 2;
-  if (left < 0) left = 0;
-  int right = peak->m_endPos + pos / 2 - 1;
-  if (right >= m_rawSignal.size()) right = m_rawSignal.size() - 1;
+  int left = std::max((quint32)0, pos - peak->m_number / 2);
+  int right =
+      std::min((quint32)m_rawSignal.size() - 1, pos + peak->m_number / 2 - 1);
+
+  if (left > right) return 0;
 
   double sum = 0;
-  for (int i = left; i < right; i++) {
-    sum += (m_rawSignal[i] /* - m_baseLine*/);
+  int count = right - left + 1;
+  for (int i = left; i <= right; i++) {
+    sum += (m_rawSignal[i] /* - m_baseLine */);
   }
 
-  return (sum / peak->m_number);
+  return count > 0 ? (sum / count) : 0;
 }
 
 double SignalAnalyzer::calcResult(CalculateType ct, double x1, double x2,

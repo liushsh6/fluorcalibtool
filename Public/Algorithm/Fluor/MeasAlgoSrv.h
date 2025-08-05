@@ -1,6 +1,9 @@
 #ifndef MEASALGOSRV_H
 #define MEASALGOSRV_H
 
+#include <cstdint>
+#include <vector>
+
 class MeasAlgoSrv {
  public:
   static bool areaMethod(const std::vector<uint16_t> &data, int num,
