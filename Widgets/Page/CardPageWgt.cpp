@@ -346,7 +346,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
   std::string stdStrBuf;
   if (ui->cbbDevice->currentIndex() == 0) {
-    QString strBuf = QString("%1,%2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+    QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
     ui->textBrowser->append(strBuf);
     stdStrBuf = strBuf.toStdString();
   } else {
