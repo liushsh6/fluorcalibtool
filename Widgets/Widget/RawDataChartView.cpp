@@ -1,4 +1,4 @@
-#include "RawDataChartView.h"
+﻿#include "RawDataChartView.h"
 
 #include <QChart>
 #include <QHBoxLayout>
@@ -71,6 +71,8 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
 
   int i = 0;
   for (const auto &peak : m_peakMap) {
+    if (i >= peakPos.size()) break;
+
     QLineSeries *peakLine = new QLineSeries(chart);
     peakLine->append(peakPos[i], 0);                      // 底部
     peakLine->append(peakPos[i], rawSignal[peakPos[i]]);  // 顶部

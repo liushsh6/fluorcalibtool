@@ -1,4 +1,4 @@
-#include "DebugPageWgt.h"
+﻿#include "DebugPageWgt.h"
 
 #include <QMessageBox>
 #include <QScrollBar>
@@ -209,25 +209,25 @@ void DebugPageWgt::on_btnTest_clicked() {
 
 void DebugPageWgt::initPeak() {
   // 0
-  ui->cbbCalcType->addItem("X1", (int)CalculateType::CT_X1);
+  // ui->cbbCalcType->addItem("X1", (int)CalculateType::CT_X1);
 
-  ui->cbbCalcType->addItem("X2", (int)CalculateType::CT_X2);
-  ui->cbbCalcType->addItem("X1/X2", (int)CalculateType::CT_X1_X2);
-  ui->cbbCalcType->addItem("X2/X1", (int)CalculateType::CT_X2_X1);
+  // ui->cbbCalcType->addItem("X2", (int)CalculateType::CT_X2);
+  // ui->cbbCalcType->addItem("X1/X2", (int)CalculateType::CT_X1_X2);
+  // ui->cbbCalcType->addItem("X2/X1", (int)CalculateType::CT_X2_X1);
 
-  ui->cbbCalcType->addItem("X3", (int)CalculateType::CT_X3);
-  ui->cbbCalcType->addItem("X1/X3", (int)CalculateType::CT_X1_X3);
-  ui->cbbCalcType->addItem("X2/X3", (int)CalculateType::CT_X2_X3);
-  ui->cbbCalcType->addItem("X3/X1", (int)CalculateType::CT_X3_X1);
-  ui->cbbCalcType->addItem("X3/X2", (int)CalculateType::CT_X3_X2);
+  // ui->cbbCalcType->addItem("X3", (int)CalculateType::CT_X3);
+  // ui->cbbCalcType->addItem("X1/X3", (int)CalculateType::CT_X1_X3);
+  // ui->cbbCalcType->addItem("X2/X3", (int)CalculateType::CT_X2_X3);
+  // ui->cbbCalcType->addItem("X3/X1", (int)CalculateType::CT_X3_X1);
+  // ui->cbbCalcType->addItem("X3/X2", (int)CalculateType::CT_X3_X2);
 
-  ui->cbbCalcType->addItem("X4", (int)CalculateType::CT_X4);
-  ui->cbbCalcType->addItem("X1/X4", (int)CalculateType::CT_X1_X4);
-  ui->cbbCalcType->addItem("X2/X4", (int)CalculateType::CT_X2_X4);
-  ui->cbbCalcType->addItem("X3/X4", (int)CalculateType::CT_X3_X4);
-  ui->cbbCalcType->addItem("X4/X1", (int)CalculateType::CT_X4_X1);
-  ui->cbbCalcType->addItem("X4/X2", (int)CalculateType::CT_X4_X2);
-  ui->cbbCalcType->addItem("X4/X3", (int)CalculateType::CT_X4_X3);
+  // ui->cbbCalcType->addItem("X4", (int)CalculateType::CT_X4);
+  // ui->cbbCalcType->addItem("X1/X4", (int)CalculateType::CT_X1_X4);
+  // ui->cbbCalcType->addItem("X2/X4", (int)CalculateType::CT_X2_X4);
+  // ui->cbbCalcType->addItem("X3/X4", (int)CalculateType::CT_X3_X4);
+  // ui->cbbCalcType->addItem("X4/X1", (int)CalculateType::CT_X4_X1);
+  // ui->cbbCalcType->addItem("X4/X2", (int)CalculateType::CT_X4_X2);
+  // ui->cbbCalcType->addItem("X4/X3", (int)CalculateType::CT_X4_X3);
 
   // 1
   for (int i = 0; i < 4; i++) {
@@ -387,6 +387,6 @@ void DebugPageWgt::on_btnClearAll_clicked() {
   // 移除表格图表视图
   m_dataModel->removeRows(0, m_dataModel->rowCount());
   m_resultModel->removeRows(0, m_resultModel->rowCount());
-  m_statisModel->removeRows(0, m_statisModel->rowCount());
+  // m_statisModel->removeRows(0, m_statisModel->rowCount());
   ui->chartWgt->removeAllRawData();
 }

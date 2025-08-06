@@ -1,4 +1,4 @@
-#include "TcpSocket.h"
+﻿#include "TcpSocket.h"
 
 #include "Public/NetWork/Protocol/HandShake.h"
 
@@ -18,6 +18,8 @@ TcpSocket::TcpSocket(QObject *parent) : QObject{parent} {
 void TcpSocket::connectToHost(const QString &hostName) {
   m_socket->connectToHost(hostName, 10087, QTcpSocket::ReadWrite,
                           QTcpSocket::AnyIPProtocol);
+  auto isOk = m_socket->waitForConnected();
+  LOG_INFO << isOk;
 }
 
 bool TcpSocket::sendFrame(Instruction instr, QByteArray data, int timeout) {
