@@ -8,12 +8,14 @@ namespace calib {}
 namespace calib {
 
 // 2. 多项式  y = Σ a_i x^i
-
 class PolyModel : public FitModel {
+  int m_degree;
   std::vector<double> m_para;  // a0..an
  public:
-  explicit PolyModel(int degree = 3) : m_para(degree + 1, 0) {
+  explicit PolyModel(int degree = 3) : m_degree(degree) {
     if (degree < 0) throw std::invalid_argument("degree < 0");
+
+    m_para.resize(degree + 1, 0);
   }
 
   bool fit(const std::vector<double> &x,
@@ -61,7 +63,7 @@ class PolyModel : public FitModel {
     QByteArray out;
     QDataStream ds(&out, QIODevice::WriteOnly);
     ds.setVersion(QDataStream::Qt_4_8);
-    ds << quint8(0x02) << m_para;
+    ds << quint8(0x02) << m_para << m_degree;
     return out;
   }
 
@@ -72,12 +74,13 @@ class PolyModel : public FitModel {
     quint8 tag;
     ds >> tag;
     if (tag != 0x02) return false;
-    ds >> m_para;
+    ds >> m_para >> m_degree;
     return ds.status() == QDataStream::Ok;
   }
 
   std::string toString() const override {
     std::ostringstream os;
+    os << "n=" << m_degree << "\n";
     for (size_t i = 0; i < m_para.size(); ++i) {
       if (i) os << "\n";
       os << "a" << i << '=' << m_para[i];

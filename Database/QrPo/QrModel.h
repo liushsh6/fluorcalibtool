@@ -6,7 +6,6 @@
 
 #include "../Base/PoDef.h"
 #include "Algorithm/Fitting/Interface/FittingEnumDef.h"
-#include "Common/GlobalEnum.h"
 
 // #ifdef __cplusplus
 // extern "C" {

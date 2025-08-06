@@ -107,6 +107,7 @@ SOURCES += \
     Public/QrCode/QrCodeCombo.cpp \
     Public/QrCode/QrCodeItem.cpp \
     Public/QrCode/QrCodeSrv.cpp \
+    Public/Settings/SysCfg.cpp \
     Public/Widgets/ClickableLabel.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
@@ -179,7 +180,6 @@ HEADERS += \
     Public/Algorithm/Fluor/SignalAnalyzer.h \
     Public/CardReader/CardReader.h \
     Public/CardReader/HXW523.h \
-    Public/Common/GlobalEnum.h \
     Public/NetWork/Frame/CDFactory.h \
     Public/NetWork/Frame/ICmdData.h \
     Public/NetWork/Frame/InstrDef.h \
@@ -188,9 +188,13 @@ HEADERS += \
     Public/NetWork/Protocol/HandShake.h \
     Public/NetWork/TcpSocket.h \
     Public/QrCode/CalibrateParam.h \
+    Public/QrCode/GlobalEnum.h \
     Public/QrCode/QrCodeCombo.h \
     Public/QrCode/QrCodeItem.h \
     Public/QrCode/QrCodeSrv.h \
+    Public/Settings/AppConfig.h \
+    Public/Settings/EnumSets.h \
+    Public/Settings/SysCfg.h \
     Public/Utils/CharCode.h \
     Public/Utils/EnumString.h \
     Public/Utils/MacrosLog.h \

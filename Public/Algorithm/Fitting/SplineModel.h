@@ -99,11 +99,10 @@ class SplineModel : public FitModel {
     std::ostringstream os;
     int seg = static_cast<int>(m_para.size()) / 5;
     for (int i = 0; i < seg; ++i) {
-      if (i) os << " | ";
+      if (i) os << "\n";
       os << "seg" << i << ": a=" << m_para[5 * i + 2]
          << ", b=" << m_para[5 * i + 1] << ", c=" << m_para[5 * i]
-         << ", R=" << m_para[5 * i + 3] << ", x_i=" << m_para[5 * i + 4]
-         << "\n";
+         << ", R=" << m_para[5 * i + 3] << ", x=" << m_para[5 * i + 4];
     }
     return os.str();
   }

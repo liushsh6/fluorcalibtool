@@ -1,11 +1,10 @@
 ﻿#include "JzgCtrl.h"
 
-#include "Database/Po/SubItemPo.h"
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
-#include "Database/Po/FittingPo.h"
 #include "Database/Po/SampTypePo.h"
-#include "QrCode/CalibrateParam.h"
+#include "Database/Po/SubItemPo.h"
 
 JzgCtrl::JzgCtrl() {}
 

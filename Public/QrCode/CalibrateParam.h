@@ -3,7 +3,7 @@
 
 #include <QByteArray>
 
-#include "Common/GlobalEnum.h"
+#include "GlobalEnum.h"
 
 class CalibrateParam {
  public:

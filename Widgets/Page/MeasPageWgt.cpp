@@ -397,6 +397,7 @@ void MeasPageWgt::on_btnMeasure_clicked() {
   ContiMeasRqs rqs;
   rqs.m_count = igPtr->m_collectingPoints;
   rqs.m_times = ui->sbxCount->value();
+  rqs.m_interval = ui->sbxInterval->value();
   TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure, rqs.toJson());
 }
 

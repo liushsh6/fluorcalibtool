@@ -13,7 +13,7 @@
 
 namespace calib {
 inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int segCnt = -1,
-                                       int power = -1) {
+                                       int power = 3) {
   QSharedPointer<FitModel> fitModel;
   switch (algo) {
     case calib::FiitingAlgo::Linear:
