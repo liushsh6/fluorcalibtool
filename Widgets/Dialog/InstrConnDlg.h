@@ -26,6 +26,9 @@ class InstrConnDlg : public QDialog, public Singleton<InstrConnDlg> {
  public:
   ~InstrConnDlg();
 
+  void showEvent(QShowEvent *e) override;
+  void hideEvent(QHideEvent *e) override;
+
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
   void errorOccurred(QAbstractSocket::SocketError err);

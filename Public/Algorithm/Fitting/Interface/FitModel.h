@@ -18,44 +18,6 @@
 
 namespace calib {
 
-#if 0
-namespace detail {
-inline std::vector<double> splitDoubles(const std::string &csv) {
-  std::vector<double> v;
-  std::stringstream ss(csv);
-  std::string tok;
-  while (std::getline(ss, tok, ',')) v.push_back(std::stod(tok));
-  return v;
-}
-inline std::string joinDoubles(const std::vector<double> &v) {
-  std::ostringstream os;
-  os << std::setprecision(15);
-  for (size_t i = 0; i < v.size(); ++i) {
-    if (i) os << ',';
-    os << v[i];
-  }
-  return os.str();
-}
-// 整数版本，避免 index→double→index 的精度损失与多余小数
-inline std::vector<int> splitInts(const std::string &csv) {
-  std::vector<int> v;
-  std::stringstream ss(csv);
-  std::string tok;
-  while (std::getline(ss, tok, ',')) v.push_back(std::stoi(tok));
-  return v;
-}
-inline std::string joinInts(const std::vector<int> &v) {
-  std::ostringstream os;
-  for (size_t i = 0; i < v.size(); ++i) {
-    if (i) os << ',';
-    os << v[i];
-  }
-  return os.str();
-}
-}  // namespace detail
-
-#endif
-
 class FitModel {
  public:
   virtual ~FitModel() = default;
@@ -71,8 +33,6 @@ class FitModel {
     m_highLin = hi;
   }
 
-  // virtual std::string serialise() const = 0;           // params → string
-  // virtual bool deserialise(const std::string &s) = 0;  // string → params
   virtual std::string toString() const = 0;  // human‑readable
 
   virtual QByteArray serialise() const = 0;      // params → QByteArray
@@ -80,9 +40,13 @@ class FitModel {
   // virtual QString toString() const = 0;               // 人可读
 
  protected:
-  // default search interval for y→x inversion
+  // 线性范围
   double m_lowLin = 0.0;
   double m_highLin = 1e6;
+
+  // // 参数
+  // std::vector<double> m_para;
+  // std::vector<std::string> m_paraStr;
 };
 }  // namespace calib
 

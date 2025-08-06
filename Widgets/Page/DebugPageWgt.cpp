@@ -204,6 +204,7 @@ void DebugPageWgt::on_btnTest_clicked() {
   ContiMeasRqs rqs;
   rqs.m_count = 600;
   rqs.m_times = ui->sbxCount->value();
+  rqs.m_interval = ui->sbxInterval->value();
   TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure, rqs.toJson());
 }
 

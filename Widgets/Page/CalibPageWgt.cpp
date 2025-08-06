@@ -127,7 +127,9 @@ void CalibPageWgt::onSwitchFitting() {
       m_calibModel->setData(m_calibModel->index(i, 1), yVect[i]);
     }
 
-    auto fitModel = calib::create(fitting->m_calibMethon);
+    auto fitModel =
+        calib::create(fitting->m_calibMethon, ui->sbxNumOfStep->value(),
+                      ui->sbxPower->value());
     if (fitModel->deserialise(fitting->m_calibPara))
       ui->textBrowser->setPlainText(
           QString::fromStdString(fitModel->toString()));
@@ -294,7 +296,8 @@ void CalibPageWgt::on_btnClearFP_clicked() {
 void CalibPageWgt::on_btnFitting_clicked() {
   auto algo =
       static_cast<calib::FiitingAlgo>(ui->cbbFittingAlgo->currentIndex());
-  auto fitModel = calib::create(algo, ui->sbxPower->value());
+  auto fitModel =
+      calib::create(algo, ui->sbxNumOfStep->value(), ui->sbxPower->value());
   if (fitModel == nullptr) return;
 
   std::vector<double> xVect, yVect;

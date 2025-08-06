@@ -46,18 +46,23 @@ ItemPageWgt::~ItemPageWgt() { delete ui; }
 void ItemPageWgt::onEnter(EPageModel) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
+  QSignalBlocker blocker(this);
+
   // 基本参数 &测试参数
-  loadItemToUi(ptr);
+  this->loadItemToUi(ptr);
 
   // 峰值信息
   const auto &peaks = ptr->m_peakPtrVect;
   ui->cbbPeakSize->setCurrentIndex(peaks.size() - 2);
-  on_cbbSubItemSize_currentIndexChanged(peaks.size() - 2);
+  this->adjustPeakCount(peaks.size());
+  // this->on_cbbPeakSize_currentIndexChanged(peaks.size() - 2);
 
   // 子项目信息
   const auto &subs = ptr->m_subItemPtrVect;
   ui->cbbSubItemSize->setCurrentIndex(subs.size() - 1);
-  on_cbbSubItemSize_currentIndexChanged(subs.size() - 1);
+  this->adjustSubItemCount(subs.size());
+  // this->on_cbbSubItemSize_currentIndexChanged(subs.size() - 1);
+
   for (int i = 0; i < m_subItemWgtVect.size() && i < subs.size(); ++i) {
     m_subItemWgtVect[i]->setSubItemPtr(subs.at(i));
   }
@@ -346,6 +351,7 @@ void ItemPageWgt::loadSpTyModel(const ItemPtr &ptr) {
 
 void ItemPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
   adjustSubItemCount(idx + 1);
+  emit valueChange();
 }
 
 void ItemPageWgt::initTable() {
@@ -484,6 +490,7 @@ void ItemPageWgt::adjustPeakCount(int newCount) {
 
 void ItemPageWgt::on_cbbPeakSize_currentIndexChanged(int index) {
   adjustPeakCount(index + 2);
+  emit valueChange();
 }
 
 void ItemPageWgt::on_cbxIsTop_clicked(bool checked) {

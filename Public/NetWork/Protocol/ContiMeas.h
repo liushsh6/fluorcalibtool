@@ -5,14 +5,16 @@
 
 class ContiMeasRqs : public cdt::ICmdData {
  public:
-  int m_times;  // 测量次数
-  int m_count;  // 测量数量
+  int m_times;     // 测量次数
+  int m_count;     // 测量数量
+  int m_interval;  // 间隔时间
 
  public:
   QByteArray toJson() override {
     QVariantMap obj;
     obj.insert("times", m_times);
-    obj.insert("count", m_count);
+    obj.insert("count", m_count);  // Interval
+    obj.insert("interval", m_interval);
 
     return construct(obj);
   }
@@ -27,6 +29,11 @@ class ContiMeasRqs : public cdt::ICmdData {
 
     if (obj.contains("count")) {
       m_count = obj.value("count").toInt();
+    } else
+      return false;
+
+    if (obj.contains("interval")) {
+      m_interval = obj.value("interval").toInt();
     } else
       return false;
 

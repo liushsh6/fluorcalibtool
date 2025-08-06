@@ -6,6 +6,8 @@
 
 // PAGE
 #include "Public/NetWork/TcpSocket.h"
+#include "Settings/AppConfig.h"
+#include "Settings/SysCfg.h"
 #include "Widgets/Dialog/InstrConnDlg.h"
 #include "Widgets/Dialog/LoginDlg.h"
 #include "Widgets/Page/CalibPageWgt.h"
@@ -32,10 +34,10 @@ MainWindow::MainWindow(QWidget *parent)
   ui->setupUi(this);
 
   resize(1480, 870);
-  setWindowTitle(
-      QString("%1(%2)").arg(windowTitle()).arg(MainCtrl::instance().version()));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.1"));
 
   this->createDb();
+  this->createSet();
   this->createPages();
   this->initStatusBar();
 }
@@ -54,6 +56,11 @@ void MainWindow::closeEvent(QCloseEvent *e) {
   } else {
     e->ignore();  // 取消关闭
   }
+}
+
+void MainWindow::createSet() {
+  cfg::App::instance().setFileName("config.ini");
+  cfg::App::instance().createSettings<SysCfg>("System");
 }
 
 void MainWindow::createDb() {

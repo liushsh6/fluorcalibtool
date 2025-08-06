@@ -4,7 +4,6 @@
 #include <QObject>
 
 #include "../Base/APo.h"
-#include "Public/Common/GlobalEnum.h"
 
 class SubItemPo;
 class SampTypePo;
