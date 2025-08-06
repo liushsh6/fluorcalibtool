@@ -1,4 +1,4 @@
-#ifndef APPCONFIG_H
+﻿#ifndef APPCONFIG_H
 #define APPCONFIG_H
 
 #include <QDebug>
@@ -94,7 +94,7 @@ class App : public Singleton<App> {
 };
 
 template <class T>
-void register_config(T& t) {
+inline void register_config(T& t) {
   Q_UNUSED(t)
   LOG_INFO;
 }

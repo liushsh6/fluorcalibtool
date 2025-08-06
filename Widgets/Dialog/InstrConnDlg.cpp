@@ -10,7 +10,7 @@ InstrConnDlg::InstrConnDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::InstrConnDlg) {
   ui->setupUi(this);
 
-  // ui->ip->setText("192.168.3.240");
+  ui->ip->setText("192.168.3.240");
   ui->lblNetSta->setStyleSheet("background-color:red");
 
   connect(&TcpSocket::instance(),
@@ -23,15 +23,15 @@ InstrConnDlg::InstrConnDlg(QWidget *parent)
 InstrConnDlg::~InstrConnDlg() { delete ui; }
 
 void InstrConnDlg::showEvent(QShowEvent *e) {
-  ui->ip->setText(cfg::App::instance().read<SysCfg>().m_ipAddress);
+  // ui->ip->setText(cfg::App::instance().read<SysCfg>().m_ipAddress);
 
   QDialog::showEvent(e);
 }
 
 void InstrConnDlg::hideEvent(QHideEvent *e) {
-  SysCfg cfg;
-  cfg.m_ipAddress = ui->ip->text();
-  cfg::App::instance().write(cfg);
+  // SysCfg cfg;
+  // cfg.m_ipAddress = ui->ip->text();
+  // cfg::App::instance().write(cfg);
 }
 
 void InstrConnDlg::stateChanged(QAbstractSocket::SocketState sta) {
