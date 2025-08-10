@@ -34,7 +34,7 @@ MainWindow::MainWindow(QWidget *parent)
   ui->setupUi(this);
 
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.1"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.2"));
 
   this->createDb();
   this->createSet();

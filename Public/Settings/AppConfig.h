@@ -158,6 +158,7 @@ class CfgClass : public Singleton<CfgClass<Config>> {
   void registerConfigIfNeeded() {
     if (!m_registered) {
       register_config<CfgClass<Config>>(*this);
+      // register_config(*this);
       m_registered = true;
     }
   }
@@ -199,5 +200,9 @@ class CfgClass : public Singleton<CfgClass<Config>> {
 };
 
 }  // namespace cfg
+
+#define REGISTER_APP_CONFIG(Config) \
+  template <>                       \
+  void cfg::register_config(cfg::CfgClass<Config>&);
 
 #endif  // APPCONFIG_H

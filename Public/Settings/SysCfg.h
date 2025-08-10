@@ -1,4 +1,4 @@
-#ifndef SYSCFG_H
+﻿#ifndef SYSCFG_H
 #define SYSCFG_H
 
 #include "AppConfig.h"
@@ -13,5 +13,7 @@ class SysCfg {
   }
   bool operator!=(const SysCfg& other) const { return !(*this == other); }
 };
+
+REGISTER_APP_CONFIG(SysCfg)
 
 #endif  // SYSCFG_H

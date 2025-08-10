@@ -28,7 +28,7 @@ void InstrConnDlg::showEvent(QShowEvent *e) {
   QDialog::showEvent(e);
 }
 
-void InstrConnDlg::hideEvent(QHideEvent *e) {
+void InstrConnDlg::hideEvent(QHideEvent *) {
   SysCfg cfg;
   cfg.m_ipAddress = ui->ip->text();
   cfg::App::instance().write(cfg);

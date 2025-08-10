@@ -1,4 +1,4 @@
-#ifndef INSTRCONNDLG_H
+﻿#ifndef INSTRCONNDLG_H
 #define INSTRCONNDLG_H
 
 #include <QDialog>
@@ -27,7 +27,7 @@ class InstrConnDlg : public QDialog, public Singleton<InstrConnDlg> {
   ~InstrConnDlg();
 
   void showEvent(QShowEvent *e) override;
-  void hideEvent(QHideEvent *e) override;
+  void hideEvent(QHideEvent *) override;
 
  private slots:
   void stateChanged(QAbstractSocket::SocketState sta);
