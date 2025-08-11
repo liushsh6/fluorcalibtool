@@ -55,8 +55,8 @@ void CalibPageWgt::onEnter(EPageModel) {
 }
 
 void CalibPageWgt::onEnter(EPageModel e, QVariant var) {
-  this->onEnter(e);
-  return;
+  // this->onEnter(e);
+  // return;
 
   QVariantList varList = var.toList();
   int stRow = varList.takeLast().toInt();
