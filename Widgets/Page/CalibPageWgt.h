@@ -29,6 +29,7 @@ class CalibPageWgt : public IPageWidget {
   ~CalibPageWgt();
 
   void onEnter(EPageModel) override;
+  void onEnter(EPageModel, QVariant var) override;
   bool onLeave(EPageModel next) override;
 
   void save() override;
@@ -49,18 +50,24 @@ class CalibPageWgt : public IPageWidget {
 
   void on_btnCalcY_clicked();
 
+  void on_btnAutoSort_clicked();
+
  private:
   void initUi();
   void initModel();
+  void calcDeviation(FitModelPtr fmPtr);
 
-  QSharedPointer<calib::FitModel> currentFitModel();
-  QString fittingIndex(int si = -1, int st = -1);
+  FitModelPtr currentFitModel();
+  QString fittingIndex(int siId = -1, int stId = -1);
 
  private:
   Ui::CalibPageWgt *ui;
 
-  QStandardItemModel *m_calibModel;
-  QStandardItemModel *m_verifyModel;
+  QStandardItemModel *m_calibModel;   // 定标输入
+  QStandardItemModel *m_verifyModel;  // 验证反算
+
+  QStandardItemModel *m_solubilityModel;  // 溶度偏差
+  QStandardItemModel *m_reactivityModel;  // 反应度偏差
 
   QMap<QString, FittingPtr> m_fittingMap;
 };

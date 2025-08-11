@@ -146,6 +146,7 @@ void MainWindow::createPages() {
   });
   connect(measurePage, &IPageWidget::changeEnable, this,
           [&](bool on) { this->setEnabled(on); });
+  connect(measurePage, &IPageWidget::switchPage, this, &MainWindow::switchPage);
   connect(debugPage, &IPageWidget::changeEnable, this,
           [&](bool on) { this->setEnabled(on); });
   connect(cardPage, &IPageWidget::readyMessage, this,
@@ -158,27 +159,8 @@ void MainWindow::createPages() {
   m_navBtnGroup->addButton(ui->tbtnFitting, EFitting);
   m_navBtnGroup->addButton(ui->tbtnGenerate, EGenerate);
   m_navBtnGroup->addButton(ui->tbtnDebug, EDebug);
-  connect(m_navBtnGroup, &QButtonGroup::idClicked, this, [&](int idx) {
-    // 页面切换接口逻辑
-    auto next = static_cast<EPageModel>(idx);
-    auto last = static_cast<EPageModel>(ui->stackedWidget->currentIndex());
-
-    bool isSwitch = true;
-    if (auto exitPage =
-            dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-      isSwitch = exitPage->onLeave(next);
-    }
-
-    if (isSwitch) {
-      ui->stackedWidget->setCurrentIndex(idx);
-      if (auto enterPage =
-              dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-        enterPage->onEnter(last);
-      }
-    } else {
-      m_navBtnGroup->button(last)->setChecked(true);
-    }
-  });
+  connect(m_navBtnGroup, &QButtonGroup::idClicked, this,
+          [=](int id) { this->switchPage(id); });
 }
 
 void MainWindow::initStatusBar() {
@@ -197,6 +179,33 @@ void MainWindow::initStatusBar() {
 
   ui->statusBar->addPermanentWidget(new QLabel(tr("服务器:")));
   ui->statusBar->addPermanentWidget(m_netLed);
+}
+
+void MainWindow::switchPage(int pageId, QVariant var) {
+  // 页面切换接口逻辑
+  auto next = static_cast<EPageModel>(pageId);
+  auto last = static_cast<EPageModel>(ui->stackedWidget->currentIndex());
+
+  bool isSwitch = true;
+  if (auto exitPage =
+          dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+    isSwitch = exitPage->onLeave(next);
+  }
+
+  if (isSwitch) {
+    ui->stackedWidget->setCurrentIndex(pageId);
+    if (auto enterPage =
+            dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+      if (var.isNull())
+        enterPage->onEnter(last);
+      else
+        enterPage->onEnter(last, var);
+
+      m_navBtnGroup->button(next)->setChecked(true);
+    }
+  } else {
+    m_navBtnGroup->button(last)->setChecked(true);
+  }
 }
 
 void MainWindow::on_actionSave_triggered() {

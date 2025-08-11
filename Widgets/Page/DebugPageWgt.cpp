@@ -347,10 +347,12 @@ void DebugPageWgt::on_btnCalcResult_clicked() {
     const double sd = std::sqrt(std::max(0.0, var));
     const double cv = (mean != 0.0) ? sd / mean : nan;  // 变异系数
 
-    // ── 写入 m_statisModel ──
-    m_statisModel->setData(m_statisModel->index(col, 0), mean);  // 平均值
-    m_statisModel->setData(m_statisModel->index(col, 1), sd);    // 标准差
-    m_statisModel->setData(m_statisModel->index(col, 2), cv);    // CV
+    m_statisModel->setData(m_statisModel->index(col, 0),
+                           QString::number(mean, 'f', 5));
+    m_statisModel->setData(m_statisModel->index(col, 1),
+                           QString::number(sd, 'f', 5));
+    m_statisModel->setData(m_statisModel->index(col, 2),
+                           QString::number(cv, 'f', 5));
   }
 }
 

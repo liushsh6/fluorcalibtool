@@ -24,8 +24,9 @@ class SignalAnalyzer {
   uint16_t maxSignal() const { return m_maxSignal; }
 
  private:
+  double peakMethod(PeakType peakType, int pos);
   double areaMethod(PeakType peakType, int pos);
-  double meanMethod(PeakType peakType, int pos);
+  double halfAreaMethod(PeakType peakType, int pos);
 
   static double calcResult(CalculateType ct, double x1, double x2, double x3,
                            double x4);

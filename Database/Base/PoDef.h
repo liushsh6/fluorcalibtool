@@ -6,8 +6,9 @@ enum class DeviceType : uint32_t { DT_Fluor = 0, DT_Handle, DT_Fluor2025 };
 
 // 峰值算法
 enum class PeakAlgor : uint32_t {
-  PCM_Mean = 0,  // 峰值法
-  PCM_Area       // 均值法
+  PCM_Peak = 0,  // 峰值法
+  PCM_Area,      // 全面积法
+  PCM_HalfArea   // 半高面积法
 };
 
 // 峰值类别

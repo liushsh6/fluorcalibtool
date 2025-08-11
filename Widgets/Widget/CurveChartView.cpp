@@ -86,7 +86,6 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   QScatterSeries *series2 = new QScatterSeries(chart);
   for (int i = 0; i < slobVect.size(); i++) {
     series2->append(slobVect.at(i), reacVect.at(i));
-    // LOG_DEBUG << x1Value.at(i) << y1Value.at(i);
   }
   chart->addSeries(series2);
   series2->attachAxis(axisX);

@@ -5,6 +5,7 @@
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
+#include <QSortFilterProxyModel>
 #include <QValueAxis>
 
 #include "Algorithm/Fitting/AlgoAgent.h"
@@ -51,6 +52,48 @@ void CalibPageWgt::onEnter(EPageModel) {
   }
 
   this->onSwitchFitting();
+}
+
+void CalibPageWgt::onEnter(EPageModel e, QVariant var) {
+  this->onEnter(e);
+  return;
+
+  QVariantList varList = var.toList();
+  int stRow = varList.takeLast().toInt();
+  int siRow = varList.takeLast().toInt();
+
+  // 选中实验中选中的项目和样本
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  ui->listSubItem->blockSignals(true);
+  ui->listSubItem->clear();
+  for (auto siPtr : ptr->m_subItemPtrVect) {
+    ui->listSubItem->addItem(siPtr->m_name);
+  }
+  ui->listSubItem->setCurrentRow(stRow);
+  ui->listSubItem->blockSignals(false);
+
+  ui->listSampType->blockSignals(true);
+  ui->listSampType->clear();
+  for (auto stPtr : ptr->m_sampTypePtrVect) {
+    ui->listSampType->addItem(enumToUiString(stPtr->m_sampType));
+  }
+  ui->listSampType->setCurrentRow(siRow);
+  ui->listSampType->blockSignals(false);
+
+  // 更新表格数据
+  auto fitIdx = fittingIndex();
+  if (m_fittingMap.contains(fitIdx)) {
+    m_fittingMap[fitIdx]->m_calibPara.clear();
+    m_fittingMap[fitIdx]->m_calibData.clear();
+  }
+  this->onSwitchFitting();
+  LOG_DEBUG << varList;
+
+  for (int i = 0; i < varList.size(); i++) {
+    m_calibModel->setData(m_calibModel->index(i, 1), varList[i]);
+  }
+
+  emit valueChange();
 }
 
 bool CalibPageWgt::onLeave(EPageModel next) {
@@ -128,11 +171,14 @@ void CalibPageWgt::onSwitchFitting() {
     }
 
     auto fitModel =
-        calib::create(fitting->m_calibMethon, ui->sbxNumOfStep->value(),
-                      ui->sbxPower->value());
-    if (fitModel->deserialise(fitting->m_calibPara))
+        calib::create(fitting->m_calibMethon, ui->sbxPower->value());
+    if (fitModel->deserialise(fitting->m_calibPara)) {
+      fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
+
       ui->textBrowser->setPlainText(
           QString::fromStdString(fitModel->toString()));
+      this->calcDeviation(fitModel);
+    }
   } else {
     auto algoIdx = ui->cbbFittingAlgo->currentIndex();
     auto algo = static_cast<calib::FiitingAlgo>(algoIdx);
@@ -156,14 +202,12 @@ void CalibPageWgt::onSwitchFitting() {
   } else {
     ui->cbbFittingAlgo->setCurrentIndex((int)fitting->m_calibMethon);
   }
-
-  //
 }
 
 void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
-  static QStringList funcStr = {"1.line.svg",     "2.poly.svg",  "3.spline.svg",
-                                "4.log4p.svg",    "5.log5p.svg", "6.exp5p.svg",
-                                "7.multiline.svg"};
+  static QStringList funcStr = {
+      "1.line.svg",  "2.poly.svg",  "3.spline.svg",    "4.log4p.svg",
+      "5.log5p.svg", "6.exp5p.svg", "7.multiline.svg", "8.poly5p.svg"};
 
   QPixmap pixmap(QString(":/Res/algo/%1").arg(funcStr[index]));
   ui->lblFunc->setPixmap(pixmap);
@@ -176,17 +220,38 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
     case calib::FiitingAlgo::Logistic5P:
     case calib::FiitingAlgo::Logistic5PExp:
     case calib::FiitingAlgo::Spline:
-      ui->sbxNumOfStep->setEnabled(false);
+    case calib::FiitingAlgo::Ploynomial5P:
+      // ui->sbxNumOfStep->setEnabled(false);
       ui->sbxPower->setEnabled(false);
       break;
     case calib::FiitingAlgo::MultiLine:
-      ui->sbxNumOfStep->setEnabled(true);
+      // ui->sbxNumOfStep->setEnabled(true);
       ui->sbxPower->setEnabled(false);
       break;
     case calib::FiitingAlgo::Ploynomial:
-      ui->sbxNumOfStep->setEnabled(false);
+      // ui->sbxNumOfStep->setEnabled(false);
       ui->sbxPower->setEnabled(true);
       break;
+  }
+
+  auto fitIdx = fittingIndex();
+  if (!m_fittingMap.contains(fitIdx)) {
+    LOG_DEBUG << "Dont contains " << fitIdx;
+    return;
+  }
+
+  auto fitting = m_fittingMap[fitIdx];
+  if (fitting->m_calibMethon == algo) {
+    ui->wgtGraphics->setFitting(fitting);
+
+    auto fitModel =
+        calib::create(fitting->m_calibMethon, ui->sbxPower->value());
+    if (fitModel->deserialise(fitting->m_calibPara))
+      ui->textBrowser->setPlainText(
+          QString::fromStdString(fitModel->toString()));
+  } else {
+    ui->wgtGraphics->clearAll();
+    ui->textBrowser->clear();
   }
 }
 
@@ -228,9 +293,84 @@ void CalibPageWgt::initModel() {
       QHeaderView::Stretch);
   on_btnClear_clicked();
   on_btnClearFP_clicked();
+
+  m_solubilityModel = new QStandardItemModel(16, 4, this);
+  m_solubilityModel->setHeaderData(0, Qt::Horizontal, tr("反应度"));
+  m_solubilityModel->setHeaderData(1, Qt::Horizontal, tr("浓度"));
+  m_solubilityModel->setHeaderData(2, Qt::Horizontal, tr("计算浓度"));
+  m_solubilityModel->setHeaderData(3, Qt::Horizontal, tr("偏差%"));
+  ui->tableViewSolubility->setModel(m_solubilityModel);
+  ui->tableViewSolubility->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
+
+  m_reactivityModel = new QStandardItemModel(16, 4, this);
+  m_reactivityModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
+  m_reactivityModel->setHeaderData(1, Qt::Horizontal, tr("反应度"));
+  m_reactivityModel->setHeaderData(2, Qt::Horizontal, tr("计算反应度"));
+  m_reactivityModel->setHeaderData(3, Qt::Horizontal, tr("偏差%"));
+  ui->tableViewReactivity->setModel(m_reactivityModel);
+  ui->tableViewReactivity->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
 }
 
-QSharedPointer<calib::FitModel> CalibPageWgt::currentFitModel() {
+void CalibPageWgt::calcDeviation(FitModelPtr fmPtr) {
+  if (fmPtr) {
+    for (int i = 0; i < m_calibModel->rowCount(); i++) {
+      auto x = m_calibModel->data(m_calibModel->index(i, 0)).toDouble();
+      auto y = m_calibModel->data(m_calibModel->index(i, 1)).toDouble();
+
+      if (x == 0 && y == 0) {
+        m_solubilityModel->setData(m_solubilityModel->index(i, 0), 0);
+        m_solubilityModel->setData(m_solubilityModel->index(i, 1), 0);
+        m_solubilityModel->setData(m_solubilityModel->index(i, 2), 0);
+        m_solubilityModel->setData(m_solubilityModel->index(i, 3), 0);
+
+        m_reactivityModel->setData(m_reactivityModel->index(i, 0), 0);
+        m_reactivityModel->setData(m_reactivityModel->index(i, 1), 0);
+        m_reactivityModel->setData(m_reactivityModel->index(i, 2), 0);
+        m_reactivityModel->setData(m_reactivityModel->index(i, 3), 0);
+        continue;
+      }
+
+      auto cx = fmPtr->inverse(y);
+      auto cy = fmPtr->predict(x);
+
+      LOG_DEBUG << x << y << cx << cy;
+
+      auto dx = (x > cx ? x / cx : cx / x) * 100 - 100;
+      auto dy = (y > cy ? y / cy : cy / y) * 100 - 100;
+
+      QString dxStr = QString::number(dx, 'f', 2) + '%';
+      QString dyStr = QString::number(dy, 'f', 2) + '%';
+
+      m_solubilityModel->setData(m_solubilityModel->index(i, 0), y);
+      m_solubilityModel->setData(m_solubilityModel->index(i, 1), x);
+      m_solubilityModel->setData(m_solubilityModel->index(i, 2), cx);
+      m_solubilityModel->setData(m_solubilityModel->index(i, 3), dxStr);
+
+      m_reactivityModel->setData(m_reactivityModel->index(i, 0), x);
+      m_reactivityModel->setData(m_reactivityModel->index(i, 1), y);
+      m_reactivityModel->setData(m_reactivityModel->index(i, 2), cy);
+      m_reactivityModel->setData(m_reactivityModel->index(i, 3), dyStr);
+    }
+  }
+
+  // for (int i = 0; i < m_solubilityModel->rowCount(); i++) {
+  //   m_solubilityModel->setData(m_solubilityModel->index(i, 0), 0);
+  //   m_solubilityModel->setData(m_solubilityModel->index(i, 1), 0);
+  //   m_solubilityModel->setData(m_solubilityModel->index(i, 2), 0);
+  //   m_solubilityModel->setData(m_solubilityModel->index(i, 3), 0);
+  // }
+
+  // for (int i = 0; i < m_reactivityModel->rowCount(); i++) {
+  //   m_reactivityModel->setData(m_reactivityModel->index(i, 0), 0);
+  //   m_reactivityModel->setData(m_reactivityModel->index(i, 1), 0);
+  //   m_reactivityModel->setData(m_reactivityModel->index(i, 2), 0);
+  //   m_reactivityModel->setData(m_reactivityModel->index(i, 3), 0);
+  // }
+}
+
+FitModelPtr CalibPageWgt::currentFitModel() {
   auto algo =
       static_cast<calib::FiitingAlgo>(ui->cbbFittingAlgo->currentIndex());
 
@@ -257,24 +397,24 @@ QSharedPointer<calib::FitModel> CalibPageWgt::currentFitModel() {
   return fitModel;
 }
 
-QString CalibPageWgt::fittingIndex(int si, int st) {
-  if (si == -1 || st == -1) {
+QString CalibPageWgt::fittingIndex(int siId, int stId) {
+  if (siId == -1 || stId == -1) {
     ItemPtr ptr = DataSrv::instance().itemPtr();
     int subItemRow = ui->listSubItem->currentRow();
     int sampTypeRow = ui->listSampType->currentRow();
 
     if (subItemRow == -1 || sampTypeRow == -1) {
-      si = 0;
-      st = 0;
+      siId = 0;
+      stId = 0;
     } else {
       auto subItem = ptr->m_subItemPtrVect[subItemRow];
       auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
-      si = subItem->m_id;
-      st = sampType->m_id;
+      siId = subItem->m_id;
+      stId = sampType->m_id;
     }
   }
 
-  return QString("%1-%2").arg(si).arg(st);
+  return QString("%1-%2").arg(siId).arg(stId);
 }
 
 void CalibPageWgt::on_btnClear_clicked() {
@@ -296,9 +436,15 @@ void CalibPageWgt::on_btnClearFP_clicked() {
 void CalibPageWgt::on_btnFitting_clicked() {
   auto algo =
       static_cast<calib::FiitingAlgo>(ui->cbbFittingAlgo->currentIndex());
-  auto fitModel =
-      calib::create(algo, ui->sbxNumOfStep->value(), ui->sbxPower->value());
+  auto fitModel = calib::create(algo, ui->sbxPower->value());
   if (fitModel == nullptr) return;
+
+  // auto *proxy = new QSortFilterProxyModel(this);
+  // proxy->setSourceModel(m_calibModel);
+  // proxy->setSortRole(Qt::DisplayRole);
+  // proxy->setDynamicSortFilter(true);
+  // ui->tableViewVerify->setModel(proxy);
+  // proxy->sort(0, Qt::AscendingOrder);
 
   std::vector<double> xVect, yVect;
   for (int i = 0; i < m_calibModel->rowCount(); i++) {
@@ -329,6 +475,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   fitting->m_calibPara = fitModel->serialise();
   fitting->setCalibData(xVect, yVect);
 
+  fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
+  this->calcDeviation(fitModel);
   ui->wgtGraphics->setFitting(fitting);
   ui->textBrowser->setPlainText(QString::fromStdString(fitModel->toString()));
 
@@ -358,5 +506,30 @@ void CalibPageWgt::on_btnCalcY_clicked() {
 
     auto y = fitModel->predict(x);
     m_verifyModel->setData(m_verifyModel->index(i, 0), y);
+  }
+}
+
+void CalibPageWgt::on_btnAutoSort_clicked() {
+  std::vector<std::pair<double, double>> xy;
+  for (int i = 0; i < m_calibModel->rowCount(); ++i) {
+    double x =
+        m_calibModel->data(m_calibModel->index(i, 0), Qt::EditRole).toDouble();
+    double y =
+        m_calibModel->data(m_calibModel->index(i, 1), Qt::EditRole).toDouble();
+    if (qFuzzyIsNull(x)) continue;
+    xy.emplace_back(x, y);
+  }
+
+  std::sort(xy.begin(), xy.end(),
+            [](auto &a, auto &b) { return a.first < b.first; });
+
+  for (int i = 0; i < m_calibModel->rowCount(); i++) {
+    if (i < xy.size()) {
+      m_calibModel->setData(m_calibModel->index(i, 0), xy[i].first);
+      m_calibModel->setData(m_calibModel->index(i, 1), xy[i].second);
+    } else {
+      m_calibModel->setData(m_calibModel->index(i, 0), 0);
+      m_calibModel->setData(m_calibModel->index(i, 1), 0);
+    }
   }
 }

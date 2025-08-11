@@ -159,10 +159,10 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
     if (HXW523::ECS_Success == sta) {
       ui->sbxSerial->setValue(ui->sbxSerial->value() + 1);
       ItemPtr ptr = DataSrv::instance().itemPtr();
-      // ptr->m_serialNumber++;
+      ptr->m_serialNumber++;
       emit readyMessage(tr("写卡成功"));
       // TODO:
-      // m_cardTimer->start(1000);
+      m_cardTimer->start(1000);
     } else if (HXW523::ECS_NoCard != sta) {
       QMessageBox::warning(this, tr("提示"), text);
     }
@@ -183,7 +183,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
     m_curSta = ReadReady;
     if (HXW523::ECS_Success == sta) {
       emit readyMessage(tr("读卡成功"));
-      // m_cardTimer->start(1000);
+      m_cardTimer->start(1000);
     } else if (HXW523::ECS_NoCard != sta) {
       m_cardUid.clear();
       QMessageBox::warning(this, tr("提示"), text);

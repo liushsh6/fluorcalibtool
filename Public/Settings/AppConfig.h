@@ -94,7 +94,7 @@ class App : public Singleton<App> {
 };
 
 template <class T>
-inline void register_config(T& t) {
+void register_config(T& t) {
   Q_UNUSED(t)
   LOG_INFO;
 }

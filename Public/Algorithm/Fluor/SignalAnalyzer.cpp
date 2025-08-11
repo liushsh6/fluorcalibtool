@@ -104,7 +104,7 @@ std::vector<uint16_t> SignalAnalyzer::findPeaks(QByteArray rawData,
   m_peaks.clear();
   for (auto peak : m_peakMap.values()) {
     if (peak) {
-      LOG_DEBUG << peak->m_startPos << peak->m_endPos;
+      // LOG_DEBUG << peak->m_startPos << peak->m_endPos;
       m_peaks.push_back(findHighestPeak(peak->m_startPos, peak->m_endPos));
     }
   }
@@ -114,8 +114,16 @@ std::vector<uint16_t> SignalAnalyzer::findPeaks(QByteArray rawData,
 std::vector<double> SignalAnalyzer::calcPeakResult(PeakAlgor algo) {
   auto safeVal = [&](PeakType type, std::size_t idx) -> double {
     if (idx >= m_peaks.size() || !m_peaks[idx]) return 0.0;
-    return (algo == PeakAlgor::PCM_Area) ? areaMethod(type, m_peaks[idx])
-                                         : meanMethod(type, m_peaks[idx]);
+    switch (algo) {
+      case PeakAlgor::PCM_Peak:
+        return peakMethod(type, m_peaks[idx]);
+      case PeakAlgor::PCM_Area:
+        return areaMethod(type, m_peaks[idx]);
+      case PeakAlgor::PCM_HalfArea:
+        return halfAreaMethod(type, m_peaks[idx]);
+        break;
+    }
+    return 0.0;
   };
 
   // —— 依次取 X1~X4
@@ -158,6 +166,27 @@ std::vector<double> SignalAnalyzer::calcFinalResult() {
 const std::vector<uint16_t> &SignalAnalyzer::rawSignal() const {
   return m_rawSignal;
 }
+
+double SignalAnalyzer::peakMethod(PeakType peakType, int pos) {
+  if (!m_peakMap.contains(peakType)) return 0;
+  auto peak = m_peakMap.value(peakType);
+  if (!peak) return 0;
+
+  int left = std::max((quint32)0, pos - peak->m_number / 2);
+  int right =
+      std::min((quint32)m_rawSignal.size() - 1, pos + peak->m_number / 2 - 1);
+
+  if (left > right) return 0;
+
+  double sum = 0;
+  int count = right - left + 1;
+  for (int i = left; i <= right; i++) {
+    sum += (m_rawSignal[i] /* - m_baseLine */);
+  }
+
+  return count > 0 ? (sum / count) : 0;
+}
+
 double SignalAnalyzer::areaMethod(PeakType peakType, int pos) {
   if (!m_peakMap.contains(peakType)) return 0;
   auto peak = m_peakMap.value(peakType);
@@ -176,7 +205,7 @@ double SignalAnalyzer::areaMethod(PeakType peakType, int pos) {
   return sum;
 }
 
-double SignalAnalyzer::meanMethod(PeakType peakType, int pos) {
+double SignalAnalyzer::halfAreaMethod(PeakType peakType, int pos) {
   if (!m_peakMap.contains(peakType)) return 0;
   auto peak = m_peakMap.value(peakType);
   if (!peak) return 0;
@@ -187,13 +216,13 @@ double SignalAnalyzer::meanMethod(PeakType peakType, int pos) {
 
   if (left > right) return 0;
 
-  double sum = 0;
-  int count = right - left + 1;
-  for (int i = left; i <= right; i++) {
-    sum += (m_rawSignal[i] /* - m_baseLine */);
-  }
+  uint16_t half = std::min(m_rawSignal[left], m_rawSignal[right]) / 2;
 
-  return count > 0 ? (sum / count) : 0;
+  double sum = 0;
+  for (int i = left; i <= right; i++) {
+    sum += (m_rawSignal[i] - half);
+  }
+  return sum;
 }
 
 double SignalAnalyzer::calcResult(CalculateType ct, double x1, double x2,

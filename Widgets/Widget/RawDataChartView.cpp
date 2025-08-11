@@ -61,7 +61,7 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
   for (int i = 0; i < rawSignal.size(); i++) {
     series->append(i, rawSignal[i]);
   }
-  axisY->setRange(0, maxVal);
+  axisY->setRange(0, maxVal + 1000);
 
   chart->addSeries(series);
   series->attachAxis(axisX);

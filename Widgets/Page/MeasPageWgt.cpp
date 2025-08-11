@@ -542,14 +542,47 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
     const double sd = std::sqrt(std::max(0.0, var));
     const double cv = (mean != 0.0) ? sd / mean : nan;  // 变异系数
 
-    // ── 写入 m_statisModel ──
-    m_statisModel->setData(m_statisModel->index(col, 0), mean);  // 平均值
-    m_statisModel->setData(m_statisModel->index(col, 1), sd);    // 标准差
-    m_statisModel->setData(m_statisModel->index(col, 2), cv);    // CV
+    m_statisModel->setData(m_statisModel->index(col, 0),
+                           QString::number(mean, 'f', 5));
+    m_statisModel->setData(m_statisModel->index(col, 1),
+                           QString::number(sd, 'f', 5));
+    m_statisModel->setData(m_statisModel->index(col, 2),
+                           QString::number(cv, 'f', 5));
   }
 }
 
 void MeasPageWgt::on_commandLinkButton_clicked() {
+  auto rst = QMessageBox::question(
+      this, tr("提示"), tr("是否执行操作，执行后会覆盖原有的拟合数据"));
+  if (rst != QMessageBox::Yes) return;
+
   // 计算每个溶度的数据
-  // TODO:
+  auto key = rawDataIndex();
+  auto vect = m_rawDataMap[key];
+
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  int subItemRow = ui->listSubItem->currentRow();
+  auto subItem = ptr->m_subItemPtrVect[subItemRow];
+
+  QMap<int, std::pair<int, double>> stat;
+  for (auto rPtr : vect) {
+    m_signalAnalyzer.findPeaks(rPtr->m_rawData, false);
+    m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
+    double rst = m_signalAnalyzer.calcFinalResult(subItem->m_calcType);
+
+    // 累加
+    auto &bucket = stat[rPtr->m_solubIdx];
+    bucket.first += 1;
+    bucket.second += rst;
+  }
+
+  QVariantList avgList;
+  for (auto it = stat.cbegin(); it != stat.cend(); ++it) {
+    double avg = it.value().second / it.value().first;
+    avgList << avg;  // key 已按升序遍历
+  }
+
+  avgList << ui->listSubItem->currentRow() << ui->listSampType->currentRow();
+
+  emit switchPage(EFitting, avgList);
 }

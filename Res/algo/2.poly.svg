@@ -26,8 +26,8 @@
      inkscape:deskcolor="#d1d1d1"
      inkscape:document-units="pt"
      inkscape:zoom="2.1606528"
-     inkscape:cx="239.74235"
-     inkscape:cy="37.720081"
+     inkscape:cx="239.74236"
+     inkscape:cy="37.720082"
      inkscape:window-width="1854"
      inkscape:window-height="1011"
      inkscape:window-x="0"
@@ -157,16 +157,16 @@
       </g>
       <text
          xml:space="preserve"
-         style="font-size:16px;text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;white-space:pre;inline-size:24.9017;fill:#1e1e1e;fill-opacity:1;stroke:#4cdde4;stroke-width:0;paint-order:stroke fill markers"
+         style="font-size:16px;text-align:start;writing-mode:lr-tb;direction:ltr;text-anchor:start;white-space:pre;inline-size:24.9017;fill:#1e1e1e;fill-opacity:1;stroke:#4cdde4;stroke-width:0;paint-order:stroke fill markers;stroke-opacity:0"
          x="181.54236"
          y="18.744335"
          id="text12"
          transform="translate(-7.1779327,9.7192846)"><tspan
            x="181.54236"
            y="18.744335"
-           id="tspan2"><tspan
+           id="tspan4"><tspan
              style="font-style:italic;-inkscape-font-specification:'sans-serif Italic'"
-             id="tspan1">+1</tspan></tspan></text>
+             id="tspan3">+1</tspan></tspan></text>
     </g>
   </g>
 </svg>

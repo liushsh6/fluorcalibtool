@@ -5,7 +5,7 @@
 namespace cfg {
 
 template <>
-inline void register_config(CfgClass<SysCfg> &t) {
+void register_config(CfgClass<SysCfg> &t) {
   t.bindItem(&SysCfg::m_ipAddress, "ipAddress", QString("192.168.3.240"));
 }
 

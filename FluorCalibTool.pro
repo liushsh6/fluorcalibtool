@@ -174,6 +174,7 @@ HEADERS += \
     Public/Algorithm/Fitting/LineModel.h \
     Public/Algorithm/Fitting/Log4PModel.h \
     Public/Algorithm/Fitting/Log5PModel.h \
+    Public/Algorithm/Fitting/Poly5PModel.h \
     Public/Algorithm/Fitting/PolyModel.h \
     Public/Algorithm/Fitting/SplineModel.h \
     Public/Algorithm/Fluor/MeasAlgoSrv.h \

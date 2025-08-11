@@ -29,6 +29,9 @@ class MainWindow : public QMainWindow {
   void initStatusBar();
 
  private slots:
+  void switchPage(int pageId, QVariant var = QVariant());
+
+ private slots:
   void on_actionSave_triggered();
 
   void on_actionNet_triggered();

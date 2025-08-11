@@ -29,6 +29,11 @@ enum class FiitingAlgo {
   // 7. 分段线性
   // y = k_i x + b_i   (x_i ≤ x < x_{i+1})
   MultiLine,
+
+  // 8. 多项式5点法
+  //  y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
+  Ploynomial5P,
+
 };
 
 }

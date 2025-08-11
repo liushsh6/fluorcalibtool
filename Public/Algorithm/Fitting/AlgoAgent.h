@@ -8,12 +8,12 @@
 #include "Algorithm/Fitting/Log4PModel.h"
 #include "Algorithm/Fitting/Log5PModel.h"
 #include "Algorithm/Fitting/MultiLineModel.h"
+#include "Algorithm/Fitting/Poly5PModel.h"
 #include "Algorithm/Fitting/PolyModel.h"
 #include "Algorithm/Fitting/SplineModel.h"
 
 namespace calib {
-inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int segCnt = -1,
-                                       int power = 3) {
+inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int power = 3) {
   QSharedPointer<FitModel> fitModel;
   switch (algo) {
     case calib::FiitingAlgo::Linear:
@@ -35,7 +35,10 @@ inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int segCnt = -1,
       fitModel.reset(new Exp5PModel());
       break;
     case calib::FiitingAlgo::MultiLine:
-      fitModel.reset(new MultiLineModel(segCnt));
+      fitModel.reset(new MultiLineModel());
+      break;
+    case calib::FiitingAlgo::Ploynomial5P:
+      fitModel.reset(new Poly5PModel());
       break;
   }
   return fitModel;

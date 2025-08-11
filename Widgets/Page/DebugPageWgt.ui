@@ -38,7 +38,7 @@
       <widget class="QGroupBox" name="groupBoxDataCollect">
        <property name="minimumSize">
         <size>
-         <width>0</width>
+         <width>330</width>
          <height>0</height>
         </size>
        </property>
@@ -83,12 +83,17 @@
              <widget class="QComboBox" name="cbbCalcType">
               <item>
                <property name="text">
-                <string>峰值法</string>
+                <string>0. 峰值法</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>均值法</string>
+                <string>1. 全面积法</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>2. 半高面积法</string>
                </property>
               </item>
              </widget>
@@ -174,7 +179,11 @@
        </property>
        <layout class="QGridLayout" name="gridLayout_3">
         <item row="0" column="0" colspan="2">
-         <widget class="QTableView" name="tableViewStatis"/>
+         <widget class="QTableView" name="tableViewStatis">
+          <property name="editTriggers">
+           <set>QAbstractItemView::NoEditTriggers</set>
+          </property>
+         </widget>
         </item>
         <item row="1" column="0" colspan="2">
          <widget class="QPushButton" name="btnCalcResult">
@@ -228,7 +237,7 @@
         <item>
          <widget class="QPushButton" name="btnExport">
           <property name="text">
-           <string>导出表格</string>
+           <string>导出为表格</string>
           </property>
          </widget>
         </item>

@@ -43,11 +43,9 @@ class FitModel {
   // 线性范围
   double m_lowLin = 0.0;
   double m_highLin = 1e6;
-
-  // // 参数
-  // std::vector<double> m_para;
-  // std::vector<std::string> m_paraStr;
 };
 }  // namespace calib
+
+typedef QSharedPointer<calib::FitModel> FitModelPtr;
 
 #endif  // FITMODEL_H

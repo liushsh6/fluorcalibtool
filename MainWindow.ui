@@ -334,6 +334,9 @@
    <property name="text">
     <string>保存更改</string>
    </property>
+   <property name="shortcut">
+    <string>Ctrl+S</string>
+   </property>
    <property name="menuRole">
     <enum>QAction::NoRole</enum>
    </property>
@@ -341,6 +344,9 @@
   <action name="actionNet">
    <property name="text">
     <string>仪器连接</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+L</string>
    </property>
    <property name="menuRole">
     <enum>QAction::NoRole</enum>

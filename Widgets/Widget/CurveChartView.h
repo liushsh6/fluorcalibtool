@@ -2,6 +2,7 @@
 #define CURVECHARTVIEW_H
 
 #include <QChartGlobal>
+#include <QScatterSeries>
 #include <QWidget>
 
 #include "Database/Po/SubItemPo.h"

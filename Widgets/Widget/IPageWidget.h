@@ -29,14 +29,17 @@ class IPageWidget : public QWidget {
   bool isChangeData() { return m_bindBtn->text().contains("*"); }
 
   virtual void onEnter(EPageModel) {}
+  virtual void onEnter(EPageModel, QVariant) {}
   virtual bool onLeave(EPageModel) { return true; }
   virtual void save() { m_bindBtn->setText(m_text); }
   virtual void giveUp() { m_bindBtn->setText(m_text); }
 
  signals:
   void valueChange();
-  void changeEnable(bool);
-  void readyMessage(QString);
+  void changeEnable(bool on);
+  void readyMessage(QString msg);
+
+  void switchPage(int pageId, QVariant var);
 
  private:
   QString m_text;
