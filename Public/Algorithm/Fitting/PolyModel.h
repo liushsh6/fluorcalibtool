@@ -3,13 +3,11 @@
 
 #include "Interface/FitModel.h"
 
-namespace calib {}
-
 namespace calib {
 
 // 2. 多项式  y = Σ a_i x^i
 class PolyModel : public FitModel {
-  int m_degree;
+  int m_degree;                // power
   std::vector<double> m_para;  // a0..an
  public:
   explicit PolyModel(int degree = 3) : m_degree(degree) {
@@ -42,22 +40,6 @@ class PolyModel : public FitModel {
     calcons_poly_WithLinit(P, &x, y, m_lowLin, m_highLin);
     return x;
   }
-  // std::string serialise() const override {
-  //   std::ostringstream os;
-  //   os << "POLY:" << m_para.size() - 1 << ';' << detail::joinDoubles(m_para);
-  //   return os.str();
-  // }
-  // bool deserialise(const std::string &s) override {
-  //   if (s.find("POLY:") != 0) return false;
-  //   auto semi = s.find(';');
-  //   if (semi == std::string::npos) return false;
-  //   int deg = std::stoi(s.substr(5, semi - 5));
-  //   if (deg < 0) return false;
-  //   auto v = detail::splitDoubles(s.substr(semi + 1));
-  //   if (static_cast<int>(v.size()) != deg + 1) return false;
-  //   m_para = std::move(v);
-  //   return true;
-  // }
 
   QByteArray serialise() const override {
     QByteArray out;
@@ -86,6 +68,17 @@ class PolyModel : public FitModel {
       os << "a" << i << '=' << m_para[i];
     }
     return os.str();
+  }
+
+  QString params() const override {
+    QStringList list;
+    list.reserve(int(m_para.size()) + 1);
+
+    list.append(QString::number(m_degree));
+    for (const auto &v : m_para) {
+      list.append(QString::number(v, 'g', 6));
+    }
+    return list.join(QLatin1Char(','));
   }
 };
 

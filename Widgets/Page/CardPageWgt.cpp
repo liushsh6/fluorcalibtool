@@ -25,7 +25,8 @@ const quint8 cg_cardVersion = 0x01;
 CardPageWgt::CardPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CardPageWgt) {
   ui->setupUi(this);
-  ui->lblVersion->setText(QString("版本: %1").arg(cg_cardVersion));
+  ui->lblVersion->setText(
+      QString("0x%1").arg(cg_cardVersion, 2, 16, QChar('0')));
 
   this->initCardReader();
 }

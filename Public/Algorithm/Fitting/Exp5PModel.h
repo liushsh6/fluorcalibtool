@@ -23,8 +23,7 @@ namespace calib {
  *   并不相同，请勿混淆。
  */
 class Exp5PModel : public FitModel {
-  // double m_p[5]{0};
-  std::array<double, 5> m_p{{}};
+  std::array<double, 5> m_para{{}};  // a b c d e
 
  public:
   bool fit(const std::vector<double> &x,
@@ -33,35 +32,25 @@ class Exp5PModel : public FitModel {
     if (n != static_cast<int>(y.size()) || n < 5) return false;
     std::vector<double> xc(x.begin(), x.end());
     std::vector<double> yc(y.begin(), y.end());
-    return GetReferParasVal_Exponential5p(m_p.data(), 4, xc.data(), yc.data(),
-                                          n);
+    return GetReferParasVal_Exponential5p(m_para.data(), 4, xc.data(),
+                                          yc.data(), n);
   }
   double predict(double x) const override {
-    return exp5p(const_cast<double *>(m_p.data()), 5, x);
+    return exp5p(const_cast<double *>(m_para.data()), 5, x);
   }
   double inverse(double y) const override {
     double x = 0;
-    calcons_exp5p_WithLinit(const_cast<double *>(m_p.data()), &x, y, m_lowLin,
-                            m_highLin);
+    calcons_exp5p_WithLinit(const_cast<double *>(m_para.data()), &x, y,
+                            m_lowLin, m_highLin);
     return x;
   }
-  // std::string serialise() const override {
-  //   return std::string("EXP5;") +
-  //          detail::joinDoubles({m_p[0], m_p[1], m_p[2], m_p[3], m_p[4]});
-  // }
-  // bool deserialise(const std::string &s) override {
-  //   if (s.find("EXP5;") != 0) return false;
-  //   auto v = detail::splitDoubles(s.substr(5));
-  //   if (v.size() != 5) return false;
-  //   std::copy(v.begin(), v.end(), m_p);
-  //   return true;
-  // }
 
   QByteArray serialise() const override {
     QByteArray out;
     QDataStream ds(&out, QIODevice::WriteOnly);
     ds.setVersion(QDataStream::Qt_4_8);
-    ds << quint8(0x06) << m_p[0] << m_p[1] << m_p[2] << m_p[3] << m_p[4];
+    ds << quint8(0x06) << m_para[0] << m_para[1] << m_para[2] << m_para[3]
+       << m_para[4];
     return out;
   }
 
@@ -72,15 +61,25 @@ class Exp5PModel : public FitModel {
     quint8 tag;
     ds >> tag;
     if (tag != 0x06) return false;
-    ds >> m_p[0] >> m_p[1] >> m_p[2] >> m_p[3] >> m_p[4];
+    ds >> m_para[0] >> m_para[1] >> m_para[2] >> m_para[3] >> m_para[4];
     return ds.status() == QDataStream::Ok;
   }
 
   std::string toString() const override {
     std::ostringstream os;
-    os << "a=" << m_p[0] << "\nb=" << m_p[1] << "\nc=" << m_p[2]
-       << "\nd=" << m_p[3] << "\ne=" << m_p[4];
+    os << "a=" << m_para[0] << "\nb=" << m_para[1] << "\nc=" << m_para[2]
+       << "\nd=" << m_para[3] << "\ne=" << m_para[4];
     return os.str();
+  }
+
+  QString params() const override {
+    QStringList list;
+    list.reserve(int(m_para.size()));
+
+    for (const auto &v : m_para) {
+      list.append(QString::number(v, 'g', 6));
+    }
+    return list.join(QLatin1Char(','));
   }
 };
 

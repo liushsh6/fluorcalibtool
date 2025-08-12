@@ -17,7 +17,7 @@
    <item row="0" column="0">
     <widget class="QGroupBox" name="groupBox_2">
      <property name="title">
-      <string>IC卡</string>
+      <string>刷卡版</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_3">
       <item row="1" column="4">
@@ -67,12 +67,12 @@
       <item row="0" column="0">
        <widget class="QLabel" name="label">
         <property name="text">
-         <string>端口：</string>
+         <string>刷卡版端口：</string>
         </property>
        </widget>
       </item>
       <item row="0" column="6">
-       <widget class="QLabel" name="label_3">
+       <widget class="QLabel" name="lblVersion">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
           <horstretch>0</horstretch>
@@ -95,9 +95,9 @@
        </widget>
       </item>
       <item row="0" column="5">
-       <widget class="QLabel" name="lblVersion">
+       <widget class="QLabel" name="label3">
         <property name="text">
-         <string>版本:</string>
+         <string>协议版本:</string>
         </property>
        </widget>
       </item>

@@ -23,8 +23,8 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="2.5400458"
-     inkscape:cx="323.02567"
-     inkscape:cy="60.825675"
+     inkscape:cx="207.08288"
+     inkscape:cy="61.219369"
      inkscape:window-width="1854"
      inkscape:window-height="1011"
      inkscape:window-x="0"
@@ -39,12 +39,12 @@
     }
   </style>
   <text
-     x="284.7684"
-     y="63.711052"
+     x="228.59348"
+     y="76.555115"
      text-anchor="middle"
      dominant-baseline="middle"
      class="formula"
      id="text1"
-     transform="scale(0.90086065,1.1100496)"
-     style="font-size:26.6667px;stroke-width:33.2515">y= exp(a₀ + a₁·t + a₂·t² + a₃·t³), t = (x − R₀)/100</text>
+     transform="scale(1.0936445,0.9143739)"
+     style="font-size:21.966px;stroke-width:27.39">y= exp(a₀ + a₁·t + a₂·t² + a₃·t³), t = (x − R₀)/100</text>
 </svg>

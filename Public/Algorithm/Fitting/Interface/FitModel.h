@@ -22,6 +22,7 @@ class FitModel {
  public:
   virtual ~FitModel() = default;
 
+  // 拟合、正算、反算
   virtual bool fit(const std::vector<double> &x,
                    const std::vector<double> &y) = 0;  // learn params
   virtual double predict(double x) const = 0;          // x → y
@@ -33,11 +34,15 @@ class FitModel {
     m_highLin = hi;
   }
 
-  virtual std::string toString() const = 0;  // human‑readable
+  // 可读字符
+  virtual std::string toString() const = 0;
 
-  virtual QByteArray serialise() const = 0;      // params → QByteArray
-  virtual bool deserialise(QByteArray &in) = 0;  // QByteArray → params
-  // virtual QString toString() const = 0;               // 人可读
+  // 序列化 params <-> QByteArray
+  virtual QByteArray serialise() const = 0;
+  virtual bool deserialise(QByteArray &in) = 0;
+
+  // 参数字符串
+  virtual QString params() const = 0;
 
  protected:
   // 线性范围

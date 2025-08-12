@@ -7,10 +7,13 @@ namespace calib {
 
 // 7. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
 class MultiLineModel : public FitModel {
+  std::vector<double> m_k;       // 段斜率
+  std::vector<double> m_b;       // 段截距
+  std::vector<double> m_breaks;  // 断点 (size = k.size()+1)
  public:
-  // 训练：x、y 必须等长且 ≥3，重复 x 自动剔除（取首值）
   bool fit(const std::vector<double>& x,
            const std::vector<double>& y) override {
+    // 训练：x、y 必须等长且 ≥3，重复 x 自动剔除（取首值）
     if (x.size() != y.size() || x.size() < 3) {
       throw std::invalid_argument(
           "MultiLineModel::fit — need ≥3 paired samples");
@@ -57,7 +60,6 @@ class MultiLineModel : public FitModel {
     return true;
   }
 
-  // 预测 y
   double predict(double x) const override {
     if (m_k.empty()) throw std::logic_error("predict — model not trained");
 
@@ -73,7 +75,6 @@ class MultiLineModel : public FitModel {
     return m_k[seg] * x + m_b[seg];
   }
 
-  // 反算 x（假设整体单调）
   double inverse(double y) const override {
     if (m_k.empty()) throw std::logic_error("inverse — model not trained");
 
@@ -109,11 +110,12 @@ class MultiLineModel : public FitModel {
     return ss.str();
   }
 
-  // 序列化：保存 n 段 + n+1 断点
   QByteArray serialise() const override {
     QByteArray buf;
     QDataStream ds(&buf, QIODevice::WriteOnly);
     ds.setVersion(QDataStream::Qt_4_8);
+
+    ds << quint8(0x07);
 
     const quint32 n = static_cast<quint32>(m_k.size());
     ds << n;
@@ -133,6 +135,10 @@ class MultiLineModel : public FitModel {
     QDataStream ds(&in, QIODevice::ReadOnly);
     ds.setVersion(QDataStream::Qt_4_8);
 
+    quint8 tag;
+    ds >> tag;
+    if (tag != 0x07) return false;
+
     quint32 n = 0;
     ds >> n;
     if (ds.status() != QDataStream::Ok) return false;
@@ -147,10 +153,27 @@ class MultiLineModel : public FitModel {
     return ds.status() == QDataStream::Ok;
   }
 
- private:
-  std::vector<double> m_k;       // 段斜率
-  std::vector<double> m_b;       // 段截距
-  std::vector<double> m_breaks;  // 断点 (size = k.size()+1)
+  QString params() const override {
+    auto toList = [](const auto& vec) {
+      QStringList lst;
+      lst.reserve(int(vec.size()));
+      for (const auto& v : vec) lst.append(QString::number(v, 'g', 6));
+      return lst;
+    };
+
+    const QString p = toList(m_k).join(QLatin1Char(';'));
+    const QString x = toList(m_b).join(QLatin1Char(';'));
+    const QString y = toList(m_breaks).join(QLatin1Char(';'));
+
+    QString out;
+    out.reserve(p.size() + x.size() + y.size() + 2);
+    out += p;
+    out += QLatin1Char(',');
+    out += x;
+    out += QLatin1Char(',');
+    out += y;
+    return out;
+  }
 };
 
 }  // namespace calib
