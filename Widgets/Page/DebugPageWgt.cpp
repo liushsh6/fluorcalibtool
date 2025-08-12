@@ -50,8 +50,9 @@ void DebugPageWgt::loadConfig() {
   DbgCfg cfg;
   cfg::App::instance().read(cfg);
 
-  if (cfg.m_numberVect.size() != cfg.m_pos1Vect.size() &&
-      cfg.m_pos1Vect.size() != cfg.m_pos2Vect.size()) {
+  if ((cfg.m_numberVect.size() != cfg.m_pos1Vect.size() &&
+       cfg.m_pos1Vect.size() != cfg.m_pos2Vect.size()) ||
+      (cfg.m_numberVect.size() > 4 || cfg.m_numberVect.size() < 2)) {
     for (int i = 0; i < 4; i++) {
       auto peak = QSharedPointer<PeakPo>::create();
       peak->m_startPos = i * 150;
@@ -60,6 +61,7 @@ void DebugPageWgt::loadConfig() {
       peak->m_peakType = (PeakType)i;
       m_peakVect.append(peak);
     }
+    ui->cbbPeak->setCurrentText(QString::number(4));
   } else {
     for (int i = 0; i < cfg.m_numberVect.size(); i++) {
       auto peak = QSharedPointer<PeakPo>::create();
@@ -69,16 +71,29 @@ void DebugPageWgt::loadConfig() {
       peak->m_peakType = (PeakType)i;
       m_peakVect.append(peak);
     }
+
+    for (int i = cfg.m_numberVect.size() - 1; i < 4; i++) {
+      auto peak = QSharedPointer<PeakPo>::create();
+      peak->m_startPos = i * 150;
+      peak->m_endPos = i * 150 + 150;
+      peak->m_number = 20;
+      peak->m_peakType = (PeakType)i;
+      m_peakVect.append(peak);
+    }
+    ui->cbbPeak->setCurrentText(QString::number(cfg.m_pos1Vect.size()));
   }
 
   ui->cbbCalcType->setCurrentIndex(static_cast<int>(cfg.m_peakAlgor));
   ui->cbxIsRemove->setChecked(cfg.m_isRemoveBase);
 
-  ui->cbbPeak->setCurrentText(QString::number(m_peakVect.size()));
-  for (int i = 0; i < m_peakVect.size() && i < 4; i++) {
+  for (int i = 0; i < m_peakVect.size(); i++) {
     m_peakModel->setData(m_peakModel->index(i, 0), m_peakVect[i]->m_startPos);
     m_peakModel->setData(m_peakModel->index(i, 1), m_peakVect[i]->m_endPos);
     m_peakModel->setData(m_peakModel->index(i, 2), m_peakVect[i]->m_number);
+  }
+
+  for (int i = m_peakVect.size(); i < 4; i++) {
+    ui->tableViewPeak->setRowHidden(i, true);
   }
 }
 
@@ -87,10 +102,10 @@ void DebugPageWgt::saveConfig() {
   cfg.m_isRemoveBase = ui->cbxIsRemove->isChecked();
   cfg.m_peakAlgor = static_cast<PeakAlgor>(ui->cbbPeak->currentIndex());
 
-  for (auto peak : m_peakVect) {
-    cfg.m_pos1Vect.push_back(peak->m_startPos);
-    cfg.m_pos2Vect.push_back(peak->m_endPos);
-    cfg.m_numberVect.push_back(peak->m_number);
+  for (int i = 0; i < ui->cbbPeak->currentText().toInt(); i++) {
+    cfg.m_pos1Vect.push_back(m_peakVect[i]->m_startPos);
+    cfg.m_pos2Vect.push_back(m_peakVect[i]->m_endPos);
+    cfg.m_numberVect.push_back(m_peakVect[i]->m_number);
   }
 
   cfg::App::instance().write(cfg);
