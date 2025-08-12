@@ -1,5 +1,6 @@
 ﻿#include "MeasPageWgt.h"
 
+#include <QFileDialog>
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
@@ -383,9 +384,8 @@ QString MeasPageWgt::rawDataIndex(int si, int st) {
 
 void MeasPageWgt::on_btnMeasure_clicked() {
   if (!TcpSocket::instance().isConnection()) {
-    QMessageBox::warning(
-        this, tr("警告"),
-        tr("未连接到仪器！请点击右下角红色方块去连接服务器。"));
+    QMessageBox::warning(this, tr("警告"),
+                         tr("未连接到仪器！请点击右下角红色方块去连接设备"));
 
     return;
   }
@@ -566,7 +566,7 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
 
   QMap<int, std::pair<int, double>> stat;
   for (auto rPtr : vect) {
-    m_signalAnalyzer.findPeaks(rPtr->m_rawData, false);
+    m_signalAnalyzer.findPeaks(rPtr->m_rawData, ptr->m_isRemoveBase);
     m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
     double rst = m_signalAnalyzer.calcFinalResult(subItem->m_calcType);
 
@@ -585,4 +585,71 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
   avgList << ui->listSubItem->currentRow() << ui->listSampType->currentRow();
 
   emit switchPage(EFitting, avgList);
+}
+
+void MeasPageWgt::on_btnExport_clicked() {
+  auto fileName = QFileDialog::getSaveFileName(
+      this, QDir::homePath(), tr("fluor_measure_table.csv"), "*.csv");
+  if (fileName.isEmpty()) return;
+
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+
+  SignalAnalyzer analyzer;
+  analyzer.setPeakVect(ptr->m_peakPtrVect);
+
+  QString tableStr;
+  QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
+  for (auto siPtr : ptr->m_subItemPtrVect) {
+    resultLabelList[0] = s_calStrHash[siPtr->m_calcType];
+
+    for (auto stPtr : ptr->m_sampTypePtrVect) {
+      const QString key = rawDataIndex(siPtr->m_id, stPtr->m_id);
+      if (!m_rawDataMap.contains(key)) continue;
+
+      tableStr += QString("%1-%2\n%3\n,")
+                      .arg(siPtr->m_name)
+                      .arg(enumToUiString(stPtr->m_sampType))
+                      .arg(tr("原始数据"));
+
+      // 原始数据
+      QVector<std::vector<double>> resultVectVect;
+      for (auto rdPtr : m_rawDataMap[key]) {
+        auto peakVect = analyzer.findPeaks(rdPtr->m_rawData);
+        auto resultVect = m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
+        resultVect.insert(resultVect.begin(),
+                          m_signalAnalyzer.calcFinalResult(siPtr->m_calcType));
+        QStringList parts;
+        parts.reserve(static_cast<int>(peakVect.size()));
+        LOG_DEBUG << peakVect.size();
+        for (auto n : analyzer.rawSignal()) {
+          parts << QString::number(n);
+        }
+        tableStr += parts.join(",");
+        tableStr += "\n,";
+        resultVectVect.append(std::move(resultVect));
+      }
+      tableStr.chop(1);
+
+      // 计算结果
+      tableStr += tr("计算结果\n,");
+      tableStr += resultLabelList.join(",");
+      tableStr += "\n,";
+      for (auto resultVect : resultVectVect) {
+        for (auto result : resultVect) {
+          tableStr += QString::number(result);
+          tableStr += ",";
+        }
+        tableStr.chop(1);
+        tableStr += "\n,";
+      }
+      // tableStr.chop(1);
+      tableStr += "\n";
+    }
+  }
+
+  QFile file(fileName);
+  if (file.open(QIODevice::WriteOnly)) {
+    file.write(tableStr.toUtf8());
+  }
+  file.close();
 }

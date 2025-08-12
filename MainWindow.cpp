@@ -7,6 +7,7 @@
 // PAGE
 #include "Public/NetWork/TcpSocket.h"
 #include "Settings/AppConfig.h"
+#include "Settings/DbgCfg.h"
 #include "Settings/SysCfg.h"
 #include "Widgets/Dialog/InstrConnDlg.h"
 #include "Widgets/Dialog/LoginDlg.h"
@@ -44,7 +45,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.2"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.3"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {
@@ -56,6 +57,7 @@ void MainWindow::createUi() {
 void MainWindow::createSet() {
   cfg::App::instance().setFileName("config.ini");
   cfg::App::instance().createSettings<SysCfg>("System");
+  cfg::App::instance().createSettings<DbgCfg>("Debug");
 }
 
 void MainWindow::createDb() {
@@ -172,7 +174,7 @@ void MainWindow::initStatusBar() {
             }
           });
 
-  ui->statusBar->addPermanentWidget(new QLabel(tr("服务器:")));
+  ui->statusBar->addPermanentWidget(new QLabel(tr("设备:")));
   ui->statusBar->addPermanentWidget(m_netLed);
 }
 

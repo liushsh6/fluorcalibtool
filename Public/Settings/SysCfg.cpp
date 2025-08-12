@@ -1,7 +1,5 @@
 ﻿#include "SysCfg.h"
 
-#include "AppConfig.h"
-
 namespace cfg {
 
 template <>

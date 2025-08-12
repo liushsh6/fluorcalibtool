@@ -9,6 +9,8 @@
 #include "../Po/RangePo.h"
 #include "../Po/SubItemPo.h"
 
+namespace item_io {
+
 /*———————————————— 辅助宏 ————————————————*/
 #define WRITE_ENUM(e) out << static_cast<quint32>(e)
 #define READ_ENUM(e, type)         \
@@ -306,4 +308,7 @@ inline void deserializePeakPo(QDataStream &in, PeakPtr &pk) {
   READ_ENUM(pk->m_peakType, PeakType);
   in >> pk->m_startPos >> pk->m_endPos >> pk->m_number;
 }
+
+}  // namespace item_io
+
 #endif  // ITEMPOIO_H

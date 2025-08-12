@@ -107,6 +107,7 @@ SOURCES += \
     Public/QrCode/QrCodeCombo.cpp \
     Public/QrCode/QrCodeItem.cpp \
     Public/QrCode/QrCodeSrv.cpp \
+    Public/Settings/DbgCfg.cpp \
     Public/Settings/SysCfg.cpp \
     Public/Widgets/ClickableLabel.cpp \
     Public/Widgets/NetWorkEdit.cpp \
@@ -194,6 +195,7 @@ HEADERS += \
     Public/QrCode/QrCodeItem.h \
     Public/QrCode/QrCodeSrv.h \
     Public/Settings/AppConfig.h \
+    Public/Settings/DbgCfg.h \
     Public/Settings/EnumSets.h \
     Public/Settings/SysCfg.h \
     Public/Utils/CharCode.h \
