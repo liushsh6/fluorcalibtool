@@ -100,7 +100,7 @@ void DebugPageWgt::loadConfig() {
 void DebugPageWgt::saveConfig() {
   DbgCfg cfg;
   cfg.m_isRemoveBase = ui->cbxIsRemove->isChecked();
-  cfg.m_peakAlgor = static_cast<PeakAlgor>(ui->cbbPeak->currentIndex());
+  cfg.m_peakAlgor = static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
 
   for (int i = 0; i < ui->cbbPeak->currentText().toInt(); i++) {
     cfg.m_pos1Vect.push_back(m_peakVect[i]->m_startPos);
