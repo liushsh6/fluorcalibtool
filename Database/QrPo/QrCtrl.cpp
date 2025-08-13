@@ -90,6 +90,7 @@ void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
         for (int i = 0; i < 5; i++) {
           qs.m_paraList[i] = i;
         }
+
       } else {
         qs.m_paraLen = 0;
         for (int i = 0; i < 5; i++) {

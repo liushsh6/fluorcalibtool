@@ -36,9 +36,7 @@ class CardPageWgt : public IPageWidget {
   void onReaderCardSta(HXW523::CardStatus sta);
 
   void on_btnClear_clicked();
-
   void on_btnGenerateQRcode_clicked();
-
   void on_btnSaveQRcode_clicked();
 
  private:

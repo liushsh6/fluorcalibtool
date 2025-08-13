@@ -57,24 +57,6 @@ class SplineModel : public FitModel {
                              m_xnodes.back());
     return x;
   }
-  // std::string serialise() const override {
-  //   return std::string("SPL;") + detail::joinDoubles(m_para) + ';' +
-  //          detail::joinDoubles(m_xnodes) + ';' +
-  //          detail::joinDoubles(m_ynodes);
-  // }
-  // bool deserialise(const std::string &s) override {
-  //   if (s.find("SPL;") != 0) return false;
-  //   // 拆分三段
-  //   size_t p1 = s.find(';', 4);
-  //   if (p1 == std::string::npos) return false;
-  //   size_t p2 = s.find(';', p1 + 1);
-  //   if (p2 == std::string::npos) return false;
-  //   m_para = detail::splitDoubles(s.substr(4, p1 - 4));
-  //   m_xnodes = detail::splitDoubles(s.substr(p1 + 1, p2 - p1 - 1));
-  //   m_ynodes = detail::splitDoubles(s.substr(p2 + 1));
-  //   return (m_para.size() % 5 == 0) && (m_xnodes.size() >= 3) &&
-  //          (m_xnodes.size() == m_ynodes.size());
-  // }
 
   QByteArray serialise() const override {
     QByteArray out;
@@ -105,6 +87,28 @@ class SplineModel : public FitModel {
          << ", R=" << m_para[5 * i + 3] << ", x=" << m_para[5 * i + 4];
     }
     return os.str();
+  }
+
+  QString params() const override {
+    auto toList = [](const auto &vec) {
+      QStringList lst;
+      lst.reserve(int(vec.size()));
+      for (const auto &v : vec) lst.append(QString::number(v, 'g', 6));
+      return lst;
+    };
+
+    const QString p = toList(m_para).join(QLatin1Char(';'));
+    const QString x = toList(m_xnodes).join(QLatin1Char(';'));
+    const QString y = toList(m_ynodes).join(QLatin1Char(';'));
+
+    QString out;
+    out.reserve(p.size() + x.size() + y.size() + 2);
+    out += p;
+    out += QLatin1Char(',');
+    out += x;
+    out += QLatin1Char(',');
+    out += y;
+    return out;
   }
 };
 

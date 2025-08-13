@@ -55,8 +55,8 @@ void CalibPageWgt::onEnter(EPageModel) {
 }
 
 void CalibPageWgt::onEnter(EPageModel e, QVariant var) {
-  this->onEnter(e);
-  return;
+  // this->onEnter(e);
+  // return;
 
   QVariantList varList = var.toList();
   int stRow = varList.takeLast().toInt();
@@ -134,6 +134,9 @@ void CalibPageWgt::save() {
   FittingPtrVect fitVect;
   for (auto fitting : m_fittingMap.values()) {
     fitVect.append(fitting);
+    if (fitting->m_id == -1) {
+      fitting->m_subItemPtr->m_fittingPtrVect << fitting;
+    }
   }
   qx::dao::save(fitVect);
 

@@ -25,7 +25,8 @@ const quint8 cg_cardVersion = 0x01;
 CardPageWgt::CardPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CardPageWgt) {
   ui->setupUi(this);
-  ui->lblVersion->setText(QString("版本: %1").arg(cg_cardVersion));
+  ui->lblVersion->setText(
+      QString("0x%1").arg(cg_cardVersion, 2, 16, QChar('0')));
 
   this->initCardReader();
 }
@@ -64,13 +65,6 @@ void CardPageWgt::initCardReader() {
 
     emit readyMessage(tr("串口已经断开"));
   });
-  connect(&CardReader::instance(), &CardReader::readCardId, this,
-          [=](QByteArray readCardId) {
-            LOG_DEBUG << m_cardTimer->isActive();
-            // if (readCardId != m_cardUid) {
-            // m_cardTimer->stop();
-            // }
-          });
   connect(&CardReader::instance(), &CardReader::errorStatus, this,
           [=](CardReader::ErrorSta sta) {
             if (sta == CardReader::ES_CheckErr) {
@@ -114,8 +108,7 @@ void CardPageWgt::readData(QByteArray buf) {
   }
 
   ItemPtr ptr;
-  // in >> ptr;
-  deserializeItemPo(in, ptr);
+  item_io::deserializeItemPo(in, ptr);
 
   ui->letName->setText(ptr->m_name);
   ui->letBatch->setText(ptr->m_batchNumber);
@@ -140,9 +133,8 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         out.setVersion(QDataStream::Qt_4_0);
         out.setByteOrder(QDataStream::BigEndian);
         out.setFloatingPointPrecision(QDataStream::SinglePrecision);
-        // out << cg_cardVersion << ptr;
         out << cg_cardVersion;
-        serializeItemPo(out, ptr);
+        item_io::serializeItemPo(out, ptr);
 
         LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
         m_dataBuffer = qCompress(m_dataBuffer);

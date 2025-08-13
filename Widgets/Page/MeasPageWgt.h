@@ -47,6 +47,8 @@ class MeasPageWgt : public IPageWidget {
   void on_btnCalcResult_clicked();
   void on_commandLinkButton_clicked();
 
+  void on_btnExport_clicked();
+
  private:
   void initUi();
   void initModel();

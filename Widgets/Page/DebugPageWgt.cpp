@@ -1,5 +1,6 @@
 ﻿#include "DebugPageWgt.h"
 
+#include <QFileDialog>
 #include <QMessageBox>
 #include <QScrollBar>
 #include <cmath>
@@ -7,7 +8,12 @@
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "NetWork/Protocol/ContiMeas.h"
+#include "Settings/DbgCfg.h"
 #include "ui_DebugPageWgt.h"
+
+QStringList s_calStrList = {
+    "X1",    "X2", "X1/X2", "X2/X1", "X3",    "X1/X3", "X2/X3", "X3/X1",
+    "X3/X2", "X4", "X1/X4", "X2/X4", "X3/X4", "X4/X1", "X4/X2", "X4/X3"};
 
 DebugPageWgt::DebugPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::DebugPageWgt) {
@@ -23,6 +29,8 @@ void DebugPageWgt::onEnter(EPageModel) {
   connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
           &DebugPageWgt::frameReady);
 
+  this->loadConfig();
+
   m_signalAnalyzer.setPeakVect(m_peakVect);
   ui->chartWgt->setPeakVect(m_peakVect);
 }
@@ -30,7 +38,77 @@ void DebugPageWgt::onEnter(EPageModel) {
 bool DebugPageWgt::onLeave(EPageModel) {
   disconnect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
              &DebugPageWgt::frameReady);
+
+  this->saveConfig();
+
   return true;
+}
+
+void DebugPageWgt::save() { this->saveConfig(); }
+
+void DebugPageWgt::loadConfig() {
+  DbgCfg cfg;
+  cfg::App::instance().read(cfg);
+
+  if ((cfg.m_numberVect.size() != cfg.m_pos1Vect.size() &&
+       cfg.m_pos1Vect.size() != cfg.m_pos2Vect.size()) ||
+      (cfg.m_numberVect.size() > 4 || cfg.m_numberVect.size() < 2)) {
+    for (int i = 0; i < 4; i++) {
+      auto peak = QSharedPointer<PeakPo>::create();
+      peak->m_startPos = i * 150;
+      peak->m_endPos = i * 150 + 150;
+      peak->m_number = 20;
+      peak->m_peakType = (PeakType)i;
+      m_peakVect.append(peak);
+    }
+    ui->cbbPeak->setCurrentText(QString::number(4));
+  } else {
+    for (int i = 0; i < cfg.m_numberVect.size(); i++) {
+      auto peak = QSharedPointer<PeakPo>::create();
+      peak->m_startPos = cfg.m_pos1Vect[i];
+      peak->m_endPos = cfg.m_pos2Vect[i];
+      peak->m_number = cfg.m_numberVect[i];
+      peak->m_peakType = (PeakType)i;
+      m_peakVect.append(peak);
+    }
+
+    for (int i = cfg.m_numberVect.size() - 1; i < 4; i++) {
+      auto peak = QSharedPointer<PeakPo>::create();
+      peak->m_startPos = i * 150;
+      peak->m_endPos = i * 150 + 150;
+      peak->m_number = 20;
+      peak->m_peakType = (PeakType)i;
+      m_peakVect.append(peak);
+    }
+    ui->cbbPeak->setCurrentText(QString::number(cfg.m_pos1Vect.size()));
+  }
+
+  ui->cbbCalcType->setCurrentIndex(static_cast<int>(cfg.m_peakAlgor));
+  ui->cbxIsRemove->setChecked(cfg.m_isRemoveBase);
+
+  for (int i = 0; i < m_peakVect.size(); i++) {
+    m_peakModel->setData(m_peakModel->index(i, 0), m_peakVect[i]->m_startPos);
+    m_peakModel->setData(m_peakModel->index(i, 1), m_peakVect[i]->m_endPos);
+    m_peakModel->setData(m_peakModel->index(i, 2), m_peakVect[i]->m_number);
+  }
+
+  for (int i = m_peakVect.size(); i < 4; i++) {
+    ui->tableViewPeak->setRowHidden(i, true);
+  }
+}
+
+void DebugPageWgt::saveConfig() {
+  DbgCfg cfg;
+  cfg.m_isRemoveBase = ui->cbxIsRemove->isChecked();
+  cfg.m_peakAlgor = static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
+
+  for (int i = 0; i < ui->cbbPeak->currentText().toInt(); i++) {
+    cfg.m_pos1Vect.push_back(m_peakVect[i]->m_startPos);
+    cfg.m_pos2Vect.push_back(m_peakVect[i]->m_endPos);
+    cfg.m_numberVect.push_back(m_peakVect[i]->m_number);
+  }
+
+  cfg::App::instance().write(cfg);
 }
 
 void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
@@ -98,6 +176,9 @@ void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
           (PeakAlgor)ui->cbbCalcType->currentIndex());
       auto resultVect = m_signalAnalyzer.calcFinalResult();
 
+      // 原始数据缓存用于导出
+      m_rawDataVect.append({m_signalAnalyzer.rawSignal(), resultVect});
+
       // 原始数据表格
       QList<QStandardItem *> dataItems;
       for (auto val : m_signalAnalyzer.rawSignal()) {
@@ -131,11 +212,8 @@ void DebugPageWgt::initModel() {
   m_resultModel = new QStandardItemModel(0, 16, this);
   m_statisModel = new QStandardItemModel(16, 3, this);
 
-  QStringList labelStrList = {
-      "X1",    "X2", "X1/X2", "X2/X1", "X3",    "X1/X3", "X2/X3", "X3/X1",
-      "X3/X2", "X4", "X1/X4", "X2/X4", "X3/X4", "X4/X1", "X4/X2", "X4/X3"};
-  m_resultModel->setHorizontalHeaderLabels(labelStrList);
-  m_statisModel->setVerticalHeaderLabels(labelStrList);
+  m_resultModel->setHorizontalHeaderLabels(s_calStrList);
+  m_statisModel->setVerticalHeaderLabels(s_calStrList);
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 
@@ -191,9 +269,8 @@ void DebugPageWgt::initModel() {
 
 void DebugPageWgt::on_btnTest_clicked() {
   if (!TcpSocket::instance().isConnection()) {
-    QMessageBox::warning(
-        this, tr("警告"),
-        tr("未连接到仪器！请点击右下角红色方块去连接服务器。"));
+    QMessageBox::warning(this, tr("警告"),
+                         tr("未连接到仪器！请点击右下角红色方块去连接设备"));
 
     return;
   }
@@ -231,15 +308,15 @@ void DebugPageWgt::initPeak() {
   // ui->cbbCalcType->addItem("X4/X3", (int)CalculateType::CT_X4_X3);
 
   // 1
-  for (int i = 0; i < 4; i++) {
-    auto peak = QSharedPointer<PeakPo>::create();
-    peak->m_startPos = i * 150;
-    peak->m_endPos = i * 150 + 150;
-    peak->m_number = 20;
-    peak->m_peakType = (PeakType)i;
-    m_peakVect.append(peak);
-  }
-  ui->cbbPeak->setCurrentText("4");
+  // for (int i = 0; i < 4; i++) {
+  //   auto peak = QSharedPointer<PeakPo>::create();
+  //   peak->m_startPos = i * 150;
+  //   peak->m_endPos = i * 150 + 150;
+  //   peak->m_number = 20;
+  //   peak->m_peakType = (PeakType)i;
+  //   m_peakVect.append(peak);
+  // }
+  // ui->cbbPeak->setCurrentText("4");
 
   m_peakModel = new QStandardItemModel(4, 3, this);
   m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
@@ -260,11 +337,12 @@ void DebugPageWgt::initPeak() {
   m_peakModel->setHeaderData(1, Qt::Horizontal, tr("终点"));
   m_peakModel->setHeaderData(2, Qt::Horizontal, tr("取值"));
 
-  for (int i = 0; i < m_peakModel->rowCount(); i++) {
-    m_peakModel->setData(m_peakModel->index(i, 0), m_peakVect[i]->m_startPos);
-    m_peakModel->setData(m_peakModel->index(i, 1), m_peakVect[i]->m_endPos);
-    m_peakModel->setData(m_peakModel->index(i, 2), m_peakVect[i]->m_number);
-  }
+  // for (int i = 0; i < m_peakModel->rowCount(); i++) {
+  //   m_peakModel->setData(m_peakModel->index(i, 0),
+  //   m_peakVect[i]->m_startPos); m_peakModel->setData(m_peakModel->index(i,
+  //   1), m_peakVect[i]->m_endPos); m_peakModel->setData(m_peakModel->index(i,
+  //   2), m_peakVect[i]->m_number);
+  // }
 
   ui->tableViewPeak->setModel(m_peakModel);
   ui->tableViewPeak->setItemDelegate(new SpinBoxDelegate());
@@ -392,4 +470,97 @@ void DebugPageWgt::on_btnClearAll_clicked() {
   m_resultModel->removeRows(0, m_resultModel->rowCount());
   // m_statisModel->removeRows(0, m_statisModel->rowCount());
   ui->chartWgt->removeAllRawData();
+}
+
+void DebugPageWgt::on_btnExport_clicked() {
+  if (m_rawDataVect.size() == 0) {
+    QMessageBox::warning(this, tr("提示"), tr("当前没有数据可以导出！"));
+    return;
+  }
+
+  auto fileName = QFileDialog::getSaveFileName(
+      this, QDir::homePath(), tr("fluor_debug_table.csv"), "*.csv");
+  if (fileName.isEmpty()) return;
+
+  // ItemPtr ptr = DataSrv::instance().itemPtr();
+
+  SignalAnalyzer analyzer;
+  analyzer.setPeakVect(m_peakVect);
+
+  QString tableStr;
+  tableStr += QString("%1").arg(tr("原始数据,,"));
+  tableStr.append(QString(m_rawDataVect.first().first.size(), ','));
+  tableStr += s_calStrList.join(",");
+  tableStr += "\n,";
+
+  for (auto rawData : m_rawDataVect) {
+    for (auto raw : rawData.first) {
+      tableStr += QString::number(raw);
+      tableStr += ",";
+    }
+    tableStr += ",";
+    for (auto rst : rawData.second) {
+      tableStr += QString::number(rst);
+      tableStr += ",";
+    }
+
+    tableStr.chop(1);
+    tableStr += "\n,";
+  }
+  tableStr.chop(1);
+
+  // QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
+  // for (auto siPtr : ptr->m_subItemPtrVect) {
+  //   resultLabelList[0] = s_calStrHash[siPtr->m_calcType];
+
+  //   for (auto stPtr : ptr->m_sampTypePtrVect) {
+  //     const QString key = rawDataIndex(siPtr->m_id, stPtr->m_id);
+  //     if (!m_rawDataMap.contains(key)) continue;
+
+  //     tableStr += QString("%1-%2\n%3\n,")
+  //                     .arg(siPtr->m_name)
+  //                     .arg(enumToUiString(stPtr->m_sampType))
+  //                     .arg(tr("原始数据"));
+
+  //     // 原始数据
+  //     QVector<std::vector<double>> resultVectVect;
+  //     for (auto rdPtr : m_rawDataMap[key]) {
+  //       auto peakVect = analyzer.findPeaks(rdPtr->m_rawData);
+  //       auto resultVect = m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
+  //       resultVect.insert(resultVect.begin(),
+  //                         m_signalAnalyzer.calcFinalResult(siPtr->m_calcType));
+  //       QStringList parts;
+  //       parts.reserve(static_cast<int>(peakVect.size()));
+  //       LOG_DEBUG << peakVect.size();
+  //       for (auto n : analyzer.rawSignal()) {
+  //         parts << QString::number(n);
+  //       }
+  //       tableStr += parts.join(",");
+  //       tableStr += "\n,";
+  //       resultVectVect.append(std::move(resultVect));
+  //     }
+  //     tableStr.chop(1);
+
+  //     // 计算结果
+  //     tableStr += tr("计算结果\n,");
+  //     tableStr += resultLabelList.join(",");
+  //     tableStr += "\n,";
+  //     for (auto resultVect : resultVectVect) {
+  //       for (auto result : resultVect) {
+  //         tableStr += QString::number(result);
+  //         tableStr += ",";
+  //       }
+  //       tableStr.chop(1);
+  //       tableStr += "\n,";
+  //     }
+  //     // tableStr.chop(1);
+  //     tableStr += "\n";
+  //   }
+  // }
+
+  QFile file(fileName);
+  if (file.open(QIODevice::WriteOnly)) {
+    file.write(tableStr.toUtf8());
+  }
+  file.close();
 }

@@ -7,6 +7,7 @@
 // PAGE
 #include "Public/NetWork/TcpSocket.h"
 #include "Settings/AppConfig.h"
+#include "Settings/DbgCfg.h"
 #include "Settings/SysCfg.h"
 #include "Widgets/Dialog/InstrConnDlg.h"
 #include "Widgets/Dialog/LoginDlg.h"
@@ -33,9 +34,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
 
-  resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.2"));
-
+  this->createUi();
   this->createDb();
   this->createSet();
   this->createPages();
@@ -44,23 +43,21 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow() { delete ui; }
 
-void MainWindow::closeEvent(QCloseEvent *e) {
-  bool isSwitch = true;
-  if (auto exitPage =
-          dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-    isSwitch = exitPage->onLeave(EPageModel::EHome);
-  }
+void MainWindow::createUi() {
+  resize(1480, 870);
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.3"));
 
-  if (isSwitch) {
-    e->accept();  // 正常退出
-  } else {
-    e->ignore();  // 取消关闭
-  }
+  // QFile file(":/Res/app.qss");  // 或磁盘路径
+  // if (file.open(QIODevice::ReadOnly)) {
+  //   qApp->setStyleSheet(QString::fromUtf8(file.readAll()));
+  // }
+  // file.close();
 }
 
 void MainWindow::createSet() {
   cfg::App::instance().setFileName("config.ini");
   cfg::App::instance().createSettings<SysCfg>("System");
+  cfg::App::instance().createSettings<DbgCfg>("Debug");
 }
 
 void MainWindow::createDb() {
@@ -177,8 +174,22 @@ void MainWindow::initStatusBar() {
             }
           });
 
-  ui->statusBar->addPermanentWidget(new QLabel(tr("服务器:")));
+  ui->statusBar->addPermanentWidget(new QLabel(tr("设备:")));
   ui->statusBar->addPermanentWidget(m_netLed);
+}
+
+void MainWindow::closeEvent(QCloseEvent *e) {
+  bool isSwitch = true;
+  if (auto exitPage =
+          dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+    isSwitch = exitPage->onLeave(EPageModel::EHome);
+  }
+
+  if (isSwitch) {
+    e->accept();  // 正常退出
+  } else {
+    e->ignore();  // 取消关闭
+  }
 }
 
 void MainWindow::switchPage(int pageId, QVariant var) {

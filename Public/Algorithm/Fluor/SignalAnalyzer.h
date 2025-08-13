@@ -14,7 +14,7 @@ class SignalAnalyzer {
   SignalAnalyzer();
   void setPeakVect(PeakPtrVect peakVect);
   void setPeakVect(std::vector<range_t> rVect, std::vector<int> nVect);
-  std::vector<uint16_t> findPeaks(QByteArray rawData, bool rmBase);
+  std::vector<uint16_t> findPeaks(QByteArray rawData, bool rmBase = false);
 
   std::vector<double> calcPeakResult(PeakAlgor algo);
   double calcFinalResult(CalculateType calcType);

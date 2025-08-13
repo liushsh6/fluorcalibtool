@@ -23,6 +23,7 @@ class MainWindow : public QMainWindow {
   void closeEvent(QCloseEvent *e) override;
 
  private:
+  void createUi();
   void createSet();
   void createDb();
   void createPages();

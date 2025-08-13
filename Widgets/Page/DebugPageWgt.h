@@ -27,6 +27,12 @@ class DebugPageWgt : public IPageWidget {
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel) override;
 
+  void save() override;
+
+ private:
+  void loadConfig();
+  void saveConfig();
+
  private slots:
   void onPeakItemChanged(QStandardItem *item);
   void onSelectModel(const QItemSelection &selected,
@@ -42,6 +48,8 @@ class DebugPageWgt : public IPageWidget {
   void on_btnDelRows_clicked();
 
   void on_btnClearAll_clicked();
+
+  void on_btnExport_clicked();
 
  private:
   void initPeak();
@@ -64,6 +72,7 @@ class DebugPageWgt : public IPageWidget {
   // 数据处理
   int m_runTimes = 0;
   SignalAnalyzer m_signalAnalyzer;
+  QVector<QPair<std::vector<uint16_t>, std::vector<double>>> m_rawDataVect;
 };
 
 #endif  // DEBUGPAGEWGT_H
