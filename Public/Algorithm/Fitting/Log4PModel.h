@@ -33,7 +33,7 @@ class Log4PModel : public FitModel {
       return A * std::pow(K / y - 1, 1.0 / B);
     }
     double x = 0;
-    calcons_l4p_WithLinit(const_cast<double *>(m_p.data()), &x, y, m_lowLin,
+    calcons_l4p_WithLinit(const_cast<double *>(m_para.data()), &x, y, m_lowLin,
                           m_highLin);
     return x;
   }

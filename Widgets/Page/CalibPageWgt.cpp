@@ -134,6 +134,9 @@ void CalibPageWgt::save() {
   FittingPtrVect fitVect;
   for (auto fitting : m_fittingMap.values()) {
     fitVect.append(fitting);
+    if (fitting->m_id == -1) {
+      fitting->m_subItemPtr->m_fittingPtrVect << fitting;
+    }
   }
   qx::dao::save(fitVect);
 
