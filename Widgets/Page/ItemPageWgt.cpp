@@ -461,7 +461,7 @@ void ItemPageWgt::adjustPeakCount(int newCount) {
   if (newCount > oldCount) {  // 追加
     for (int i = oldCount; i < newCount; ++i) {
       PeakPtr peakPtr;
-      if (!m_delSubItemVect.isEmpty()) {
+      if (!m_delPeakVect.isEmpty()) {
         peakPtr = m_delPeakVect.takeLast();
       } else {
         peakPtr = QSharedPointer<PeakPo>::create();
