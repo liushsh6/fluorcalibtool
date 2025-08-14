@@ -72,14 +72,6 @@ void DebugPageWgt::loadConfig() {
       m_peakVect.append(peak);
     }
 
-    for (int i = cfg.m_numberVect.size() - 1; i < 4; i++) {
-      auto peak = QSharedPointer<PeakPo>::create();
-      peak->m_startPos = i * 150;
-      peak->m_endPos = i * 150 + 150;
-      peak->m_number = 20;
-      peak->m_peakType = (PeakType)i;
-      m_peakVect.append(peak);
-    }
     ui->cbbPeak->setCurrentText(QString::number(cfg.m_pos1Vect.size()));
   }
 
@@ -92,7 +84,7 @@ void DebugPageWgt::loadConfig() {
     m_peakModel->setData(m_peakModel->index(i, 2), m_peakVect[i]->m_number);
   }
 
-  for (int i = m_peakVect.size(); i < 4; i++) {
+  for (int i = ui->cbbPeak->currentText().toUInt(); i < 4; i++) {
     ui->tableViewPeak->setRowHidden(i, true);
   }
 }
@@ -132,7 +124,6 @@ void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
       break;
   }
   ui->chartWgt->drawPeakRanges();
-  // m_signalAnalyzer.setPeakVect(m_peakVect);
 }
 
 void DebugPageWgt::onSelectModel(const QItemSelection &selected,
@@ -286,38 +277,6 @@ void DebugPageWgt::on_btnTest_clicked() {
 }
 
 void DebugPageWgt::initPeak() {
-  // 0
-  // ui->cbbCalcType->addItem("X1", (int)CalculateType::CT_X1);
-
-  // ui->cbbCalcType->addItem("X2", (int)CalculateType::CT_X2);
-  // ui->cbbCalcType->addItem("X1/X2", (int)CalculateType::CT_X1_X2);
-  // ui->cbbCalcType->addItem("X2/X1", (int)CalculateType::CT_X2_X1);
-
-  // ui->cbbCalcType->addItem("X3", (int)CalculateType::CT_X3);
-  // ui->cbbCalcType->addItem("X1/X3", (int)CalculateType::CT_X1_X3);
-  // ui->cbbCalcType->addItem("X2/X3", (int)CalculateType::CT_X2_X3);
-  // ui->cbbCalcType->addItem("X3/X1", (int)CalculateType::CT_X3_X1);
-  // ui->cbbCalcType->addItem("X3/X2", (int)CalculateType::CT_X3_X2);
-
-  // ui->cbbCalcType->addItem("X4", (int)CalculateType::CT_X4);
-  // ui->cbbCalcType->addItem("X1/X4", (int)CalculateType::CT_X1_X4);
-  // ui->cbbCalcType->addItem("X2/X4", (int)CalculateType::CT_X2_X4);
-  // ui->cbbCalcType->addItem("X3/X4", (int)CalculateType::CT_X3_X4);
-  // ui->cbbCalcType->addItem("X4/X1", (int)CalculateType::CT_X4_X1);
-  // ui->cbbCalcType->addItem("X4/X2", (int)CalculateType::CT_X4_X2);
-  // ui->cbbCalcType->addItem("X4/X3", (int)CalculateType::CT_X4_X3);
-
-  // 1
-  // for (int i = 0; i < 4; i++) {
-  //   auto peak = QSharedPointer<PeakPo>::create();
-  //   peak->m_startPos = i * 150;
-  //   peak->m_endPos = i * 150 + 150;
-  //   peak->m_number = 20;
-  //   peak->m_peakType = (PeakType)i;
-  //   m_peakVect.append(peak);
-  // }
-  // ui->cbbPeak->setCurrentText("4");
-
   m_peakModel = new QStandardItemModel(4, 3, this);
   m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
   m_peakModel->setHeaderData(1, Qt::Vertical, QString("X2"));
@@ -360,8 +319,18 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
 
   if (newCount > oldCount) {  // 追加
     for (int i = oldCount; i < newCount; ++i) {
-      PeakPtr peakPtr = m_delPeakVect.takeLast();
-
+      PeakPtr peakPtr;
+      if (!m_delPeakVect.isEmpty()) {
+        peakPtr = m_delPeakVect.takeLast();
+      } else {
+        peakPtr = QSharedPointer<PeakPo>::create();
+        peakPtr->m_id = -1;
+        peakPtr->m_startPos = 0;
+        peakPtr->m_endPos = 100;
+        peakPtr->m_number = 20;
+        peakPtr->m_peakType = static_cast<PeakType>(i);
+        // peakPtr->m_itemPtr = itemPtr;
+      }
       // 显示行，并把内存数据写到界面
       ui->tableViewPeak->setRowHidden(m_peakVect.size(), false);
       m_peakModel->setData(m_peakModel->index(i, 0), peakPtr->m_startPos);
@@ -369,17 +338,16 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
       m_peakModel->setData(m_peakModel->index(i, 2), peakPtr->m_number);
       m_peakVect.append(peakPtr);
     }
-    m_signalAnalyzer.setPeakVect(m_peakVect);
-    ui->chartWgt->setPeakVect(m_peakVect);
   } else if (newCount < oldCount) {  // 删除多余
     for (int i = oldCount - 1; i >= newCount; --i) {
       PeakPtr peakPtr = m_peakVect.takeLast();
       m_delPeakVect.append(peakPtr);
       ui->tableViewPeak->setRowHidden(m_peakVect.size(), true);
     }
-    m_signalAnalyzer.setPeakVect(m_peakVect);
-    ui->chartWgt->setPeakVect(m_peakVect);
   }
+
+  m_signalAnalyzer.setPeakVect(m_peakVect);
+  ui->chartWgt->setPeakVect(m_peakVect);
 }
 
 void DebugPageWgt::on_btnCalcResult_clicked() {
