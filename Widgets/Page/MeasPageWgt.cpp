@@ -556,7 +556,7 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
       this, tr("提示"), tr("是否执行操作，执行后会覆盖原有的拟合数据"));
   if (rst != QMessageBox::Yes) return;
 
-  // 计算每个溶度的数据
+  // 计算每个浓度的数据
   auto key = rawDataIndex();
   auto vect = m_rawDataMap[key];
 

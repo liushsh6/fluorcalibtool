@@ -108,7 +108,10 @@ SOURCES += \
     Public/QrCode/QrCodeItem.cpp \
     Public/QrCode/QrCodeSrv.cpp \
     Public/Settings/DbgCfg.cpp \
+    Public/Settings/LogCfg.cpp \
     Public/Settings/SysCfg.cpp \
+    Public/Utils/Logger.cpp \
+    Public/Utils/Util.cpp \
     Public/Widgets/ClickableLabel.cpp \
     Public/Widgets/NetWorkEdit.cpp \
     Public/Widgets/ToggleButton.cpp \
@@ -197,11 +200,14 @@ HEADERS += \
     Public/Settings/AppConfig.h \
     Public/Settings/DbgCfg.h \
     Public/Settings/EnumSets.h \
+    Public/Settings/LogCfg.h \
     Public/Settings/SysCfg.h \
     Public/Utils/CharCode.h \
     Public/Utils/EnumString.h \
+    Public/Utils/Logger.h \
     Public/Utils/MacrosLog.h \
     Public/Utils/Singleton.h \
+    Public/Utils/Util.h \
     Public/Utils/magic_enum/magic_enum.hpp \
     Public/Utils/magic_enum/magic_enum_all.hpp \
     Public/Utils/magic_enum/magic_enum_containers.hpp \

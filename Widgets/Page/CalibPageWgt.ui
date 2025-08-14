@@ -208,7 +208,7 @@
       <item row="1" column="1">
        <widget class="QPushButton" name="btnCalcX">
         <property name="text">
-         <string>计算溶度</string>
+         <string>计算浓度</string>
         </property>
        </widget>
       </item>
@@ -241,7 +241,7 @@
       <item row="0" column="0">
        <widget class="QTabWidget" name="tabWidget">
         <property name="currentIndex">
-         <number>0</number>
+         <number>1</number>
         </property>
         <widget class="QWidget" name="tab">
          <attribute name="title">
@@ -298,7 +298,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="label_4">
             <property name="text">
-             <string>溶度偏差</string>
+             <string>浓度偏差</string>
             </property>
            </widget>
           </item>

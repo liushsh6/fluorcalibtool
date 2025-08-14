@@ -66,7 +66,7 @@ class CalibPageWgt : public IPageWidget {
   QStandardItemModel *m_calibModel;   // 定标输入
   QStandardItemModel *m_verifyModel;  // 验证反算
 
-  QStandardItemModel *m_solubilityModel;  // 溶度偏差
+  QStandardItemModel *m_solubilityModel;  // 浓度偏差
   QStandardItemModel *m_reactivityModel;  // 反应度偏差
 
   QMap<QString, FittingPtr> m_fittingMap;

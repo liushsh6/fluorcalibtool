@@ -161,7 +161,7 @@
       <item row="4" column="0">
        <widget class="QLabel" name="label_6">
         <property name="text">
-         <string>溶度序号：</string>
+         <string>浓度序号：</string>
         </property>
        </widget>
       </item>
@@ -266,7 +266,7 @@
       <item row="4" column="2">
        <widget class="QCheckBox" name="cbxSlobShowAll">
         <property name="text">
-         <string>显示全部溶度</string>
+         <string>显示全部浓度</string>
         </property>
        </widget>
       </item>

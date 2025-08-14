@@ -8,6 +8,7 @@
 #include "Public/NetWork/TcpSocket.h"
 #include "Settings/AppConfig.h"
 #include "Settings/DbgCfg.h"
+#include "Settings/LogCfg.h"
 #include "Settings/SysCfg.h"
 #include "Widgets/Dialog/InstrConnDlg.h"
 #include "Widgets/Dialog/LoginDlg.h"
@@ -30,13 +31,15 @@
 // Comm
 #include "Middle/Service/DataSrv.h"
 
+Logger *MainWindow::g_log = new Logger();
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
 
   this->createUi();
-  this->createDb();
   this->createSet();
+  this->createDb();
   this->createPages();
   this->initStatusBar();
 }
@@ -45,7 +48,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.3"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.4"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {
@@ -58,6 +61,19 @@ void MainWindow::createSet() {
   cfg::App::instance().setFileName("config.ini");
   cfg::App::instance().createSettings<SysCfg>("System");
   cfg::App::instance().createSettings<DbgCfg>("Debug");
+  cfg::App::instance().createSettings<LogCfg>("Debug");
+
+  LogCfg cfg;
+  cfg::App::instance().read(cfg);
+
+  g_log->setMaxLineSize(cfg.m_maxLineNum);
+  g_log->setMaxLogNum(cfg.m_maxFileNum);
+  g_log->setMaxStgSize(cfg.m_maxStgSize);
+
+  qInstallMessageHandler(MainWindow::logFunc);
+  LOG_I << "/************************************************************";
+  LOG_I << " * Application Running";
+  LOG_I << "************************************************************/";
 }
 
 void MainWindow::createDb() {
@@ -192,6 +208,12 @@ void MainWindow::closeEvent(QCloseEvent *e) {
   }
 }
 
+void MainWindow::logFunc(QtMsgType type, const QMessageLogContext &context,
+                         const QString &msg) {
+  Q_UNUSED(context)
+  (*g_log)(type, msg.toStdString().c_str());
+}
+
 void MainWindow::switchPage(int pageId, QVariant var) {
   // 页面切换接口逻辑
   auto next = static_cast<EPageModel>(pageId);
@@ -217,11 +239,15 @@ void MainWindow::switchPage(int pageId, QVariant var) {
   } else {
     m_navBtnGroup->button(last)->setChecked(true);
   }
+
+  LOG_INFO << "switch:" << last << "-->" << next << isSwitch;
 }
 
 void MainWindow::on_actionSave_triggered() {
   if (auto page =
           dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+    LOG_INFO << "save:" << ui->stackedWidget->currentIndex();
+
     page->save();
   }
 }
