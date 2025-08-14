@@ -4,6 +4,7 @@
 #include <QButtonGroup>
 #include <QMainWindow>
 
+#include "Utils/Logger.h"
 #include "Widgets/ClickableLabel.h"
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/ItemPageWgt.h"
@@ -21,6 +22,9 @@ class MainWindow : public QMainWindow {
   MainWindow(QWidget *parent = nullptr);
   ~MainWindow();
   void closeEvent(QCloseEvent *e) override;
+
+  static void logFunc(QtMsgType type, const QMessageLogContext &context,
+                      const QString &msg);
 
  private:
   void createUi();
@@ -41,5 +45,8 @@ class MainWindow : public QMainWindow {
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;
   ClickableLabel *m_netLed;
+
+  /** @brief:   项目日志 **/
+  static Logger *g_log;
 };
 #endif  // MAINWINDOW_H
