@@ -1,13 +1,12 @@
-#include "Logger.h"
+﻿#include "Logger.h"
 
-#include <sys/stat.h>
-
+// #include "Util.h"  // 不再需要 util::fileByteSize，使用 QFileInfo 即可
+#include <cstdio>
 #include <iostream>
-
-#include "Util.h"
 
 const std::string Logger::NEW_LINE = "\n";
 const std::string Logger::LOG_DIR = "logs";
+// 仅保留名义上的常量，真正的格式由 QDateTime 生成 "yyyyMMdd_hhmmss"
 const std::string Logger::FILE_NAME_FORMAT = "%04d%02d%02d_%02d%02d%02d.log";
 const std::string Logger::NOW_FILE_NAME = "now.log";
 
@@ -20,90 +19,84 @@ Logger::Logger()
       mMaxLogNum{5},
       mReopenLineSize{100} {
   // 创建 logs 目录（如果不存在）
-  struct stat st = {0};
-  if (stat(LOG_DIR.c_str(), &st) == -1) {
-    mkdir(LOG_DIR.c_str(), 0755);
+  QDir().mkpath(QString::fromStdString(LOG_DIR));
+
+  const std::string nowFilePath = LOG_DIR + "/" + NOW_FILE_NAME;
+
+  QFileInfo nowInfo(QString::fromStdString(nowFilePath));
+  if (nowInfo.exists() && nowInfo.size() >= static_cast<qint64>(mMaxStgSize)) {
+    // 轮转 now.log -> yyyyMMdd_hhmmss.log
+    resetFileName(mFileName, FILE_NAME_SIZE);
+    // 使用 std::rename 以保持与旧版一致
+    std::rename(nowFilePath.c_str(), mFileName);
   }
 
-  std::string nowFileName = LOG_DIR + "/" + NOW_FILE_NAME;
-  if (util::fileByteSize(nowFileName.c_str()) >= mMaxStgSize) {
-    resetFileName(mFileName, FILE_NAME_SIZE);
-    rename(nowFileName.c_str(), mFileName);
-  }
   adjustLog();
 }
 
 Logger::~Logger() {
   if (nullptr != mLogFile) {
-    fclose(mLogFile);
+    std::fclose(mLogFile);
     mLogFile = nullptr;
   }
 }
 
-void Logger::operator()(QtMsgType, const char* msg) {
-  mMutex.lock();
+void Logger::operator()(QtMsgType /*msgType*/, const char* msg) {
+  QMutexLocker locker(&mMutex);
 
-  if (NULL == mLogFile) {
-    mLogFile = fopen((LOG_DIR + "/" + NOW_FILE_NAME).c_str(), "a");
+  const std::string nowPath = LOG_DIR + "/" + NOW_FILE_NAME;
+  if (mLogFile == nullptr) {
+    mLogFile = std::fopen(nowPath.c_str(), "a");
   }
 
-  time(&mCurrTime);
-  localtime_r(&mCurrTime, &mTmInf);
+  const QDateTime dt = QDateTime::currentDateTime();
+  const QTime t = dt.time();
 
-  struct timeval tv;
-  struct timezone tz;
-  gettimeofday(&tv, &tz);
-
-  if ((fprintf(mLogFile, "[%02d:%02d:%02d.%03ld]", mTmInf.tm_hour,
-               mTmInf.tm_min, mTmInf.tm_sec, tv.tv_usec / 1000) < 0) ||
-      (fputs(msg, mLogFile) < 0) || (fputs(NEW_LINE.c_str(), mLogFile) < 0) ||
-      fflush(mLogFile) || (++mLogLineNum >= mMaxLineSize)) {
-    fclose(mLogFile);
+  // [hh:mm:ss.mmm]
+  if ((std::fprintf(mLogFile, "[%02d:%02d:%02d.%03d]", t.hour(), t.minute(),
+                    t.second(), t.msec()) < 0) ||
+      (std::fputs(msg, mLogFile) < 0) ||
+      (std::fputs(NEW_LINE.c_str(), mLogFile) < 0) || std::fflush(mLogFile) ||
+      (++mLogLineNum >= mMaxLineSize)) {
+    std::fclose(mLogFile);
     adjustLog();
 
     resetFileName(mFileName, FILE_NAME_SIZE);
-    rename((LOG_DIR + "/" + NOW_FILE_NAME).c_str(), mFileName);
+    std::rename(nowPath.c_str(), mFileName);
 
-    mLogFile = fopen((LOG_DIR + "/" + NOW_FILE_NAME).c_str(), "a");
+    mLogFile = std::fopen(nowPath.c_str(), "a");
     mLogLineNum = 0;
-  } else if (0 == (mLogLineNum % mReopenLineSize)) {
-    fclose(mLogFile);
-    mLogFile = fopen((LOG_DIR + "/" + NOW_FILE_NAME).c_str(), "a");
-    fprintf(mLogFile, "[Date:%04d-%02d-%02d]\n", mTmInf.tm_year + 1900,
-            mTmInf.tm_mon + 1, mTmInf.tm_mday);
+  } else if (mReopenLineSize != 0 && (mLogLineNum % mReopenLineSize) == 0) {
+    // 定期重开文件句柄，并写入日期分隔
+    std::fclose(mLogFile);
+    mLogFile = std::fopen(nowPath.c_str(), "a");
+    const QDate d = dt.date();
+    std::fprintf(mLogFile, "[Date:%04d-%02d-%02d]\n", d.year(), d.month(),
+                 d.day());
   }
-  mMutex.unlock();
 }
 
 uint Logger::maxLogNum() const { return mMaxLogNum; }
-
 void Logger::setMaxLogNum(uint maxLogSize) { mMaxLogNum = maxLogSize; }
 
 uint Logger::maxStgSize() const { return mMaxStgSize; }
-
 void Logger::setMaxStgSize(uint maxStgSize) { mMaxStgSize = maxStgSize; }
 
 uint Logger::maxLineSize() const { return mMaxLineSize; }
-
 void Logger::setMaxLineSize(uint maxLineSize) { mMaxLineSize = maxLineSize; }
 
 uint Logger::reopenLineSize() const { return mReopenLineSize; }
-
 void Logger::setReopenLineSize(uint reopenLineSize) {
   mReopenLineSize = reopenLineSize;
 }
 
 void Logger::resetFileName(char* fileName, std::size_t size) {
-  memset(fileName, 0x0, FILE_NAME_SIZE);
-  time_t currTime;
-  time(&currTime);
-
-  struct tm tmInf;
-  localtime_r(&currTime, &tmInf);
-
-  snprintf(fileName, size, (LOG_DIR + "/" + FILE_NAME_FORMAT).c_str(),
-           tmInf.tm_year + 1900, tmInf.tm_mon + 1, tmInf.tm_mday, tmInf.tm_hour,
-           tmInf.tm_min, tmInf.tm_sec);
+  // 生成 logs/yyyyMMdd_hhmmss.log
+  const QString stamp =
+      QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss");
+  const QString full = QString::fromStdString(LOG_DIR) + "/" + stamp + ".log";
+  std::memset(fileName, 0x0, FILE_NAME_SIZE);
+  std::snprintf(fileName, size, "%s", full.toUtf8().constData());
 }
 
 void Logger::adjustLog() {
@@ -112,76 +105,74 @@ void Logger::adjustLog() {
     std::vector<std::string> logVec;
     findLog(fileNameVec, logVec);
 
-    sort(logVec.begin(), logVec.end());
-    if (resize(logVec, logVec.size() - mMaxLogNum + 1, true)) {
+    std::sort(logVec.begin(), logVec.end());
+    if (resize(
+            logVec,
+            static_cast<int>(logVec.size()) - static_cast<int>(mMaxLogNum) + 1,
+            true)) {
       rm(LOG_DIR, logVec);
     }
   }
 }
 
 bool Logger::scanDir(const char* dirPath, std::vector<std::string>& fileNameVec,
-                     unsigned char direntType) {
-  struct dirent** entryList;
-  int count = scandir(dirPath, &entryList, 0, alphasort);
-  if (count < 0) {
-    printf("scanDir error!");
-    return false;
+                     unsigned char /*direntType*/) {
+  QDir dir(QString::fromUtf8(dirPath));
+  if (!dir.exists()) return false;
+
+  // 只取文件名（不含路径），包含 "now.log" 与历史轮转日志
+  const QStringList names = dir.entryList(QDir::Files, QDir::Name);
+  fileNameVec.clear();
+  fileNameVec.reserve(names.size());
+  for (const QString& n : names) {
+    fileNameVec.push_back(n.toStdString());
   }
-  std::vector<std::string> logNameVec;
-  for (int entryIndex = 0; entryIndex < count; ++entryIndex) {
-    struct dirent* entry = NULL;
-    entry = entryList[entryIndex];
-    if (NULL != entry) {
-      if (direntType == entry->d_type) {
-        fileNameVec.push_back(entry->d_name);
-      }
-      free(entry);
-    }
-  }
-  free(entryList);
   return true;
 }
 
 bool Logger::findLog(const std::vector<std::string>& vec,
                      std::vector<std::string>& logVec) {
+  // 历史日志名形如：yyyyMMdd_hhmmss.log  长度= "20250101_235959.log" => 19
   const static std::size_t LOG_NAME_SIZE = 19;
-  for (std::vector<std::string>::const_iterator itr = vec.begin();
-       vec.end() != itr; ++itr) {
-    const std::string& fileName = *itr;
-
-    if (LOG_NAME_SIZE == fileName.length() && (8 == fileName.find("_")) &&
-        (15 == fileName.find(".log"))) {
+  logVec.clear();
+  for (const auto& fileName : vec) {
+    if (fileName.size() == LOG_NAME_SIZE && fileName.find('_') == 8 &&
+        fileName.rfind(".log") == 15) {
       logVec.push_back(fileName);
     }
   }
   return true;
 }
 
+void Logger::showFileName(const std::vector<std::string>& vec) {
+  // 仅用于调试；保留空实现与原接口一致
+  (void)vec;
+}
+
 bool Logger::resize(std::vector<std::string>& vec, int keepSize,
                     bool isSaveHead) {
-  if ((vec.size() <= 0) || (keepSize <= 0)) {
-    return false;
-  }
+  if (vec.empty() || keepSize <= 0) return false;
 
-  long long eraseSize = vec.size();
-  eraseSize -= keepSize;
-  if (eraseSize <= 0) {
-    return false;
-  }
+  long long eraseSize = static_cast<long long>(vec.size()) - keepSize;
+  if (eraseSize <= 0) return false;
 
   if (isSaveHead) {
-    std::vector<std::string>::iterator end = vec.end();
-    vec.erase(end - eraseSize, end);
+    vec.erase(vec.end() - eraseSize, vec.end());
   } else {
-    std::vector<std::string>::iterator begin = vec.begin();
-    vec.erase(begin, begin + eraseSize);
+    vec.erase(vec.begin(), vec.begin() + eraseSize);
   }
   return true;
 }
 
 void Logger::rm(const std::string& dirPath,
                 const std::vector<std::string>& vec) {
-  for (std::size_t fileIndex = 0; fileIndex < vec.size(); ++fileIndex) {
-    unlink((dirPath + "/" + vec[fileIndex]).c_str());
+  const QString base = QString::fromStdString(dirPath);
+  for (const auto& name : vec) {
+    const QString fp = base + "/" + QString::fromStdString(name);
+    QFile::remove(fp);
   }
+}
+
+void Logger::cleanLogFile() {
+  // 如需保留与原版兼容的空函数体，可留空
 }

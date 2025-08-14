@@ -1,17 +1,15 @@
-#ifndef LOGGER_H
+﻿#ifndef LOGGER_H
 #define LOGGER_H
-#include <dirent.h>
-#include <sys/time.h>
-#include <unistd.h>
 
-#include <QDebug>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QMutex>
-#include <QTime>
+#include <QString>
 #include <algorithm>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <ctime>
 #include <string>
 #include <vector>
 
@@ -38,18 +36,17 @@ class Logger {
 
  private:
   void resetFileName(char* fileName, std::size_t size);
-
   void adjustLog();
+  void cleanLogFile();  // 保留声明（与原版一致，若不需要可留空实现）
 
-  void cleanLogFile();
-
+  // 兼容原签名：direntType 无意义（Qt 不提供），仅为不破坏接口
   bool scanDir(const char* dirPath, std::vector<std::string>& fileNameVec,
-               unsigned char direntType = DT_REG);
+               unsigned char direntType = 0);
 
   bool findLog(const std::vector<std::string>& vec,
                std::vector<std::string>& logVec);
 
-  void showFileName(const std::vector<std::string>& vec);
+  void showFileName(const std::vector<std::string>& vec);  // 可选：仅调试用
 
   bool resize(std::vector<std::string>& vec, int keepSize, bool isSaveHead);
 
@@ -76,8 +73,6 @@ class Logger {
   uint mMaxLogNum;
 
   QMutex mMutex;
-  time_t mCurrTime;
-  struct tm mTmInf;
 
   // @brief: reopen line size of a logger file
   uint mReopenLineSize;
@@ -85,10 +80,10 @@ class Logger {
   const static std::string NEW_LINE;
   // @brief: file name directory
   const static std::string LOG_DIR;
-  // @brief: file name format
+  // @brief: file name format（不用 strftime，而是与 Qt 格式保持一致）
   const static std::string FILE_NAME_FORMAT;
-  // @brief: file name regex
+  // @brief: file name now
   const static std::string NOW_FILE_NAME;
 };
 
-#endif  // GLOBAL_LOGGER_H
+#endif  // LOGGER_H

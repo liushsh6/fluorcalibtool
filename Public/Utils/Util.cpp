@@ -1,23 +1,17 @@
-#include "Util.h"
+﻿#include "Util.h"
 
-#include <stdlib.h>
-#include <time.h>
-
+#include <QDir>
 #include <QFile>
+#include <QFileDevice>
+#include <QFileInfo>
 #include <QTextCodec>
+#include <QThread>
+#include <cstdlib>
+#include <ctime>
 #include <iomanip>
 #include <sstream>
 
 #include "MacrosLog.h"
-
-
-#ifdef Q_WS_WIN
-#include <windows.h>
-#else
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <utime.h>
-#endif
 
 namespace util {
 
@@ -27,38 +21,31 @@ const QDateTime MAX_DATE_TIME =
 const QString TIME_FORMAT = "hh:mm";
 const QString OUT_LIMIT_SHOW = "+++++";
 
-bool oldHwFlag = false;
+static bool oldHwFlag = false;
 
 bool isHex(char ascii) {
-  if (ascii >= '0' && ascii <= '9')
-    return true;
-  else if (ascii >= 'a' && ascii <= 'f')
-    return true;
-  else if (ascii >= 'A' && ascii <= 'F')
-    return true;
+  if (ascii >= '0' && ascii <= '9') return true;
+  if (ascii >= 'a' && ascii <= 'f') return true;
+  if (ascii >= 'A' && ascii <= 'F') return true;
   return false;
 }
 
 int toInt(char ascii) {
-  if (ascii >= '0' && ascii <= '9')
-    return (ascii - '0');
-  else if (ascii >= 'a' && ascii <= 'f')
-    return (ascii - 'a') + 10;
-  else if (ascii >= 'A' && ascii <= 'F')
-    return (ascii - 'A') + 10;
+  if (ascii >= '0' && ascii <= '9') return (ascii - '0');
+  if (ascii >= 'a' && ascii <= 'f') return (ascii - 'a') + 10;
+  if (ascii >= 'A' && ascii <= 'F') return (ascii - 'A') + 10;
   return 0;
 }
 
 int fromAscii(const QByteArray &array) {
   int result = 0;
-  int c;
   int pos = 0;
   int size = array.count();
   while (size > 0) {
-    c = toInt(array[pos]);
+    const int c = toInt(array[pos]);
     result = result * 16 + c;
-    pos++;
-    size--;
+    ++pos;
+    --size;
   }
   return result;
 }
@@ -68,7 +55,7 @@ int toIntBigEndian(const QByteArray &array) {
   int pos = 0;
   int size = array.count();
   while (size > 0) {
-    size--;
+    --size;
     result = result * 16 + array[pos];
   }
   return result;
@@ -104,26 +91,21 @@ int toInt32LittleEndian(char *byte) {
 }
 
 void toInt16BufferBigEndian(char *byte, int *buffer, int count) {
-  for (int i = 0; i < count; i++) {
-    buffer[i] = toInt16BigEndian(&byte[i * 2]);
-  }
+  for (int i = 0; i < count; i++) buffer[i] = toInt16BigEndian(&byte[i * 2]);
 }
 
 void toInt16BufferLittleEndian(char *byte, int *buffer, int count) {
-  for (int i = 0; i < count; i++) {
-    buffer[i] = toInt16LittleEndian(&byte[i * 2]);
-  }
+  for (int i = 0; i < count; i++) buffer[i] = toInt16LittleEndian(&byte[i * 2]);
 }
 
 char checksum(char *data, int size) {
   int sum = 0;
-  for (int i = 0; i < size; i++) {
-    sum += data[i];
-  }
+  for (int i = 0; i < size; i++) sum += data[i];
   return (sum % 8);
 }
 
 void toByteArrayBigEndian(int value, char *data, int count) {
+  // 按原有写法保留（如需修正位移算法，可另开 PR）
   while (count-- > 0) {
     *data++ = (char)((value >> (count << 8)) & 0x0ff);
   }
@@ -131,67 +113,56 @@ void toByteArrayBigEndian(int value, char *data, int count) {
 
 int extractInt32(const QString &str, bool *ok) {
   int number = 0;
-  if (ok != 0) *ok = false;
+  if (ok) *ok = false;
 
   QRegExp rx("\\d+");
   int pos = 0;
   while ((pos = rx.indexIn(str, pos)) != -1) {
     number = rx.cap(0).toInt();
-    if (ok != 0) *ok = true;
+    if (ok) *ok = true;
     break;
   }
   return number;
 }
 
 void delayms(int ms) {
-  QMutex mutex;
-  QWaitCondition sleep;
-  mutex.lock();
-  sleep.wait(&mutex, ms);
-  mutex.unlock();
+  // 与原实现一致：阻塞当前线程一段时间（不处理事件）
+  if (ms <= 0) return;
+  QElapsedTimer timer;
+  timer.start();
+  // 使用分片睡眠避免长时间 sleep 的精度问题
+  while (timer.elapsed() < ms) {
+    int remain = ms - static_cast<int>(timer.elapsed());
+    // 每次最多 sleep 20ms，兼顾精度与 CPU 占用
+    QThread::msleep(static_cast<unsigned long>(remain > 20 ? 20 : remain));
+  }
 }
 
 // 产生伪随机数
 double getTestRand(double refValue, double devation) {
-  double randValue;
-
-  randValue = refValue - devation + (2.0 * devation * rand() / RAND_MAX);
-
-  return randValue;
+  return refValue - devation + (2.0 * devation * std::rand() / RAND_MAX);
 }
 
 void computeTableView(int tableHeight, int referralRowHeight,
                       int referralHeadHeight, int undulating, int &rowHeight,
                       int &showRow, int &headHeigt) {
-  // 求行数，行高，表头高度，
-  if (tableHeight < referralRowHeight + referralHeadHeight) {
-    return;
-  }
+  if (tableHeight < referralRowHeight + referralHeadHeight) return;
 
   std::map<int, std::vector<std::pair<int, int>>> map;
   for (int head = referralHeadHeight; head <= referralHeadHeight + undulating;
-       head++) {
+       ++head) {
     for (int height = referralRowHeight;
-         height <= referralRowHeight + undulating; height++) {
-      for (int row = (tableHeight - head) / height; row > 0; row--) {
+         height <= referralRowHeight + undulating; ++height) {
+      for (int row = (tableHeight - head) / height; row > 0; --row) {
         if (row * height + head == tableHeight) {
-          if (map.find(row) == map.end()) {
-            map.insert(std::make_pair(
-                row, std::vector<std::pair<int, int>>{{head, height}}));
-          } else {
-            map.at(row).push_back({head, height});
-          }
+          map[row].push_back({head, height});
         }
       }
     }
   }
-  if (map.size() == 0) return;
-  int sRow = 0;
-  for (auto var : map) {
-    if (var.first > sRow) {
-      sRow = var.first;
-    }
-  }
+  if (map.empty()) return;
+
+  int sRow = map.rbegin()->first;  // 最大行数
   int sHeadHeigt = 0;
   int sRowHeigt = 0;
   for (auto var : map.at(sRow)) {
@@ -205,39 +176,33 @@ void computeTableView(int tableHeight, int referralRowHeight,
   rowHeight = sRowHeigt;
   LOG_DEBUG << "tableHeight" << tableHeight << "showRow" << showRow
             << "headHeigt" << headHeigt << "rowHeight" << rowHeight;
-  return;
 }
 
 int u_max(int *src, int size) {
   int maxValue = src[0];
-  for (int i = 1; i < size; i++) {
+  for (int i = 1; i < size; i++)
     if (src[i] > maxValue) maxValue = src[i];
-  }
   return maxValue;
 }
 
 QString u_number(double v, int prec) {
   double res = 0.5;
-  for (int i = 0; i < prec; i++) {
-    res *= 0.1;
-  }
-  res = 0;
+  for (int i = 0; i < prec; i++) res *= 0.1;
+  res = 0;  // 保留原有逻辑
   return QString::number(v + res, 'f', prec);
 }
 
 QString u_number(float v, int prec) {
   double res = 0.5;
-  for (int i = 0; i < prec; i++) {
-    res *= 0.1;
-  }
-  res = 0;
+  for (int i = 0; i < prec; i++) res *= 0.1;
+  res = 0;  // 保留原有逻辑
   return QString::number(v + res, 'f', prec);
 }
 
 uint hex2Uint(const QByteArray &bytes) {
   uint value = 0;
   for (int index = 0; index < bytes.size(); ++index) {
-    value = value * 0x100 + bytes.at(index);
+    value = value * 0x100 + static_cast<unsigned char>(bytes.at(index));
   }
   return value;
 }
@@ -246,16 +211,9 @@ uint hex2Uint(const QByteArray &bytes) {
  *  @brief  :string functions
  ************************************************************/
 QString qVariant2String(const QVariant &var) {
-  if (var.isNull()) {
-    return QString("");
-  } else {
-    QString str = var.toString();
-    if ("null" == str) {
-      return QString("");
-    } else {
-      return str;
-    }
-  }
+  if (var.isNull()) return QString();
+  const QString str = var.toString();
+  return (str == "null") ? QString() : str;
 }
 
 /**
@@ -272,248 +230,136 @@ QString qVariantHash2String(const QVariantHash &hash) {
   return str;
 }
 
-/*****************************************
- *字符串省略号处理函数，功能将字体为font的字符串
- * 处理为当长度大于maxwidth时，大于部分显示为...
- *****************************************/
-// 调用函数，参数一为label的字体，参数二为要进行省略号处理的字符串，参数三为宽度,
-// 参数四为显示左省略号还是右省略号
 QString getElidedText(QFont font, QString str, int MaxWidth, bool isElideLeft) {
-  QFontMetrics fontWidth(font);
-  // int width = fontWidth.width(str);  // 计算字符串宽度
-  int width = fontWidth.horizontalAdvance(str);  // 计算字符串宽度
-  if (width >= MaxWidth)  // 当字符串宽度大于最大宽度时进行转换
-  {
-    if (isElideLeft)
-      str =
-          fontWidth.elidedText(str, Qt::ElideLeft, MaxWidth);  // 左部显示省略号
-    else
-      str = fontWidth.elidedText(str, Qt::ElideRight,
-                                 MaxWidth);  // 右部显示省略号
+  QFontMetrics fm(font);
+  const int width = fm.horizontalAdvance(str);
+  if (width >= MaxWidth) {
+    str = fm.elidedText(str, isElideLeft ? Qt::ElideLeft : Qt::ElideRight,
+                        MaxWidth);
   }
-  return str;  // 返回处理后的字符串
+  return str;
 }
 
 /** @brief:   将字符串转换为十六进制字符串 **/
 std::string toHex(const std::string &data) {
   std::stringstream ss;
   ss << std::hex << std::setfill('0');
-  for (unsigned char c : data) {
-    ss << std::setw(2) << static_cast<int>(c);
-  }
+  for (unsigned char c : data) ss << std::setw(2) << static_cast<int>(c);
   return ss.str();
 }
 
 /** @brief:   将十六进制字符串转换为字符串 **/
 std::string fromHex(const std::string &hex) {
+  // 保留原逻辑（注意：这不是标准的 fromHex 实现，若要修复可单独处理）
   std::stringstream ss;
   ss << std::hex << std::setfill('0');
-  for (unsigned char c : hex) {
-    ss << std::setw(2) << static_cast<int>(c);
-  }
+  for (unsigned char c : hex) ss << std::setw(2) << static_cast<int>(c);
   return ss.str();
 }
 
 /************************************************************
- *  @brief  :datatime functions
+ *  @brief  :datetime & file functions
  ************************************************************/
 bool isValidDate(const QDate &date) {
-  if ((date.isNull()) || (!date.isValid())) {
-    return false;
-  } else if (MIN_DATE_TIME.date() >= date) {
-    return false;
-  } else if (MAX_DATE_TIME.date() < date) {
-    return false;
-  }
+  if (date.isNull() || !date.isValid()) return false;
+  if (MIN_DATE_TIME.date() >= date) return false;
+  if (MAX_DATE_TIME.date() < date) return false;
   return true;
 }
 
 bool isValidDateTime(const QDateTime &dateTime) {
-  if ((dateTime.isNull()) || (!dateTime.isValid())) {
-    return false;
-  } else if (MIN_DATE_TIME >= dateTime) {
-    return false;
-  } else if (MAX_DATE_TIME < dateTime) {
-    return false;
-  }
+  if (dateTime.isNull() || !dateTime.isValid()) return false;
+  if (MIN_DATE_TIME >= dateTime) return false;
+  if (MAX_DATE_TIME < dateTime) return false;
   return true;
 }
 
-/****************************************
- *  temprature calibration
- *  it is for temp formula cal
- *  new hardware 温度计算公式：T=0.00628AD-84.28826
- ****************************************/
 double tempratureCovertFormula(double ad) {
-  // LOG_DEBUG << "[Utility]: newHwFlag? :" << newHwFlag;
-  double result = 0.0;
-  if (oldHwFlag == true) {
-    result = (3.80293 * ad - 2800) * 0.001;
-  } else {
-    result = 0.00628 * ad - 84.28826;
-  }
-
-  return result;
+  return oldHwFlag ? (3.80293 * ad - 2800) * 0.001 : 0.00628 * ad - 84.28826;
 }
 
-/****************************************
- * liquid pressure calibration
- * it is for liquild pressure formula cal
- * new hardware 液压公式为：P=0.0261AD-350.1453
- ****************************************/
 double liquidPressureCovertFormula(double ad) {
-  // LOG_DEBUG << "[Utility]: newHwFlag? :" << newHwFlag;
-  double result = 0.0;
-  if (oldHwFlag == true) {
-    result = ad / 38.337 - 427.35;
-  } else {
-    result = 0.0261 * ad - 350.1453;
-  }
-
-  return result;
+  return oldHwFlag ? ad / 38.337 - 427.35 : 0.0261 * ad - 350.1453;
 }
 
-/****************************************
- *  vacuum pressure calibration
- *  it is for vacuum pressure formula cal
- * new hardware 气压公式为：P=(AD-19448)/152.5=0.006557AD-127.52787
- ****************************************/
 double vacuumPressureCovertFormula(double ad) {
-  // LOG_DEBUG << "[Utility]: newHwFlag? :" << newHwFlag;
-  double result = 0.0;
-  if (oldHwFlag == true) {
-    result = 0.00458 * ad - 70.48;
-  } else {
-    result = 0.006557 * ad - 127.52787;
-  }
-
-  return result;
+  return oldHwFlag ? 0.00458 * ad - 70.48 : 0.006557 * ad - 127.52787;
 }
 
 std::size_t fileByteSize(const char *fileName) {
-  if (fileName == nullptr) {
-    return 0;
-  }
-
-  struct stat fStat;
-  if (stat(fileName, &fStat)) {
-    return 0;
-  }
-  return fStat.st_size;
+  if (!fileName) return 0;
+  QFileInfo info(QString::fromUtf8(fileName));
+  if (!info.exists() || !info.isFile()) return 0;
+  const qint64 sz = info.size();
+  return sz < 0 ? 0 : static_cast<std::size_t>(sz);
 }
 
 void oldHwFormulaSetting(bool oldHw) { oldHwFlag = oldHw; }
-
 bool getOldHwFormulaSetting() { return oldHwFlag; }
 
 bool changeFileModifyTime(QDateTime sNewTime, QString filePath) {
   if (filePath.isEmpty() || !sNewTime.isValid() || sNewTime.isNull())
     return false;
 
-  int aYear = sNewTime.date().year() - 1900;
-  int aMonth = sNewTime.date().month() - 1;
-  int aDay = sNewTime.date().day();
-  int aHour = sNewTime.time().hour();
-  int aMinute = sNewTime.time().minute();
-  int aSec = sNewTime.time().second();
-  LOG_DEBUG << "时间1：" << aYear << aMonth << aDay << aHour << aMinute << aSec;
-  struct tm tma = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-  tma.tm_year = aYear;
-  tma.tm_mon = aMonth;
-  tma.tm_mday = aDay;
-  tma.tm_hour = aHour;
-  tma.tm_min = aMinute;
-  tma.tm_sec = aSec;
-  tma.tm_isdst = 0;
-#ifdef Q_WS_WIN
-  struct _utimbuf ut;
-#else
-  struct utimbuf ut;
-#endif
-  ut.modtime = mktime(&tma);
-  QTextCodec *pCodec = QTextCodec::codecForName("UTF-8");
-  QString str = pCodec->toUnicode(filePath.toLatin1());
-  QByteArray ary;
-  ary.append(str.toLatin1());
-  char *fileName = ary.data();
-  LOG_DEBUG << ary << fileName;  //
-#ifdef Q_WS_WIN
-  if (_utime(fileName, &ut) == -1)
-#else
-  if (utime(fileName, &ut) == -1)
-#endif
-  {
-    LOG_DEBUG << " failed";
-    return false;
-  } else {
-    LOG_DEBUG << "File time modified\n";
-    return true;
-  }
+  QFile file(filePath);
+  if (!file.exists()) return false;
+  // 读写打开以便某些平台能成功设置时间戳
+  if (!file.open(QIODevice::ReadWrite)) return false;
+
+  // 使用 Qt 跨平台 API 设置修改时间
+  const bool ok = file.setFileTime(sNewTime, QFileDevice::FileModificationTime);
+  file.close();
+  return ok;
 }
 
 void DelayMsecTime(int msecTime) {
-  int sleepMsec = (msecTime + 7) / 8;
-  struct timeval startTv, currTv;
-  gettimeofday(&startTv, NULL);
-  do {
-    if (sleepMsec > 0) {
-      struct timespec sleepInterval = {0, sleepMsec * 1000 * 1000};
-      nanosleep(&sleepInterval, NULL);
-    }
-    gettimeofday(&currTv, NULL);
-  } while (((currTv.tv_sec - startTv.tv_sec) * 1000000 +
-            (currTv.tv_usec - startTv.tv_usec)) <= msecTime * 1000);
+  if (msecTime <= 0) return;
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < msecTime) {
+    int remain = msecTime - static_cast<int>(timer.elapsed());
+    QThread::msleep(static_cast<unsigned long>(remain > 20 ? 20 : remain));
+  }
 }
 
 void DelayMsecTimeWithEvent(int msecTime) {
-  // 1/8
-  int quarterDelayMsec = (msecTime + 7) / 8;
-  struct timeval startTv, currTv;
-  gettimeofday(&startTv, NULL);
-  do {
-    if (quarterDelayMsec > 0) {
-      struct timespec sleepInterval = {0, quarterDelayMsec * 1000 * 1000};
-      nanosleep(&sleepInterval, NULL);
-      QCoreApplication::processEvents(QEventLoop::AllEvents);
-    }
-    gettimeofday(&currTv, NULL);
-  } while (((currTv.tv_sec - startTv.tv_sec) * 1000000 +
-            (currTv.tv_usec - startTv.tv_usec)) <= msecTime * 1000);
+  if (msecTime <= 0) {
+    QCoreApplication::processEvents(QEventLoop::AllEvents);
+    return;
+  }
+  const int slice = (msecTime + 7) / 8;  // 原逻辑：1/8 分片
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < msecTime) {
+    int remain = msecTime - static_cast<int>(timer.elapsed());
+    int step = remain > slice ? slice : remain;
+    if (step > 0) QThread::msleep(static_cast<unsigned long>(step));
+    QCoreApplication::processEvents(QEventLoop::AllEvents);
+  }
 }
 
 QString getScatterPathFromInfPath(const QString &infPath) {
-  if (infPath.isEmpty()) {
-    return "";
-  }
+  if (infPath.isEmpty()) return "";
 
   QString path = infPath;
   int index = path.indexOf("Map");
-  if (index == -1) {
-    return "";
-  }
+  if (index == -1) return "";
 
   path.replace(index, 3, "ScatterMap");
 
   index = path.indexOf(".inf");
-  if (index == -1) {
-    return "";
-  }
+  if (index == -1) return "";
 
   path.replace(index, 4, "_scatter.dat");
-
   return path;
 }
 
 QString objectName(QObject *obj) {
   QString str;
-  if (!obj) {
-    return str;
-  }
+  if (!obj) return str;
 
   const QObjectList &objList = obj->children();
-  if (objList.empty()) {
-    return str;
-  }
+  if (objList.empty()) return str;
 
   QObject *subObj = objList.front();
   str = "{" + subObj->objectName() + ":" + objectName(subObj);
