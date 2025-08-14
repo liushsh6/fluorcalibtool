@@ -239,11 +239,15 @@ void MainWindow::switchPage(int pageId, QVariant var) {
   } else {
     m_navBtnGroup->button(last)->setChecked(true);
   }
+
+  LOG_INFO << "switch:" << last << "-->" << next << isSwitch;
 }
 
 void MainWindow::on_actionSave_triggered() {
   if (auto page =
           dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+    LOG_INFO << "save:" << ui->stackedWidget->currentIndex();
+
     page->save();
   }
 }

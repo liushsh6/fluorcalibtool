@@ -9,7 +9,7 @@ class APP_DLL_EXPORT RawDataPo : public APo {
  public:
   ItemPtr m_itemPtr;  // 项目类别
 
-  int m_solubIdx;             // 溶度索引
+  int m_solubIdx;             // 浓度索引
   SubItemPtr m_subItemPtr;    // 子项目
   SampTypePtr m_sampTypePtr;  // 样本类别
 

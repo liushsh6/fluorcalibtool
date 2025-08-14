@@ -25,6 +25,7 @@ NewItemDlg::NewItemDlg(QWidget *parent)
 NewItemDlg::~NewItemDlg() { delete ui; }
 
 ItemPtr NewItemDlg::getData() {
+  // 创建项目
   ItemPtr itemPtr(new ItemPo);
   itemPtr->m_id = -1;
   itemPtr->m_deviceType = DeviceType::DT_Fluor;
@@ -84,6 +85,18 @@ void NewItemDlg::on_btnOk_clicked() {
     QMessageBox::warning(this, tr("警告"), tr("存在空字段"));
     return;
   }
+
+  // 检测项目是否存在
+  qx_query query;
+  query.where("t_item.code")
+      .isEqualTo(ui->letCode->text())
+      .and_("t_item.batch_number")
+      .isEqualTo(ui->letBatch->text());
+  if (qx::dao::count<ItemPo>(query)) {
+    QMessageBox::warning(this, tr("提示"), tr("项目代码和批号已存在！！"));
+    return;
+  }
+
   accept();
 }
 
