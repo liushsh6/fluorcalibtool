@@ -172,6 +172,10 @@ void CalibPageWgt::onSwitchFitting() {
       m_calibModel->setData(m_calibModel->index(i, 0), xVect[i]);
       m_calibModel->setData(m_calibModel->index(i, 1), yVect[i]);
     }
+    for (int i = k; i < m_calibModel->rowCount(); i++) {
+      m_calibModel->setData(m_calibModel->index(i, 0), 0);
+      m_calibModel->setData(m_calibModel->index(i, 1), 0);
+    }
 
     auto fitModel =
         calib::create(fitting->m_calibMethon, ui->sbxPower->value());

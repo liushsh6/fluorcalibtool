@@ -18,7 +18,7 @@ TcpSocket::TcpSocket(QObject *parent) : QObject{parent} {
 void TcpSocket::connectToHost(const QString &hostName) {
   m_socket->connectToHost(hostName, 10087, QTcpSocket::ReadWrite,
                           QTcpSocket::AnyIPProtocol);
-  auto isOk = m_socket->waitForConnected();
+  auto isOk = m_socket->waitForConnected(3000);
   LOG_INFO << isOk;
 }
 

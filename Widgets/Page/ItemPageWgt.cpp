@@ -69,10 +69,26 @@ void ItemPageWgt::onEnter(EPageModel) {
 }
 
 bool ItemPageWgt::onLeave(EPageModel next) {
+  // 1.样本类型不能重复
+  QSet<QString> seen;
+  for (int row = 0; row < m_sampTypeModel->rowCount(); ++row) {
+    QStandardItem *item = m_sampTypeModel->item(row, 0);
+    if (!item) continue;
+
+    QString text = item->text();
+    if (seen.contains(text)) {
+      QMessageBox::warning(this, tr("提示"), tr("不能出现重复样本类型！"));
+      return false;
+    }
+    seen.insert(text);
+  }
+
+  // 2.没有修改数据可直接退出
   if (!isChangeData()) {
     return true;
   }
 
+  // 3.提示用户做出选项
   QMessageBox msgBox(this);
   msgBox.setIcon(QMessageBox::Question);
   msgBox.setWindowTitle(tr("提示"));
