@@ -102,6 +102,7 @@ void ItemPageWgt::save() {
   PeakPtrVect delPeakVect;
   RangePtrVect delRangeVect;
   SubItemPtrVect delSubItemVect;
+  SampTypePtrVect delSampTypeVect;
 
   for (auto subWgt : m_subItemWgtVect) {
     for (auto range : subWgt->delRangeVect()) {
@@ -118,12 +119,19 @@ void ItemPageWgt::save() {
     if (subItem->m_id != -1) delSubItemVect.append(subItem);
   }
 
+  for (auto sampType : m_delSampTypeVect) {
+    if (sampType->m_id != -1) delSampTypeVect.append(sampType);
+  }
+
   ItemPtr ptr = DataSrv::instance().itemPtr();
   qx::QxSession session;
   if (!delPeakVect.isEmpty()) session += qx::dao::destroy_by_id(delPeakVect);
   if (!delRangeVect.isEmpty()) session += qx::dao::destroy_by_id(delRangeVect);
   if (!delSubItemVect.isEmpty())
     session += qx::dao::destroy_by_id(delSubItemVect);
+  if (!delSampTypeVect.isEmpty())
+    session += qx::dao::destroy_by_id(delSampTypeVect);
+
   session += qx::dao::save_with_relation_recursive(ptr);
   if (session.isValid()) {
     session.commit();

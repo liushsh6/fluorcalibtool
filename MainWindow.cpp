@@ -110,6 +110,7 @@ void MainWindow::createDb() {
                   "BEGIN "
                   "  DELETE FROM t_range WHERE sub_item_id = OLD.id; "
                   "  DELETE FROM d_fitting WHERE sub_item_id = OLD.id; "
+                  "  DELETE FROM d_raw_data WHERE sub_item_id = OLD.id; "
                   "END")) {
     qCritical() << "create trg_sub_item_delete fail:"
                 << query.lastError().text();
