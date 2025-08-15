@@ -1,18 +1,25 @@
-#ifndef UTIL_H
+﻿#ifndef UTIL_H
 #define UTIL_H
 
 #include <math.h>
-#include <sys/time.h>
-#include <unistd.h>
 
 #include <QCoreApplication>
+#include <QDate>
+#include <QDateTime>
 #include <QDebug>
+#include <QElapsedTimer>
 #include <QFont>
 #include <QFontMetrics>
 #include <QMutex>
-#include <QRegExp>
+#include <QRegExp>  // 若你用的是 Qt6，可改成 QRegularExpression
 #include <QTime>
+#include <QVariant>
 #include <QWaitCondition>
+#include <cstddef>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace util {
 
@@ -65,7 +72,7 @@ extern std::string toHex(const std::string &data);
 extern std::string fromHex(const std::string &hex);
 
 /************************************************************
- *  @brief  :datatime functions
+ *  @brief  :datetime & file functions
  ************************************************************/
 extern bool isValidDate(const QDate &date);
 extern QString qVariantHash2String(const QVariantHash &hash);

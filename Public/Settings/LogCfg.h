@@ -1,4 +1,4 @@
-#ifndef LOGCFG_H
+﻿#ifndef LOGCFG_H
 #define LOGCFG_H
 
 #include "AppConfig.h"
@@ -14,5 +14,7 @@ class LogCfg {
   }
   bool operator!=(const LogCfg& other) const { return !(*this == other); }
 };
+
+REGISTER_APP_CONFIG(LogCfg)
 
 #endif  // LOGCFG_H
