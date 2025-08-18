@@ -8,6 +8,10 @@
 
 class APP_DLL_EXPORT RangePo {
   // QX_PERSISTABLE_HPP(RangePo)
+
+ public:
+  ~RangePo() { LOG_DEBUG << "~RangePo()"; }
+
  public:
   long m_id;
   float m_minValue; /** 最小值 **/

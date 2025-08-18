@@ -10,6 +10,9 @@ class APP_DLL_EXPORT FittingPo : public APo {
   QX_PERSISTABLE_HPP(FittingPo)
 
  public:
+  ~FittingPo() { LOG_DEBUG << "~FittingPo()"; }
+
+ public:
   calib::FiitingAlgo m_calibMethon; /** 定标方法 **/
 
   QByteArray m_calibPara; /** 定标参数 **/

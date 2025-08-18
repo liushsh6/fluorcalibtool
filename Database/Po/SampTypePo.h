@@ -13,6 +13,9 @@ typedef QVector<FittingPtr> FittingPtrVect;
 class APP_DLL_EXPORT SampTypePo : public APo {
   QX_PERSISTABLE_HPP(SampTypePo)
  public:
+  ~SampTypePo() { LOG_DEBUG << "~SampTypePo()"; }
+
+ public:
   SampType m_sampType; /** 样本类别 **/
 
   ItemPtr m_itemPtr;               /** 所属项目组 **/

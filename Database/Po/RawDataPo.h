@@ -6,6 +6,7 @@
 
 class APP_DLL_EXPORT RawDataPo : public APo {
   QX_PERSISTABLE_HPP(RawDataPo)
+
  public:
   ItemPtr m_itemPtr;  // 项目类别
 

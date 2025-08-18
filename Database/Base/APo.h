@@ -3,6 +3,8 @@
 
 #include <QxOrm.h>
 
+#include <QSharedPointer>
+
 #include "PoDef.h"
 #include "export.h"
 

@@ -4,6 +4,7 @@
 #include <QObject>
 
 #include "../Base/APo.h"
+#include "MacrosLog.h"
 
 class SubItemPo;
 class SampTypePo;
@@ -20,6 +21,9 @@ typedef QVector<PeakPtr> PeakPtrVect;
 
 class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
+
+ public:
+  ~ItemPo() { LOG_DEBUG << "~ItemPo()"; }
 
  public:
   /*-------- 基本参数 --------*/

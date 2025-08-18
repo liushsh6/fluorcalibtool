@@ -42,13 +42,31 @@ MainWindow::MainWindow(QWidget *parent)
   this->createDb();
   this->createPages();
   this->initStatusBar();
+
+  LOG_INFO << "=============";
+
+  // ItemPtr itemPtr(new ItemPo);
+
+  // FittingPtr fittingPtr(new FittingPo);
+
+  // SubItemPtr subItemPtr(new SubItemPo);
+  // // subItemPtr->m_itemPtr = itemPtr;
+  // itemPtr->m_subItemPtrVect << subItemPtr;
+
+  // SampTypePtr sampTypePtr(new SampTypePo);
+  // // sampTypePtr->m_itemPtr= itemPtr;
+  // itemPtr->m_sampTypePtrVect << sampTypePtr;
+
+  // // fittingPtr
+  // subItemPtr->m_fittingPtrVect << fittingPtr;
+  // sampTypePtr->m_fittingPtrVect << fittingPtr;
 }
 
 MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.5"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.6"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {
@@ -61,7 +79,7 @@ void MainWindow::createSet() {
   cfg::App::instance().setFileName("config.ini");
   cfg::App::instance().createSettings<SysCfg>("System");
   cfg::App::instance().createSettings<DbgCfg>("Debug");
-  cfg::App::instance().createSettings<LogCfg>("Log");
+  cfg::App::instance().createSettings<LogCfg>("Logger");
 
   LogCfg cfg;
   cfg::App::instance().read(cfg);
@@ -69,8 +87,9 @@ void MainWindow::createSet() {
   g_log->setMaxLineSize(cfg.m_maxLineNum);
   g_log->setMaxLogNum(cfg.m_maxFileNum);
   g_log->setMaxStgSize(cfg.m_maxStgSize);
-
-  // qInstallMessageHandler(MainWindow::logFunc);
+#if defined(Q_OS_WIN)
+  qInstallMessageHandler(MainWindow::logFunc);
+#endif
   LOG_I << "/************************************************************";
   LOG_I << " * Application Running";
   LOG_I << "************************************************************/";

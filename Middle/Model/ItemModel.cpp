@@ -1,6 +1,11 @@
 ﻿#include "ItemModel.h"
 
+#include "Database/Po/FittingPo.h"
+#include "Database/Po/PeakPo.h"
+#include "Database/Po/RangePo.h"
+#include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
+
 namespace {
 constexpr int kColumnCount = 7;
 }
@@ -115,10 +120,27 @@ void ItemModel::removeRowPersistent(int row) {
 
   beginRemoveRows(QModelIndex(), row, row);
   const int idx = realIndex(row);
-  ItemPtr po = m_model.at(idx);
+  ItemPtr poPtr = m_model.at(idx);
 
-  // purgeItem(po);  // 删除子级
-  qx::dao::destroy_by_id(po);
+  // 这里要先断开关系，避免循环引用导致的内存泄漏
+  for (auto stPtr : poPtr->m_sampTypePtrVect) {
+    stPtr->m_itemPtr.clear();
+    for (auto ftPtr : stPtr->m_fittingPtrVect) {
+      ftPtr->m_sampTypePtr.clear();
+      ftPtr->m_subItemPtr.clear();
+    }
+  }
+  for (auto siPtr : poPtr->m_subItemPtrVect) {
+    siPtr->m_itemPtr.clear();
+    for (auto rgPtr : siPtr->m_rangePtrVect) {
+      rgPtr->m_subItemPtr.clear();
+    }
+  }
+  for (auto pkPtr : poPtr->m_peakPtrVect) {
+    pkPtr->m_itemPtr.clear();
+  }
+
+  qx::dao::destroy_by_id(poPtr);
 
   m_model.removeAt(idx);
   endRemoveRows();

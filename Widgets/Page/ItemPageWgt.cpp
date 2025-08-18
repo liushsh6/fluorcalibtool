@@ -3,6 +3,7 @@
 #include <QMessageBox>
 #include <QStandardItemModel>
 
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampTypePo.h"
 #include "Middle/Delegate/ComboBoxDelegate.h"
@@ -560,8 +561,22 @@ void ItemPageWgt::on_btnDelSt_clicked() {
 
   if (itemPtr->m_sampTypePtrVect.size() <= 1) return;
 
-  auto rangePtr = itemPtr->m_sampTypePtrVect.takeLast();
-  m_delSampTypeVect.append(rangePtr);
+  auto stPtr = itemPtr->m_sampTypePtrVect.takeLast();
+  m_delSampTypeVect.append(stPtr);
+  for (auto fitPtr : stPtr->m_fittingPtrVect) {
+    for (int i = 0; i < fitPtr->m_subItemPtr->m_fittingPtrVect.size(); i++) {
+      fitPtr->m_subItemPtr->m_fittingPtrVect.removeAt(i);
+      break;
+    }
+  }
+
+  // for (auto siPtr : itemPtr->m_subItemPtrVect) {
+  //   // 删除子项目内存关联拟合
+  //   for (int i = 0; i < siPtr->m_fittingPtrVect.size(); i++) {
+  //     fitPtr->m_subItemPtr->m_fittingPtrVect.remove(i);
+  //     break;
+  //   }
+  // }
 
   ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
   this->setValueChange();

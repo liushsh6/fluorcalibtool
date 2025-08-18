@@ -19,6 +19,21 @@ class ComboBoxDelegate : public QStyledItemDelegate {
     for (const auto& key : m_valueToText.keys()) {
       editor->addItem(m_valueToText[key], key);
     }
+
+    auto* self = const_cast<ComboBoxDelegate*>(this);
+
+    // 1) 用户选择时提交
+    QObject::connect(editor, QOverload<int>::of(&QComboBox::activated), self,
+                     [editor, self](int) {
+                       emit self->commitData(editor);
+                       emit self->closeEditor(editor,
+                                              QAbstractItemDelegate::NoHint);
+                     });
+    // 2) 索引变化也提交（有些样式下 activated 不触发）
+    QObject::connect(editor,
+                     QOverload<int>::of(&QComboBox::currentIndexChanged), self,
+                     [editor, self](int) { emit self->commitData(editor); });
+
     return editor;
   }
 

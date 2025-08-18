@@ -10,6 +10,9 @@ class APP_DLL_EXPORT PeakPo {
   // QX_PERSISTABLE_HPP(PeakPo)
 
  public:
+  ~PeakPo() { LOG_DEBUG << "~PeakPo()"; }
+
+ public:
   long m_id;
   PeakType m_peakType; /** 峰值类型 **/
 

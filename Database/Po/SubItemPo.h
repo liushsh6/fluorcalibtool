@@ -19,6 +19,9 @@ class APP_DLL_EXPORT SubItemPo : public APo {
   QX_PERSISTABLE_HPP(SubItemPo)
 
  public:
+  ~SubItemPo() { LOG_DEBUG << "~SubItemPo()"; }
+
+ public:
   ItemType m_itemType; /** 项目类型 **/
 
   QString m_name = "Item";                         /** 项目名称 **/

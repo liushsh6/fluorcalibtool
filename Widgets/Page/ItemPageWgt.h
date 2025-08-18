@@ -5,6 +5,7 @@
 #include <QWidget>
 
 #include "Database/Po/ItemPo.h"
+#include "Database/Po/SampTypePo.h"
 #include "Widgets/Widget/IPageWidget.h"
 
 namespace Ui {
@@ -62,6 +63,9 @@ class ItemPageWgt : public IPageWidget {
   PeakPtrVect m_delPeakVect;
   SubItemPtrVect m_delSubItemVect;
   SampTypePtrVect m_delSampTypeVect;
+
+  // 删除子项目&样本类型时，删除内存中的拟合项
+  // FittingPtrVect m_delFittingPtrVect;
 
   const int m_peakMax = 6;
   const int m_sampTypeMax = 6;
