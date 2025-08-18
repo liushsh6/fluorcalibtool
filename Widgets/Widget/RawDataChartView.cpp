@@ -7,6 +7,7 @@
 #include <QValueAxis>
 
 #include "Database/Po/PeakPo.h"
+#include "MacrosLog.h"
 
 RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
   m_chartView = new QChartView();
@@ -52,8 +53,8 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
   if (peakPos.size() == 0) return;
 
   auto chart = m_chartView->chart();
-  auto axisX = chart->axes(Qt::Horizontal).first();
-  auto axisY = chart->axes(Qt::Vertical).first();
+  auto axisX = qobject_cast<QValueAxis *>(chart->axes(Qt::Horizontal).first());
+  auto axisY = qobject_cast<QValueAxis *>(chart->axes(Qt::Vertical).first());
   // chart->removeAllSeries();
 
   QList<QAbstractSeries *> attached;
@@ -61,7 +62,10 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
   for (int i = 0; i < rawSignal.size(); i++) {
     series->append(i, rawSignal[i]);
   }
-  axisY->setRange(0, maxVal + 1000);
+
+  if (axisY->max() == 65535 || (maxVal * 1.05) > axisY->max()) {
+    axisY->setRange(0, maxVal * 1.05);
+  }
 
   chart->addSeries(series);
   series->attachAxis(axisX);

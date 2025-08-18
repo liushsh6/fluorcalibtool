@@ -54,13 +54,14 @@ void CalibPageWgt::onEnter(EPageModel) {
   this->onSwitchFitting();
 }
 
-void CalibPageWgt::onEnter(EPageModel e, QVariant var) {
+void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
+  Q_UNUSED(epm)
   // this->onEnter(e);
   // return;
 
   QVariantList varList = var.toList();
-  int stRow = varList.takeLast().toInt();
   int siRow = varList.takeLast().toInt();
+  int stRow = varList.takeLast().toInt();
 
   // 选中实验中选中的项目和样本
   ItemPtr ptr = DataSrv::instance().itemPtr();
@@ -87,13 +88,13 @@ void CalibPageWgt::onEnter(EPageModel e, QVariant var) {
     m_fittingMap[fitIdx]->m_calibData.clear();
   }
   this->onSwitchFitting();
-  LOG_DEBUG << varList;
+
+  LOG_INFO << "fitting data:" << varList;
+  LOG_INFO << "siRow,stRow:" << siRow << stRow;
 
   for (int i = 0; i < varList.size(); i++) {
     m_calibModel->setData(m_calibModel->index(i, 1), varList[i]);
   }
-
-  emit valueChange();
 }
 
 bool CalibPageWgt::onLeave(EPageModel next) {

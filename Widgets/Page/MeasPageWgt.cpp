@@ -552,6 +552,11 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
 }
 
 void MeasPageWgt::on_commandLinkButton_clicked() {
+  if (isChangeData()) {
+    QMessageBox::warning(this, tr("提示"), tr("请先保存数据后再去拟合！"));
+    return;
+  }
+
   auto rst = QMessageBox::question(
       this, tr("提示"), tr("是否执行操作，执行后会覆盖原有的拟合数据"));
   if (rst != QMessageBox::Yes) return;

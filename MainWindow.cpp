@@ -48,7 +48,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.4"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.5"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {
@@ -61,7 +61,7 @@ void MainWindow::createSet() {
   cfg::App::instance().setFileName("config.ini");
   cfg::App::instance().createSettings<SysCfg>("System");
   cfg::App::instance().createSettings<DbgCfg>("Debug");
-  cfg::App::instance().createSettings<LogCfg>("Debug");
+  cfg::App::instance().createSettings<LogCfg>("Log");
 
   LogCfg cfg;
   cfg::App::instance().read(cfg);
@@ -70,7 +70,7 @@ void MainWindow::createSet() {
   g_log->setMaxLogNum(cfg.m_maxFileNum);
   g_log->setMaxStgSize(cfg.m_maxStgSize);
 
-  qInstallMessageHandler(MainWindow::logFunc);
+  // qInstallMessageHandler(MainWindow::logFunc);
   LOG_I << "/************************************************************";
   LOG_I << " * Application Running";
   LOG_I << "************************************************************/";
