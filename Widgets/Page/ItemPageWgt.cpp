@@ -73,6 +73,8 @@ bool ItemPageWgt::onLeave(EPageModel next) {
   // 1.样本类型不能重复
   QSet<QString> seen;
   for (int row = 0; row < m_sampTypeModel->rowCount(); ++row) {
+    if (ui->listViewSamp->isRowHidden(row)) continue;
+
     QStandardItem *item = m_sampTypeModel->item(row, 0);
     if (!item) continue;
 
@@ -569,14 +571,6 @@ void ItemPageWgt::on_btnDelSt_clicked() {
       break;
     }
   }
-
-  // for (auto siPtr : itemPtr->m_subItemPtrVect) {
-  //   // 删除子项目内存关联拟合
-  //   for (int i = 0; i < siPtr->m_fittingPtrVect.size(); i++) {
-  //     fitPtr->m_subItemPtr->m_fittingPtrVect.remove(i);
-  //     break;
-  //   }
-  // }
 
   ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
   this->setValueChange();
