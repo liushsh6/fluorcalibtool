@@ -140,6 +140,7 @@ HEADERS += \
     Database/Po/FittingPo.h \
     Database/Po/ItemPo.h \
     Database/Po/PeakPo.h \
+    Database/Po/PoCleanup.h \
     Database/Po/RangePo.h \
     Database/Po/RawDataPo.h \
     Database/Po/SampTypePo.h \

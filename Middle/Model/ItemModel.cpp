@@ -2,6 +2,7 @@
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/PeakPo.h"
+#include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
@@ -122,25 +123,10 @@ void ItemModel::removeRowPersistent(int row) {
   const int idx = realIndex(row);
   ItemPtr poPtr = m_model.at(idx);
 
-  // 这里要先断开关系，避免循环引用导致的内存泄漏
-  for (auto stPtr : poPtr->m_sampTypePtrVect) {
-    stPtr->m_itemPtr.clear();
-    for (auto ftPtr : stPtr->m_fittingPtrVect) {
-      ftPtr->m_sampTypePtr.clear();
-      ftPtr->m_subItemPtr.clear();
-    }
-  }
-  for (auto siPtr : poPtr->m_subItemPtrVect) {
-    siPtr->m_itemPtr.clear();
-    for (auto rgPtr : siPtr->m_rangePtrVect) {
-      rgPtr->m_subItemPtr.clear();
-    }
-  }
-  for (auto pkPtr : poPtr->m_peakPtrVect) {
-    pkPtr->m_itemPtr.clear();
-  }
-
   qx::dao::destroy_by_id(poPtr);
+
+  // 这里要先断开关系，避免循环引用导致的内存泄漏
+  PoCleanup::detachAndFree(poPtr);
 
   m_model.removeAt(idx);
   endRemoveRows();
