@@ -49,6 +49,8 @@ class CardPageWgt : public IPageWidget {
   void writeOpen();
   void writeClose();
 
+  void appendMsg(QString msg);
+
   void setSerialControlsEnabled(bool enabled);
   QString getStatusMessage(HXW523::CardStatus status) const;
 

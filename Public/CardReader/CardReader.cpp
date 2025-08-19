@@ -124,7 +124,7 @@ bool CardReader::writeData(QByteArray buf) {
     // } else {
     //   secTemp = m_canUseBlockVect.at(i) / 16;
     // }
-    int secTemp = blockToSector(m_canUseBlockVect.at(i));  // 待验证...
+    int secTemp = blockToSector(m_canUseBlockVect.at(i));
 
     if (secTemp != sector) {
       sector = secTemp;
@@ -411,4 +411,26 @@ void CardReader::executeCmdQueue() {
 int CardReader::blockToSector(int block) {
   // 0x80 (128) 以前仍按 4 块/扇区；之后按 16 块/扇区。
   return (block < 0x80) ? block / 4 : block / 16;
+}
+
+uchar CardReader::cardType(QByteArray cardUid) {
+  uchar type = 0xff;
+  if (cardUid.size() == 7) {
+    switch ((cardUid[4] | (cardUid[5] << 8)) | cardUid[6]) {
+      case 0x0C:      // atqa ：0x0004 sak 0x08
+        type = 0x00;  // S50
+        break;
+      case 0x1A:      // atqa ：0x0002 sak 0x18
+        type = 0x01;  // s70
+        break;
+      case 0x44:
+        type = 0x02;
+        break;
+      default:
+        type = 0xff;
+        break;
+    }
+  }
+
+  return type;
 }

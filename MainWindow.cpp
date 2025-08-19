@@ -66,7 +66,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.0.7"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.1.0"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {
@@ -218,7 +218,10 @@ void MainWindow::closeEvent(QCloseEvent *e) {
   bool isSwitch = true;
   if (auto exitPage =
           dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-    isSwitch = exitPage->onLeave(EPageModel::EHome);
+    if (4 != ui->stackedWidget->currentIndex())
+      isSwitch = exitPage->onLeave(EPageModel::EHome);
+    else
+      isSwitch = true;
   }
 
   if (isSwitch) {
@@ -260,7 +263,7 @@ void MainWindow::switchPage(int pageId, QVariant var) {
     m_navBtnGroup->button(last)->setChecked(true);
   }
 
-  LOG_INFO << "switch:" << last << "-->" << next << isSwitch;
+  // LOG_INFO << "switch:" << last << "-->" << next << isSwitch;
 }
 
 void MainWindow::on_actionSave_triggered() {

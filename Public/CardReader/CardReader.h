@@ -45,6 +45,8 @@ class CardReader : public QObject, public Singleton<CardReader> {
   QByteArray cardUid();
   void clearUid();
 
+  static uchar cardType(QByteArray cardUid);
+
  signals:
   void cardStatus(HXW523::CardStatus);
   void readReady(QByteArray);
