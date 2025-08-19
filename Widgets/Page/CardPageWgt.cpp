@@ -34,7 +34,9 @@ CardPageWgt::CardPageWgt(QWidget *parent)
 CardPageWgt::~CardPageWgt() { delete ui; }
 
 void CardPageWgt::onEnter(EPageModel) {
-  on_tbtnRefreshPort_clicked();
+  if (ui->btnOpenSerial->text() == tr("打开")) {
+    on_tbtnRefreshPort_clicked();
+  }
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
   ui->letName->setText(ptr->m_name);
@@ -46,7 +48,13 @@ void CardPageWgt::onEnter(EPageModel) {
 
 bool CardPageWgt::onLeave(EPageModel next) {
   Q_UNUSED(next)
-  // TODO:
+
+  if (ui->btnWriteCard->text() == tr("结束写卡")) {
+    this->on_btnWriteCard_clicked();
+  } else if (ui->btnReadCard->text() == tr("结束验卡")) {
+    this->on_btnReadCard_clicked();
+  }
+
   return true;
 }
 
@@ -129,6 +137,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
 
         m_dataBuffer.clear();
         ItemPtr ptr = DataSrv::instance().itemPtr();
+
         QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
         out.setVersion(QDataStream::Qt_4_0);
         out.setByteOrder(QDataStream::BigEndian);

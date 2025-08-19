@@ -34,7 +34,7 @@ ItemPtr DataSrv::itemPtr() {
           if (stPtr->m_id == fitting->m_sampTypePtr->m_id) {
             fitting->m_sampTypePtr = stPtr;
             fitting->m_subItemPtr = subItem;
-            stPtr->m_fittingPtrVect << fitting;
+            // stPtr->m_fittingPtrVect << fitting;
           }
         }
         // session += qx::dao::fetch_by_id(fitting->m_sampTypePtr);
@@ -68,7 +68,7 @@ void DataSrv::resetItemPtr() {
         if (stPtr->m_id == fitting->m_sampTypePtr->m_id) {
           fitting->m_sampTypePtr = stPtr;
           fitting->m_subItemPtr = subItem;
-          stPtr->m_fittingPtrVect << fitting;
+          // stPtr->m_fittingPtrVect << fitting;
         }
       }
       // session += qx::dao::fetch_by_id(fitting->m_sampTypePtr);

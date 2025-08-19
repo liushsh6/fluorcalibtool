@@ -565,9 +565,10 @@ void ItemPageWgt::on_btnDelSt_clicked() {
 
   auto stPtr = itemPtr->m_sampTypePtrVect.takeLast();
   m_delSampTypeVect.append(stPtr);
-  for (auto fitPtr : stPtr->m_fittingPtrVect) {
-    for (int i = 0; i < fitPtr->m_subItemPtr->m_fittingPtrVect.size(); i++) {
-      fitPtr->m_subItemPtr->m_fittingPtrVect.removeAt(i);
+
+  for (auto siPtr : itemPtr->m_subItemPtrVect) {
+    for (int i = 0; i < siPtr->m_fittingPtrVect.size(); i++) {
+      siPtr->m_fittingPtrVect.removeAt(i);
       break;
     }
   }

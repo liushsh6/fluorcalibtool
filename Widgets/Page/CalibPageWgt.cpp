@@ -281,10 +281,10 @@ void CalibPageWgt::initModel() {
   DoubleSpinBoxDelegate *delegate;
   ui->tableViewCalib->setItemDelegateForColumn(
       0, delegate = new DoubleSpinBoxDelegate(6));
-  delegate->setRange(0, 99999);
+  delegate->setRange(0, 65535 * 100);
   ui->tableViewCalib->setItemDelegateForColumn(
       1, delegate = new DoubleSpinBoxDelegate(6));
-  delegate->setRange(0, 99999);
+  delegate->setRange(0, 65535 * 100);
 
   m_verifyModel = new QStandardItemModel(20, 2, this);
   m_verifyModel->setHeaderData(0, Qt::Horizontal, tr("反应度"));
@@ -292,10 +292,10 @@ void CalibPageWgt::initModel() {
 
   ui->tableViewVerify->setItemDelegateForColumn(
       0, delegate = new DoubleSpinBoxDelegate(6));
-  delegate->setRange(0, 99999);
+  delegate->setRange(0, 65535 * 100);
   ui->tableViewVerify->setItemDelegateForColumn(
       1, delegate = new DoubleSpinBoxDelegate(6));
-  delegate->setRange(0, 99999);
+  delegate->setRange(0, 65535 * 100);
   ui->tableViewVerify->setModel(m_verifyModel);
   ui->tableViewVerify->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
