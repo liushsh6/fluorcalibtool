@@ -122,7 +122,8 @@ void CardPageWgt::readData(QByteArray buf) {
   ui->letCode->setText(ptr->m_code);
   ui->sbxSerial->setValue(ptr->m_serialNumber);
   ui->detExpire->setDate(ptr->m_expiration);
-  this->appendMsg(QString(tr("读到数据：")).arg(ptr->toJson()));
+  this->appendMsg(
+      QString(tr("读到数据(%1byte)：%2")).arg(buf.size()).arg(ptr->toJson()));
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -160,6 +161,9 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         //   this->appendMsg("--");
         // }
 
+        this->appendMsg(
+            QString(tr("准备写入(%1byte)数据")).arg(m_dataBuffer.size()));
+
         m_curSta = Write;
         CardReader::instance().writeData(m_dataBuffer);
         CardReader::instance().buzzer(200);
@@ -184,6 +188,8 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
     if (HXW523::ECS_Success == sta) {
       if (m_cardUid != CardReader::instance().cardUid()) {
         m_cardUid = CardReader::instance().cardUid();
+        this->appendMsg(QString(tr("卡ID：")) + m_cardUid.toHex());
+
         m_cardTimer->stop();
 
         m_curSta = Read;
@@ -215,40 +221,40 @@ QString CardPageWgt::getStatusMessage(HXW523::CardStatus status) const {
   QString text;
   switch (status) {
     case HXW523::ECS_NoCard:
-      text = tr("卡片不存在");
+      text = tr("卡片不存在！");
       break;
     case HXW523::ECS_Success:
       // return;
       break;
     case HXW523::ECS_ParmFail:
-      text = tr("命令参数错误");
+      text = tr("命令参数错误！");
       break;
     case HXW523::ECS_ReadFail:
-      text = tr("读扇区失败");
+      text = tr("读扇区失败！");
       break;
     case HXW523::ECS_WriteFail:
-      text = tr("写扇区失败");
+      text = tr("写扇区失败！");
       break;
     case HXW523::ECS_PassedFail:
-      text = tr("验证密码失败");
+      text = tr("验证密码失败，请检查卡大小！");
       break;
     case HXW523::ECS_CardNoRegi:
-      text = tr("卡片未注册");
+      text = tr("卡片未注册！");
       break;
     case HXW523::ECS_Reserved0:
-      text = tr("钱包初始化地址错误");
+      text = tr("钱包初始化地址错误！");
       break;
     case HXW523::ECS_Reserved1:
-      text = tr("充值超过上限");
+      text = tr("充值超过上限！");
       break;
     case HXW523::ECS_Reserved2:
-      text = tr("卡片余额不足");
+      text = tr("卡片余额不足！");
       break;
     case HXW523::ECS_Reserved3:
-      text = tr("充值失败");
+      text = tr("充值失败！");
       break;
     case HXW523::ECS_Reserved4:
-      text = tr("扣费失败");
+      text = tr("扣费失败！");
       break;
       break;
   }
