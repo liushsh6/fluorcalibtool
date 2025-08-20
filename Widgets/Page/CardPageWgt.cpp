@@ -44,6 +44,9 @@ void CardPageWgt::onEnter(EPageModel) {
   ui->letCode->setText(ptr->m_code);
   ui->sbxSerial->setValue(ptr->m_serialNumber);
   ui->detExpire->setDate(ptr->m_expiration);
+
+  ui->cbbDevice->setCurrentIndex(0);
+  this->on_btnGenerateQRcode_clicked();
 }
 
 bool CardPageWgt::onLeave(EPageModel next) {
@@ -378,6 +381,23 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     stdStrBuf = strBuf.toStdString();
     this->appendMsg(
         QString("生成二维码(%1)：%2").arg(stdStrBuf.size()).arg(strBuf));
+  } else if (ui->cbbDevice->currentIndex() == 1) {
+    ItemPtr ptr = DataSrv::instance().itemPtr();
+
+    QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
+    out.setVersion(QDataStream::Qt_4_0);
+    out.setByteOrder(QDataStream::BigEndian);
+    out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+    out << cg_cardVersion;
+    item_io::serializeItemPo(out, ptr);
+
+    LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
+    m_dataBuffer = qCompress(m_dataBuffer, 9);
+    stdStrBuf = m_dataBuffer.toBase64().toStdString();
+
+    this->appendMsg(QString(tr("准备二维码(%1byte)：%2"))
+                        .arg(stdStrBuf.size())
+                        .arg(QString(m_dataBuffer.toBase64())));
   } else {
     QrModel model;
     QrCtrl::convertItemToQrModel(ptr, model);
@@ -401,6 +421,24 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     }
   }
 
+  // QString text =
+  //     "Y8pQ4wXm1zRt6nH0jKvB2gCd5uFsL9oNh3qJeV7aPkT1rUyW6xMzOi4bSfG2lDc8vEnA5yQ9"
+  //     "pWh0tX7kRu3mJ6zV2oNb4qFgY1sP9dC8eL0hUwK3jTi7xZ2aRnM5oQ9vG4pSyD6uL1tX8cJ3"
+  //     "fZ7wK2hN9qO0eM4rVi5yB6jW3nT8kX1zP9dC7uF0gH4aQ6mL2oV5pS8yN9bR7tU3xJ0iK4vE"
+  //     "6cM1qO8dP9zF7hG2wY5nL3jR0aT8oK6uB9xV7pS4mQ2iN1fZ0yC5dW8rE6tX3kJ7vP9oG4lH"
+  //     "2aY1nM0qU5sC8zB7xR6wV3tJ9dN4oL2mF0gP5hS8yQ7iK3nT1uZ9cX6aR4vE2oM0dG7jP9yN"
+  //     "5tW8lB6qU3kH1sF0xV7rC9zO8aT5nM2oJ6yK3pL0uD7wX9vS4cZ1rQ8hN5jG2tF0mU6oV3dB"
+  //     "9aP4sY7kE1xL8zJ5nC2qR0gT9oH7uK3mN6vX4pW8yD5jS1fB0cL7zQ9aV6tR2kU8nE3wO5oM"
+  //     "1xP4hG7yC9dJ2qN6lF0rT8vW3sK1aX9oL4mB7pZ5uC2jQ0dN8yV6hR3kT7fG1oM9nW4xJ2sL"
+  //     "5aC0vU8yQ6pR7bN3kF1dX9mH4wT5oP2uV0jZ8rS6cN9yK3nM5lO7aB1xG4tW2qF0hJ8vU6pR"
+  //     "9mN5oC7sL2dX0jK8wY4aP9nV5tR3kO6uF1hM7cG0yJ8vQ9zX4bT2rL5oN7aK1mS3dP6uH8wV"
+  //     "0jC9qF5nX4oT2kR7vU1yM3lN8hS0dW9pJ5aO4uG2cK7xV6rT8yQ1mN9oL3hF5jP7wS2kX0dU"
+  //     "8aM6nR4vO9tB5yC1qG7pJ3lN6oV2uT8mH9dR0xK4sF5aW7zN3yO6vP1jL9cQ8tX2rM0nU5kH"
+  //     "7pJ4oG6wT2aF9lS1dN7vR8uC3yM0mQ5kX4hO2nV7tJ9aL1sW8rP0dF5oK6yC3nN4qM8vU2xJ"
+  //     "7pH9tB5aR1oL6kG4uW0jV8yS3nQ9dX7cM2pT5hK1aN4vR8oU6lF0wP7jY2sL9xQ3mN5tB8oV"
+  //     "1dH7uG4kR0aP6nX9cS2jM5yW8rT1oL7v";
+  // stdStrBuf = text.toStdString();
+
   LOG_INFO << "generate qr code" << stdStrBuf.size();
   std::string filePath = "out.png";
   std::string errStr;
@@ -411,11 +449,12 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   }
 
   m_qrCode = QPixmap(QString::fromStdString(filePath));
+  m_qrCode.save("a.png");
   ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
 }
 
 void CardPageWgt::on_btnSaveQRcode_clicked() {
   auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""), "*.png");
-  auto qrCode = ui->lblCode->pixmap(Qt::ReturnByValue);
-  qrCode.save(fileName);
+  // auto qrCode = ui->lblCode->pixmap(Qt::ReturnByValue);
+  m_qrCode.save(fileName);
 }

@@ -155,7 +155,12 @@
        <widget class="QComboBox" name="cbbDevice">
         <item>
          <property name="text">
-          <string>半自动荧光</string>
+          <string>半自动荧光项目</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>半自动荧光信息</string>
          </property>
         </item>
         <item>

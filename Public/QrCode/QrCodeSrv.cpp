@@ -292,7 +292,7 @@ static std::string ReadFile(const std::string& fn) {
 
 int QrCodeSrv::writeQrCode(std::string input, std::string filePath,
                            std::string& errStr) {
-  int width = 500, height = 500;
+  int width = 1000, height = 1000;
   int margin = 50;
   int eccLevel = -1;
   CharacterSet encoding = CharacterSet::ASCII;
