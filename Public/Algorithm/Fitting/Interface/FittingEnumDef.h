@@ -31,9 +31,30 @@ enum class FiitingAlgo {
   MultiLine,
 
   // 8. 多项式5点法
-  //  y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
+  // y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
   Ploynomial5P,
 
+  // 9. 逻辑斯蒂3参数
+  // y = a / (1 + b * exp(-c x))
+  Logistic3P,
+
+  // 10.四参数增长模型
+  // y = (a * b + c * x^d) / (b + x^d)
+  MMFModel,
+
+  // 11.对数拟合 y = a + b * ln(x)
+  Logarithm,
+
+  // 12.幂函数拟合 y = a * x^b
+  Power,
+
+  // 13.指数拟合
+  // y = a * exp(b * x)
+  Exponential,
+
+  // 14.希尔曲线拟合
+  // y = a * x^b / (c^b + x^b)
+  Hill
 };
 
 }

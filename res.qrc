@@ -19,5 +19,11 @@
         <file>Res/algo/7.multiline.svg</file>
         <file>Res/algo/8.poly5p.svg</file>
         <file>Res/app.qss</file>
+        <file>Res/algo/9.logistic.svg</file>
+        <file>Res/algo/10.MMFModel.svg</file>
+        <file>Res/algo/11.logarithm.svg</file>
+        <file>Res/algo/12.power.svg</file>
+        <file>Res/algo/13.exponentail.svg</file>
+        <file>Res/algo/14.hill.svg</file>
     </qresource>
 </RCC>

@@ -81,46 +81,6 @@
               <verstretch>0</verstretch>
              </sizepolicy>
             </property>
-            <item>
-             <property name="text">
-              <string>1.直线拟合</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>2.多项式</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>3.三次样条</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>4.逻辑斯蒂4参数</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>5.逻辑斯蒂5参数</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>6.逻辑斯蒂5参数exp</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>7.分段线性</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>8.多项式5参数</string>
-             </property>
-            </item>
            </widget>
           </item>
          </layout>

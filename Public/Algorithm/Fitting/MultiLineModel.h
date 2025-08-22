@@ -15,6 +15,7 @@ class MultiLineModel : public FitModel {
            const std::vector<double>& y) override {
     // 训练：x、y 必须等长且 ≥3，重复 x 自动剔除（取首值）
     if (x.size() != y.size() || x.size() < 3) {
+      return false;
       throw std::invalid_argument(
           "MultiLineModel::fit — need ≥3 paired samples");
     }
@@ -31,6 +32,7 @@ class MultiLineModel : public FitModel {
                           }),
               pts.end());
     if (pts.size() < 3) {
+      return false;
       throw std::invalid_argument(
           "MultiLineModel::fit — duplicated x leads to <3 points");
     }
@@ -43,12 +45,17 @@ class MultiLineModel : public FitModel {
 
     for (size_t i = 0; i < segCnt; ++i) {
       const double dx = pts[i + 1].first - pts[i].first;
-      if (std::abs(dx) < 1e-12) throw std::runtime_error("zero length segment");
+      if (std::abs(dx) < 1e-12) {
+        return false;
+        throw std::runtime_error("zero length segment");
+      }
 
       const double dy = pts[i + 1].second - pts[i].second;
       m_k[i] = dy / dx;
-      if (std::abs(m_k[i]) < 1e-12)
+      if (std::abs(m_k[i]) < 1e-12) {
+        return false;
         throw std::runtime_error("zero slope segment");
+      }
 
       m_b[i] = pts[i].second - m_k[i] * pts[i].first;
       m_breaks[i] = pts[i].first;
@@ -61,7 +68,10 @@ class MultiLineModel : public FitModel {
   }
 
   double predict(double x) const override {
-    if (m_k.empty()) throw std::logic_error("predict — model not trained");
+    if (m_k.empty()) {
+      return 0;
+      throw std::logic_error("predict — model not trained");
+    }
 
     // upper_bound 找到第一个 >x 的断点，然后 -1 得到区间索引
     auto it = std::upper_bound(std::next(m_breaks.begin()), m_breaks.end(), x);
@@ -76,7 +86,10 @@ class MultiLineModel : public FitModel {
   }
 
   double inverse(double y) const override {
-    if (m_k.empty()) throw std::logic_error("inverse — model not trained");
+    if (m_k.empty()) {
+      return 0;
+      throw std::logic_error("inverse — model not trained");
+    }
 
     // 1. 定位段（通过 y 区间）
     const bool inc = m_k.front() > 0;  // 单调方向

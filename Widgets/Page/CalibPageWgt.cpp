@@ -214,11 +214,13 @@ void CalibPageWgt::onSwitchFitting() {
 
 void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   static QStringList funcStr = {
-      "1.line.svg",  "2.poly.svg",  "3.spline.svg",    "4.log4p.svg",
-      "5.log5p.svg", "6.exp5p.svg", "7.multiline.svg", "8.poly5p.svg"};
+      "1.line.svg",         "2.poly.svg",       "3.spline.svg",
+      "4.log4p.svg",        "5.log5p.svg",      "6.exp5p.svg",
+      "7.multiline.svg",    "8.poly5p.svg",     "9.logistic.svg",
+      "10.MMFModel.svg",    "11.logarithm.svg", "12.power.svg",
+      "13.exponentail.svg", "14.hill.svg"
 
-  QPixmap pixmap(QString(":/Res/algo/%1").arg(funcStr[index]));
-  ui->lblFunc->setPixmap(pixmap);
+  };
 
   // 界面部分功能使能
   auto algo = static_cast<calib::FiitingAlgo>(index);
@@ -229,6 +231,13 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
     case calib::FiitingAlgo::Logistic5PExp:
     case calib::FiitingAlgo::Spline:
     case calib::FiitingAlgo::Ploynomial5P:
+
+    case calib::FiitingAlgo::Logistic3P:
+    case calib::FiitingAlgo::MMFModel:
+    case calib::FiitingAlgo::Logarithm:
+    case calib::FiitingAlgo::Power:
+    case calib::FiitingAlgo::Exponential:
+    case calib::FiitingAlgo::Hill:
       // ui->sbxNumOfStep->setEnabled(false);
       ui->sbxPower->setEnabled(false);
       break;
@@ -261,9 +270,32 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
     ui->wgtGraphics->clearAll();
     ui->textBrowser->clear();
   }
+
+  if (funcStr.size() > index) {
+    QPixmap pixmap(QString(":/Res/algo/%1").arg(funcStr[index]));
+    ui->lblFunc->setPixmap(pixmap);
+  }
 }
 
 void CalibPageWgt::initUi() {
+  ui->cbbFittingAlgo->blockSignals(true);
+  ui->cbbFittingAlgo->addItem(tr("1.直线拟合"));
+  ui->cbbFittingAlgo->addItem(tr("2.多项式"));
+  ui->cbbFittingAlgo->addItem(tr("3.三次样条"));
+  ui->cbbFittingAlgo->addItem(tr("4.逻辑斯蒂4参数"));
+  ui->cbbFittingAlgo->addItem(tr("5.逻辑斯蒂5参数"));
+  ui->cbbFittingAlgo->addItem(tr("6.逻辑斯蒂5参数exp"));
+  ui->cbbFittingAlgo->addItem(tr("7.分段线性"));
+  ui->cbbFittingAlgo->addItem(tr("8.多项式5点法"));
+  ui->cbbFittingAlgo->addItem(tr("9.逻辑斯蒂3参数"));
+  ui->cbbFittingAlgo->addItem(tr("10.四参数增长模型"));
+  ui->cbbFittingAlgo->addItem(tr("11.对数拟合"));
+  ui->cbbFittingAlgo->addItem(tr("12.幂函数拟合"));
+  ui->cbbFittingAlgo->addItem(tr("13.指数拟合"));
+  ui->cbbFittingAlgo->addItem(tr("14.希尔曲线拟合"));
+  // ui->cbbFittingAlgo->addItem(tr("15.直线回归"));
+  ui->cbbFittingAlgo->blockSignals(false);
+
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &CalibPageWgt::onSwitchFitting);
   connect(ui->listSampType, &QListWidget::currentRowChanged, this,

@@ -10,21 +10,27 @@ DEFINES += _QX_ENABLE_SQLITE_FOREIGN_KEYS_ON
 CONFIG += c++17
 
 DEFINES += _BUILDING
-INCLUDEPATH += $$PWD/Ext/QxOrm/include
-INCLUDEPATH += $$PWD/Ext/cryptopp564/include
-INCLUDEPATH += $$PWD/Ext/ZXing/include
-include($$PWD/Ext/QxOrm/QxOrm.pri)
+INCLUDEPATH += $$PWD/ThirdParty/QxOrm/include
+INCLUDEPATH += $$PWD/ThirdParty/cryptopp564/include
+INCLUDEPATH += $$PWD/ThirdParty/ZXing/include
+include($$PWD/ThirdParty/QxOrm/QxOrm.pri)
+
+# EIGEN
+INCLUDEPATH += $$PWD/ThirdParty/eigen
+INCLUDEPATH += $$PWD/ThirdParty/eigen/unsupported
+DEFINES += EIGEN_MPL2_ONLY        # 只使用 MPL2 许可模块
+DEFINES += EIGEN_NO_DEBUG         # 关闭运行时断言，发布版建议
 
 # linux only
 unix:!macx{
     CONFIG(debug, debug|release) {
-        LIBS += -L$$PWD/Ext/QxOrm/lib/linux -lQxOrmd
-        LIBS += -L$$PWD/Ext/cryptopp564/lib/linux -lcryptopp564d
-        LIBS += -L$$PWD/Ext/ZXing/lib/linux -l"ZXing"
+        LIBS += -L$$PWD/ThirdParty/QxOrm/lib/linux -lQxOrmd
+        LIBS += -L$$PWD/ThirdParty/cryptopp564/lib/linux -lcryptopp564d
+        LIBS += -L$$PWD/ThirdParty/ZXing/lib/linux -l"ZXing"
     } else {
-        LIBS += -L$$PWD/Ext/QxOrm/lib/linux -lQxOrm
-        LIBS += -L$$PWD/Ext/cryptopp564/lib/linux -lcryptopp564
-        LIBS += -L$$PWD/Ext/ZXing/lib/linux -l"ZXing"
+        LIBS += -L$$PWD/ThirdParty/QxOrm/lib/linux -lQxOrm
+        LIBS += -L$$PWD/ThirdParty/cryptopp564/lib/linux -lcryptopp564
+        LIBS += -L$$PWD/ThirdParty/ZXing/lib/linux -l"ZXing"
     }
 }
 
@@ -32,13 +38,13 @@ unix:!macx{
 win32 {
 LIBS += -ladvapi32
     CONFIG(debug, debug|release) {
-        LIBS += -L$$PWD/Ext/QxOrm/lib/win64 -lQxOrmd
-        LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp
-        LIBS += -L$$PWD/Ext/ZXing/lib/win64/debug -l"ZXing"
+        LIBS += -L$$PWD/ThirdParty/QxOrm/lib/win64 -lQxOrmd
+        LIBS += -L$$PWD/ThirdParty/cryptopp564/lib/win64 -lcryptopp
+        LIBS += -L$$PWD/ThirdParty/ZXing/lib/win64/debug -l"ZXing"
     } else {
-        LIBS += -L$$PWD/Ext/QxOrm/lib/win64 -lQxOrm
-        LIBS += -L$$PWD/Ext/cryptopp564/lib/win64 -lcryptopp
-        LIBS += -L$$PWD/Ext/ZXing/lib/win64 -l"ZXing"
+        LIBS += -L$$PWD/ThirdParty/QxOrm/lib/win64 -lQxOrm
+        LIBS += -L$$PWD/ThirdParty/cryptopp564/lib/win64 -lcryptopp
+        LIBS += -L$$PWD/ThirdParty/ZXing/lib/win64 -l"ZXing"
     }
 
 RC_FILE += app.rc
@@ -98,6 +104,12 @@ SOURCES += \
     Public/Algorithm/Alg/CurveFitting.cpp \
     Public/Algorithm/Alg/Matrix.cpp \
     Public/Algorithm/Alg/Scale.cpp \
+    Public/Algorithm/Fitting/ExpModel.cpp \
+    Public/Algorithm/Fitting/HillModel.cpp \
+    Public/Algorithm/Fitting/LogModel.cpp \
+    Public/Algorithm/Fitting/Logist3PModel.cpp \
+    Public/Algorithm/Fitting/MMFModel.cpp \
+    Public/Algorithm/Fitting/PowerModel.cpp \
     Public/Algorithm/Fluor/MeasAlgoSrv.cpp \
     Public/Algorithm/Fluor/SignalAnalyzer.cpp \
     Public/CardReader/CardReader.cpp \
@@ -173,14 +185,20 @@ HEADERS += \
     Public/Algorithm/Alg/Scale.h \
     Public/Algorithm/Fitting/AlgoAgent.h \
     Public/Algorithm/Fitting/Exp5PModel.h \
+    Public/Algorithm/Fitting/ExpModel.h \
+    Public/Algorithm/Fitting/HillModel.h \
     Public/Algorithm/Fitting/Interface/FitModel.h \
     Public/Algorithm/Fitting/Interface/FittingEnumDef.h \
+    Public/Algorithm/Fitting/LogModel.h \
+    Public/Algorithm/Fitting/Logist3PModel.h \
+    Public/Algorithm/Fitting/MMFModel.h \
     Public/Algorithm/Fitting/MultiLineModel.h \
     Public/Algorithm/Fitting/LineModel.h \
-    Public/Algorithm/Fitting/Log4PModel.h \
-    Public/Algorithm/Fitting/Log5PModel.h \
+    Public/Algorithm/Fitting/Logist4PModel.h \
+    Public/Algorithm/Fitting/Logist5PModel.h \
     Public/Algorithm/Fitting/Poly5PModel.h \
     Public/Algorithm/Fitting/PolyModel.h \
+    Public/Algorithm/Fitting/PowerModel.h \
     Public/Algorithm/Fitting/SplineModel.h \
     Public/Algorithm/Fluor/MeasAlgoSrv.h \
     Public/Algorithm/Fluor/SignalAnalyzer.h \
