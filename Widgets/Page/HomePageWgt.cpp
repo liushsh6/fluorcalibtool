@@ -65,7 +65,7 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
 }
 
 void HomePageWgt::on_btnAdd_clicked() {
-  NewItemDlg dlg;
+  NewItemDlg dlg(this);
   if (dlg.exec() == QDialog::Accepted) {
     auto poPtr = dlg.getData();
     DataSrv::instance().model()->pushBack(poPtr);

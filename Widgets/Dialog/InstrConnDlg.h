@@ -18,12 +18,11 @@ namespace Ui {
 class InstrConnDlg;
 }
 
-class InstrConnDlg : public QDialog, public Singleton<InstrConnDlg> {
+class InstrConnDlg : public QDialog {
   Q_OBJECT
-  friend class Singleton<InstrConnDlg>;
+ public:
   explicit InstrConnDlg(QWidget *parent = nullptr);
 
- public:
   ~InstrConnDlg();
 
   void showEvent(QShowEvent *e) override;

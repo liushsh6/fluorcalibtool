@@ -3,7 +3,12 @@
 #include <QLineEdit>
 
 LineEditDelegate::LineEditDelegate(QString reg, QObject *parent)
-    : QStyledItemDelegate{parent} {
+    : QStyledItemDelegate{parent}, m_len(65535) {
+  m_validator = new QRegExpValidator(QRegExp(reg), this);
+}
+
+LineEditDelegate::LineEditDelegate(int len, QString reg, QObject *parent)
+    : QStyledItemDelegate{parent}, m_len(len) {
   m_validator = new QRegExpValidator(QRegExp(reg), this);
 }
 
@@ -12,6 +17,7 @@ QWidget *LineEditDelegate::createEditor(QWidget *parent,
                                         const QModelIndex &index) const {
   QLineEdit *editor = new QLineEdit(parent);
   editor->setValidator(m_validator);
+  editor->setMaxLength(m_len);
   return editor;
 }
 

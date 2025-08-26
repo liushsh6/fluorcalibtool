@@ -57,7 +57,7 @@
      <item row="1" column="1">
       <widget class="QLineEdit" name="letBatch">
        <property name="maxLength">
-        <number>14</number>
+        <number>20</number>
        </property>
       </widget>
      </item>
@@ -87,7 +87,7 @@
         <string>code</string>
        </property>
        <property name="maxLength">
-        <number>32767</number>
+        <number>10</number>
        </property>
        <property name="placeholderText">
         <string>code</string>
@@ -107,7 +107,7 @@
         <string>name</string>
        </property>
        <property name="maxLength">
-        <number>18</number>
+        <number>10</number>
        </property>
        <property name="placeholderText">
         <string>name</string>

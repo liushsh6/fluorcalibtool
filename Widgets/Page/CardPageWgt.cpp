@@ -45,8 +45,10 @@ void CardPageWgt::onEnter(EPageModel) {
   ui->sbxSerial->setValue(ptr->m_serialNumber);
   ui->detExpire->setDate(ptr->m_expiration);
 
-  ui->cbbDevice->setCurrentIndex(0);
-  this->on_btnGenerateQRcode_clicked();
+  // ui->cbbDevice->setCurrentIndex(0);
+  // this->on_btnGenerateQRcode_clicked();
+  m_qrCode = QPixmap(":/Res/csszxsw.png");
+  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
 }
 
 bool CardPageWgt::onLeave(EPageModel next) {

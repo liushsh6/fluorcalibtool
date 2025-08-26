@@ -7,6 +7,9 @@
 #include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
 
+// 额外
+#include "Database/Po/PoCleanup.h"
+
 namespace {
 constexpr int kColumnCount = 7;
 }
@@ -148,7 +151,7 @@ void ItemModel::fetchAll() {
   m_model.clear();
 
   qx_query query;
-  // query.orderDesc("id");
+  // // query.orderDesc("id").limit();
   qx::dao::fetch_by_query_with_all_relation(query, m_model);
 
   endResetModel();

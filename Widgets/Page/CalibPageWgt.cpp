@@ -263,7 +263,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 
     auto fitModel =
         calib::create(fitting->m_calibMethon, ui->sbxPower->value());
-    if (fitModel->deserialise(fitting->m_calibPara))
+    if (fitModel && fitModel->deserialise(fitting->m_calibPara))
       ui->textBrowser->setPlainText(
           QString::fromStdString(fitModel->toString()));
   } else {
@@ -271,7 +271,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
     ui->textBrowser->clear();
   }
 
-  if (funcStr.size() > index) {
+  if (funcStr.size() > index && index >= 0) {
     QPixmap pixmap(QString(":/Res/algo/%1").arg(funcStr[index]));
     ui->lblFunc->setPixmap(pixmap);
   }
@@ -287,12 +287,12 @@ void CalibPageWgt::initUi() {
   ui->cbbFittingAlgo->addItem(tr("6.逻辑斯蒂5参数exp"));
   ui->cbbFittingAlgo->addItem(tr("7.分段线性"));
   ui->cbbFittingAlgo->addItem(tr("8.多项式5点法"));
-  ui->cbbFittingAlgo->addItem(tr("9.逻辑斯蒂3参数"));
-  ui->cbbFittingAlgo->addItem(tr("10.四参数增长模型"));
-  ui->cbbFittingAlgo->addItem(tr("11.对数拟合"));
-  ui->cbbFittingAlgo->addItem(tr("12.幂函数拟合"));
-  ui->cbbFittingAlgo->addItem(tr("13.指数拟合"));
-  ui->cbbFittingAlgo->addItem(tr("14.希尔曲线拟合"));
+  // ui->cbbFittingAlgo->addItem(tr("9.逻辑斯蒂3参数"));
+  // ui->cbbFittingAlgo->addItem(tr("10.四参数增长模型"));
+  // ui->cbbFittingAlgo->addItem(tr("11.对数拟合"));
+  // ui->cbbFittingAlgo->addItem(tr("12.幂函数拟合"));
+  // ui->cbbFittingAlgo->addItem(tr("13.指数拟合"));
+  // ui->cbbFittingAlgo->addItem(tr("14.希尔曲线拟合"));
   // ui->cbbFittingAlgo->addItem(tr("15.直线回归"));
   ui->cbbFittingAlgo->blockSignals(false);
 

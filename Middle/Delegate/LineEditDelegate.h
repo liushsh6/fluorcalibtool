@@ -8,6 +8,8 @@ class LineEditDelegate : public QStyledItemDelegate {
  public:
   explicit LineEditDelegate(QString reg = "^[A-Za-z0-9_-]+$",
                             QObject *parent = nullptr);
+  LineEditDelegate(int len, QString reg = "^[A-Za-z0-9_-]+$",
+                   QObject *parent = nullptr);
   QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option,
                         const QModelIndex &index) const override;
 
@@ -17,6 +19,7 @@ class LineEditDelegate : public QStyledItemDelegate {
                     const QModelIndex &index) const override;
 
  private:
+  int m_len;
   QValidator *m_validator;
 };
 

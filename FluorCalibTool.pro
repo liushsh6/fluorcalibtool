@@ -114,6 +114,8 @@ SOURCES += \
     Public/Algorithm/Fluor/SignalAnalyzer.cpp \
     Public/CardReader/CardReader.cpp \
     Public/CardReader/HXW523.cpp \
+    Public/ModelProxy/Model/PoModel.cpp \
+    Public/ModelProxy/Proxy/TableViewProxy.cpp \
     Public/NetWork/TcpSocket.cpp \
     Public/QrCode/CalibrateParam.cpp \
     Public/QrCode/QrCodeCombo.cpp \
@@ -204,6 +206,9 @@ HEADERS += \
     Public/Algorithm/Fluor/SignalAnalyzer.h \
     Public/CardReader/CardReader.h \
     Public/CardReader/HXW523.h \
+    Public/ModelProxy/Model/PoModel.h \
+    Public/ModelProxy/Model/PoModelFiled.h \
+    Public/ModelProxy/Proxy/TableViewProxy.h \
     Public/NetWork/Frame/CDFactory.h \
     Public/NetWork/Frame/ICmdData.h \
     Public/NetWork/Frame/InstrDef.h \

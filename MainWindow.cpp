@@ -66,7 +66,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.2.0_beta"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.2.1_beta"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {
@@ -270,9 +270,12 @@ void MainWindow::on_actionSave_triggered() {
   if (auto page =
           dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
     LOG_INFO << "save:" << ui->stackedWidget->currentIndex();
-
     page->save();
+    ui->statusBar->showMessage(tr("保存成功"), 5000);
   }
 }
 
-void MainWindow::on_actionNet_triggered() { InstrConnDlg::instance().exec(); }
+void MainWindow::on_actionNet_triggered() {
+  InstrConnDlg dlg(this);
+  dlg.exec();
+}

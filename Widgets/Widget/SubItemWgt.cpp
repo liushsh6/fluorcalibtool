@@ -29,7 +29,7 @@ void SubItemWgt::initRangeTable() {
   ui->tableVRange->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
   ui->tableVRange->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
   ui->tableVRange->setItemDelegateForColumn(
-      2, new LineEditDelegate("^[-A-Za-z0-9_+=*/><]+$"));
+      2, new LineEditDelegate(6, "^[-A-Za-z0-9_+=*/><]+$"));
   ui->tableVRange->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 }

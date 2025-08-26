@@ -28,7 +28,6 @@ class HillModel : public FitModel {
   double predict(double x) const override;
   double inverse(double y) const override;
 
-  // 文本/序列化（按 LineModel 风格）
   QByteArray serialise() const override;
   bool deserialise(QByteArray& in) override;
   std::string toString() const override;
@@ -46,10 +45,11 @@ class HillModel : public FitModel {
       InputsAtCompileTime = Eigen::Dynamic,
       ValuesAtCompileTime = Eigen::Dynamic
     };
-    using InputType =
-        Eigen::Matrix<Scalar, InputsAtCompileTime, 1>;  // p=[alpha,beta,gamma]
-    using ValueType =
-        Eigen::Matrix<Scalar, ValuesAtCompileTime, 1>;  // residuals
+
+    // p=[alpha,beta,gamma]
+    using InputType = Eigen::Matrix<Scalar, InputsAtCompileTime, 1>;
+    // residuals
+    using ValueType = Eigen::Matrix<Scalar, ValuesAtCompileTime, 1>;
     using JacobianType =
         Eigen::Matrix<Scalar, ValuesAtCompileTime, InputsAtCompileTime>;
 

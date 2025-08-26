@@ -4,6 +4,7 @@
 #include <QAbstractTableModel>
 
 #include "Database/Po/ItemPo.h"
+#include "Public/ModelProxy/Model/PoModel.h"
 
 class ItemModel : public QAbstractTableModel {
   Q_OBJECT
@@ -33,6 +34,7 @@ class ItemModel : public QAbstractTableModel {
   inline int realIndex(int row) const { return m_model.size() - 1 - row; }
 
   QVector<ItemPtr> m_model;
+  qx_query m_queryCdi;  // 查询条件
 };
 
 #endif  // ITEMMODEL_H

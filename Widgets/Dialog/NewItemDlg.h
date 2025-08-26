@@ -2,6 +2,7 @@
 #define NEWITEMDLG_H
 
 #include <QDialog>
+#include <QWindow>
 
 #include "Database/Po/ItemPo.h"
 
