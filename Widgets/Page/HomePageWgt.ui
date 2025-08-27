@@ -68,6 +68,26 @@
      </layout>
     </widget>
    </item>
+   <item row="1" column="8">
+    <widget class="QToolButton" name="tbtnLast">
+     <property name="enabled">
+      <bool>true</bool>
+     </property>
+     <property name="text">
+      <string>尾页</string>
+     </property>
+    </widget>
+   </item>
+   <item row="1" column="4">
+    <widget class="QToolButton" name="tbtnPrev">
+     <property name="enabled">
+      <bool>true</bool>
+     </property>
+     <property name="text">
+      <string>上一页</string>
+     </property>
+    </widget>
+   </item>
    <item row="1" column="1">
     <spacer name="horizontalSpacer">
      <property name="orientation">
@@ -81,23 +101,23 @@
      </property>
     </spacer>
    </item>
-   <item row="1" column="4">
-    <widget class="QToolButton" name="tbtnPrevious">
+   <item row="1" column="3">
+    <widget class="QToolButton" name="tbtnFirst">
      <property name="enabled">
-      <bool>false</bool>
+      <bool>true</bool>
      </property>
      <property name="text">
-      <string>上一页</string>
+      <string>首页</string>
      </property>
     </widget>
    </item>
-   <item row="1" column="8">
-    <widget class="QToolButton" name="tbtnLast">
+   <item row="1" column="7">
+    <widget class="QToolButton" name="tbtnNext">
      <property name="enabled">
-      <bool>false</bool>
+      <bool>true</bool>
      </property>
      <property name="text">
-      <string>尾页</string>
+      <string>下一页</string>
      </property>
     </widget>
    </item>
@@ -105,16 +125,6 @@
     <widget class="QToolButton" name="tbtnJump">
      <property name="text">
       <string>跳转</string>
-     </property>
-    </widget>
-   </item>
-   <item row="1" column="3">
-    <widget class="QToolButton" name="tbtnFirst">
-     <property name="enabled">
-      <bool>false</bool>
-     </property>
-     <property name="text">
-      <string>首页</string>
      </property>
     </widget>
    </item>
@@ -134,30 +144,20 @@
      </property>
     </widget>
    </item>
-   <item row="0" column="1" colspan="8">
+   <item row="1" column="9">
+    <widget class="QLabel" name="lblPage">
+     <property name="text">
+      <string>%1/%2</string>
+     </property>
+    </widget>
+   </item>
+   <item row="0" column="1" colspan="9">
     <widget class="QTableView" name="tableView">
      <property name="selectionMode">
       <enum>QAbstractItemView::SingleSelection</enum>
      </property>
      <property name="selectionBehavior">
       <enum>QAbstractItemView::SelectRows</enum>
-     </property>
-    </widget>
-   </item>
-   <item row="1" column="7">
-    <widget class="QToolButton" name="tbtnNext">
-     <property name="enabled">
-      <bool>false</bool>
-     </property>
-     <property name="text">
-      <string>下一页</string>
-     </property>
-    </widget>
-   </item>
-   <item row="1" column="2">
-    <widget class="QLabel" name="lblPage">
-     <property name="text">
-      <string>%1/%2</string>
      </property>
     </widget>
    </item>

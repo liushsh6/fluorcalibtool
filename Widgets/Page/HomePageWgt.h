@@ -37,6 +37,8 @@ class HomePageWgt : public IPageWidget {
 
  private:
   Ui::HomePageWgt *ui;
+
+  int m_selectAfterPageChanged = -1;
 };
 
 #endif  // HOMEPAGEWGT_H

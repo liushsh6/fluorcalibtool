@@ -11,8 +11,13 @@
 #include "Database/Po/PoCleanup.h"
 
 namespace {
-constexpr int kColumnCount = 7;
+inline qx_query withLimitOffset(qx_query base, int pageSize, int pageIndex) {
+  const int offset = pageIndex * pageSize;
+  // QxOrm: limit(max, skip)
+  base.limit(pageSize, offset);
+  return base;
 }
+}  // namespace
 
 ItemModel::ItemModel(QObject* parent) : QAbstractTableModel(parent) {}
 
@@ -112,27 +117,61 @@ bool ItemModel::setData(const QModelIndex& index, const QVariant& v, int role) {
 }
 
 void ItemModel::pushBack(const ItemPtr& po) {
-  const int firstRow = 0;  // 新行显示在最前
-  beginInsertRows(QModelIndex(), firstRow, firstRow);
-  m_model.push_back(po);
+  // const int firstRow = 0;  // 新行显示在最前
+  // beginInsertRows(QModelIndex(), firstRow, firstRow);
+  // m_model.push_back(po);
+  // qx::dao::save_with_relation_recursive(po);
+  // endInsertRows();
+
   qx::dao::save_with_relation_recursive(po);
-  endInsertRows();
+  ++m_totalRows;
+
+  if (m_currentPage == 0) {
+    refresh();  // 重新按“时间DESC”拉第一页 → 新数据自然在最上面
+  }
 }
 
 void ItemModel::removeRowPersistent(int row) {
   if (row < 0 || row >= rowCount()) return;
 
-  beginRemoveRows(QModelIndex(), row, row);
   const int idx = realIndex(row);
   ItemPtr poPtr = m_model.at(idx);
 
-  qx::dao::destroy_by_id(poPtr);
+  beginRemoveRows(QModelIndex(), row, row);
 
-  // 这里要先断开关系，避免循环引用导致的内存泄漏
+  qx::dao::destroy_by_id(poPtr);
   PoCleanup::detachAndFree(poPtr);
 
   m_model.removeAt(idx);
   endRemoveRows();
+
+  if (m_totalRows > 0) --m_totalRows;
+
+  const int want = m_pageSize - m_model.size();
+  if (want > 0) {
+    // 只设一次 limit：从“当前页起点 + 当前页现有条数”处继续拉
+    const int offset = m_currentPage * m_pageSize + m_model.size();
+
+    qx_query q = m_queryCdi;  // 基础查询（含 where / order），不带 limit
+    q.limit(want, offset);  // 只调用一次 limit(max, skip)
+
+    QVector<ItemPtr> extra;
+    qx::dao::fetch_by_query_with_all_relation(q, extra);
+    if (!extra.isEmpty()) {
+      const int oldSz = m_model.size();
+      beginInsertRows(QModelIndex(), oldSz, oldSz + extra.size() - 1);
+      for (auto& e : extra) m_model.push_back(e);
+      endInsertRows();
+    } else {
+      if (m_currentPage >= pageCount() && m_currentPage > 0) {
+        m_currentPage = pageCount() - 1;
+        loadPage(m_currentPage);
+        // emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+      }
+    }
+  }
+
+  emit pageChanged(m_currentPage, pageCount(), m_totalRows);
 }
 
 ItemPtr ItemModel::atRow(int row) const {
@@ -141,20 +180,104 @@ ItemPtr ItemModel::atRow(int row) const {
 }
 
 void ItemModel::setRowItem(int row, ItemPtr ptr) {
-  if ((row < 0 || row >= rowCount())) {
-    m_model[realIndex(row)] = ptr;
-  }
+  if (row < 0 || row >= rowCount()) return;
+  m_model[realIndex(row)] = ptr;
+  emit dataChanged(index(row, 0), index(row, columnCount() - 1));
 }
 
-void ItemModel::fetchAll() {
-  beginResetModel();
+void ItemModel::clearModel() {
+  for (auto ptr : m_model) PoCleanup::detachAndFree(ptr);
   m_model.clear();
-
-  qx_query query;
-  // // query.orderDesc("id").limit();
-  qx::dao::fetch_by_query_with_all_relation(query, m_model);
-
-  endResetModel();
 }
 
 void ItemModel::saveAll() { qx::dao::save_with_all_relation(m_model); }
+
+void ItemModel::setQuery(const qx_query& q) {
+  m_queryCdi = q;
+
+  m_queryCdi.orderDesc("t_item.id");
+
+  // fetchFirstPage();
+}
+
+void ItemModel::setPageSize(int sz) {
+  if (sz <= 0) sz = 1;
+  if (m_pageSize == sz) return;
+  m_pageSize = sz;
+  // 页大小变动，回第一页以避免越界
+  // fetchFirstPage();
+}
+
+void ItemModel::goToPage(int pageIndex) {
+  const int pc = pageCount();
+  if (pc == 0) {  // 无数据
+    beginResetModel();
+
+    this->clearModel();
+
+    endResetModel();
+    m_currentPage = 0;
+    emit pageChanged(0, 0, m_totalRows);
+    return;
+  }
+  if (pageIndex < 0) pageIndex = 0;
+  if (pageIndex >= pc) pageIndex = pc - 1;
+  if (pageIndex == m_currentPage) return;
+  loadPage(pageIndex);
+  emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+}
+
+void ItemModel::nextPage() { goToPage(m_currentPage + 1); }
+void ItemModel::prevPage() { goToPage(m_currentPage - 1); }
+void ItemModel::firstPage() { goToPage(0); }
+void ItemModel::lastPage() { goToPage(pageCount()); }
+
+void ItemModel::refresh() {
+  // 重新统计总数并拉取当前页（防止越界）
+  recalcTotalRows();
+  if (pageCount() == 0) {
+    beginResetModel();
+    this->clearModel();
+    endResetModel();
+    m_currentPage = 0;
+    emit pageChanged(0, 0, 0);
+    return;
+  }
+  if (m_currentPage >= pageCount()) m_currentPage = pageCount() - 1;
+  loadPage(m_currentPage);
+  emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+}
+
+void ItemModel::fetchFirstPage() {
+  recalcTotalRows();
+  m_currentPage = (pageCount() > 0 ? 0 : 0);
+  loadPage(m_currentPage);
+  emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+}
+
+void ItemModel::recalcTotalRows() {
+  m_totalRows = qx::dao::count<ItemPo>(m_queryCdi);
+}
+
+void ItemModel::loadPage(int pageIdx) {
+  beginResetModel();
+  this->clearModel();
+
+  qx::QxSession session;
+
+  qx_query qIds = m_queryCdi;
+  qIds.limit(m_pageSize, pageIdx * m_pageSize);
+
+  session += qx::dao::fetch_by_query(qIds, m_model, nullptr, {"id"});
+
+  if (m_model.isEmpty()) {
+    endResetModel();
+    m_currentPage = pageIdx;
+    return;
+  }
+
+  session += qx::dao::fetch_by_id_with_all_relation(/*qPage, */ m_model);
+
+  endResetModel();
+  m_currentPage = pageIdx;
+}
