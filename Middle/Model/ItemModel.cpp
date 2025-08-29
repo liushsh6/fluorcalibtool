@@ -10,15 +10,6 @@
 // 额外
 #include "Database/Po/PoCleanup.h"
 
-namespace {
-inline qx_query withLimitOffset(qx_query base, int pageSize, int pageIndex) {
-  const int offset = pageIndex * pageSize;
-  // QxOrm: limit(max, skip)
-  base.limit(pageSize, offset);
-  return base;
-}
-}  // namespace
-
 ItemModel::ItemModel(QObject* parent) : QAbstractTableModel(parent) {}
 
 int ItemModel::rowCount(const QModelIndex& parent) const {
@@ -134,14 +125,64 @@ void ItemModel::pushBack(const ItemPtr& po) {
 void ItemModel::removeRowPersistent(int row) {
   if (row < 0 || row >= rowCount()) return;
 
-  const int idx = realIndex(row);
-  ItemPtr poPtr = m_model.at(idx);
+  qx::QxSession session;
+
+  const int idxStorage = realIndex(row);
+  ItemPtr poPtr = m_model.at(idxStorage);
+
+  session += qx::dao::destroy_by_id(poPtr);
+  PoCleanup::detachAndFree(poPtr);
 
   beginRemoveRows(QModelIndex(), row, row);
+  m_model.removeAt(row);
+  endRemoveRows();
+
+  if (m_totalRows > 0) --m_totalRows;
+
+  const int want = m_pageSize - m_model.size();
+  if (want > 0) {
+    const int pageStart = m_currentPage * m_pageSize;  // ← 0 基
+
+    // 从“当前页已显示的条数”之后继续拉（按同一排序）
+    const int offset = pageStart + m_model.size();
+
+    qx_query qIds = m_queryCdi;
+    qIds.limit(want, offset);
+
+    QVector<ItemPtr> extraVect;
+    session += qx::dao::fetch_by_query(qIds, extraVect, nullptr, {"id"});
+
+    if (extraVect.size() > 0) {
+      auto extra = extraVect.first();
+      session += qx::dao::fetch_by_id_with_all_relation(extra);
+
+      const int oldSz = m_model.size();
+      beginInsertRows(QModelIndex(), oldSz, oldSz + 1);
+      m_model.push_back(extra);  // 末尾补齐
+      endInsertRows();
+    } else {
+      // 拉不到，说明已经到全局末尾：如果当页变空且不是第一页，回退一页并整体重载
+      if (m_model.isEmpty() && m_currentPage > 0) {
+        m_currentPage = pageCount() - 1;  // 0 基
+        // m_currentPage = std::max(1, pageCount()); // 1 基：回退到最后一页
+        loadPage(m_currentPage);  // 整页重载（内部应 reset）
+      }
+    }
+  }
+
+  emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+
+#if 0
+
+  if (row < 0 || row >= rowCount()) return;
+
+  const int idx = realIndex(row);
+  ItemPtr poPtr = m_model.at(idx);
 
   qx::dao::destroy_by_id(poPtr);
   PoCleanup::detachAndFree(poPtr);
 
+  beginRemoveRows(QModelIndex(), row, row);
   m_model.removeAt(idx);
   endRemoveRows();
 
@@ -172,6 +213,7 @@ void ItemModel::removeRowPersistent(int row) {
   }
 
   emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+#endif
 }
 
 ItemPtr ItemModel::atRow(int row) const {
@@ -217,14 +259,15 @@ void ItemModel::goToPage(int pageIndex) {
 
     endResetModel();
     m_currentPage = 0;
-    emit pageChanged(0, 0, m_totalRows);
+    emit pageChanged(1, 1, m_totalRows);
     return;
   }
   if (pageIndex < 0) pageIndex = 0;
   if (pageIndex >= pc) pageIndex = pc - 1;
   if (pageIndex == m_currentPage) return;
   loadPage(pageIndex);
-  emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+
+  emit pageChanged(m_currentPage, pc, m_totalRows);
 }
 
 void ItemModel::nextPage() { goToPage(m_currentPage + 1); }
@@ -233,26 +276,28 @@ void ItemModel::firstPage() { goToPage(0); }
 void ItemModel::lastPage() { goToPage(pageCount()); }
 
 void ItemModel::refresh() {
+  const int pc = pageCount();
   // 重新统计总数并拉取当前页（防止越界）
   recalcTotalRows();
-  if (pageCount() == 0) {
+  if (pc == 0) {
     beginResetModel();
     this->clearModel();
     endResetModel();
     m_currentPage = 0;
-    emit pageChanged(0, 0, 0);
+    emit pageChanged(1, 1, 0);
     return;
   }
-  if (m_currentPage >= pageCount()) m_currentPage = pageCount() - 1;
+  if (m_currentPage >= pc) m_currentPage = pc - 1;
   loadPage(m_currentPage);
-  emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+  emit pageChanged(m_currentPage, pc == 0 ? 1 : pc, m_totalRows);
 }
 
 void ItemModel::fetchFirstPage() {
+  const int pc = pageCount();
   recalcTotalRows();
-  m_currentPage = (pageCount() > 0 ? 0 : 0);
+  m_currentPage = 0;
   loadPage(m_currentPage);
-  emit pageChanged(m_currentPage, pageCount(), m_totalRows);
+  emit pageChanged(m_currentPage, pc == 0 ? 1 : pc, m_totalRows);
 }
 
 void ItemModel::recalcTotalRows() {

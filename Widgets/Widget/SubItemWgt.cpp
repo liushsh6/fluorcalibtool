@@ -212,3 +212,11 @@ void SubItemWgt::on_btnMinus_clicked() {
   ui->tableVRange->setRowHidden(m_ptr->m_rangePtrVect.size(), true);
   emit valueChange();
 }
+
+void SubItemWgt::on_dsbxLineMin_valueChanged(double arg1) {
+  ui->dsbxLineMax->setMinimum(arg1);
+}
+
+void SubItemWgt::on_dsbxLineMax_valueChanged(double arg1) {
+  ui->dsbxLineMin->setMaximum(arg1);
+}

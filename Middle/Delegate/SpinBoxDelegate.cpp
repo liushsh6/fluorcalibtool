@@ -9,7 +9,7 @@ QWidget *SpinBoxDelegate::createEditor(QWidget *parent,
                                        const QStyleOptionViewItem &option,
                                        const QModelIndex &index) const {
   QSpinBox *editor = new QSpinBox(parent);
-  editor->setMaximum(2550);
+  editor->setMaximum(600);
   return editor;
 }
 

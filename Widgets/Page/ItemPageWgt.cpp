@@ -1,6 +1,7 @@
 ﻿#include "ItemPageWgt.h"
 
 #include <QMessageBox>
+#include <QProxyStyle>
 #include <QStandardItemModel>
 
 #include "Database/Po/FittingPo.h"
@@ -70,28 +71,14 @@ void ItemPageWgt::onEnter(EPageModel) {
 }
 
 bool ItemPageWgt::onLeave(EPageModel next) {
-  // 1.样本类型不能重复
-  QSet<QString> seen;
-  for (int row = 0; row < m_sampTypeModel->rowCount(); ++row) {
-    if (ui->listViewSamp->isRowHidden(row)) continue;
+  if (!ensureValidOrWarn()) return false;
 
-    QStandardItem *item = m_sampTypeModel->item(row, 0);
-    if (!item) continue;
-
-    QString text = item->text();
-    if (seen.contains(text)) {
-      QMessageBox::warning(this, tr("提示"), tr("不能出现重复样本类型！"));
-      return false;
-    }
-    seen.insert(text);
-  }
-
-  // 2.没有修改数据可直接退出
+  // 3.没有修改数据可直接退出
   if (!isChangeData()) {
     return true;
   }
 
-  // 3.提示用户做出选项
+  // 4.提示用户做出选项
   QMessageBox msgBox(this);
   msgBox.setIcon(QMessageBox::Question);
   msgBox.setWindowTitle(tr("提示"));
@@ -107,7 +94,7 @@ bool ItemPageWgt::onLeave(EPageModel next) {
   msgBox.exec();
 
   if (msgBox.clickedButton() == btnSave) {
-    this->save();  // 执行保存逻辑
+    this->doSave();  // 执行保存逻辑
   } else if (msgBox.clickedButton() == btnExit) {
     this->giveUp();  // 退出而不保存
   } else if (msgBox.clickedButton() == btnEdit) {
@@ -118,53 +105,8 @@ bool ItemPageWgt::onLeave(EPageModel next) {
 }
 
 void ItemPageWgt::save() {
-  PeakPtrVect delPeakVect;
-  RangePtrVect delRangeVect;
-  SubItemPtrVect delSubItemVect;
-  SampTypePtrVect delSampTypeVect;
-
-  for (auto subWgt : m_subItemWgtVect) {
-    for (auto range : subWgt->delRangeVect()) {
-      if (range->m_id != -1) delRangeVect.append(range);
-    }
-    subWgt->clearDelRangeVect();
-  }
-
-  for (auto peak : m_delPeakVect) {
-    if (peak->m_id != -1) delPeakVect.append(peak);
-  }
-
-  for (auto subItem : m_delSubItemVect) {
-    if (subItem->m_id != -1) delSubItemVect.append(subItem);
-  }
-
-  for (auto sampType : m_delSampTypeVect) {
-    if (sampType->m_id != -1) delSampTypeVect.append(sampType);
-  }
-
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  qx::QxSession session;
-  if (!delPeakVect.isEmpty()) session += qx::dao::destroy_by_id(delPeakVect);
-  if (!delRangeVect.isEmpty()) session += qx::dao::destroy_by_id(delRangeVect);
-  if (!delSubItemVect.isEmpty())
-    session += qx::dao::destroy_by_id(delSubItemVect);
-  if (!delSampTypeVect.isEmpty())
-    session += qx::dao::destroy_by_id(delSampTypeVect);
-
-  session += qx::dao::save_with_relation_recursive(ptr);
-  if (session.isValid()) {
-    session.commit();
-    LOG_DEBUG << "SAVE OK";
-  } else {
-    session.rollback();
-    LOG_DEBUG << session.lastError().text();
-  }
-
-  m_delPeakVect.clear();
-  m_delSubItemVect.clear();
-  m_delSampTypeVect.clear();
-
-  IPageWidget::save();
+  if (!ensureValidOrWarn()) return;
+  this->doSave();
 }
 
 void ItemPageWgt::giveUp() {
@@ -430,6 +372,8 @@ void ItemPageWgt::initTable() {
   auto *listDeleg = new ComboBoxDelegate(sampleItems);
   ui->listViewSamp->setItemDelegateForColumn(0, listDeleg);
   ui->listViewSamp->setModel(m_sampTypeModel);
+
+  ui->listViewSamp->setStyleSheet("QListView::item { border: none; }");
 }
 
 void ItemPageWgt::adjustSubItemCount(int newCount) {
@@ -477,6 +421,94 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
     ui->tabWidget->addTab(m_subItemWgtVect[i],
                           QStringLiteral("T%1").arg(i + 1));
   }
+}
+
+void ItemPageWgt::doSave() {
+  PeakPtrVect delPeakVect;
+  RangePtrVect delRangeVect;
+  SubItemPtrVect delSubItemVect;
+  SampTypePtrVect delSampTypeVect;
+
+  for (auto subWgt : m_subItemWgtVect) {
+    for (auto range : subWgt->delRangeVect()) {
+      if (range->m_id != -1) delRangeVect.append(range);
+    }
+    subWgt->clearDelRangeVect();
+  }
+
+  for (auto peak : m_delPeakVect) {
+    if (peak->m_id != -1) delPeakVect.append(peak);
+  }
+
+  for (auto subItem : m_delSubItemVect) {
+    if (subItem->m_id != -1) delSubItemVect.append(subItem);
+  }
+
+  for (auto sampType : m_delSampTypeVect) {
+    if (sampType->m_id != -1) delSampTypeVect.append(sampType);
+  }
+
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  qx::QxSession session;
+  if (!delPeakVect.isEmpty()) session += qx::dao::destroy_by_id(delPeakVect);
+  if (!delRangeVect.isEmpty()) session += qx::dao::destroy_by_id(delRangeVect);
+  if (!delSubItemVect.isEmpty())
+    session += qx::dao::destroy_by_id(delSubItemVect);
+  if (!delSampTypeVect.isEmpty())
+    session += qx::dao::destroy_by_id(delSampTypeVect);
+
+  session += qx::dao::save_with_relation_recursive(ptr);
+  if (session.isValid()) {
+    session.commit();
+    LOG_DEBUG << "SAVE OK";
+  } else {
+    session.rollback();
+    LOG_DEBUG << session.lastError().text();
+  }
+
+  m_delPeakVect.clear();
+  m_delSubItemVect.clear();
+  m_delSampTypeVect.clear();
+
+  IPageWidget::save();
+}
+
+bool ItemPageWgt::ensureValidOrWarn() {
+  // 1.样本类型不能重复
+  if (hasDuplicateSampType()) {
+    QMessageBox::warning(this, tr("提示"), tr("不能出现重复样本类型！"));
+    return false;
+  }
+
+  // 2.峰值区间必须起点大于终点
+  if (hasInvalidPeakRange()) {
+    QMessageBox::warning(this, tr("提示"), tr("峰值区间终点必须大于起点！"));
+    return false;
+  }
+
+  return true;
+}
+
+bool ItemPageWgt::hasDuplicateSampType() const {
+  QSet<int> seen;
+  for (int row = 0; row < m_sampTypeModel->rowCount(); ++row) {
+    if (ui->listViewSamp->isRowHidden(row)) continue;
+    int v = m_sampTypeModel->data(m_sampTypeModel->index(row, 0), Qt::EditRole)
+                .toInt();
+    if (seen.contains(v)) return true;
+    seen.insert(v);
+  }
+  return false;
+}
+
+bool ItemPageWgt::hasInvalidPeakRange() const {
+  for (int i = 0; i < m_peakModel->rowCount(); ++i) {
+    if (ui->tableView->isRowHidden(i)) break;  // 你隐藏的是尾部，break OK
+    if (m_peakModel->data(m_peakModel->index(i, 0)).toInt() >=
+        m_peakModel->data(m_peakModel->index(i, 1)).toInt())
+      return true;
+  }
+  return false;
 }
 
 void ItemPageWgt::adjustPeakCount(int newCount) {
@@ -562,6 +594,10 @@ void ItemPageWgt::on_btnDelSt_clicked() {
   if (!itemPtr) return;
 
   if (itemPtr->m_sampTypePtrVect.size() <= 1) return;
+
+  // auto rst = QMessageBox::question(
+  //     this, tr(""), tr("删除样本后会把关联的数据全部删除，是否确定?"));
+  // if (rst == QMessageBox::No) return;
 
   auto stPtr = itemPtr->m_sampTypePtrVect.takeLast();
   m_delSampTypeVect.append(stPtr);

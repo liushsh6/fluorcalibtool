@@ -16,7 +16,8 @@ class SpinBoxDelegate : public QStyledItemDelegate {
   void setModelData(QWidget *editor, QAbstractItemModel *model,
                     const QModelIndex &index) const override;
 
- signals:
+ private:
+  // int m_maxValue = 2550;
 };
 
 #endif  // SPINBOXDELEGATE_H

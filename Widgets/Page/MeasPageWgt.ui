@@ -361,7 +361,7 @@
       <item row="3" column="2" colspan="2">
        <widget class="QPushButton" name="btnClearAllData">
         <property name="text">
-         <string>清除全部</string>
+         <string>清除所有实验数据</string>
         </property>
        </widget>
       </item>

@@ -33,7 +33,9 @@ class InstrConnDlg : public QDialog {
   void errorOccurred(QAbstractSocket::SocketError err);
 
  private slots:
-  void on_btnConnect_clicked();
+  void on_btnOpen_clicked();
+
+  void on_btnClose_clicked();
 
  private:
   Ui::InstrConnDlg *ui;

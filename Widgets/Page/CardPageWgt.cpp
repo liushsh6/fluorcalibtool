@@ -352,9 +352,11 @@ void CardPageWgt::on_btnWriteCard_clicked() {
   if (ui->btnWriteCard->text() == tr("开始写卡")) {
     this->writeOpen();
     ui->btnReadCard->setEnabled(false);
+    ui->btnOpenSerial->setEnabled(false);
   } else {
     this->writeClose();
     ui->btnReadCard->setEnabled(true);
+    ui->btnOpenSerial->setEnabled(true);
   }
   CardReader::instance().buzzer(500);
 }
@@ -364,10 +366,12 @@ void CardPageWgt::on_btnReadCard_clicked() {
     this->readOpen();
     // ui->btnSave->setEnabled(false);
     ui->btnWriteCard->setEnabled(false);
+    ui->btnOpenSerial->setEnabled(false);
   } else {
     this->readClose();
     // ui->btnSave->setEnabled(true);
     ui->btnWriteCard->setEnabled(true);
+    ui->btnOpenSerial->setEnabled(true);
   }
   CardReader::instance().buzzer(500);
 }

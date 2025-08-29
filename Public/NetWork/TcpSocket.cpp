@@ -18,8 +18,8 @@ TcpSocket::TcpSocket(QObject *parent) : QObject{parent} {
 void TcpSocket::connectToHost(const QString &hostName) {
   m_socket->connectToHost(hostName, 10087, QTcpSocket::ReadWrite,
                           QTcpSocket::AnyIPProtocol);
-  auto isOk = m_socket->waitForConnected(3000);
-  LOG_INFO << isOk;
+  // auto isOk = m_socket->waitForConnected(3000);
+  // LOG_INFO << isOk;
 }
 
 bool TcpSocket::sendFrame(Instruction instr, QByteArray data, int timeout) {
@@ -49,6 +49,26 @@ bool TcpSocket::sendFrame(Instruction instr, QByteArray data, int timeout) {
 }
 
 bool TcpSocket::isConnection() { return m_socket->isOpen() && m_isConnect; }
+
+void TcpSocket::close() {
+  int timeoutMs = 3000;
+  if (!m_socket) return;
+
+  // 可选：告诉服务器我要下线（建议加一个 BYE/Logout 指令）
+  // sendByeFrame();  // 自己的协议，没就略过
+
+  m_socket->flush();               // 把缓冲区数据尽量发出去
+  m_socket->disconnectFromHost();  // 发起优雅关闭（FIN）
+
+  if (m_socket->state() != QAbstractSocket::UnconnectedState) {
+    // 等待对端响应关闭
+    // m_socket->waitForDisconnected(timeoutMs);
+  }
+  if (m_socket->state() != QAbstractSocket::UnconnectedState) {
+    // 还没关掉就强制中断（会 RST）
+    m_socket->abort();
+  }
+}
 
 void TcpSocket::readReady() {
   QByteArray rBuffer = m_socket->readAll();

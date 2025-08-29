@@ -466,8 +466,8 @@ void MeasPageWgt::on_btnDelRows_clicked() {
 }
 
 void MeasPageWgt::on_btnClearAllData_clicked() {
-  auto rst =
-      QMessageBox::question(this, tr(""), tr("你真的要删除选所有数据吗?"));
+  auto rst = QMessageBox::question(this, tr(""),
+                                   tr("你真的要删除项目的所有实验数据吗?"));
   if (rst == QMessageBox::No) return;
 
   // 移除模型

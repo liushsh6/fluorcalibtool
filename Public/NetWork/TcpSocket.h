@@ -24,6 +24,7 @@ class TcpSocket : public QObject, public Singleton<TcpSocket> {
   void connectToHost(const QString &hostName);
   bool sendFrame(Instruction instr, QByteArray data, int timeout = 5000);
   bool isConnection();
+  void close();
 
  signals:
   void errorOccurred(QAbstractSocket::SocketError sta);

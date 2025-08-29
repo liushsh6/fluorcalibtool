@@ -53,6 +53,8 @@ void InstrConnDlg::errorOccurred(QAbstractSocket::SocketError err) {
   // }
 }
 
-void InstrConnDlg::on_btnConnect_clicked() {
+void InstrConnDlg::on_btnOpen_clicked() {
   TcpSocket::instance().connectToHost(ui->ip->text());
 }
+
+void InstrConnDlg::on_btnClose_clicked() { TcpSocket::instance().close(); }

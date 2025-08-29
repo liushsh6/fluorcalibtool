@@ -53,6 +53,11 @@ class ItemPageWgt : public IPageWidget {
   void adjustPeakCount(int newCount);
   void adjustSubItemCount(int newCount);
 
+  void doSave();
+  bool ensureValidOrWarn();
+  bool hasDuplicateSampType() const;
+  bool hasInvalidPeakRange() const;
+
  private:
   Ui::ItemPageWgt *ui;
   QVector<SubItemWgt *> m_subItemWgtVect;
