@@ -33,11 +33,11 @@ QVariant ItemModel::data(const QModelIndex& index, int role) const {
         return static_cast<int>(po->m_deviceType);
       case 1:
         return po->m_batchNumber;
-      case 2:
-        return po->m_expiration;
+      case 4:
+        return po->m_expiration.toString("yyyy-MM-dd");
       case 3:
         return po->m_code;
-      case 4:
+      case 2:
         return po->m_name;
       case 5:
         return po->m_collectingPoints;
@@ -53,8 +53,8 @@ QVariant ItemModel::headerData(int section, Qt::Orientation ori,
   if (role != Qt::DisplayRole || ori != Qt::Horizontal) return QVariant();
 
   static const QString kHeaders[kColumnCount] = {
-      tr("适用机型"), tr("试剂批号"), tr("过期时间"),
-      tr("项目代号"), tr("项目名称"), tr("采集点数")};
+      tr("适用机型"), tr("试剂批号"), tr("项目名称"),
+      tr("项目代号"), tr("过期时间"), tr("采集点数")};
 
   return (section >= 0 && section < kColumnCount) ? kHeaders[section]
                                                   : QVariant();
@@ -80,7 +80,7 @@ bool ItemModel::setData(const QModelIndex& index, const QVariant& v, int role) {
       changed = (po->m_batchNumber != v.toString());
       po->m_batchNumber = v.toString();
       break;
-    case 2:
+    case 4:
       changed = (po->m_expiration != v.toDate());
       po->m_expiration = v.toDate();
       break;
@@ -88,7 +88,7 @@ bool ItemModel::setData(const QModelIndex& index, const QVariant& v, int role) {
       changed = (po->m_code != v.toString());
       po->m_code = v.toString();
       break;
-    case 4:
+    case 2:
       changed = (po->m_name != v.toString());
       po->m_name = v.toString();
       break;

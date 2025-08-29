@@ -91,7 +91,7 @@
       <item row="4" column="0">
        <widget class="QLabel" name="label">
         <property name="text">
-         <string>仪器必须在在【设置】-&gt;【通信设置】页面中才能进行连接。</string>
+         <string>仪器必须在【设置】-&gt;【通信设置】页面中才能进行连接。</string>
         </property>
         <property name="wordWrap">
          <bool>true</bool>

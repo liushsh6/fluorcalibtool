@@ -90,7 +90,6 @@ SOURCES += \
     Database/jzg/JzgCtrl.cpp \
     Database/jzg/JzgItemInfo.cpp \
     Database/jzg/JzgTestPara.cpp \
-    Middle/Control/MainCtrl.cpp \
     Middle/Delegate/ButtonDelegate.cpp \
     Middle/Delegate/ComboBoxDelegate.cpp \
     Middle/Delegate/DoubleSpinBoxDelegate.cpp \
@@ -168,7 +167,6 @@ HEADERS += \
     Database/jzg/JzgCtrl.h \
     Database/jzg/JzgItemInfo.h \
     Database/jzg/JzgTestPara.h \
-    Middle/Control/MainCtrl.h \
     Middle/Delegate/ButtonDelegate.h \
     Middle/Delegate/ComboBoxDelegate.h \
     Middle/Delegate/DoubleSpinBoxDelegate.h \

@@ -57,6 +57,7 @@ class ItemPageWgt : public IPageWidget {
   bool ensureValidOrWarn();
   bool hasDuplicateSampType() const;
   bool hasInvalidPeakRange() const;
+  bool hasSampItemName() const;
 
  private:
   Ui::ItemPageWgt *ui;

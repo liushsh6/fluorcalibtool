@@ -26,7 +26,6 @@
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SubItemPo.h"
-#include "Middle/Control/MainCtrl.h"
 
 // Comm
 #include "Middle/Service/DataSrv.h"
@@ -66,7 +65,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.3.1"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.3.2"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {

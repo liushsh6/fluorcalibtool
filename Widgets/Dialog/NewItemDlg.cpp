@@ -88,12 +88,15 @@ void NewItemDlg::on_btnOk_clicked() {
 
   // 检测项目是否存在
   qx_query query;
-  query.where("t_item.code")
+  query.where("t_item.batch_number")
+      .isEqualTo(ui->letBatch->text())
+      .and_OpenParenthesis("t_item.code")
       .isEqualTo(ui->letCode->text())
-      .and_("t_item.batch_number")
-      .isEqualTo(ui->letBatch->text());
+      .or_("t_item.name")
+      .isEqualTo(ui->letName->text())
+      .closeParenthesis();
   if (qx::dao::count<ItemPo>(query)) {
-    QMessageBox::warning(this, tr("提示"), tr("项目代码和批号已存在！！"));
+    QMessageBox::warning(this, tr("提示"), tr("项目已存在！！"));
     return;
   }
 

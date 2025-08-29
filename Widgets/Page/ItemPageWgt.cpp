@@ -236,7 +236,7 @@ void ItemPageWgt::bindUiToItem() {
   bindBool(ui->cbxIsBootom, &ItemPo::m_isToBottom);
   bindUInt(ui->sbxBottomThreshold, &ItemPo::m_bottomThreshold);
   connect(
-      ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
+      ui->cbbTopType, qOverload<int>(&QComboBox::currentIndexChanged), this,
       [ptrGetter, this](int idx) {
         if (auto p = ptrGetter()) p->m_topPeakType = static_cast<PeakType>(idx);
 
@@ -244,7 +244,7 @@ void ItemPageWgt::bindUiToItem() {
       },
       Qt::UniqueConnection);
   connect(
-      ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
+      ui->cbbBottomType, qOverload<int>(&QComboBox::currentIndexChanged), this,
       [ptrGetter, this](int idx) {
         if (auto p = ptrGetter())
           p->m_bottomPeakType = static_cast<PeakType>(idx);
@@ -280,6 +280,12 @@ void ItemPageWgt::loadItemToUi(const ItemPtr &p) {
   ui->cbxIsBootom->setChecked(p->m_isToBottom);
   ui->sbxBottomThreshold->setValue(static_cast<int>(p->m_bottomThreshold));
   ui->cbbBottomType->setCurrentIndex(static_cast<int>(p->m_bottomPeakType));
+
+  ui->cbbTopType->setEnabled(p->m_isToTop);
+  ui->sbxTopThreshold->setEnabled(p->m_isToTop);
+
+  ui->cbbBottomType->setEnabled(p->m_isToBottom);
+  ui->sbxBottomThreshold->setEnabled(p->m_isToBottom);
 
   loadPeakModel(p);
   loadSpTyModel(p);
@@ -486,6 +492,13 @@ bool ItemPageWgt::ensureValidOrWarn() {
     return false;
   }
 
+  // 3.项目名称必须不能相同
+  if (hasSampItemName()) {
+    QMessageBox::warning(this, tr("提示"),
+                         tr("注意项目名称、项目代号和试剂批号！！"));
+    return false;
+  }
+
   return true;
 }
 
@@ -507,6 +520,21 @@ bool ItemPageWgt::hasInvalidPeakRange() const {
     if (m_peakModel->data(m_peakModel->index(i, 0)).toInt() >=
         m_peakModel->data(m_peakModel->index(i, 1)).toInt())
       return true;
+  }
+  return false;
+}
+
+bool ItemPageWgt::hasSampItemName() const {
+  qx_query query;
+  query.where("t_item.batch_number")
+      .isEqualTo(ui->letBatch->text())
+      .and_OpenParenthesis("t_item.code")
+      .isEqualTo(ui->letCode->text())
+      .or_("t_item.name")
+      .isEqualTo(ui->letName->text())
+      .closeParenthesis();
+  if (qx::dao::count<ItemPo>(query) > 1) {
+    return true;
   }
   return false;
 }
