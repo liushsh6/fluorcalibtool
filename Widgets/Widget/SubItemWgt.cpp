@@ -27,10 +27,10 @@ void SubItemWgt::initRangeTable() {
   ui->tableVRange->setModel(m_rangeModel);
 
   auto *dsd = new DoubleSpinBoxDelegate();
-  dsd->setRange(0, 999999);
+  dsd->setRange(0, 9999999);
   ui->tableVRange->setItemDelegateForColumn(0, dsd);
   dsd = new DoubleSpinBoxDelegate();
-  dsd->setRange(0, 999999);
+  dsd->setRange(0, 9999999);
   ui->tableVRange->setItemDelegateForColumn(1, dsd);
   ui->tableVRange->setItemDelegateForColumn(
       2, new LineEditDelegate(

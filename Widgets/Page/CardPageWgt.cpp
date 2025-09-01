@@ -11,7 +11,6 @@
 #include "Database/Po/SubItemPo.h"
 #include "Database/QrPo/QrCtrl.h"
 #include "Database/jzg/JzgCtrl.h"
-#include "Middle/Control/MainCtrl.h"
 #include "Middle/Service/DataSrv.h"
 #include "QrCode/QrCodeItem.h"
 #include "QrCode/QrCodeSrv.h"
