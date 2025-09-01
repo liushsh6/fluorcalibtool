@@ -4,12 +4,12 @@
 
 LineEditDelegate::LineEditDelegate(QString reg, QObject *parent)
     : QStyledItemDelegate{parent}, m_len(65535) {
-  m_validator = new QRegExpValidator(QRegExp(reg), this);
+  m_validator = new QRegularExpressionValidator(QRegularExpression(reg), this);
 }
 
 LineEditDelegate::LineEditDelegate(int len, QString reg, QObject *parent)
     : QStyledItemDelegate{parent}, m_len(len) {
-  m_validator = new QRegExpValidator(QRegExp(reg), this);
+  m_validator = new QRegularExpressionValidator(QRegularExpression(reg), this);
 }
 
 QWidget *LineEditDelegate::createEditor(QWidget *parent,

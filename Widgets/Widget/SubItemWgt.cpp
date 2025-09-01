@@ -33,7 +33,8 @@ void SubItemWgt::initRangeTable() {
   dsd->setRange(0, 999999);
   ui->tableVRange->setItemDelegateForColumn(1, dsd);
   ui->tableVRange->setItemDelegateForColumn(
-      2, new LineEditDelegate(6, "^[-A-Za-z0-9_+=*/><]+$"));
+      2, new LineEditDelegate(
+             10, QStringLiteral("^[-\\p{L}\\p{N}_+=%*/><\u4e00-\u9fa5]+$")));
   ui->tableVRange->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 }
@@ -67,8 +68,9 @@ void SubItemWgt::initUi() {
                         QRegularExpression::UseUnicodePropertiesOption);
   ui->letName->setValidator(new QRegularExpressionValidator(re, this));
 
-  QRegularExpression re2(QStringLiteral("^[-\\p{L}\\p{N}_+=%*/><]+$"),
-                         QRegularExpression::UseUnicodePropertiesOption);
+  QRegularExpression re2(
+      QStringLiteral("^[-\\p{L}\\p{N}_+=%*/><\u4e00-\u9fa5]+$"),
+      QRegularExpression::UseUnicodePropertiesOption);
   ui->letUnit->setValidator(new QRegularExpressionValidator(re2, this));
 
   //[0]

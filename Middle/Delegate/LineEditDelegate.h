@@ -1,6 +1,7 @@
 ﻿#ifndef LINEEDITDELEGATE_H
 #define LINEEDITDELEGATE_H
 
+#include <QRegularExpressionValidator>
 #include <QStyledItemDelegate>
 
 class LineEditDelegate : public QStyledItemDelegate {
@@ -20,7 +21,7 @@ class LineEditDelegate : public QStyledItemDelegate {
 
  private:
   int m_len;
-  QValidator *m_validator;
+  QRegularExpressionValidator *m_validator;
 };
 
 #endif  // LINEEDITDELEGATE_H
