@@ -10,7 +10,7 @@ bool Logist3PModel::fit(const std::vector<double>& x,
   m_x = x;
   m_y = y;
 
-  // ① 初值：a 取 y 的最大值稍微抬高；(ln(a/y - 1)) ~ ln b - c x
+  // (ln(a/y - 1)) ~ ln b - c x
   const double ymax = *std::max_element(y.begin(), y.end());
   double a0 = std::max(ymax * 1.05, ymax + 1e-6);  // 避免等于 ymax
   // 构造可用点做线性回归

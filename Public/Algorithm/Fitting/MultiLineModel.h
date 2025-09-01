@@ -15,9 +15,9 @@ class MultiLineModel : public FitModel {
            const std::vector<double>& y) override {
     // 训练：x、y 必须等长且 ≥3，重复 x 自动剔除（取首值）
     if (x.size() != y.size() || x.size() < 3) {
+      // throw std::invalid_argument(
+      //     "MultiLineModel::fit — need ≥3 paired samples");
       return false;
-      throw std::invalid_argument(
-          "MultiLineModel::fit — need ≥3 paired samples");
     }
 
     // 1. 升序排序 & 去重（保留首个出现点）
@@ -32,9 +32,9 @@ class MultiLineModel : public FitModel {
                           }),
               pts.end());
     if (pts.size() < 3) {
+      // throw std::invalid_argument(
+      //     "MultiLineModel::fit — duplicated x leads to <3 points");
       return false;
-      throw std::invalid_argument(
-          "MultiLineModel::fit — duplicated x leads to <3 points");
     }
 
     // 2. 计算段参数
@@ -46,15 +46,15 @@ class MultiLineModel : public FitModel {
     for (size_t i = 0; i < segCnt; ++i) {
       const double dx = pts[i + 1].first - pts[i].first;
       if (std::abs(dx) < 1e-12) {
+        // throw std::runtime_error("zero length segment");
         return false;
-        throw std::runtime_error("zero length segment");
       }
 
       const double dy = pts[i + 1].second - pts[i].second;
       m_k[i] = dy / dx;
       if (std::abs(m_k[i]) < 1e-12) {
+        // throw std::runtime_error("zero slope segment");
         return false;
-        throw std::runtime_error("zero slope segment");
       }
 
       m_b[i] = pts[i].second - m_k[i] * pts[i].first;
@@ -69,8 +69,8 @@ class MultiLineModel : public FitModel {
 
   double predict(double x) const override {
     if (m_k.empty()) {
+      // throw std::logic_error("predict — model not trained");
       return 0;
-      throw std::logic_error("predict — model not trained");
     }
 
     // upper_bound 找到第一个 >x 的断点，然后 -1 得到区间索引
@@ -87,8 +87,8 @@ class MultiLineModel : public FitModel {
 
   double inverse(double y) const override {
     if (m_k.empty()) {
+      // throw std::logic_error("inverse — model not trained");
       return 0;
-      throw std::logic_error("inverse — model not trained");
     }
 
     // 1. 定位段（通过 y 区间）

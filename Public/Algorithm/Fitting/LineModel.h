@@ -21,7 +21,10 @@ class LineModel : public FitModel {
   }
   double predict(double x) const override { return m_para[0] * x + m_para[1]; }
   double inverse(double y) const override {
-    // if (std::fabs(m_para[0]) < 1e-15) throw std::runtime_error("Slope≈0");
+    if (std::fabs(m_para[0]) < 1e-15) {
+      // throw std::runtime_error("Slope≈0");
+      return 0;
+    }
     return (y - m_para[1]) / m_para[0];
   }
 

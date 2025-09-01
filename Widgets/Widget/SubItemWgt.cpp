@@ -26,8 +26,12 @@ void SubItemWgt::initRangeTable() {
   m_rangeModel->setHeaderData(2, Qt::Horizontal, tr("标签"));
   ui->tableVRange->setModel(m_rangeModel);
 
-  ui->tableVRange->setItemDelegateForColumn(0, new DoubleSpinBoxDelegate());
-  ui->tableVRange->setItemDelegateForColumn(1, new DoubleSpinBoxDelegate());
+  auto *dsd = new DoubleSpinBoxDelegate();
+  dsd->setRange(0, 999999);
+  ui->tableVRange->setItemDelegateForColumn(0, dsd);
+  dsd = new DoubleSpinBoxDelegate();
+  dsd->setRange(0, 999999);
+  ui->tableVRange->setItemDelegateForColumn(1, dsd);
   ui->tableVRange->setItemDelegateForColumn(
       2, new LineEditDelegate(6, "^[-A-Za-z0-9_+=*/><]+$"));
   ui->tableVRange->horizontalHeader()->setSectionResizeMode(

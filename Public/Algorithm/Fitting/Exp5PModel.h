@@ -5,23 +5,8 @@
 
 namespace calib {
 
-/*
- * 6. 逻辑斯蒂5参数（多项式法）
- *
- * 数学形式
- *   y = e + a · exp( b·ln x + c·(ln x)² + d·(ln x)³ )
- *
- * 参数与 m_p 数组一一对应
- *   m_p[0] = a0   // 指数项幅度
- *   m_p[1] = a1   // ln x 一次项系数
- *   m_p[2] = a2   // ln x 二次项系数
- *   m_p[3] = a3   // ln x 三次项系数
- *   m_p[4] = a4   // 常数基线
- *
- * ⚠️ 注意：此定义与常见“双指数 5-P”
- *     y = b0 + b1·e^{b2·x} + b3·e^{b4·x}
- *   并不相同，请勿混淆。
- */
+// 6. 逻辑斯蒂5参数（多项式法）
+// y = e + a · exp( b·ln x + c·(ln x)² + d·(ln x)³ )
 class Exp5PModel : public FitModel {
   std::array<double, 5> m_para{{}};  // a b c d e
 

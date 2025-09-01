@@ -38,8 +38,10 @@ class SplineModel : public FitModel {
     return true;
   }
   double predict(double x) const override {
-    if (m_para.empty() || m_xnodes.empty())
-      throw std::runtime_error("model not initialised");
+    if (m_para.empty() || m_xnodes.empty()) {
+      // throw std::runtime_error("model not initialised");
+      return 0;
+    }
     PARA P{const_cast<double *>(m_para.data()),
            static_cast<int>(m_para.size())};
     double y = 0;
@@ -47,8 +49,10 @@ class SplineModel : public FitModel {
     return y;
   }
   double inverse(double y) const override {
-    if (m_para.empty() || m_xnodes.empty() || m_ynodes.empty())
-      throw std::runtime_error("model not initialised");
+    if (m_para.empty() || m_xnodes.empty() || m_ynodes.empty()) {
+      // throw std::runtime_error("model not initialised");
+      return 0;
+    }
     PARA P{const_cast<double *>(m_para.data()),
            static_cast<int>(m_para.size())};
     double x = 0;

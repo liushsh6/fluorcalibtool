@@ -29,7 +29,10 @@ class Logist4PModel : public FitModel {
   double inverse(double y) const override {
     if (m_forceR0) {
       double K = m_para[0], A = m_para[1], B = m_para[2];
-      if (y <= 0 || y >= K) throw std::runtime_error("y out of range");
+      if (y <= 0 || y >= K) {
+        // throw std::runtime_error("y out of range");
+        return 0;
+      }
       return A * std::pow(K / y - 1, 1.0 / B);
     }
     double x = 0;

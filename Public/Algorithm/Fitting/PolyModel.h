@@ -11,7 +11,10 @@ class PolyModel : public FitModel {
   std::vector<double> m_para;  // a0..an
  public:
   explicit PolyModel(int degree = 3) : m_degree(degree) {
-    if (degree < 0) throw std::invalid_argument("degree < 0");
+    if (degree < 0) {
+      // throw std::invalid_argument("degree < 0");
+      return;
+    }
 
     m_para.resize(degree + 1, 0);
   }
