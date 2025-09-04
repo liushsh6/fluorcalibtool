@@ -127,7 +127,7 @@ QByteArray MMFModel::serialise() const {
   QDataStream ds(&out, QIODevice::WriteOnly);
   ds.setVersion(QDataStream::Qt_4_8);
   // 独立的模型标签，避免与其它模型混淆（随便选一个未占用的）
-  ds << quint8(0x10) << theta_.a << theta_.b << theta_.c << theta_.d;
+  ds << quint8(0x0a) << theta_.a << theta_.b << theta_.c << theta_.d;
   return out;
 }
 
@@ -137,7 +137,7 @@ bool MMFModel::deserialise(QByteArray& in) {
 
   quint8 tag = 0;
   ds >> tag;
-  if (tag != 0x10) return false;
+  if (tag != 0x0a) return false;
 
   ds >> theta_.a >> theta_.b >> theta_.c >> theta_.d;
   if (ds.status() != QDataStream::Ok) return false;

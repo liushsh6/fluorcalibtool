@@ -15,7 +15,7 @@ template <>
 void register_class(QxClass<SubItemPo> &t) {
   t.setName("t_sub_item");
 
-  t.data(&SubItemPo::m_itemType, "item_type");
+  // t.data(&SubItemPo::m_itemType, "item_type");
 
   t.data(&SubItemPo::m_name, "name");
   t.data(&SubItemPo::m_unit, "unit");

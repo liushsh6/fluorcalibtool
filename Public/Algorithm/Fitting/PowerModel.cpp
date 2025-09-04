@@ -67,7 +67,7 @@ QByteArray PowerModel::serialise() const {
   QDataStream ds(&out, QIODevice::WriteOnly);
   ds.setVersion(QDataStream::Qt_4_8);
   // 类内自定义标记，便于将来演进
-  ds << quint8(0x01) << m_para[0] << m_para[1];  // a, b
+  ds << quint8(0x0c) << m_para[0] << m_para[1];  // a, b
   return out;
 }
 
@@ -77,7 +77,7 @@ bool PowerModel::deserialise(QByteArray& in) {
 
   quint8 tag = 0;
   ds >> tag;
-  if (tag != 0x01) return false;
+  if (tag != 0x0c) return false;
 
   ds >> m_para[0] >> m_para[1];  // a, b
   if (ds.status() != QDataStream::Ok) return false;

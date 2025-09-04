@@ -174,9 +174,9 @@ class MultiLineModel : public FitModel {
       return lst;
     };
 
-    const QString p = toList(m_k).join(QLatin1Char(';'));
-    const QString x = toList(m_b).join(QLatin1Char(';'));
-    const QString y = toList(m_breaks).join(QLatin1Char(';'));
+    const QString p = toList(m_k).join(QLatin1Char(','));
+    const QString x = toList(m_b).join(QLatin1Char(','));
+    const QString y = toList(m_breaks).join(QLatin1Char(','));
 
     QString out;
     out.reserve(p.size() + x.size() + y.size() + 2);

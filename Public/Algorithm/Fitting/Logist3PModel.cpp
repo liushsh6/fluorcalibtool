@@ -46,7 +46,7 @@ bool Logist3PModel::fit(const std::vector<double>& x,
 
   // ② LM 拟合
   struct Functor {
-    using Scalar = double;
+    // using Scalar = double;
     int m_inputs, m_values;
     const std::vector<double>*xx, *yy;
     Functor(int inputs, int values, const std::vector<double>* x,

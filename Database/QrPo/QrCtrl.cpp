@@ -99,6 +99,17 @@ void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
       }
 
       //  读取 5 个 double 校准参数
+      // sp->m_calibPara;
+      auto fitPtr = calib::create(sp->m_calibMethon);
+      if (fitPtr->deserialise(sp->m_calibPara)) {
+        auto paramStr = fitPtr->params();
+        auto paramList = paramStr.split(",");
+        qs.m_paraLen = paramList.length() < 50 ? paramList.length() : 50;
+        for (int i = 0; i < paramList.length(); i++) {
+          qs.m_paraList[i] = paramList[i].toDouble();
+        }
+      }
+
       // auto paraDoubleVect = CalibrateParam::cvtBytes2Param(sp->m_calibPara);
       // if (paraDoubleVect.size() <= 5) {
       // qs.m_paraLen = paraDoubleVect.size();

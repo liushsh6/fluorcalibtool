@@ -26,6 +26,8 @@ CalibPageWgt::~CalibPageWgt() { delete ui; }
 void CalibPageWgt::onEnter(EPageModel) {
   // 1.初始化界面选择
   ItemPtr ptr = DataSrv::instance().itemPtr();
+  this->initAlgo(ptr->m_deviceType);
+
   ui->listSubItem->blockSignals(true);
   ui->listSubItem->clear();
   for (auto siPtr : ptr->m_subItemPtrVect) {
@@ -65,6 +67,8 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
 
   // 选中实验中选中的项目和样本
   ItemPtr ptr = DataSrv::instance().itemPtr();
+  this->initAlgo(ptr->m_deviceType);
+
   ui->listSubItem->blockSignals(true);
   ui->listSubItem->clear();
   for (auto siPtr : ptr->m_subItemPtrVect) {
@@ -278,24 +282,6 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 }
 
 void CalibPageWgt::initUi() {
-  ui->cbbFittingAlgo->blockSignals(true);
-  ui->cbbFittingAlgo->addItem(tr("1.直线拟合"));
-  ui->cbbFittingAlgo->addItem(tr("2.多项式"));
-  ui->cbbFittingAlgo->addItem(tr("3.三次样条"));
-  ui->cbbFittingAlgo->addItem(tr("4.逻辑斯蒂4参数"));
-  ui->cbbFittingAlgo->addItem(tr("5.逻辑斯蒂5参数"));
-  ui->cbbFittingAlgo->addItem(tr("6.逻辑斯蒂5参数exp"));
-  ui->cbbFittingAlgo->addItem(tr("7.分段线性"));
-  ui->cbbFittingAlgo->addItem(tr("8.多项式5点法"));
-  // ui->cbbFittingAlgo->addItem(tr("9.逻辑斯蒂3参数"));
-  // ui->cbbFittingAlgo->addItem(tr("10.四参数增长模型"));
-  // ui->cbbFittingAlgo->addItem(tr("11.对数拟合"));
-  // ui->cbbFittingAlgo->addItem(tr("12.幂函数拟合"));
-  // ui->cbbFittingAlgo->addItem(tr("13.指数拟合"));
-  // ui->cbbFittingAlgo->addItem(tr("14.希尔曲线拟合"));
-  // ui->cbbFittingAlgo->addItem(tr("15.直线回归"));
-  ui->cbbFittingAlgo->blockSignals(false);
-
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &CalibPageWgt::onSwitchFitting);
   connect(ui->listSampType, &QListWidget::currentRowChanged, this,
@@ -351,6 +337,32 @@ void CalibPageWgt::initModel() {
   ui->tableViewReactivity->setModel(m_reactivityModel);
   ui->tableViewReactivity->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
+}
+
+void CalibPageWgt::initAlgo(DeviceType dev) {
+  ui->cbbFittingAlgo->blockSignals(true);
+  ui->cbbFittingAlgo->clear();
+
+  // calib::FiitingAlgo::Linear;
+  ui->cbbFittingAlgo->addItem(tr("1.直线拟合"));
+  ui->cbbFittingAlgo->addItem(tr("2.多项式"));
+  ui->cbbFittingAlgo->addItem(tr("3.三次样条"));
+  ui->cbbFittingAlgo->addItem(tr("4.逻辑斯蒂4参数"));
+  ui->cbbFittingAlgo->addItem(tr("5.逻辑斯蒂5参数"));
+  ui->cbbFittingAlgo->addItem(tr("6.逻辑斯蒂5参数exp"));
+  ui->cbbFittingAlgo->addItem(tr("7.分段线性"));
+  ui->cbbFittingAlgo->addItem(tr("8.多项式5点法"));
+
+  if (dev == DeviceType::DT_Fluor) {
+    ui->cbbFittingAlgo->addItem(tr("9.逻辑斯蒂3参数"));
+    ui->cbbFittingAlgo->addItem(tr("10.四参数增长模型"));
+    ui->cbbFittingAlgo->addItem(tr("11.对数拟合"));
+    ui->cbbFittingAlgo->addItem(tr("12.幂函数拟合"));
+    ui->cbbFittingAlgo->addItem(tr("13.指数拟合"));
+    ui->cbbFittingAlgo->addItem(tr("14.希尔曲线拟合"));
+    // ui->cbbFittingAlgo->addItem(tr("15.直线回归"));
+  }
+  ui->cbbFittingAlgo->blockSignals(false);
 }
 
 void CalibPageWgt::calcDeviation(FitModelPtr fmPtr) {

@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>712</width>
+    <width>753</width>
     <height>453</height>
    </rect>
   </property>
@@ -152,23 +152,7 @@
        </spacer>
       </item>
       <item row="0" column="1">
-       <widget class="QComboBox" name="cbbDevice">
-        <item>
-         <property name="text">
-          <string>半自动荧光项目</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>半自动荧光信息</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>手持荧光</string>
-         </property>
-        </item>
-       </widget>
+       <widget class="QComboBox" name="cbbDevice"/>
       </item>
       <item row="0" column="0">
        <widget class="QLabel" name="label_8">

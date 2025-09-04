@@ -101,9 +101,9 @@ class SplineModel : public FitModel {
       return lst;
     };
 
-    const QString p = toList(m_para).join(QLatin1Char(';'));
-    const QString x = toList(m_xnodes).join(QLatin1Char(';'));
-    const QString y = toList(m_ynodes).join(QLatin1Char(';'));
+    const QString p = toList(m_para).join(QLatin1Char(','));
+    const QString x = toList(m_xnodes).join(QLatin1Char(','));
+    const QString y = toList(m_ynodes).join(QLatin1Char(','));
 
     QString out;
     out.reserve(p.size() + x.size() + y.size() + 2);

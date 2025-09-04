@@ -60,7 +60,6 @@ class Exp5PModel : public FitModel {
   QString params() const override {
     QStringList list;
     list.reserve(int(m_para.size()));
-
     for (const auto &v : m_para) {
       list.append(QString::number(v, 'g', 6));
     }

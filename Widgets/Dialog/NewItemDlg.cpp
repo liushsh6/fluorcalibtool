@@ -47,7 +47,7 @@ ItemPtr NewItemDlg::getData() {
     SubItemPtr subPtr(new SubItemPo);
     subPtr->m_id = -1;
     subPtr->m_name = QString("Item%1").arg(i + 1);
-    subPtr->m_itemType = static_cast<ItemType>(i);
+    // subPtr->m_itemType = static_cast<ItemType>(i);
     subPtr->m_itemPtr = itemPtr;
 
     for (int j = 0; j < 6; j++) {

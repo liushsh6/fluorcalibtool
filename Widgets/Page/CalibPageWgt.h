@@ -55,6 +55,8 @@ class CalibPageWgt : public IPageWidget {
  private:
   void initUi();
   void initModel();
+  void initAlgo(DeviceType dev);
+
   void calcDeviation(FitModelPtr fmPtr);
 
   FitModelPtr currentFitModel();

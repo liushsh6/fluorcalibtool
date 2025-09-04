@@ -38,6 +38,8 @@ void CardPageWgt::onEnter(EPageModel) {
   }
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
+  this->initDevice(ptr->m_deviceType);
+
   ui->letName->setText(ptr->m_name);
   ui->letBatch->setText(ptr->m_batchNumber);
   ui->letCode->setText(ptr->m_code);
@@ -326,6 +328,16 @@ void CardPageWgt::writeClose() {
   ui->btnWriteCard->setText(tr("开始写卡"));
 }
 
+void CardPageWgt::initDevice(DeviceType dev) {
+  ui->cbbDevice->clear();
+  if (dev == DeviceType::DT_Fluor) {
+    ui->cbbDevice->addItem(tr("荧光项目"), 0);
+    ui->cbbDevice->addItem(tr("荧光信息"), 1);
+  } else {
+    ui->cbbDevice->addItem(tr("荧光信息"), 2);
+  }
+}
+
 void CardPageWgt::appendMsg(QString msg) {
   ui->textBrowser->append(QString("[%1] %2")
                               .arg(QTime::currentTime().toString("hh:mm:ss"))
@@ -381,12 +393,12 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
   std::string stdStrBuf;
-  if (ui->cbbDevice->currentIndex() == 0) {
+  if (ui->cbbDevice->currentData().toInt() == 0) {
     QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
     stdStrBuf = strBuf.toStdString();
     this->appendMsg(
-        QString("生成二维码(%1)：%2").arg(stdStrBuf.size()).arg(strBuf));
-  } else if (ui->cbbDevice->currentIndex() == 1) {
+        QString("生成二维码(%1byte)：%2").arg(stdStrBuf.size()).arg(strBuf));
+  } else if (ui->cbbDevice->currentData().toInt() == 1) {
     ItemPtr ptr = DataSrv::instance().itemPtr();
 
     QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
@@ -403,7 +415,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     this->appendMsg(QString(tr("准备二维码(%1byte)：%2"))
                         .arg(stdStrBuf.size())
                         .arg(QString(m_dataBuffer.toBase64())));
-  } else {
+  } else if (ui->cbbDevice->currentData().toInt() == 2) {
     QrModel model;
     QrCtrl::convertItemToQrModel(ptr, model);
     char *buf = serializeQrModel(&model);
@@ -417,14 +429,15 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
     stdStrBuf = buf;
 
-    this->appendMsg(QString("生成二维码(%1)：%2")
+    this->appendMsg(QString("生成二维码(%1byte)：%2")
                         .arg(stdStrBuf.size())
                         .arg(QString::fromStdString(stdStrBuf)));
 
     if (stdStrBuf.size() >= 1023) {
       QMessageBox::warning(this, tr("警告"), tr("数据太大无法生成二维码！"));
     }
-  }
+  } else
+    return;
 
   // QString text =
   //     "Y8pQ4wXm1zRt6nH0jKvB2gCd5uFsL9oNh3qJeV7aPkT1rUyW6xMzOi4bSfG2lDc8vEnA5yQ9"
@@ -449,12 +462,13 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   std::string errStr;
   if (QrCodeSrv::writeQrCode(stdStrBuf, filePath, errStr)) {
     // if (QrCodeSrv::writeQrCode(compData.toStdString(), filePath, errStr)) {
-    QMessageBox::warning(this, tr("警告"), QString::fromStdString(errStr));
+    // QMessageBox::warning(this, tr("警告"), QString::fromStdString(errStr));
+    QMessageBox::warning(this, tr("警告"), tr("无法生成带中文的二维码！"));
     return;
   }
 
   m_qrCode = QPixmap(QString::fromStdString(filePath));
-  m_qrCode.save("a.png");
+  // m_qrCode.save("a.png");
   ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
 }
 

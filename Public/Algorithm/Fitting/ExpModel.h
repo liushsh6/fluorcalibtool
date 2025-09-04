@@ -20,7 +20,7 @@ class ExpModel : public FitModel {
     QByteArray out;
     QDataStream ds(&out, QIODevice::WriteOnly);
     ds.setVersion(QDataStream::Qt_4_8);
-    ds << quint8(0x13) << m_para[0] << m_para[1];
+    ds << quint8(0x0d) << m_para[0] << m_para[1];
     return out;
   }
 
@@ -30,7 +30,7 @@ class ExpModel : public FitModel {
 
     quint8 tag = 0;
     ds >> tag;
-    if (tag != 0x13) return false;
+    if (tag != 0x0d) return false;
 
     ds >> m_para[0] >> m_para[1];
     return ds.status() == QDataStream::Ok && std::isfinite(m_para[0]) &&

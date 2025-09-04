@@ -22,7 +22,7 @@ class APP_DLL_EXPORT SubItemPo : public APo {
   ~SubItemPo() { LOG_DEBUG << "~SubItemPo()"; }
 
  public:
-  ItemType m_itemType; /** 项目类型 **/
+  // ItemType m_itemType; /** 项目类型 **/
 
   QString m_name = "Item";                         /** 项目名称 **/
   QString m_unit;                                  /** 单位 **/

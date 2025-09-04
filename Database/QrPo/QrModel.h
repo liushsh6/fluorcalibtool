@@ -17,7 +17,7 @@ struct QrSample {
   calib::FiitingAlgo m_calibMethon; /** 定标方法 **/
 
   uint8_t m_paraLen;
-  double m_paraList[5]; /** 定标参数 **/
+  double m_paraList[50]; /** 定标参数 **/
 };
 
 struct QrRange {

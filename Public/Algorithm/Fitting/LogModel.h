@@ -18,7 +18,7 @@ class LogModel : public FitModel {
     QByteArray out;
     QDataStream ds(&out, QIODevice::WriteOnly);
     ds.setVersion(QDataStream::Qt_4_8);
-    ds << quint8(0x11) << m_para[0] << m_para[1];
+    ds << quint8(0x0b) << m_para[0] << m_para[1];
     return out;
   }
 
@@ -28,7 +28,7 @@ class LogModel : public FitModel {
 
     quint8 tag = 0;
     ds >> tag;
-    if (tag != 0x11) return false;
+    if (tag != 0x0b) return false;
 
     ds >> m_para[0] >> m_para[1];
     return ds.status() == QDataStream::Ok;

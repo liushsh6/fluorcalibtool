@@ -49,6 +49,7 @@ class CardPageWgt : public IPageWidget {
   void writeOpen();
   void writeClose();
 
+  void initDevice(DeviceType dev);
   void appendMsg(QString msg);
 
   void setSerialControlsEnabled(bool enabled);
