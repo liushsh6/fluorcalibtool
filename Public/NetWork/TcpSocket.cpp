@@ -68,6 +68,8 @@ void TcpSocket::close() {
     // 还没关掉就强制中断（会 RST）
     m_socket->abort();
   }
+
+  m_isConnect = false;
 }
 
 void TcpSocket::readReady() {

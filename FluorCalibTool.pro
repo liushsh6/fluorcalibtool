@@ -109,7 +109,6 @@ SOURCES += \
     Public/Algorithm/Fitting/Logist3PModel.cpp \
     Public/Algorithm/Fitting/MMFModel.cpp \
     Public/Algorithm/Fitting/PowerModel.cpp \
-    Public/Algorithm/Fluor/MeasAlgoSrv.cpp \
     Public/Algorithm/Fluor/SignalAnalyzer.cpp \
     Public/CardReader/CardReader.cpp \
     Public/CardReader/HXW523.cpp \
@@ -200,7 +199,6 @@ HEADERS += \
     Public/Algorithm/Fitting/PolyModel.h \
     Public/Algorithm/Fitting/PowerModel.h \
     Public/Algorithm/Fitting/SplineModel.h \
-    Public/Algorithm/Fluor/MeasAlgoSrv.h \
     Public/Algorithm/Fluor/SignalAnalyzer.h \
     Public/CardReader/CardReader.h \
     Public/CardReader/HXW523.h \

@@ -298,6 +298,7 @@ void CardPageWgt::readOpen() {
   m_cardTimer->start(1000);
   // CardReader::instance().readUid();
 
+  this->appendMsg(tr("开始连续验卡..."));
   ui->btnReadCard->setText(tr("结束验卡"));
 }
 
@@ -307,6 +308,7 @@ void CardPageWgt::readClose() {
   m_curSta = Idle;
   CardReader::instance().clearUid();
 
+  this->appendMsg(tr("接受连续验卡..."));
   ui->btnReadCard->setText(tr("开始验卡"));
 }
 
@@ -316,6 +318,7 @@ void CardPageWgt::writeOpen() {
   m_curSta = WriteReady;
   m_cardTimer->start(1000);
 
+  this->appendMsg(tr("开始连续写卡..."));
   ui->btnWriteCard->setText(tr("结束写卡"));
 }
 
@@ -325,6 +328,7 @@ void CardPageWgt::writeClose() {
   m_curSta = Idle;
   CardReader::instance().clearUid();
 
+  this->appendMsg(tr("结束连续写卡..."));
   ui->btnWriteCard->setText(tr("开始写卡"));
 }
 
