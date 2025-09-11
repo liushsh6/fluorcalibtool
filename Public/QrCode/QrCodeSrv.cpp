@@ -292,7 +292,8 @@ static std::string ReadFile(const std::string& fn) {
 
 int QrCodeSrv::writeQrCode(std::string input, std::string filePath,
                            std::string& errStr) {
-  int width = 1000, height = 1000;
+  // 最大为2952
+  int width = 2000, height = 2000;
   int margin = 50;
   int eccLevel = -1;
   CharacterSet encoding = CharacterSet::ASCII;
