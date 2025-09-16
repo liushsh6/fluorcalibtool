@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "Database/Po/PeakPo.h"
+#include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SubItemPo.h"
 #include "Database/QrPo/ItemInfoHtmlRenderer.h"
@@ -26,10 +27,12 @@ const quint8 cg_scanVersion = 0x01;
 CardPageWgt::CardPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CardPageWgt) {
   ui->setupUi(this);
-  ui->lblVersion->setText(
-      QString("0x%1").arg(cg_cardVersion, 2, 16, QChar('0')));
-  ui->lblVersion_2->setText(
-      QString("0x%1").arg(cg_scanVersion, 2, 16, QChar('0')));
+  ui->groupBoxCard->setTitle(QString("%1 (0x%2)")
+                                 .arg(ui->groupBoxCard->title())
+                                 .arg(cg_cardVersion, 2, 16, QChar('0')));
+  ui->groupBoxCode->setTitle(QString("%1 (0x%2)")
+                                 .arg(ui->groupBoxCode->title())
+                                 .arg(cg_scanVersion, 2, 16, QChar('0')));
 
   this->initCardReader();
 }
@@ -54,14 +57,16 @@ void CardPageWgt::onEnter(EPageModel) {
   // this->on_btnGenerateQRcode_clicked();
   m_qrCode = QPixmap(":/Res/csszxsw.png");
   ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
+
+  this->on_btnReview_clicked();
 }
 
 bool CardPageWgt::onLeave(EPageModel next) {
   Q_UNUSED(next)
 
-  if (ui->btnWriteCard->text() == tr("结束写卡")) {
+  if (ui->btnWriteCard->text() == tr("结束连续写卡")) {
     this->on_btnWriteCard_clicked();
-  } else if (ui->btnReadCard->text() == tr("结束验卡")) {
+  } else if (ui->btnReadCard->text() == tr("结束连续验卡")) {
     this->on_btnReadCard_clicked();
   }
 
@@ -124,16 +129,44 @@ void CardPageWgt::readData(QByteArray buf) {
     return;
   }
 
+  // 1.解析出试剂
   ItemPtr ptr;
   item_io::deserializeItemPo(in, ptr);
+  this->appendMsg(QString(tr("读到(%1byte)：%2, [%3, %4], %5"))
+                      .arg(buf.size())
+                      .arg(ptr->m_batchNumber)
+                      .arg(ptr->m_name)
+                      .arg(ptr->m_code)
+                      .arg(ptr->m_expiration.toString()));
 
+  // 2.建立关系
+  for (auto siPtr : ptr->m_subItemPtrVect) {
+    auto fitSize =
+        std::min(siPtr->m_fittingPtrVect.size(), ptr->m_sampTypePtrVect.size());
+    for (int i = 0; i < fitSize; i++) {
+      auto ftPtr = siPtr->m_fittingPtrVect[i];
+      ftPtr->m_subItemPtr = siPtr;
+      ftPtr->m_sampTypePtr = ptr->m_sampTypePtrVect[i];
+      ptr->m_sampTypePtrVect[i]->m_fittingPtrVect.append(ftPtr);
+    }
+  }
+
+  // 3.可视化数据
   ui->letName->setText(ptr->m_name);
   ui->letBatch->setText(ptr->m_batchNumber);
   ui->letCode->setText(ptr->m_code);
   ui->sbxSerial->setValue(ptr->m_serialNumber);
   ui->detExpire->setDate(ptr->m_expiration);
-  this->appendMsg(
-      QString(tr("读到数据(%1byte)：%2")).arg(buf.size()).arg(ptr->toJson()));
+
+  PoCleanup::detachAndFree(m_tempItemPtr);
+  m_tempItemPtr = ptr;
+
+  QString html = ItemInfoHtmlRenderer::buildHtml(m_tempItemPtr);
+  ui->textBrowser_2->setOpenExternalLinks(true);  // 若有链接
+  ui->textBrowser_2->setHtml(html);
+
+  ui->btnReview_2->setEnabled(true);
+  ui->btnSaveReagent->setEnabled(true);
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -312,7 +345,7 @@ void CardPageWgt::readClose() {
   m_curSta = Idle;
   CardReader::instance().clearUid();
 
-  this->appendMsg(tr("接受连续验卡..."));
+  this->appendMsg(tr("结束连续验卡..."));
   ui->btnReadCard->setText(tr("开始连续验卡"));
 }
 
@@ -474,13 +507,81 @@ void CardPageWgt::on_btnSaveQRcode_clicked() {
   m_qrCode.save(fileName);
 }
 
-void CardPageWgt::on_text_clicked() {
-  // QFile f(":/Res/html/itemInfo.html");
-  // f.open(QIODevice::ReadOnly);
-  // QString html = QString::fromUtf8(f.readAll());
-
+void CardPageWgt::on_btnReview_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   QString html = ItemInfoHtmlRenderer::buildHtml(ptr);
-  ui->textBrowser->setOpenExternalLinks(true);  // 若有链接
-  ui->textBrowser->setHtml(html);
+  ui->textBrowser_2->setOpenExternalLinks(true);  // 若有链接
+  ui->textBrowser_2->setHtml(html);
+}
+
+void CardPageWgt::on_btnSaveReagent_clicked() {
+  if (m_tempItemPtr.isNull()) {
+    this->appendMsg(tr("当前没有读入任何数据！"));
+    return;
+  }
+
+  qx_query query;
+  query.where("t_item.batch_number")
+      .isEqualTo(m_tempItemPtr->m_batchNumber)
+      .and_OpenParenthesis("t_item.code")
+      .isEqualTo(m_tempItemPtr->m_code)
+      .or_("t_item.name")
+      .isEqualTo(m_tempItemPtr->m_name)
+      .closeParenthesis();
+  auto num = qx::dao::count<ItemPo>(query);
+  if (num > 0) {
+    QString text = tr("试剂已存在！请更换卡片后重试...");
+    QMessageBox::warning(this, tr("提示"), text);
+    this->appendMsg(text);
+  } else {
+    // 警惕一下错误数据
+    int lastNum = -1;
+    for (auto sitPtr : m_tempItemPtr->m_subItemPtrVect) {
+      if (lastNum == -1) {
+        lastNum = sitPtr->m_fittingPtrVect.size();
+      } else {
+        if (lastNum != sitPtr->m_fittingPtrVect.size()) {
+          QMessageBox::warning(this, tr("提示"),
+                               QString(tr("数据存在问题：")).arg("err1"));
+          return;
+        } else {
+          lastNum = sitPtr->m_fittingPtrVect.size();
+        }
+      }
+
+      if (sitPtr->m_rangePtrVect.size() == 0) {
+        QMessageBox::warning(this, tr("提示"), QString(tr("")).arg("err2"));
+        return;
+      }
+    }
+
+    auto rst =
+        QMessageBox::question(this, tr("提示"),
+                              QString(tr("是否将项目 %1, [%2, %3] 写入数据库"))
+                                  .arg(m_tempItemPtr->m_batchNumber)
+                                  .arg(m_tempItemPtr->m_name)
+                                  .arg(m_tempItemPtr->m_code));
+    if (rst == QMessageBox::Yes) {
+      // TODO:检查是否存在内存泄漏
+      DataSrv::instance().model()->pushBack(m_tempItemPtr);
+
+      DataSrv::instance().setSelectRow(0);
+
+      this->appendMsg(tr("已经写入数据库"));
+
+      PoCleanup::detachAndFree(m_tempItemPtr);
+      ui->btnReview_2->setEnabled(false);
+    }
+  }
+}
+
+void CardPageWgt::on_btnReview_2_clicked() {
+  if (m_tempItemPtr.isNull()) {
+    this->appendMsg(tr("当前没有读入任何数据！"));
+    return;
+  }
+
+  QString html = ItemInfoHtmlRenderer::buildHtml(m_tempItemPtr);
+  ui->textBrowser_2->setOpenExternalLinks(true);  // 若有链接
+  ui->textBrowser_2->setHtml(html);
 }

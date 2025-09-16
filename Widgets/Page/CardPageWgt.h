@@ -39,7 +39,11 @@ class CardPageWgt : public IPageWidget {
   void on_btnGenerateQRcode_clicked();
   void on_btnSaveQRcode_clicked();
 
-  void on_text_clicked();
+  void on_btnReview_clicked();
+
+  void on_btnSaveReagent_clicked();
+
+  void on_btnReview_2_clicked();
 
  private:
   void initCardReader();
@@ -73,6 +77,8 @@ class CardPageWgt : public IPageWidget {
 
   quint16 m_cardTime;
   QPixmap m_qrCode;
+
+  ItemPtr m_tempItemPtr;
 };
 
 #endif  // CARDPAGEWGT_H

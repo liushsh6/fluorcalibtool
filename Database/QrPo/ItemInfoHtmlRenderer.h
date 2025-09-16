@@ -115,8 +115,7 @@ class ItemInfoHtmlRenderer {
                    .arg(opt.sectionBg, esc(tr("一、基本参数"))));
     {
       QString r1;
-      r1 += kv(tr("适用机型"),
-               EnumMappings::toText(itPtr->m_deviceType));  // TODO
+      r1 += kv(tr("适用机型"), EnumMappings::toText(itPtr->m_deviceType));
       r1 += kv(tr("试剂批号"), itPtr->m_batchNumber);
       r1 += kv(tr("项目名称"), itPtr->m_name);
       r1 += kv(tr("项目代号"), itPtr->m_code);
@@ -190,15 +189,14 @@ class ItemInfoHtmlRenderer {
         sampList << EnumMappings::toText(stPtr->m_sampType);
       }
 
-      h += trrow(
-          QString("<td>%1</td>")
-              .arg(esc(sampList.join(QString::fromUtf8("　/　")))));  // TODO
+      h += trrow(QString("<td>%1</td>")
+                     .arg(esc(sampList.join(QString::fromUtf8("　/　")))));
       h += "</table>\n<br/>\n";
     }
 
     // 五、子项目目录
     if (!itPtr->m_subItemPtrVect.isEmpty()) {
-      h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
+      h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
       h += trrow(QString("<td colspan=\"%1\" bgcolor=\"%2\"><b>%3</b></td>")
                      .arg(opt.maxColsSubitemDir)
@@ -230,7 +228,7 @@ class ItemInfoHtmlRenderer {
 
     // 五·子项目详情
     for (int i = 0; i < itPtr->m_subItemPtrVect.size(); ++i) {
-      const auto& sitPtr = itPtr->m_subItemPtrVect[i];
+      const auto sitPtr = itPtr->m_subItemPtrVect[i];
       const QString anchor = QString("T%1").arg(i + 1);
 
       h += QString("<a name=\"%1\"></a>\n").arg(anchor);
@@ -245,8 +243,7 @@ class ItemInfoHtmlRenderer {
       r += kv(tr("名称"), sitPtr->m_name, 8, 12);
       r += kv(tr("单位"), sitPtr->m_unit, 8, 12);
       r += kv(tr("小数位"), QString::number(sitPtr->m_decimal), 8, 8);
-      r += kv(tr("幅值计算"), EnumMappings::toText(sitPtr->m_calcType), 8,
-              8);  // todo
+      r += kv(tr("幅值计算"), EnumMappings::toText(sitPtr->m_calcType), 8, 8);
       r += kv(tr("线性范围"),
               tr("%1 ~ %2")
                   .arg(num(sitPtr->m_lineMin, 6))
@@ -279,13 +276,13 @@ class ItemInfoHtmlRenderer {
     // 六、拟合目录
     FittingPtrVect allFittingVect;
     if (!itPtr->m_subItemPtrVect.isEmpty()) {
-      for (auto sitPtr : itPtr->m_subItemPtrVect) {
-        for (auto fitPtr : sitPtr->m_fittingPtrVect) {
+      for (const auto& sitPtr : itPtr->m_subItemPtrVect) {
+        for (const auto& fitPtr : sitPtr->m_fittingPtrVect) {
           allFittingVect << fitPtr;
         }
       }
 
-      h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
+      h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
       h += trrow(QString("<td colspan=\"1\" bgcolor=\"%2\"><b>%3</b></td>")
                      .arg(opt.sectionBg)
@@ -303,8 +300,8 @@ class ItemInfoHtmlRenderer {
                                     .arg(EnumMappings::toText(
                                         fitPtr->m_sampTypePtr->m_sampType))));
         }
-        h += trrow(
-            QString("<td>%1</td>").arg(links.join(QString::fromUtf8(" | "))));
+        h += trrow(QString("<td>%1</td>")
+                       .arg(links.join(QString::fromUtf8("   |   "))));
       }
       h += "</table>\n<br/>\n";
 

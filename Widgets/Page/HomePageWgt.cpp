@@ -3,6 +3,7 @@
 #include <QDateTime>
 #include <QMessageBox>
 
+#include "Database/Po/PoCleanup.h"
 #include "Middle/Delegate/EnumDelegate.h"
 #include "Middle/Delegate/LineEditDelegate.h"
 #include "Middle/Service/DataSrv.h"
@@ -138,6 +139,7 @@ void HomePageWgt::on_btnAdd_clicked() {
     DataSrv::instance().model()->pushBack(poPtr);
     // ui->tableView->selectRow(0);
     // DataSrv::instance().setSelectRow(0);
+    PoCleanup::detachAndFree(poPtr);
   }
 }
 

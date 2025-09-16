@@ -107,14 +107,15 @@ bool ItemModel::setData(const QModelIndex& index, const QVariant& v, int role) {
   return changed;
 }
 
-void ItemModel::pushBack(const ItemPtr& po) {
+void ItemModel::pushBack(const ItemPtr& itPtr) {
   // const int firstRow = 0;  // 新行显示在最前
   // beginInsertRows(QModelIndex(), firstRow, firstRow);
   // m_model.push_back(po);
   // qx::dao::save_with_relation_recursive(po);
   // endInsertRows();
 
-  qx::dao::save_with_relation_recursive(po);
+  qx::dao::save_with_relation_recursive(itPtr);
+  // PoCleanup::detachAndFree(itPtr);
   ++m_totalRows;
 
   if (m_currentPage == 0) {
