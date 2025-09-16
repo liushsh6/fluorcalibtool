@@ -39,6 +39,8 @@ class CardPageWgt : public IPageWidget {
   void on_btnGenerateQRcode_clicked();
   void on_btnSaveQRcode_clicked();
 
+  void on_text_clicked();
+
  private:
   void initCardReader();
 

@@ -65,7 +65,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.4"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.4.1"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {

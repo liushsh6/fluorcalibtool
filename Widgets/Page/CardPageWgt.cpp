@@ -9,6 +9,7 @@
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SubItemPo.h"
+#include "Database/QrPo/ItemInfoHtmlRenderer.h"
 #include "Database/QrPo/QrCtrl.h"
 #include "Database/jzg/JzgCtrl.h"
 #include "Middle/Service/DataSrv.h"
@@ -471,4 +472,15 @@ void CardPageWgt::on_btnSaveQRcode_clicked() {
   auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""), "*.png");
   // auto qrCode = ui->lblCode->pixmap(Qt::ReturnByValue);
   m_qrCode.save(fileName);
+}
+
+void CardPageWgt::on_text_clicked() {
+  // QFile f(":/Res/html/itemInfo.html");
+  // f.open(QIODevice::ReadOnly);
+  // QString html = QString::fromUtf8(f.readAll());
+
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  QString html = ItemInfoHtmlRenderer::buildHtml(ptr);
+  ui->textBrowser->setOpenExternalLinks(true);  // 若有链接
+  ui->textBrowser->setHtml(html);
 }

@@ -157,7 +157,9 @@ HEADERS += \
     Database/Po/RawDataPo.h \
     Database/Po/SampTypePo.h \
     Database/Po/SubItemPo.h \
+    Database/QrPo/ItemInfoHtmlRenderer.h \
     Database/QrPo/ItemPoIO.h \
+    Database/QrPo/PoEnumMappings.h \
     Database/QrPo/QrCtrl.h \
     Database/QrPo/QrModel.h \
     Database/jzg/JzgBaseInfo.h \

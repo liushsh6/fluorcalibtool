@@ -5,7 +5,6 @@
 #include <QWidget>
 
 #include "Database/Po/ItemPo.h"
-#include "Database/Po/SampTypePo.h"
 #include "Widgets/Widget/IPageWidget.h"
 
 namespace Ui {

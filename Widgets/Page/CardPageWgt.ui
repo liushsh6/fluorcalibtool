@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>814</width>
-    <height>453</height>
+    <width>840</width>
+    <height>593</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -203,34 +203,41 @@
      <property name="title">
       <string>项目参数</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout">
-      <item row="1" column="0" colspan="12">
-       <widget class="QTextBrowser" name="textBrowser"/>
+     <layout class="QGridLayout" name="gridLayout" columnstretch="1,2,1,2,1,2,1,2,1,2">
+      <item row="0" column="0">
+       <widget class="QLabel" name="label_7">
+        <property name="text">
+         <string>项目名称：</string>
+        </property>
+       </widget>
       </item>
-      <item row="0" column="11">
-       <widget class="QDateEdit" name="detExpire">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
+      <item row="0" column="1">
+       <widget class="QLineEdit" name="letName">
+        <property name="text">
+         <string/>
+        </property>
+        <property name="maxLength">
+         <number>16</number>
         </property>
         <property name="readOnly">
          <bool>true</bool>
         </property>
        </widget>
       </item>
-      <item row="0" column="10">
-       <widget class="QLabel" name="label_5">
+      <item row="0" column="2">
+       <widget class="QLabel" name="label_6">
         <property name="text">
-         <string>过期时间：</string>
+         <string>代号名称：</string>
         </property>
        </widget>
       </item>
-      <item row="0" column="8">
-       <widget class="QLabel" name="label_4">
-        <property name="text">
-         <string>试剂序号：</string>
+      <item row="0" column="3">
+       <widget class="QLineEdit" name="letCode">
+        <property name="maxLength">
+         <number>30</number>
+        </property>
+        <property name="readOnly">
+         <bool>true</bool>
         </property>
        </widget>
       </item>
@@ -251,24 +258,30 @@
         </property>
        </widget>
       </item>
-      <item row="2" column="11">
-       <widget class="QPushButton" name="btnClear">
+      <item row="0" column="6">
+       <widget class="QLabel" name="label_5">
         <property name="text">
-         <string>清除</string>
+         <string>过期时间：</string>
         </property>
        </widget>
       </item>
-      <item row="0" column="0">
-       <widget class="QLabel" name="label_7">
-        <property name="text">
-         <string>项目名称：</string>
+      <item row="0" column="7">
+       <widget class="QDateEdit" name="detExpire">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="readOnly">
+         <bool>true</bool>
         </property>
        </widget>
       </item>
-      <item row="0" column="2">
-       <widget class="QLabel" name="label_6">
+      <item row="0" column="8">
+       <widget class="QLabel" name="label_4">
         <property name="text">
-         <string>代号名称：</string>
+         <string>试剂序号：</string>
         </property>
        </widget>
       </item>
@@ -294,26 +307,20 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="1">
-       <widget class="QLineEdit" name="letName">
+      <item row="1" column="0" colspan="10">
+       <widget class="QTextBrowser" name="textBrowser"/>
+      </item>
+      <item row="2" column="8" colspan="2">
+       <widget class="QPushButton" name="btnClear">
         <property name="text">
-         <string/>
-        </property>
-        <property name="maxLength">
-         <number>16</number>
-        </property>
-        <property name="readOnly">
-         <bool>true</bool>
+         <string>清除</string>
         </property>
        </widget>
       </item>
-      <item row="0" column="3">
-       <widget class="QLineEdit" name="letCode">
-        <property name="maxLength">
-         <number>30</number>
-        </property>
-        <property name="readOnly">
-         <bool>true</bool>
+      <item row="2" column="7">
+       <widget class="QPushButton" name="text">
+        <property name="text">
+         <string>测试</string>
         </property>
        </widget>
       </item>

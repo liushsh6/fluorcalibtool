@@ -623,17 +623,17 @@ void ItemPageWgt::on_btnDelSt_clicked() {
 
   if (itemPtr->m_sampTypePtrVect.size() <= 1) return;
 
-  // auto rst = QMessageBox::question(
-  //     this, tr(""), tr("删除样本后会把关联的数据全部删除，是否确定?"));
-  // if (rst == QMessageBox::No) return;
-
   auto stPtr = itemPtr->m_sampTypePtrVect.takeLast();
   m_delSampTypeVect.append(stPtr);
 
   for (auto siPtr : itemPtr->m_subItemPtrVect) {
     for (int i = 0; i < siPtr->m_fittingPtrVect.size(); i++) {
-      siPtr->m_fittingPtrVect.removeAt(i);
-      break;
+      auto ftPtr = siPtr->m_fittingPtrVect[i];
+      if (stPtr->m_id == ftPtr->m_sampTypePtr->m_id) {
+        ftPtr->m_sampTypePtr.clear();
+        siPtr->m_fittingPtrVect.removeAt(i);
+        break;
+      }
     }
   }
 

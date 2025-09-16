@@ -25,5 +25,6 @@
         <file>Res/algo/12.power.svg</file>
         <file>Res/algo/13.exponentail.svg</file>
         <file>Res/algo/14.hill.svg</file>
+        <file>Res/html/itemInfo.html</file>
     </qresource>
 </RCC>
