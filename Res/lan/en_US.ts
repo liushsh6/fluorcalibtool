@@ -1166,93 +1166,93 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="237"/>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="297"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="238"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="298"/>
         <source>%1 · %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="242"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="243"/>
         <source>名称</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="243"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="244"/>
         <source>单位</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="244"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="245"/>
         <source>小数位</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="245"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="246"/>
         <source>幅值计算</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="246"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="247"/>
         <source>线性范围</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="258"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="259"/>
         <source>区间</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="259"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="260"/>
         <source>最小值</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="260"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="261"/>
         <source>最大值</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="261"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="262"/>
         <source>标签</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="288"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="289"/>
         <source>六、拟合组合目录（共 %1 个）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="318"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="319"/>
         <source>组合%1：%2 · %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="325"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="326"/>
         <source>拟合算法</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="327"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="328"/>
         <source>模型</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="336"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="337"/>
         <source>参数</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="348"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="349"/>
         <source>序</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="349"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="350"/>
         <source>浓度 (X)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="349"/>
+        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="350"/>
         <source>响应度 (Y)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1735,17 +1735,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../MainWindow.cpp" line="258"/>
+        <location filename="../../MainWindow.cpp" line="268"/>
         <source>提示</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../MainWindow.cpp" line="258"/>
+        <location filename="../../MainWindow.cpp" line="268"/>
         <source>重启软件后语言修改生效</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../MainWindow.cpp" line="296"/>
+        <location filename="../../MainWindow.cpp" line="306"/>
         <source>保存成功</source>
         <translation type="unfinished"></translation>
     </message>
