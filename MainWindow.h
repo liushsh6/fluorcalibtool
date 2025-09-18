@@ -1,8 +1,10 @@
 ﻿#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include <QActionGroup>
 #include <QButtonGroup>
 #include <QMainWindow>
+#include <QTranslator>
 
 #include "Utils/Logger.h"
 #include "Widgets/ClickableLabel.h"
@@ -27,6 +29,7 @@ class MainWindow : public QMainWindow {
                       const QString &msg);
 
  private:
+  void createTs();
   void createUi();
   void createSet();
   void createDb();
@@ -48,5 +51,9 @@ class MainWindow : public QMainWindow {
 
   /** @brief:   项目日志 **/
   static Logger *g_log;
+
+  /** @brief:   翻译多语言 **/
+  QTranslator m_translator;
+  QActionGroup *m_langGroup = nullptr;
 };
 #endif  // MAINWINDOW_H

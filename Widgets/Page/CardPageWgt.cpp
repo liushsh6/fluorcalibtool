@@ -370,13 +370,15 @@ void CardPageWgt::writeClose() {
 }
 
 void CardPageWgt::initDevice(DeviceType dev) {
+  Q_UNUSED(dev)
+
   ui->cbbDevice->clear();
-  if (dev == DeviceType::DT_Fluor) {
-    ui->cbbDevice->addItem(tr("荧光项目"), 0);
-    ui->cbbDevice->addItem(tr("荧光信息"), 1);
-  } else {
-    ui->cbbDevice->addItem(tr("荧光信息"), 2);
-  }
+  // if (dev == DeviceType::DT_Fluor) {
+  ui->cbbDevice->addItem(tr("荧光项目"), 0);
+  ui->cbbDevice->addItem(tr("荧光信息"), 1);
+  // } else {
+  ui->cbbDevice->addItem(tr("荧光信息"), 2);
+  // }
 }
 
 void CardPageWgt::appendMsg(QString msg) {
@@ -534,24 +536,38 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
     QMessageBox::warning(this, tr("提示"), text);
     this->appendMsg(text);
   } else {
-    // 警惕一下错误数据
-    int lastNum = -1;
-    for (auto sitPtr : m_tempItemPtr->m_subItemPtrVect) {
-      if (lastNum == -1) {
-        lastNum = sitPtr->m_fittingPtrVect.size();
-      } else {
-        if (lastNum != sitPtr->m_fittingPtrVect.size()) {
+    // TODO：数据合法性验证，继续加强并封装好，在其他页面也需要添加同等验证
+    if (m_tempItemPtr->m_subItemPtrVect.size() == 0 ||
+        m_tempItemPtr->m_sampTypePtrVect.size() == 0) {
+      QMessageBox::warning(this, tr("提示"),
+                           QString(tr("数据存在问题，样本或子项目不存在！")));
+      return;
+    } else {
+      int lastNum = -1;
+      for (auto sitPtr : m_tempItemPtr->m_subItemPtrVect) {
+        if (sitPtr->m_fittingPtrVect.size() == 0) {
           QMessageBox::warning(this, tr("提示"),
-                               QString(tr("数据存在问题：")).arg("err1"));
+                               QString(tr("数据存在问题，缺少拟合数据！")));
           return;
-        } else {
-          lastNum = sitPtr->m_fittingPtrVect.size();
         }
-      }
 
-      if (sitPtr->m_rangePtrVect.size() == 0) {
-        QMessageBox::warning(this, tr("提示"), QString(tr("")).arg("err2"));
-        return;
+        if (lastNum == -1) {
+          lastNum = sitPtr->m_fittingPtrVect.size();
+        } else {
+          if (lastNum != sitPtr->m_fittingPtrVect.size()) {
+            QMessageBox::warning(this, tr("提示"),
+                                 QString(tr("数据存在问题，缺少拟合数据！")));
+            return;
+          } else {
+            lastNum = sitPtr->m_fittingPtrVect.size();
+          }
+        }
+
+        if (sitPtr->m_rangePtrVect.size() == 0) {
+          QMessageBox::warning(this, tr("提示"),
+                               QString(tr("数据存在问题，缺少区间范围数据！")));
+          return;
+        }
       }
     }
 

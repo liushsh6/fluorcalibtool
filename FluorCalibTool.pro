@@ -280,4 +280,5 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 RESOURCES += \
     res.qrc
 
-DISTFILES +=
+TRANSLATIONS = $$PWD/Res/lan/en_US.ts \
+                $$PWD/Res/lan/es_ES.ts

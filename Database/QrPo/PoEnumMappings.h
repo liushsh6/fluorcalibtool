@@ -40,13 +40,13 @@ class EnumMappings {
   static QString toText(PeakType v) {
     switch (v) {
       case (PeakType)0:
-        return tr("X1");  // PT_X1
+        return ("X1");  // PT_X1
       case (PeakType)1:
-        return tr("X2");  // PT_X2
+        return ("X2");  // PT_X2
       case (PeakType)2:
-        return tr("X3");  // PT_X3
+        return ("X3");  // PT_X3
       case (PeakType)3:
-        return tr("X4");  // PT_X4
+        return ("X4");  // PT_X4
     }
     return {};
   }
@@ -96,37 +96,37 @@ class EnumMappings {
   static QString toText(CalculateType v) {
     switch (v) {
       case (CalculateType)0:
-        return tr("X1");  // CT_X1
+        return ("X1");  // CT_X1
       case (CalculateType)1:
-        return tr("X2");  // CT_X2
+        return ("X2");  // CT_X2
       case (CalculateType)2:
-        return tr("X1/X2");  // CT_X1_X2
+        return ("X1/X2");  // CT_X1_X2
       case (CalculateType)3:
-        return tr("X2/X1");  // CT_X2_X1
+        return ("X2/X1");  // CT_X2_X1
       case (CalculateType)4:
-        return tr("X3");  // CT_X3
+        return ("X3");  // CT_X3
       case (CalculateType)5:
-        return tr("X1/X3");  // CT_X1_X3
+        return ("X1/X3");  // CT_X1_X3
       case (CalculateType)6:
-        return tr("X2/X3");  // CT_X2_X3
+        return ("X2/X3");  // CT_X2_X3
       case (CalculateType)7:
-        return tr("X3/X1");  // CT_X3_X1
+        return ("X3/X1");  // CT_X3_X1
       case (CalculateType)8:
-        return tr("X3/X2");  // CT_X3_X2
+        return ("X3/X2");  // CT_X3_X2
       case (CalculateType)9:
-        return tr("X4");  // CT_X4
+        return ("X4");  // CT_X4
       case (CalculateType)10:
-        return tr("X1/X4");  // CT_X1_X4
+        return ("X1/X4");  // CT_X1_X4
       case (CalculateType)11:
-        return tr("X2/X4");  // CT_X2_X4
+        return ("X2/X4");  // CT_X2_X4
       case (CalculateType)12:
-        return tr("X3/X4");  // CT_X3_X4
+        return ("X3/X4");  // CT_X3_X4
       case (CalculateType)13:
-        return tr("X4/X1");  // CT_X4_X1
+        return ("X4/X1");  // CT_X4_X1
       case (CalculateType)14:
-        return tr("X4/X2");  // CT_X4_X2
+        return ("X4/X2");  // CT_X4_X2
       case (CalculateType)15:
-        return tr("X4/X3");  // CT_X4_X3
+        return ("X4/X3");  // CT_X4_X3
     }
     return {};
   }
@@ -173,7 +173,7 @@ class EnumMappings {
       case FiitingAlgo::Linear:
         return QStringLiteral("y = k·x + b");
       case FiitingAlgo::Ploynomial:
-        return QStringLiteral("y = Σ a_i x^i");
+        return QStringLiteral("y = Σ a_n x^n");
       case FiitingAlgo::Spline:
         return QStringLiteral(
             "y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3");

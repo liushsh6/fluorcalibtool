@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Form</string>
+   <string/>
   </property>
   <layout class="QGridLayout" name="gridLayout_3" rowstretch="0,1" columnstretch="1,1,1">
    <property name="spacing">
@@ -46,7 +46,7 @@
       <item row="3" column="1">
        <widget class="QLineEdit" name="letCode">
         <property name="text">
-         <string>(code)</string>
+         <string notr="true">(code)</string>
         </property>
         <property name="maxLength">
          <number>10</number>
@@ -117,7 +117,7 @@
       <item row="2" column="1">
        <widget class="QLineEdit" name="letName">
         <property name="text">
-         <string>(IdOnly)</string>
+         <string notr="true">(IdOnly)</string>
         </property>
         <property name="maxLength">
          <number>10</number>
@@ -243,22 +243,22 @@
           </property>
           <item>
            <property name="text">
-            <string>X1</string>
+            <string notr="true">X1</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>X2</string>
+            <string notr="true">X2</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>X3</string>
+            <string notr="true">X3</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>X4</string>
+            <string notr="true">X4</string>
            </property>
           </item>
          </widget>
@@ -311,22 +311,22 @@
           </property>
           <item>
            <property name="text">
-            <string>X1</string>
+            <string notr="true">X1</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>X2</string>
+            <string notr="true">X2</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>X3</string>
+            <string notr="true">X3</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>X4</string>
+            <string notr="true">X4</string>
            </property>
           </item>
          </widget>
@@ -375,17 +375,17 @@
         </property>
         <item>
          <property name="text">
-          <string>2</string>
+          <string notr="true">2</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string>3</string>
+          <string notr="true">3</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string>4</string>
+          <string notr="true">4</string>
          </property>
         </item>
        </widget>
@@ -495,17 +495,17 @@
         </property>
         <item>
          <property name="text">
-          <string>1</string>
+          <string notr="true">1</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string>2</string>
+          <string notr="true">2</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string>3</string>
+          <string notr="true">3</string>
          </property>
         </item>
        </widget>

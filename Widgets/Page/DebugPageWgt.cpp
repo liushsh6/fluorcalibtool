@@ -447,7 +447,7 @@ void DebugPageWgt::on_btnExport_clicked() {
   }
 
   auto fileName = QFileDialog::getSaveFileName(
-      this, QDir::homePath(), tr("fluor_debug_table.csv"), "*.csv");
+      this, QDir::homePath(), "fluor_debug_table.csv", "*.csv");
   if (fileName.isEmpty()) return;
 
   // ItemPtr ptr = DataSrv::instance().itemPtr();

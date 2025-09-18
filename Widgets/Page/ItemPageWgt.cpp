@@ -68,6 +68,22 @@ void ItemPageWgt::onEnter(EPageModel) {
   for (int i = 0; i < m_subItemWgtVect.size() && i < subs.size(); ++i) {
     m_subItemWgtVect[i]->setSubItemPtr(subs.at(i));
   }
+
+  // 检查数据库数据合法性
+  if (ptr->m_subItemPtrVect.size() == 0 || ptr->m_sampTypePtrVect.size() == 0) {
+    QMessageBox::critical(this, tr("错误"), "数据库错误！");
+    this->setEnabled(false);
+    return;
+  } else {
+    for (auto sitPtr : ptr->m_subItemPtrVect) {
+      if (sitPtr->m_rangePtrVect.size() == 0) {
+        QMessageBox::critical(this, tr("错误"), "数据库错误！");
+        this->setEnabled(false);
+        return;
+      }
+    }
+  }
+  this->setEnabled(true);
 }
 
 bool ItemPageWgt::onLeave(EPageModel next) {

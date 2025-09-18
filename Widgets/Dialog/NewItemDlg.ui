@@ -61,7 +61,7 @@
      <item row="2" column="1">
       <widget class="QLineEdit" name="letName">
        <property name="text">
-        <string>name</string>
+        <string notr="true">name</string>
        </property>
        <property name="maxLength">
         <number>10</number>
@@ -84,7 +84,7 @@
         <string/>
        </property>
        <property name="text">
-        <string>code</string>
+        <string notr="true">code</string>
        </property>
        <property name="maxLength">
         <number>10</number>

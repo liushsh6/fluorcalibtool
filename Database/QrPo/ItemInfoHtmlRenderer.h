@@ -210,7 +210,7 @@ class ItemInfoHtmlRenderer {
         const QString anchor = QString("T%1").arg(i + 1);
         h += QString("<td><a href=\"#%1\">%2</a></td>")
                  .arg(anchor,
-                      esc(tr("T%1 · %2").arg(i + 1).arg(sitPtr->m_name)));
+                      esc(QString("T%1 · %2").arg(i + 1).arg(sitPtr->m_name)));
         if (++col == opt.maxColsSubitemDir &&
             i + 1 < itPtr->m_subItemPtrVect.size()) {
           h += "</tr><tr>";
@@ -245,7 +245,7 @@ class ItemInfoHtmlRenderer {
       r += kv(tr("小数位"), QString::number(sitPtr->m_decimal), 8, 8);
       r += kv(tr("幅值计算"), EnumMappings::toText(sitPtr->m_calcType), 8, 8);
       r += kv(tr("线性范围"),
-              tr("%1 ~ %2")
+              QString("%1 ~ %2")
                   .arg(num(sitPtr->m_lineMin, 6))
                   .arg(num(sitPtr->m_lineMax, 6)),
               8, 20);
@@ -264,8 +264,8 @@ class ItemInfoHtmlRenderer {
         for (int j = 0; j < sitPtr->m_rangePtrVect.size(); j++) {
           const auto& rgPtr = sitPtr->m_rangePtrVect[j];
           h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
-                         .arg(QString::number(j + 1), num(rgPtr->m_minValue, 3),
-                              num(rgPtr->m_maxValue, 3), esc(rgPtr->m_label)));
+                         .arg(QString::number(j + 1), num(rgPtr->m_minValue, 6),
+                              num(rgPtr->m_maxValue, 6), esc(rgPtr->m_label)));
         }
         h += "</table>\n<br/>\n";
       } else {
@@ -300,8 +300,9 @@ class ItemInfoHtmlRenderer {
                                     .arg(EnumMappings::toText(
                                         fitPtr->m_sampTypePtr->m_sampType))));
         }
-        h += trrow(QString("<td>%1</td>")
-                       .arg(links.join(QString::fromUtf8("   |   "))));
+        h += trrow(
+            QString("<td>%1</td>")
+                .arg(links.join("&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;")));
       }
       h += "</table>\n<br/>\n";
 
@@ -315,17 +316,11 @@ class ItemInfoHtmlRenderer {
                  .arg(pad(opt.tableCellPadding));
         h += trrow(QString("<td colspan=\"6\" bgcolor=\"%1\"><b>%2</b></td>")
                        .arg(opt.sectionBg,
-                            esc(tr("组合：%1 · %2")
+                            esc(tr("组合%1：%2 · %3")
+                                    .arg(i + 1)
                                     .arg(fitPtr->m_subItemPtr->m_name)
                                     .arg(EnumMappings::toText(
                                         fitPtr->m_sampTypePtr->m_sampType)))));
-
-        // auto packParams = [&](const QMap<QString, double>& P) {
-        //   QStringList segs;
-        //   for (auto it = P.begin(); it != P.end(); ++it)
-        //     segs << tr("%1 = %2").arg(esc(it.key()), num(it.value(), 6));
-        //   return segs.join(QString::fromUtf8("　"));
-        // };
 
         QString r;
         r += kv(tr("拟合算法"), EnumMappings::toText(fitPtr->m_calibMethon), 10,
@@ -364,78 +359,6 @@ class ItemInfoHtmlRenderer {
         h += "<br/>\n";
       }
     }
-
-#if 0
-    // 六、验证/拟合目录与详情
-    if (!itPtr.fittings.isEmpty()) {
-      h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-               .arg(pad(opt.tableCellPadding));
-      h += trrow(
-          QString("<td bgcolor=\"%1\"><b>%2</b></td>")
-              .arg(opt.sectionBg, esc(tr("六、验证/拟合 · 组合目录（共 %1 项）")
-                                          .arg(po.fittings.size()))));
-      {
-        QStringList links;
-        for (int i = 0; i < po.fittings.size(); ++i) {
-          const auto& f = po.fittings[i];
-          links << QString("<a href=\"#C%1\">%2</a>")
-                       .arg(i + 1)
-                       .arg(
-                           esc(tr("%1 · %2").arg(f.subItemName, f.sampleType)));
-        }
-        h += trrow(
-            QString("<td>%1</td>").arg(links.join(QString::fromUtf8(" | "))));
-      }
-      h += "</table>\n<br/>\n";
-
-      for (int i = 0; i < po.fittings.size(); ++i) {
-        const auto& f = po.fittings[i];
-        const QString anchor = QString("C%1").arg(i + 1);
-        h += QString("<a name=\"%1\"></a>\n").arg(anchor);
-
-        h += QString(
-                 "<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-                 .arg(pad(opt.tableCellPadding));
-        h += trrow(
-            QString("<td colspan=\"6\" bgcolor=\"%1\"><b>%2</b></td>")
-                .arg(
-                    opt.sectionBg,
-                    esc(tr("组合：%1 · %2").arg(f.subItemName, f.sampleType))));
-
-        auto packParams = [&](const QMap<QString, double>& P) {
-          QStringList segs;
-          for (auto it = P.begin(); it != P.end(); ++it)
-            segs << tr("%1 = %2").arg(esc(it.key()), num(it.value(), 6));
-          return segs.join(QString::fromUtf8("　"));
-        };
-
-        QString r;
-        r += kv(tr("拟合算法"), QString::number(f.modelId) + ". " + f.modelName,
-                10, 20);
-        r += kv(tr("模型"), f.modelExpr, 10, 20);
-        r += kv(tr("参数"), packParams(f.params), 10, 30);
-        h += trrow(r);
-        h += "</table>\n\n";
-
-        if (!f.points.isEmpty()) {
-          h += QString(
-                   "<table border=\"1\" width=\"40%\" cellspacing=\"0\" %1>\n")
-                   .arg(pad(opt.tableCellPadding));
-          h += "<tr><th width=\"10%\">" + esc(tr("序")) + "</th><th>" +
-               esc(tr("浓度 (X)")) + "</th><th>" + esc(tr("响应度 (Y)")) +
-               "</th></tr>\n";
-          for (int k = 0; k < f.points.size(); ++k) {
-            const auto& p = f.points[k];
-            h += trrow(
-                QString("<td>%1</td><td>%2</td><td>%3</td>")
-                    .arg(QString::number(k + 1), num(p.x, 6), num(p.y, 6)));
-          }
-          h += "</table>\n";
-        }
-        h += "<br/>\n";
-      }
-    }
-#endif
 
     h += "<hr/>\n</body>\n</html>";
     return h;

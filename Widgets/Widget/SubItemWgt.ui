@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Form</string>
+   <string/>
   </property>
   <layout class="QGridLayout" name="gridLayout_2">
    <item row="0" column="0">
@@ -71,27 +71,27 @@
      </property>
      <item>
       <property name="text">
-       <string>0</string>
+       <string notr="true">0</string>
       </property>
      </item>
      <item>
       <property name="text">
-       <string>1</string>
+       <string notr="true">1</string>
       </property>
      </item>
      <item>
       <property name="text">
-       <string>2</string>
+       <string notr="true">2</string>
       </property>
      </item>
      <item>
       <property name="text">
-       <string>3</string>
+       <string notr="true">3</string>
       </property>
      </item>
      <item>
       <property name="text">
-       <string>4</string>
+       <string notr="true">4</string>
       </property>
      </item>
     </widget>

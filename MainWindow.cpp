@@ -3,6 +3,7 @@
 #include <QxModelView/QxModel.h>
 
 #include <QCloseEvent>
+#include <QMessageBox>
 
 // PAGE
 #include "Public/NetWork/TcpSocket.h"
@@ -36,6 +37,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
 
+  this->createTs();
   this->createUi();
   this->createSet();
   this->createDb();
@@ -65,7 +67,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.5"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.5.1"));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {
@@ -75,11 +77,6 @@ void MainWindow::createUi() {
 }
 
 void MainWindow::createSet() {
-  cfg::App::instance().setFileName("config.ini");
-  cfg::App::instance().createSettings<SysCfg>("System");
-  cfg::App::instance().createSettings<DbgCfg>("Debug");
-  cfg::App::instance().createSettings<LogCfg>("Logger");
-
   LogCfg cfg;
   cfg::App::instance().read(cfg);
 
@@ -234,6 +231,42 @@ void MainWindow::logFunc(QtMsgType type, const QMessageLogContext &context,
                          const QString &msg) {
   Q_UNUSED(context)
   (*g_log)(type, msg.toStdString().c_str());
+}
+
+void MainWindow::createTs() {
+  // 放进互斥组
+  m_langGroup = new QActionGroup(this);
+  m_langGroup->addAction(ui->actionCn);
+  m_langGroup->addAction(ui->actionEn);
+  m_langGroup->addAction(ui->actionSp);
+  m_langGroup->setExclusive(true);
+
+  ui->actionCn->setData(QStringLiteral("zh_CN"));
+  ui->actionEn->setData(QStringLiteral("en_US"));
+  ui->actionSp->setData(QStringLiteral("es_ES"));
+
+  auto lan = cfg::App::instance().read<SysCfg>().m_language;
+  if (lan == Language::Chinese) {
+    ui->actionCn->setChecked(true);
+  } else if (lan == Language::English) {
+    ui->actionEn->setChecked(true);
+  } else if (lan == Language::Spanish) {
+    ui->actionSp->setChecked(true);
+  }
+
+  connect(m_langGroup, &QActionGroup::triggered, this, [this](QAction *act) {
+    auto cfg = cfg::App::instance().read<SysCfg>();
+    if (act == ui->actionCn) {
+      cfg.m_language = Language::Chinese;
+    } else if (act == ui->actionEn) {
+      cfg.m_language = Language::English;
+    } else if (act == ui->actionSp) {
+      cfg.m_language = Language::Spanish;
+    }
+    cfg::App::instance().write(cfg);
+
+    QMessageBox::warning(this, tr("提示"), tr("重启软件后语言修改生效"));
+  });
 }
 
 void MainWindow::switchPage(int pageId, QVariant var) {
