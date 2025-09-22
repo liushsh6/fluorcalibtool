@@ -377,7 +377,7 @@ void CardPageWgt::initDevice(DeviceType dev) {
   ui->cbbDevice->addItem(tr("荧光项目"), 0);
   ui->cbbDevice->addItem(tr("荧光信息"), 1);
   // } else {
-  ui->cbbDevice->addItem(tr("荧光信息"), 2);
+  ui->cbbDevice->addItem(tr("手持荧光"), 2);
   // }
 }
 
