@@ -1,0 +1,12 @@
+syntax = "proto3";
+package fluor;
+
+
+import "item.proto";
+import "fitting.proto";
+
+
+message ItemWithFittings {
+  Item item                 = 1;
+  repeated Fitting fittings = 2;
+}

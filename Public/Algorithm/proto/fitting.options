@@ -1,0 +1,5 @@
+fluor.ParamsPoly.a max_count:12
+fluor.ParamsMultiLine.segs max_count:12
+fluor.ParamsSplineCubic.segs max_count:12
+
+fluor.Fitting.point max_count:16

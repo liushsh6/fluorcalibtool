@@ -1,120 +1,167 @@
 {
-    // See https://go.microsoft.com/fwlink/?LinkId=733558
-    // for the documentation about the tasks.json format
-    "version": "2.0.0",
-    "tasks": [
-        {
-            "label": "mkdir",
-            "type": "shell",
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "command": "mkdir",
-            "args": [
-                "-p",
-                "build/debug",
-                "build/release"
-            ]
-        },
-        {
-            "label": "qmake-debug",
-            "type": "shell",
-            "options": {
-                "cwd": "${workspaceFolder}/build/debug"
-            },
-            "command": "/opt/Qt/5.15.2/gcc_64/bin/qmake",
-            "args": [
-                "${workspaceFolder}/${workspaceFolderBasename}.pro",
-                "-spec",
-                "linux-g++",
-                "CONFIG+=debug",
-                "CONFIG+=qml_debug"
-            ],
-            "dependsOn": [
-                "mkdir"
-            ]
-        },
-        {
-            "label": "make-debug",
-            "type": "shell",
-            "options": {
-                "cwd": "${workspaceFolder}/build/debug"
-            },
-            "command": "/bin/make",
-            "args": [
-                "-j12"
-            ],
-            "dependsOn": [
-                "qmake-debug"
-            ]
-        },
-        {
-            "label": "run-debug",
-            "type": "process",
-            "options": {
-                "cwd": "${workspaceFolder}/build/debug",
-                "env": {
-                    "LD_LIBRARY_PATH": "/opt/Qt/5.15.2/gcc_64/lib"
-                }
-            },
-            "command": "./${workspaceFolderBasename}",
-            "dependsOn": [
-                "make-debug"
-            ]
-        },
-        //=========================
-        {
-            "label": "qmake-release",
-            "type": "shell",
-            "options": {
-                "cwd": "${workspaceFolder}/build/release"
-            },
-            "command": "/opt/Qt/5.15.2/gcc_64/bin/qmake",
-            "args": [
-                "../${workspaceFolderBasename}.pro",
-                "-spec",
-                "linux-g++",
-                "CONFIG+=qtquickcompiler"
-            ],
-            "dependsOn": [
-                "mkdir"
-            ]
-        },
-        {
-            "label": "make-release",
-            "type": "shell",
-            "options": {
-                "cwd": "${workspaceFolder}/build/release"
-            },
-            "command": "/bin/make",
-            "args": [
-                "-j12"
-            ],
-            "dependsOn": [
-                "qmake-release"
-            ]
-        },
-        {
-            "label": "run-release",
-            "type": "process",
-            "options": {
-                "cwd": "${workspaceFolder}/build/release"
-            },
-            "command": "${workspaceFolderBasename}",
-            "dependsOn": [
-                "make-release"
-            ]
-        },
-        {
-            "label": "clean",
-            "type": "shell",
-            "options": {
-                "cwd": "${workspaceFolder}/build"
-            },
-            "command": "mingw32-make",
-            "args": [
-                "clean"
-            ]
+  "version": "2.0.0",
+  "tasks": [
+    // ========== Debug ==========
+    {
+      "label": "Configure (Debug)",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "--preset",
+        "ubuntu-gcc-debug"
+      ],
+      "windows": {
+        "args": [
+          "--preset",
+          "win-msvc-debug"
+        ],
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build (Debug)",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "--build",
+        "${workspaceFolder}/build/ubuntu-gcc-debug",
+        "--parallel",
+        "8"
+      ],
+      "windows": {
+        "args": [
+          "--build",
+          "${workspaceFolder}\\build\\win-gcc-debug",
+          "--parallel",
+          "8"
+        ],
+      },
+      "dependsOn": "Configure (Debug)",
+      "dependsOrder": "sequence",
+      "group": {
+        "kind": "build"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "Run (Debug)",
+      "type": "shell",
+      "command": "${workspaceFolder}//build//ubuntu-gcc-debug//FluorCalibTool",
+      "dependsOn": "Build (Debug)",
+      "dependsOrder": "sequence",
+      "options": {
+        "cwd": "${workspaceFolder}//build",
+        "env": {
+          "QT_QPA_PLATFORM": "xcb",
+          "LD_LIBRARY_PATH": "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}",
+          "QT_PLUGIN_PATH": "/opt/Qt/5.15.2/gcc_64/plugins"
         }
-    ]
+      },
+      "windows": {
+        "command": "${workspaceFolder}\\build\\win-gcc-debug\\FluorCalibTool",
+        "options": {
+          "cwd": "${workspaceFolder}\\build",
+          "env": {
+            "PATH": "C:\\Qt\\5.15.2\\msvc2019_64\\bin;${env:PATH}",
+            "QT_PLUGIN_PATH": "C:\\Qt\\5.15.2\\msvc2019_64\\plugins"
+          }
+        },
+
+      },
+      "problemMatcher": []
+    },
+
+    // ========== Release ==========
+    {
+      "label": "Configure (Release)",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "--preset",
+        "ubuntu-gcc-release"
+      ],
+      "windows": {
+        "args": [
+          "--preset",
+          "win-msvc-debug"
+        ],
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build (Release)",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "--build",
+        "${workspaceFolder}/build/ubuntu-gcc-release",
+        "--parallel",
+        "8"
+      ],
+      "dependsOn": "Configure (Release)",
+      "dependsOrder": "sequence",
+      "group": {
+        "kind": "build"
+      },
+      "windows": {
+        "args": [
+          "--build",
+          "${workspaceFolder}\\build\\win-gcc-release",
+          "--parallel",
+          "8"
+        ],
+      },
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "Run (Release)",
+      "type": "shell",
+      "command": "${workspaceFolder}//build//ubuntu-gcc-release//FluorCalibTool",
+      "dependsOn": "Build (Release)",
+      "dependsOrder": "sequence",
+      "options": {
+        "cwd": "${workspaceFolder}/build",
+        "env": {
+          "QT_QPA_PLATFORM": "xcb",
+          "LD_LIBRARY_PATH": "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}",
+          "QT_PLUGIN_PATH": "/opt/Qt/5.15.2/gcc_64/plugins"
+        }
+      },
+      "windows": {
+        "command": "${workspaceFolder}\\build\\win-gcc-release\\FluorCalibTool",
+        "options": {
+          "cwd": "${workspaceFolder}\\build",
+          "env": {
+            "PATH": "C:\\Qt\\5.15.2\\msvc2019_64\\bin;${env:PATH}",
+            "QT_PLUGIN_PATH": "C:\\Qt\\5.15.2\\msvc2019_64\\plugins"
+          }
+        },
+
+      },
+      "problemMatcher": []
+    },
+
+    // ======== 清除 ========
+    {
+      "label": "Clean",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-lc",
+        "rm -rf '${workspaceFolder}/build'"
+      ],
+      "windows": {
+        "command": "cmd",
+        "args": [
+          "/C",
+          "rmdir /S /Q \"${workspaceFolder}\\build\""
+        ]
+      }
+    }
+
+  ]
 }

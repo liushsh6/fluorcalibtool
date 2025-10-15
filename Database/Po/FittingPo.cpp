@@ -3,6 +3,7 @@
 #include <QxOrm_Impl.h>
 
 #include "../Base/precompiled.h"
+#include "FittPointPo.h"
 
 QX_REGISTER_CPP_PO(FittingPo)
 QX_PERSISTABLE_CPP(FittingPo)
@@ -17,6 +18,10 @@ void register_class(QxClass<FittingPo> &t) {
   t.data(&FittingPo::m_calibMethon, "calib_methon");
 
   t.data(&FittingPo::m_calibPara, "calib_para");
+  t.relationOneToMany(&FittingPo::m_fittingPointVect, "list_fitting_point",
+                      "fitting_id");
+
+  // TODO:删除此参数
   t.data(&FittingPo::m_calibData, "calib_data");
 
   t.relationManyToOne(&FittingPo::m_subItemPtr, "sub_item_id");

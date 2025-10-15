@@ -1,0 +1,72 @@
+syntax = "proto3";
+package fluor;
+
+/************************************************************
+    项目
+        子项目列表[3]
+            区间范围[6]
+        样本类型列表[5]
+        峰值列表[4]
+************************************************************/
+
+// ====== 区间范围 ======
+message Range {
+    int32 id          = 1;
+
+    float minValue    = 2;    /** 最小值 **/
+    float maxValue    = 3;    /** 最大值 **/
+    string label      = 4;    /** 标签 **/
+}
+
+// ====== 子项目 ======
+message SubItem {
+    int32 id          = 1;
+
+    string name       = 2;    /** 项目名称 **/
+    string unit       = 3;    /** 单位 **/
+    int32 decimal     = 4;    /** 小数位数 **/
+    int32 calcType    = 5;    /** 幅值计算类型 **/
+    float lineMin     = 6;    /** 线性最小值 **/
+    float lineMax     = 7;    /** 线性最大值 **/
+
+    repeated Range ranges = 8;  /** 范围标准 1...6 **/
+}
+
+
+// ====== 峰值 ======
+message Peak {
+    int32 id          = 1;
+
+    int32 peakType    = 2;    /** 峰值类型 **/
+    uint32 startPos   = 3;    /** 起始位 **/
+    uint32 endPos     = 4;   /** 结束位 **/
+    uint32 number     = 5;   /** 取值数量 **/
+}
+
+// ====== 项目主体 ======
+message Item {
+    int32 id          = 1;
+
+    int32 deviceType      = 2;    /** 适用机型 **/
+    string name           = 3;    /** 项目名称 **/
+    string code           = 4;    /** 项目代号 **/
+    string batchNumber    = 5;    /** 批次号 **/
+    int32 serialNumber    = 6;    /** 试剂序列 **/
+    int32 expiration      = 7;    /** 过期时间 **/
+
+    bool isRemoveBase     = 8;    /** 是否去除本底 **/
+    uint32 incubationTime = 9;    /** 孵育时间 **/
+    int32 peakAlgor       = 10;   /** 峰值算法 **/
+    bool isToTop          = 11;   /** 是否冲顶 **/
+    uint32 topThreshold   = 12;   /** 冲顶阈值 **/
+    int32 topPeakType     = 13;   /** 冲顶峰值类别 **/
+    bool isToBottom       = 14;   /** 是否加样 **/
+    uint32 bottomThreshold    = 15;   /** 加样阈值 **/
+    int32 bottomPeakType      = 16;   /** 加样峰值类别 **/
+    uint32 collectingPoints   = 17;   /** 采集点数 **/
+
+    repeated int32 sampTypes   = 18;  /** 范围标准 1...6 **/
+    repeated Peak peaks        = 19;  /** 峰值区间 1...4 **/
+    repeated SubItem subItems  = 20;  /** 子项目 1...3 **/
+}
+

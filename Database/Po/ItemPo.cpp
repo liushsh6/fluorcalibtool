@@ -35,9 +35,11 @@ void register_class(QxClass<ItemPo> &t) {
   t.data(&ItemPo::m_isToBottom, "is_to_bottom");
   t.data(&ItemPo::m_bottomThreshold, "bottom_threshold");
 
+  t.data(&ItemPo::m_sampTypeList, "samp_type_list");
+
   t.data(&ItemPo::m_collectingPoints, "collecting_points");
 
-  t.relationOneToMany(&ItemPo::m_subItemPtrVect, "list_item", "item_id");
+  t.relationOneToMany(&ItemPo::m_subItemPtrVect, "list_subitem", "item_id");
   t.relationOneToMany(&ItemPo::m_sampTypePtrVect, "list_samp_type", "item_id");
   t.relationOneToMany(&ItemPo::m_peakPtrVect, "list_peak", "item_id");
 }

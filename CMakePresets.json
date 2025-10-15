@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base-desktop",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_POLICY_DEFAULT_CMP0144": "NEW",
+        "Protobuf_ROOT": "${sourceDir}/ThirdParty/protobuf",
+        "CMAKE_PREFIX_PATH": "$env{QT_ROOT}"
+      }
+    },
+    {
+      "name": "ubuntu-gcc-debug",
+      "displayName": "Ubuntu GCC + Qt Debug",
+      "inherits": "base-desktop",
+      "generator": "Unix Makefiles",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_PREFIX_PATH": "/opt/Qt/5.15.2/gcc_64",
+        "Qt5_DIR": "/opt/Qt/5.15.2/gcc_64/lib/cmake/Qt5"
+      }
+    },
+    {
+      "name": "ubuntu-gcc-release",
+      "displayName": "Ubuntu GCC + Qt Release",
+      "inherits": "base-desktop",
+      "generator": "Unix Makefiles",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "/opt/Qt/5.15.2/gcc_64",
+        "Qt5_DIR": "/opt/Qt/5.15.2/gcc_64/lib/cmake/Qt5"
+      }
+    },
+    {
+      "name": "win-msvc-debug",
+      "displayName": "Windows MSVC + Qt Debug",
+      "inherits": "base-desktop",
+      "generator": "Visual Studio 17 2022",
+      "architecture": {
+        "value": "x64"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreadedDLL"
+      }
+    },
+    {
+      "name": "win-msvc-release",
+      "displayName": "Windows MSVC + Qt Release",
+      "inherits": "base-desktop",
+      "generator": "Visual Studio 17 2022",
+      "architecture": {
+        "value": "x64"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreadedDLL"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "ubuntu-gcc-debug",
+      "configurePreset": "ubuntu-gcc-debug",
+      "jobs": 8
+    },
+    {
+      "name": "ubuntu-gcc-release",
+      "configurePreset": "ubuntu-gcc-release",
+      "jobs": 8
+    },
+    {
+      "name": "win-msvc-debug",
+      "configurePreset": "win-msvc-debug"
+    },
+    {
+      "name": "win-msvc-release",
+      "configurePreset": "win-msvc-release"
+    }
+  ],
+  "testPresets": []
+}

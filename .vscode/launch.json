@@ -1,0 +1,8 @@
+{
+  "name": "Debug fluor.elf",
+  "type": "cppdbg",
+  "request": "launch",
+  "program": "${command:cmake.launchTargetPath}",
+  "cwd": "${command:cmake.launchTargetDirectory}",
+  "MIMode": "gdb",
+}

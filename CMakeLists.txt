@@ -1,25 +1,59 @@
-cmake_minimum_required(VERSION 3.16)
-
-# 工程名可按需调整；安装路径里会用到这个名字
+cmake_minimum_required(VERSION 3.20)
 project(FluorCalibTool LANGUAGES CXX)
 
-# ========== Qt ==========
+
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
-
-# Qt5/Qt6 兼容写法
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets Charts Network SerialPort Sql)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets Charts Network SerialPort Sql)
-
-# C++17
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Qt包
+find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets Charts Network SerialPort Sql)
+
+#压缩库zlib
+list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/ThirdParty/zlib")
+find_package(ZLIB CONFIG REQUIRED)
+
+#protobuf库
+set(PROTOBUF_ROOT "${CMAKE_SOURCE_DIR}/ThirdParty/protobuf")
+set(CMAKE_PREFIX_PATH "${PROTOBUF_ROOT};${CMAKE_PREFIX_PATH}")
+set(Protobuf_DIR "${PROTOBUF_ROOT}/lib/cmake/protobuf")
+set(Protobuf_USE_STATIC_LIBS OFF)
+find_package(Protobuf REQUIRED)
+
+set(Protobuf_PROTOC_EXECUTABLE "${PROTOBUF_ROOT}/bin/protoc")
+set(absl_DIR "${PROTOBUF_ROOT}/lib/cmake/absl")
+find_package(absl CONFIG REQUIRED)
+
+
+set(PROTO_FILES
+    Public/Algorithm/proto/item.proto
+    Public/Algorithm/proto/fitting.proto
+    Public/Algorithm/proto/package.proto
+)
+set(OPTION_FILES
+    Public/Algorithm/proto/item.options
+    Public/Algorithm/proto/fitting.options
+    Public/Algorithm/proto/package.options
+)
+
+
+# 生成到构建目录（${CMAKE_CURRENT_BINARY_DIR}）
+protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${PROTO_FILES})
+
+
 
 # ===== 目标与源文件 =====
 set(TARGET_NAME ${PROJECT_NAME})
 
-# 和 qmake 保持一致：显式列出源/头/ui/资源
+#base45
+set(BASE45_FILES
+    ${CMAKE_SOURCE_DIR}/ThirdParty/base45/base45.h
+    ${CMAKE_SOURCE_DIR}/ThirdParty/base45/base45.c
+)
+
+# 显式列出源/头/ui/资源
 set(SRCS
     Database/Base/APo.cpp
     Database/Po/FittingPo.cpp
@@ -29,14 +63,9 @@ set(SRCS
     Database/Po/RawDataPo.cpp
     Database/Po/SampTypePo.cpp
     Database/Po/SubItemPo.cpp
+    Database/Po/FittPointPo.cpp
     Database/QrPo/QrCtrl.cpp
     Database/QrPo/QrModel.cpp
-    Database/jzg/JzgBaseInfo.cpp
-    Database/jzg/JzgCalibData.cpp
-    Database/jzg/JzgCardData.cpp
-    Database/jzg/JzgCtrl.cpp
-    Database/jzg/JzgItemInfo.cpp
-    Database/jzg/JzgTestPara.cpp
     Middle/Delegate/ButtonDelegate.cpp
     Middle/Delegate/ComboBoxDelegate.cpp
     Middle/Delegate/DoubleSpinBoxDelegate.cpp
@@ -89,6 +118,7 @@ set(SRCS
     Widgets/Widget/SubItemWgt.cpp
     main.cpp
     MainWindow.cpp
+
 )
 
 set(HDRS
@@ -105,17 +135,12 @@ set(HDRS
     Database/Po/RawDataPo.h
     Database/Po/SampTypePo.h
     Database/Po/SubItemPo.h
+    Database/Po/FittPointPo.h
     Database/QrPo/ItemInfoHtmlRenderer.h
     Database/QrPo/ItemPoIO.h
     Database/QrPo/PoEnumMappings.h
     Database/QrPo/QrCtrl.h
     Database/QrPo/QrModel.h
-    Database/jzg/JzgBaseInfo.h
-    Database/jzg/JzgCalibData.h
-    Database/jzg/JzgCardData.h
-    Database/jzg/JzgCtrl.h
-    Database/jzg/JzgItemInfo.h
-    Database/jzg/JzgTestPara.h
     Middle/Delegate/ButtonDelegate.h
     Middle/Delegate/ComboBoxDelegate.h
     Middle/Delegate/DoubleSpinBoxDelegate.h
@@ -204,6 +229,9 @@ set(HDRS
     Widgets/Widget/IPageWidget.h
     Widgets/Widget/RawDataChartView.h
     Widgets/Widget/SubItemWgt.h
+
+    Public/Algorithm/calib/CalibIface.hpp
+
 )
 
 set(UIS
@@ -229,15 +257,24 @@ add_executable(${TARGET_NAME}
     ${HDRS}
     ${UIS}
     ${QRCS}
+    ${BASE45_FILES}
+
+    # ${PROTO_FILES}
+    # ${OPTION_FILES}
+    ${PROTO_SRCS}
+    ${PROTO_HDRS}
 )
+
+add_dependencies(${TARGET_NAME} translations)
 
 # Windows 资源文件（等价 qmake: RC_FILE += app.rc）
 if(WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/app.rc")
     target_sources(${TARGET_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/app.rc")
 endif()
 
-# ======= 包含路径（等价 qmake INCLUDEPATH）=======
+# ======= 包含路径 =======
 target_include_directories(${TARGET_NAME} PRIVATE
+    #QxORM cryptopp ZXing
     ${CMAKE_SOURCE_DIR}/ThirdParty/QxOrm/include
     ${CMAKE_SOURCE_DIR}/ThirdParty/cryptopp564/include
     ${CMAKE_SOURCE_DIR}/ThirdParty/ZXing/include
@@ -245,6 +282,11 @@ target_include_directories(${TARGET_NAME} PRIVATE
     # EIGEN
     ${CMAKE_SOURCE_DIR}/ThirdParty/eigen
     ${CMAKE_SOURCE_DIR}/ThirdParty/eigen/unsupported
+
+    # protobuf .pb.h base45
+    ${PROTOBUF_ROOT}/include
+    ${CMAKE_CURRENT_BINARY_DIR}
+     ${CMAKE_SOURCE_DIR}/ThirdParty/base45
 
     # Public
     ${CMAKE_SOURCE_DIR}
@@ -254,7 +296,7 @@ target_include_directories(${TARGET_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/Public/Utils/magic_enum
 )
 
-# ======= 宏定义（等价 qmake DEFINES）=======
+# ======= 宏定义=======
 target_compile_definitions(${TARGET_NAME} PRIVATE
     _QX_ENABLE_SQLITE_FOREIGN_KEYS_ON
     _BUILDING
@@ -265,25 +307,40 @@ target_compile_definitions(${TARGET_NAME} PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:LOG_LEVEL=1>
 )
 
-# ======= MSVC /utf-8（等价 qmake msvc 块）=======
+
+# ======= MSVC /utf-8 =======
 if(MSVC)
     add_compile_options(/utf-8)
 endif()
 
 # ======= 链接 Qt 模块 =======
 target_link_libraries(${TARGET_NAME} PRIVATE
-    Qt${QT_VERSION_MAJOR}::Core
-    Qt${QT_VERSION_MAJOR}::Gui
-    Qt${QT_VERSION_MAJOR}::Widgets
-    Qt${QT_VERSION_MAJOR}::Charts
-    Qt${QT_VERSION_MAJOR}::Network
-    Qt${QT_VERSION_MAJOR}::SerialPort
-    Qt${QT_VERSION_MAJOR}::Sql
+    Qt5::Core
+    Qt5::Gui
+    Qt5::Widgets
+    Qt5::Charts
+    Qt5::Network
+    Qt5::SerialPort
+    Qt5::Sql
+
+    protobuf::libprotobuf
+    absl::log
+    absl::log_internal_check_op
+    absl::raw_logging_internal
+    absl::strings
+    absl::str_format
+    absl::base
+    absl::synchronization
+    absl::time
+    absl::int128
+    absl::cord
+    absl::status
+
+    ZLIB::ZLIB
 )
 
-# ======= 第三方库：QxOrm / cryptopp564 / ZXing =======
-# 与 qmake 完全一致：按平台和 Debug/Release 切路径与库名
 
+# ======= 第三方库 =======
 if(WIN32)
     # 系统库
     target_link_libraries(${TARGET_NAME} PRIVATE advapi32)
@@ -330,13 +387,16 @@ else() # UNIX (linux), 按 qmake：-L... -lQxOrmd/ QxOrm, -lcryptopp564(d), -lZX
     )
 endif()
 
+
 # ======= 预编译头（等价 qmake PRECOMPILED_HEADER）=======
 # 仅当文件存在时启用
 if(EXISTS "${CMAKE_SOURCE_DIR}/Database/Base/precompiled.h")
     target_precompile_headers(${TARGET_NAME} PRIVATE Database/Base/precompiled.h)
 endif()
 
-# ======= 翻译（等价 qmake TRANSLATIONS）=======
+
+
+# ======= 翻译=======
 set(TS_FILES
     ${CMAKE_SOURCE_DIR}/Res/lan/en_US.ts
     ${CMAKE_SOURCE_DIR}/Res/lan/es_ES.ts
@@ -349,52 +409,25 @@ foreach(_ts IN LISTS TS_FILES)
   endif()
 endforeach()
 
-if(QT_VERSION_MAJOR EQUAL 6)
-  find_package(Qt6 COMPONENTS LinguistTools REQUIRED)
+find_package(Qt5 COMPONENTS LinguistTools REQUIRED)
 
-  if(_ts_exist_list)
-    # 1) 已有 .ts → 只做 lrelease（生成 .qm）
-    qt_add_translation(QM_FILES ${_ts_exist_list})
-    add_custom_target(translations ALL DEPENDS ${QM_FILES})
-  else()
-    # 2) 没有 .ts → 用 lupdate 先创建（扫描源代码），再 lrelease
-    #    这里用全目录扫描最简单，也可改成 ${SRCS} ${HDRS} ${UIS}
-    file(GLOB_RECURSE _scan_src
-      "${CMAKE_SOURCE_DIR}/*.cpp" "${CMAKE_SOURCE_DIR}/*.h" "${CMAKE_SOURCE_DIR}/*.ui")
-    set(_gen_ts
-      "${CMAKE_SOURCE_DIR}/Res/lan/en_US.ts"
-      "${CMAKE_SOURCE_DIR}/Res/lan/es_ES.ts")
-    qt_add_translations(${TARGET_NAME}
-      TS_FILES ${_gen_ts}
-      SOURCES ${_scan_src})  # 这一步会跑 lupdate + lrelease
-  endif()
-
-else() # Qt5
-  find_package(Qt5 COMPONENTS LinguistTools REQUIRED)
-
-  if(_ts_exist_list)
-    # 1) 已有 .ts → 只做 lrelease
-    qt5_add_translation(QM_FILES ${_ts_exist_list})
-    add_custom_target(translations ALL DEPENDS ${QM_FILES})
-  else()
-    # 2) 没有 .ts → 先 lupdate 创建，再 lrelease
-    #    直接用工程目录扫描，避免 lst_file 问题
-    file(GLOB_RECURSE _scan_src
-      "${CMAKE_SOURCE_DIR}/*.cpp" "${CMAKE_SOURCE_DIR}/*.h" "${CMAKE_SOURCE_DIR}/*.ui")
-    set(_gen_ts
-      "${CMAKE_SOURCE_DIR}/Res/lan/en_US.ts"
-      "${CMAKE_SOURCE_DIR}/Res/lan/es_ES.ts")
-    qt5_create_translation(QM_FILES
-      ${_scan_src}
-      ${_gen_ts})
-    add_custom_target(translations ALL DEPENDS ${QM_FILES})
-  endif()
+if(_ts_exist_list)
+  # 1) 已有 .ts → 只做 lrelease
+  qt5_add_translation(QM_FILES ${_ts_exist_list})
+  add_custom_target(translations  DEPENDS ${QM_FILES})
+else()
+  # 2) 没有 .ts → 先 lupdate 创建，再 lrelease
+  #    直接用工程目录扫描，避免 lst_file 问题
+  file(GLOB_RECURSE _scan_src
+    "${CMAKE_SOURCE_DIR}/*.cpp" "${CMAKE_SOURCE_DIR}/*.h" "${CMAKE_SOURCE_DIR}/*.ui")
+  set(_gen_ts
+    "${CMAKE_SOURCE_DIR}/Res/lan/en_US.ts"
+    "${CMAKE_SOURCE_DIR}/Res/lan/es_ES.ts")
+  qt5_create_translation(QM_FILES
+    ${_scan_src}
+    ${_gen_ts})
+  add_custom_target(translations  DEPENDS ${QM_FILES})
 endif()
 
-# ======= 安装（等价 qmake 的 INSTALLS 逻辑）=======
-# qmake: else: unix:!android: target.path = /opt/$${TARGET}/bin
-# 这里用项目名替代 $${TARGET}，可按需改为 TARGET_NAME
-if(UNIX AND NOT ANDROID)
-    install(TARGETS ${TARGET_NAME} RUNTIME DESTINATION /opt/${PROJECT_NAME}/bin)
-endif()
+
 

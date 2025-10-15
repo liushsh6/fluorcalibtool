@@ -1,0 +1,151 @@
+syntax = "proto3";
+package fluor;
+
+
+// 1. 直线   y = k x + b
+message ParamsLinear {
+    float k = 1;
+    float b = 2;
+}
+
+
+// 2. 对数拟合  y = a + b * ln(x)
+message ParamsLog {
+  float a = 1;
+  float b = 2;
+}
+
+
+// 3. 指数拟合  y = a * exp(b * x)
+message ParamsExp {
+  float a = 1;
+  float b = 2;
+}
+
+// 4. 幂函数拟合  y = a * x^b
+message ParamsPower {
+  float a = 1;
+  float b = 2;
+}
+
+
+// 5. 希尔曲线  y = a * x^b / (c^b + x^b)
+message ParamsHill {
+  float a = 1;
+  float b = 2;
+  float c = 3;
+}
+
+
+// 6. 逻辑斯蒂3参数 y = a / (1 + b * exp(-c x))
+message ParamsLogist3P {
+  float a = 1;
+  float b = 2;
+  float c = 3;
+}
+
+
+// 7. 逻辑斯蒂4参数  y = (a-d)/(1+(x/c)^b)+d
+message ParamsLogist4P {
+  float a = 1;
+  float b = 2;
+  float c = 3;
+  float d = 4;
+}
+
+
+// 8. 逻辑斯蒂5参数  y = R + K / (1 +exp( -(A + Bln x + Cx))
+message ParamsLogist5P {
+  float k = 1;
+  float a = 2;
+  float b = 3;
+  float c = 4;
+  float r = 5;
+}
+
+
+// 9. 逻辑斯蒂5参数（多项式法）
+// y = e + a · exp( b·ln x + c·(ln x)² + d·(ln x)³ )
+message ParamsExp5P {
+  float a = 1;
+  float b = 2;
+  float c = 3;
+  float d = 4;
+  float e = 5;
+}
+
+
+// 10.四参数增长模型 y = (a*b + c*x^d) / (b + x^d)
+message ParamsMMF {
+  float a = 1;
+  float b = 2;
+  float c = 3;
+  float d = 4;
+}
+
+
+
+// 11. 多项式  y = Σ a_i x^i
+message ParamsPoly {
+    int32 degree      = 1;
+    repeated float a  = 2;  // a0..an
+}
+
+
+// 12. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
+message ParamsMultiLine {
+    message Segment {
+      float x0 = 1;
+      float k  = 2;
+      float b  = 3;
+    }
+    repeated Segment segs = 1;
+}
+
+
+// 13. 样条  y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
+message ParamsSplineCubic {
+    message Segment {
+      float x0 = 1;
+      float a  = 2;
+      float b  = 3;
+      float c  = 4;
+      float d  = 5;
+    }
+    repeated Segment segs = 1;
+}
+
+
+// ===== 单个 FittPoint 实体 =====
+message FittPoint{
+    float solubility  = 1;    /** 浓度 **/
+    float reactivity  = 2;    /** 反应度 **/
+}
+
+// ===== 单个 Fitting 实体 =====
+message Fitting {
+    uint32 id      = 1;
+
+    int32 methon              = 2;    /** 定标方法 **/
+    repeated FittPoint point  = 3;    /** {浓度,反应度}列表 **/
+
+    oneof params {
+        ParamsLinear    liner     = 4;
+        ParamsLog       log       = 5;
+        ParamsExp       exp       = 6;
+        ParamsPower     power     = 7;
+        ParamsHill      hill      = 8;
+        ParamsLogist3P  logist3p  = 9;
+        ParamsLogist4P  logist4p  = 10;
+        ParamsLogist5P  logist5p  = 11;
+        ParamsExp5P     exp5p     = 12;
+        ParamsMMF       mmf       = 13;
+        ParamsPoly      poly      = 14;
+        ParamsMultiLine multiline = 15;
+        ParamsSplineCubic spline  = 16;
+    }
+}
+
+
+
+

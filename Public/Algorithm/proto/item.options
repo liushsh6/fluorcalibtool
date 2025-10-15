@@ -1,0 +1,5 @@
+fluor.SubItem.ranges max_count:6
+
+fluor.Item.sampTypes max_count:5
+fluor.Item.peaks max_count:4
+fluor.Item.subItems max_count:3

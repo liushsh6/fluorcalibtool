@@ -6,6 +6,10 @@
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
+class FittPointPo;
+typedef QSharedPointer<FittPointPo> FittPointPtr;
+typedef QVector<FittPointPtr> FittPointPtrVect;
+
 class APP_DLL_EXPORT FittingPo : public APo {
   QX_PERSISTABLE_HPP(FittingPo)
 
@@ -15,7 +19,10 @@ class APP_DLL_EXPORT FittingPo : public APo {
  public:
   calib::FiitingAlgo m_calibMethon; /** 定标方法 **/
 
-  QByteArray m_calibPara; /** 定标参数 **/
+  QByteArray m_calibPara;              /** 定标参数 **/
+  FittPointPtrVect m_fittingPointVect; /** {浓度,反应度}列表 **/
+
+  // TODO:删除此参数
   QByteArray m_calibData; /** {浓度,反应度}列表 **/
 
   SubItemPtr m_subItemPtr;   /** 对应的项目 **/

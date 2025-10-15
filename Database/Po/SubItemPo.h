@@ -32,8 +32,10 @@ class APP_DLL_EXPORT SubItemPo : public APo {
   float m_lineMin = 0;   /** 线性最小值 **/
   float m_lineMax = 100; /** 线性最大值 **/
 
-  ItemPtr m_itemPtr;               /** 所属项目组 **/
-  RangePtrVect m_rangePtrVect;     /** 范围标准 1->n **/
+  ItemPtr m_itemPtr;           /** 所属项目组 **/
+  RangePtrVect m_rangePtrVect; /** 范围标准 1->n **/
+
+  // TODO:删除关系
   FittingPtrVect m_fittingPtrVect; /** 样本数据 1->n **/
 };
 

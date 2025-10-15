@@ -18,7 +18,9 @@ class APP_DLL_EXPORT SampTypePo : public APo {
  public:
   SampType m_sampType; /** 样本类别 **/
 
-  ItemPtr m_itemPtr;               /** 所属项目组 **/
+  ItemPtr m_itemPtr; /** 所属项目组 **/
+
+  // TODO:删除关系
   FittingPtrVect m_fittingPtrVect; /** 样本实例 1->n **/
 };
 

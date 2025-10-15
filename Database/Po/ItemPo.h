@@ -29,12 +29,12 @@ class APP_DLL_EXPORT ItemPo : public APo {
   /*-------- 基本参数 --------*/
   DeviceType m_deviceType; /** 适用机型 **/
 
+  QString m_name; /** 项目名称 **/
+  QString m_code; /** 项目代号 **/
+
   QString m_batchNumber;  /** 批次号 **/
   quint32 m_serialNumber; /** 试剂序列 **/
   QDate m_expiration;     /** 过期时间 **/
-
-  QString m_name; /** 项目名称 **/
-  QString m_code; /** 项目代号 **/
 
   quint32 m_collectingPoints; /** 采集点数 **/
 
@@ -50,9 +50,14 @@ class APP_DLL_EXPORT ItemPo : public APo {
   quint32 m_bottomThreshold = 0;               /** 加样阈值 **/
   PeakType m_bottomPeakType = PeakType::PT_X1; /** 加样峰值类别 **/
 
-  SubItemPtrVect m_subItemPtrVect;   /** 项目列表 1->n **/
+  /*-------- 关联参数 --------*/
+  QString m_sampTypeList; /** 样本类型列表 **/
+
+  SubItemPtrVect m_subItemPtrVect; /** 项目列表 1->n **/
+  PeakPtrVect m_peakPtrVect;       /** 峰值列表 1->n **/
+
+  // TODO:删除，改为字符串
   SampTypePtrVect m_sampTypePtrVect; /** 样本类型列表 1->n **/
-  PeakPtrVect m_peakPtrVect;         /** 峰值列表 1->n **/
 };
 
 typedef QSharedPointer<ItemPo> ItemPtr;

@@ -1,0 +1,12 @@
+prefix=/home/sjl/Code/Github/protobuf/install
+exec_prefix=${prefix}
+libdir=/home/sjl/Code/Github/protobuf/install/lib
+includedir=/home/sjl/Code/Github/protobuf/install/include
+
+Name: absl_compressed_tuple
+Description: Abseil compressed_tuple library
+URL: https://abseil.io/
+Version: 20250512
+Requires: absl_utility = 20250512
+Libs: -L${libdir}  
+Cflags: -I${includedir} -DNOMINMAX
