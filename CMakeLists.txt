@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+﻿cmake_minimum_required(VERSION 3.20)
 project(FluorCalibTool LANGUAGES CXX)
 
 
@@ -8,23 +8,38 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+
+# ======= MSVC /utf-8 =======
+if (MSVC)
+  add_compile_options(/utf-8)      
+  add_definitions(-DUNICODE -D_UNICODE)  
+  set(CMAKE_RC_FLAGS "${CMAKE_RC_FLAGS} /c65001")
+  message(STATUS "MSVC UTF-8 flags: ${CMAKE_C_FLAGS} | ${CMAKE_CXX_FLAGS} | RC:${CMAKE_RC_FLAGS}")
+
+ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+endif()
+
+
 # Qt包
 find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets Charts Network SerialPort Sql)
 
+if(WIN32)
+    set(ZLIB_ROOT "${CMAKE_SOURCE_DIR}/ThirdParty/zlib/win")
+    set(PROTOBUF_ROOT "${CMAKE_SOURCE_DIR}/ThirdParty/protobuf/win")
+else()
+    set(ZLIB_ROOT "${CMAKE_SOURCE_DIR}/ThirdParty/zlib/linux")
+    set(PROTOBUF_ROOT "${CMAKE_SOURCE_DIR}/ThirdParty/protobuf/linux")
+endif()
+list(APPEND CMAKE_PREFIX_PATH ${ZLIB_ROOT})
+list(APPEND CMAKE_PREFIX_PATH ${PROTOBUF_ROOT})
+
+
 #压缩库zlib
-list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/ThirdParty/zlib")
 find_package(ZLIB CONFIG REQUIRED)
 
 #protobuf库
-set(PROTOBUF_ROOT "${CMAKE_SOURCE_DIR}/ThirdParty/protobuf")
-set(CMAKE_PREFIX_PATH "${PROTOBUF_ROOT};${CMAKE_PREFIX_PATH}")
-set(Protobuf_DIR "${PROTOBUF_ROOT}/lib/cmake/protobuf")
-set(Protobuf_USE_STATIC_LIBS OFF)
+set(Protobuf_USE_STATIC_LIBS ON)
 find_package(Protobuf REQUIRED)
-
-set(Protobuf_PROTOC_EXECUTABLE "${PROTOBUF_ROOT}/bin/protoc")
-set(absl_DIR "${PROTOBUF_ROOT}/lib/cmake/absl")
-find_package(absl CONFIG REQUIRED)
 
 
 set(PROTO_FILES
@@ -38,10 +53,9 @@ set(OPTION_FILES
     Public/Algorithm/proto/package.options
 )
 
-
 # 生成到构建目录（${CMAKE_CURRENT_BINARY_DIR}）
+set(Protobuf_PROTOC_EXECUTABLE "${PROTOBUF_ROOT}/bin/protoc")
 protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${PROTO_FILES})
-
 
 
 # ===== 目标与源文件 =====
@@ -118,7 +132,6 @@ set(SRCS
     Widgets/Widget/SubItemWgt.cpp
     main.cpp
     MainWindow.cpp
-
 )
 
 set(HDRS
@@ -231,7 +244,6 @@ set(HDRS
     Widgets/Widget/SubItemWgt.h
 
     Public/Algorithm/calib/CalibIface.hpp
-
 )
 
 set(UIS
@@ -259,8 +271,8 @@ add_executable(${TARGET_NAME}
     ${QRCS}
     ${BASE45_FILES}
 
-    # ${PROTO_FILES}
-    # ${OPTION_FILES}
+    ${PROTO_FILES}
+    ${OPTION_FILES}
     ${PROTO_SRCS}
     ${PROTO_HDRS}
 )
@@ -284,9 +296,9 @@ target_include_directories(${TARGET_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/ThirdParty/eigen/unsupported
 
     # protobuf .pb.h base45
-    ${PROTOBUF_ROOT}/include
-    ${CMAKE_CURRENT_BINARY_DIR}
-     ${CMAKE_SOURCE_DIR}/ThirdParty/base45
+    ${CMAKE_SOURCE_DIR}/ThirdParty/base45
+    ${CMAKE_SOURCE_DIR}/ThirdParty/zlib/include
+    ${CMAKE_SOURCE_DIR}/ThirdParty/protobuf/include
 
     # Public
     ${CMAKE_SOURCE_DIR}
@@ -308,10 +320,6 @@ target_compile_definitions(${TARGET_NAME} PRIVATE
 )
 
 
-# ======= MSVC /utf-8 =======
-if(MSVC)
-    add_compile_options(/utf-8)
-endif()
 
 # ======= 链接 Qt 模块 =======
 target_link_libraries(${TARGET_NAME} PRIVATE
@@ -323,33 +331,26 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     Qt5::SerialPort
     Qt5::Sql
 
-    protobuf::libprotobuf
-    absl::log
-    absl::log_internal_check_op
-    absl::raw_logging_internal
-    absl::strings
-    absl::str_format
-    absl::base
-    absl::synchronization
-    absl::time
-    absl::int128
-    absl::cord
-    absl::status
-
     ZLIB::ZLIB
+
+    protobuf::libprotobuf
+
 )
 
 
 # ======= 第三方库 =======
 if(WIN32)
     # 系统库
-    target_link_libraries(${TARGET_NAME} PRIVATE advapi32)
+    # target_link_libraries(${TARGET_NAME} PRIVATE advapi32)
 
     # 库目录
     set(QX_WIN_DIR "${CMAKE_SOURCE_DIR}/ThirdParty/QxOrm/lib/win64")
     set(CRY_WIN_DIR "${CMAKE_SOURCE_DIR}/ThirdParty/cryptopp564/lib/win64")
+
+
     set(ZZX_WIN_DIR_DBG "${CMAKE_SOURCE_DIR}/ThirdParty/ZXing/lib/win64/debug")
     set(ZZX_WIN_DIR_REL "${CMAKE_SOURCE_DIR}/ThirdParty/ZXing/lib/win64")
+
 
     # Debug/Release 不同库
     # QxOrm: QxOrmd / QxOrm
@@ -360,12 +361,13 @@ if(WIN32)
         ${CRY_WIN_DIR}
         $<$<CONFIG:Debug>:${ZZX_WIN_DIR_DBG}>
         $<$<NOT:$<CONFIG:Debug>>:${ZZX_WIN_DIR_REL}>
+
     )
     target_link_libraries(${TARGET_NAME} PRIVATE
-        $<$<CONFIG:Debug>:QxOrmd>
-        $<$<NOT:$<CONFIG:Debug>>:QxOrm>
-        cryptopp
         ZXing
+        cryptopp
+        $<$<CONFIG:Debug>:QxOrmd>
+        $<$<CONFIG:Release>:QxOrm>
     )
 
 else() # UNIX (linux), 按 qmake：-L... -lQxOrmd/ QxOrm, -lcryptopp564(d), -lZXing
@@ -379,11 +381,11 @@ else() # UNIX (linux), 按 qmake：-L... -lQxOrmd/ QxOrm, -lcryptopp564(d), -lZX
         ${ZZX_LIN_DIR}
     )
     target_link_libraries(${TARGET_NAME} PRIVATE
+        ZXing
         $<$<CONFIG:Debug>:QxOrmd>
         $<$<NOT:$<CONFIG:Debug>>:QxOrm>
         $<$<CONFIG:Debug>:cryptopp564d>
         $<$<NOT:$<CONFIG:Debug>>:cryptopp564>
-        ZXing
     )
 endif()
 
@@ -431,3 +433,10 @@ endif()
 
 
 
+# add_custom_command(TARGET FluorCalibTool POST_BUILD
+#   COMMAND ${CMAKE_COMMAND} -E echo "Copy runtime DLLs..."
+#   COMMAND ${CMAKE_COMMAND} -E copy_if_different
+#           $<TARGET_RUNTIME_DLLS:FluorCalibTool>
+#           $<TARGET_FILE_DIR:FluorCalibTool>
+#   COMMAND_EXPAND_LISTS
+# )

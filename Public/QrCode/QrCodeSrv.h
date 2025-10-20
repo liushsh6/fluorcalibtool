@@ -31,7 +31,7 @@ class QrCodeSrv {
   static bool pkg(const QrCodeCombo& head, const QList<QrCodeItem>& samp,
                   QString& bytes);
 
-#if (defined WIN64) || (defined __x86_64__)
+#if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
   /** writeQrCode **/
   static int writeQrCode(std::string text, std::string filePath,
                          std::string& errStr);
