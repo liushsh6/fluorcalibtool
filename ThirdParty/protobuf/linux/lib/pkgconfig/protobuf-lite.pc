@@ -1,7 +1,7 @@
-prefix=/home/sjl/Code/Github/protobuf-3.21.12/install
-exec_prefix=/home/sjl/Code/Github/protobuf-3.21.12/install
-libdir=/home/sjl/Code/Github/protobuf-3.21.12/install/lib
-includedir=/home/sjl/Code/Github/protobuf-3.21.12/install/include
+prefix=/home/sjl/Code/Project/Fluor/fluorcalibtool/ThirdParty/protobuf/linux
+exec_prefix=/home/sjl/Code/Project/Fluor/fluorcalibtool/ThirdParty/protobuf/linux
+libdir=/home/sjl/Code/Project/Fluor/fluorcalibtool/ThirdParty/protobuf/linux/lib
+includedir=/home/sjl/Code/Project/Fluor/fluorcalibtool/ThirdParty/protobuf/linux/include
 
 Name: Protocol Buffers
 Description: Google's Data Interchange Format

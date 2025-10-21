@@ -1,5 +1,5 @@
-prefix=/home/sjl/Code/Github/zlib-develop/install
-exec_prefix=/home/sjl/Code/Github/zlib-develop/install
+prefix=/home/sjl/Code/Project/Fluor/fluorcalibtool/ThirdParty/zlib/linux
+exec_prefix=/home/sjl/Code/Project/Fluor/fluorcalibtool/ThirdParty/zlib/linux
 libdir=${exec_prefix}/lib
 sharedlibdir=${exec_prefix}/lib
 includedir=${exec_prefix}/include

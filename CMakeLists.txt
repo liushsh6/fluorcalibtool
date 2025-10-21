@@ -35,7 +35,7 @@ list(APPEND CMAKE_PREFIX_PATH ${PROTOBUF_ROOT})
 
 
 #压缩库zlib
-find_package(ZLIB CONFIG REQUIRED)
+find_package(ZLIB REQUIRED)
 
 #protobuf库
 set(Protobuf_USE_STATIC_LIBS ON)
@@ -334,7 +334,6 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     ZLIB::ZLIB
 
     protobuf::libprotobuf
-
 )
 
 
@@ -345,7 +344,6 @@ if(WIN32)
 
     # 库目录
     set(QX_WIN_DIR "${CMAKE_SOURCE_DIR}/ThirdParty/QxOrm/lib/win64")
-    set(CRY_WIN_DIR "${CMAKE_SOURCE_DIR}/ThirdParty/cryptopp564/lib/win64")
 
 
     set(ZZX_WIN_DIR_DBG "${CMAKE_SOURCE_DIR}/ThirdParty/ZXing/lib/win64/debug")
@@ -358,34 +356,28 @@ if(WIN32)
     # ZXing: debug 目录下的 ZXing.lib / release 目录下的 ZXing.lib
     target_link_directories(${TARGET_NAME} PRIVATE
         ${QX_WIN_DIR}
-        ${CRY_WIN_DIR}
         $<$<CONFIG:Debug>:${ZZX_WIN_DIR_DBG}>
         $<$<NOT:$<CONFIG:Debug>>:${ZZX_WIN_DIR_REL}>
 
     )
     target_link_libraries(${TARGET_NAME} PRIVATE
         ZXing
-        cryptopp
         $<$<CONFIG:Debug>:QxOrmd>
         $<$<CONFIG:Release>:QxOrm>
     )
 
 else() # UNIX (linux), 按 qmake：-L... -lQxOrmd/ QxOrm, -lcryptopp564(d), -lZXing
     set(QX_LIN_DIR "${CMAKE_SOURCE_DIR}/ThirdParty/QxOrm/lib/linux")
-    set(CRY_LIN_DIR "${CMAKE_SOURCE_DIR}/ThirdParty/cryptopp564/lib/linux")
     set(ZZX_LIN_DIR "${CMAKE_SOURCE_DIR}/ThirdParty/ZXing/lib/linux")
 
     target_link_directories(${TARGET_NAME} PRIVATE
         ${QX_LIN_DIR}
-        ${CRY_LIN_DIR}
         ${ZZX_LIN_DIR}
     )
     target_link_libraries(${TARGET_NAME} PRIVATE
         ZXing
         $<$<CONFIG:Debug>:QxOrmd>
-        $<$<NOT:$<CONFIG:Debug>>:QxOrm>
-        $<$<CONFIG:Debug>:cryptopp564d>
-        $<$<NOT:$<CONFIG:Debug>>:cryptopp564>
+        $<$<CONFIG:Release>:QxOrm>
     )
 endif()
 
@@ -432,11 +424,3 @@ else()
 endif()
 
 
-
-# add_custom_command(TARGET FluorCalibTool POST_BUILD
-#   COMMAND ${CMAKE_COMMAND} -E echo "Copy runtime DLLs..."
-#   COMMAND ${CMAKE_COMMAND} -E copy_if_different
-#           $<TARGET_RUNTIME_DLLS:FluorCalibTool>
-#           $<TARGET_FILE_DIR:FluorCalibTool>
-#   COMMAND_EXPAND_LISTS
-# )
