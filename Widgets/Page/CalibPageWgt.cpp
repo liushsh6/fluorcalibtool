@@ -38,19 +38,22 @@ void CalibPageWgt::onEnter(EPageModel) {
 
   ui->listSampType->blockSignals(true);
   ui->listSampType->clear();
-  for (auto stPtr : ptr->m_sampTypePtrVect) {
+  const auto &sampTypes = ptr->sampTypePtrs();
+  for (const auto &stPtr : sampTypes) {
     ui->listSampType->addItem(enumToUiString(stPtr->m_sampType));
   }
   ui->listSampType->setCurrentRow(0);
   ui->listSampType->blockSignals(false);
 
   // 2.初始化数据
-  for (auto subItem : ptr->m_subItemPtrVect) {
-    for (auto fitting : subItem->m_fittingPtrVect) {
-      // fitting->m_subItemPtr = subItem;
-      auto idx = fittingIndex(subItem->m_id, fitting->m_sampTypePtr->m_id);
-      m_fittingMap[idx] = fitting;
+  for (const auto &fitting : ptr->m_calibrationPtrVect) {
+    if (fitting.isNull() || fitting->m_subItemPtr.isNull() ||
+        fitting->m_sampTypePtr.isNull()) {
+      continue;
     }
+    auto idx =
+        fittingIndex(fitting->m_subItemPtr->m_id, fitting->m_sampTypePtr->m_id);
+    m_fittingMap[idx] = fitting;
   }
 
   this->onSwitchFitting();
@@ -79,7 +82,8 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
 
   ui->listSampType->blockSignals(true);
   ui->listSampType->clear();
-  for (auto stPtr : ptr->m_sampTypePtrVect) {
+  const auto &sampTypesEnter = ptr->sampTypePtrs();
+  for (const auto &stPtr : sampTypesEnter) {
     ui->listSampType->addItem(enumToUiString(stPtr->m_sampType));
   }
   ui->listSampType->setCurrentRow(siRow);
@@ -89,7 +93,7 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
   auto fitIdx = fittingIndex();
   if (m_fittingMap.contains(fitIdx)) {
     m_fittingMap[fitIdx]->m_calibPara.clear();
-    m_fittingMap[fitIdx]->m_calibData.clear();
+    m_fittingMap[fitIdx]->m_fittingPointVect.clear();
   }
   this->onSwitchFitting();
 
@@ -137,10 +141,13 @@ bool CalibPageWgt::onLeave(EPageModel next) {
 
 void CalibPageWgt::save() {
   FittingPtrVect fitVect;
+  ItemPtr item = DataSrv::instance().itemPtr();
   for (auto fitting : m_fittingMap.values()) {
     fitVect.append(fitting);
     if (fitting->m_id == -1) {
-      fitting->m_subItemPtr->m_fittingPtrVect << fitting;
+      if (!item.isNull()) {
+        item->addCalibration(fitting);
+      }
     }
   }
   qx::dao::save(fitVect);
@@ -162,7 +169,7 @@ void CalibPageWgt::onSwitchFitting() {
   this->setEnabled(true);
 
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
   FittingPtr fitting;
   if (m_fittingMap.contains(idx)) {
@@ -430,7 +437,7 @@ FitModelPtr CalibPageWgt::currentFitModel() {
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
   if (!m_fittingMap.contains(idx)) return nullptr;
 
@@ -460,7 +467,7 @@ QString CalibPageWgt::fittingIndex(int siId, int stId) {
       stId = 0;
     } else {
       auto subItem = ptr->m_subItemPtrVect[subItemRow];
-      auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+      auto sampType = ptr->sampTypeAt(sampTypeRow);
       siId = subItem->m_id;
       stId = sampType->m_id;
     }
@@ -517,7 +524,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
 
   if (!m_fittingMap.contains(idx)) return;

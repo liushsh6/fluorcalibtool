@@ -6,6 +6,8 @@
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
+#include <vector>
+
 class FittPointPo;
 typedef QSharedPointer<FittPointPo> FittPointPtr;
 typedef QVector<FittPointPtr> FittPointPtrVect;
@@ -21,9 +23,6 @@ class APP_DLL_EXPORT FittingPo : public APo {
 
   QByteArray m_calibPara;              /** 定标参数 **/
   FittPointPtrVect m_fittingPointVect; /** {浓度,反应度}列表 **/
-
-  // TODO:删除此参数
-  QByteArray m_calibData; /** {浓度,反应度}列表 **/
 
   SubItemPtr m_subItemPtr;   /** 对应的项目 **/
   SampTypePtr m_sampTypePtr; /** 对应的样本 **/

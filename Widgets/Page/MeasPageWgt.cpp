@@ -53,7 +53,8 @@ void MeasPageWgt::onEnter(EPageModel) {
 
   ui->listSampType->blockSignals(true);
   ui->listSampType->clear();
-  for (auto stPtr : ptr->m_sampTypePtrVect) {
+  const auto &sampTypes = ptr->sampTypePtrs();
+  for (const auto &stPtr : sampTypes) {
     ui->listSampType->addItem(enumToUiString(stPtr->m_sampType));
   }
   ui->listSampType->setCurrentRow(0);
@@ -162,7 +163,7 @@ void MeasPageWgt::onSwitchRawData() {
   this->setEnabled(true);
 
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  auto sampType = ptr->sampTypeAt(sampTypeRow);
   // int solubIdx = ui->cbbSolNo->currentIndex() ;
 
   m_resultModel->setHeaderData(0, Qt::Horizontal,
@@ -221,7 +222,7 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  auto sampType = ptr->sampTypeAt(sampTypeRow);
   int solubIdx = ui->cbbSolNo->currentIndex();
 
   if (event == TcpSocket::DE_Timeout) return;
@@ -370,7 +371,7 @@ QString MeasPageWgt::rawDataIndex(int si, int st) {
       // sb = 0;
     } else {
       auto subItem = ptr->m_subItemPtrVect[subItemRow];
-      auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+      auto sampType = ptr->sampTypeAt(sampTypeRow);
       // int solubIdx = ui->cbbSolNo->currentIndex();
 
       si = subItem->m_id;
@@ -607,7 +608,8 @@ void MeasPageWgt::on_btnExport_clicked() {
   for (auto siPtr : ptr->m_subItemPtrVect) {
     resultLabelList[0] = s_calStrHash[siPtr->m_calcType];
 
-    for (auto stPtr : ptr->m_sampTypePtrVect) {
+    const auto &sampTypesIter = ptr->sampTypePtrs();
+    for (const auto &stPtr : sampTypesIter) {
       const QString key = rawDataIndex(siPtr->m_id, stPtr->m_id);
       if (!m_rawDataMap.contains(key)) continue;
 

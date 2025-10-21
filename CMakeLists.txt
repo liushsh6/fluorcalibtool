@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.20)
-project(FluorCalibTool LANGUAGES CXX)
+project(FluorCalibTool LANGUAGES C CXX)
 
 
 set(CMAKE_AUTOMOC ON)
@@ -66,6 +66,8 @@ set(BASE45_FILES
     ${CMAKE_SOURCE_DIR}/ThirdParty/base45/base45.h
     ${CMAKE_SOURCE_DIR}/ThirdParty/base45/base45.c
 )
+set_source_files_properties(${CMAKE_SOURCE_DIR}/ThirdParty/base45/base45.c
+    PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 # 显式列出源/头/ui/资源
 set(SRCS
@@ -108,6 +110,7 @@ set(SRCS
     Public/QrCode/CalibrateParam.cpp
     Public/QrCode/QrCodeCombo.cpp
     Public/QrCode/QrCodeItem.cpp
+    Public/QrCode/QrEncoder.cpp
     Public/QrCode/QrCodeSrv.cpp
     Public/Settings/DbgCfg.cpp
     Public/Settings/LogCfg.cpp
@@ -204,6 +207,7 @@ set(HDRS
     Public/QrCode/GlobalEnum.h
     Public/QrCode/QrCodeCombo.h
     Public/QrCode/QrCodeItem.h
+    Public/QrCode/QrEncoder.h
     Public/QrCode/QrCodeSrv.h
     Public/Settings/AppConfig.h
     Public/Settings/DbgCfg.h
@@ -306,6 +310,7 @@ target_include_directories(${TARGET_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/Public
     ${CMAKE_SOURCE_DIR}/Public/Utils
     ${CMAKE_SOURCE_DIR}/Public/Utils/magic_enum
+    ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 # ======= 宏定义=======
@@ -385,7 +390,8 @@ endif()
 # ======= 预编译头（等价 qmake PRECOMPILED_HEADER）=======
 # 仅当文件存在时启用
 if(EXISTS "${CMAKE_SOURCE_DIR}/Database/Base/precompiled.h")
-    target_precompile_headers(${TARGET_NAME} PRIVATE Database/Base/precompiled.h)
+    target_precompile_headers(${TARGET_NAME} PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:Database/Base/precompiled.h>)
 endif()
 
 
@@ -422,5 +428,3 @@ else()
     ${_gen_ts})
   add_custom_target(translations  DEPENDS ${QM_FILES})
 endif()
-
-
