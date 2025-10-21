@@ -3,6 +3,8 @@
 #include <cstring>
 #include <string>
 
+#include <algorithm>
+
 #include "Algorithm/Fitting/AlgoAgent.h"
 #include "Algorithm/Fitting/Interface/FitModel.h"
 #include "Database/Po/FittingPo.h"
@@ -70,12 +72,10 @@ void QrCtrl::convertItemToQrModel(const ItemPtr &src, QrModel &dst) {
     }
 
     // 样本数据
-    it.m_sampLen = 0;
-    for (auto ptr : siPtr->m_fittingPtrVect) {
-      it.m_sampLen++;
-    }
+    auto fits = src->calibrationsForSubItem(siPtr->m_id);
+    it.m_sampLen = std::min<int>(fits.size(), 3);
     for (int j = 0; j < it.m_sampLen; ++j) {
-      const FittingPtr &sp = siPtr->m_fittingPtrVect[j];
+      const FittingPtr &sp = fits[j];
       QrSample &qs = it.m_sampList[j];
 
       // 样本类别 & 定标方法

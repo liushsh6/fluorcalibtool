@@ -1,0 +1,69 @@
+// ==== LogModel.hpp ====
+#pragma once
+#include "../Calib/ModelCRTP.hpp"
+#include "../Calib/PbAdapters.hpp"
+#include <algorithm>
+#include <array>
+#include <cfloat>
+#include <cmath>
+
+namespace fitting {
+
+class LogModel final
+    : public ModelCRTP<LogModel, calib::FiitingAlgo::Log, LogPbAdapter> {
+public:
+  bool do_fit(const double *x, const double *y, size_t n) {
+    if (!x || !y || n < 2 || n > Limits::max_points)
+      return false;
+
+    // 1) 生成 z=ln(x) 并检查域
+    std::array<double, Limits::max_points> z{};
+    double xmin = DBL_MAX, xmax = -DBL_MAX;
+    for (size_t i = 0; i < n; ++i) {
+      const double xi = x[i];
+      if (!(xi > 0.0))
+        return false; // ln要求 x>0
+      z[i] = std::log(xi);
+      xmin = std::min(xmin, xi);
+      xmax = std::max(xmax, xi);
+    }
+
+    // 2) 用你的 linefit：y = a + b*z
+    std::array<double, 2> ab{{0.0, 0.0}}; // a,b
+    if (!linefit(ab.data(), z.data(), y, n))
+      return false;
+
+    auto &p = params(); // CRTP提供
+    p.set_a(static_cast<float>(ab[0]));
+    p.set_b(static_cast<float>(ab[1]));
+
+    set_linear_domain(xmin, xmax); // 给兜底反算策略一个x区间
+    return std::isfinite(static_cast<double>(p.a())) &&
+           std::isfinite(static_cast<double>(p.b()));
+  }
+
+  // 正算：y = a + b*ln(x)
+  double eval_forward(double x) const {
+    if (!(x > 0.0))
+      return std::numeric_limits<double>::quiet_NaN();
+    const auto &p = params();
+    return static_cast<double>(p.a()) +
+           static_cast<double>(p.b()) * std::log(x);
+  }
+
+  // 解析反算：x = exp((y - a)/b)
+  double eval_inverse(double y) const {
+    const auto &p = params();
+    const double a = static_cast<double>(p.a());
+    const double b = static_cast<double>(p.b());
+    if (std::fabs(b) < 1e-18)
+      return std::numeric_limits<double>::quiet_NaN();
+    const double t = (y - a) / b;
+    if (!std::isfinite(t))
+      return std::numeric_limits<double>::quiet_NaN();
+    const double xv = std::exp(t);
+    return std::isfinite(xv) ? xv : std::numeric_limits<double>::quiet_NaN();
+  }
+};
+
+} // namespace fitting

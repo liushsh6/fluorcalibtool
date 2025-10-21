@@ -102,6 +102,7 @@ set(SRCS
     Public/Algorithm/Fitting/MMFModel.cpp
     Public/Algorithm/Fitting/PowerModel.cpp
     Public/Algorithm/Fluor/SignalAnalyzer.cpp
+
     Public/CardReader/CardReader.cpp
     Public/CardReader/HXW523.cpp
     Public/ModelProxy/Model/PoModel.cpp
@@ -247,7 +248,22 @@ set(HDRS
     Widgets/Widget/RawDataChartView.h
     Widgets/Widget/SubItemWgt.h
 
-    Public/Algorithm/calib/CalibIface.hpp
+    Public/Algorithm/Calib/ModelCRTP.hpp
+    Public/Algorithm/Calib/CalibIface.hpp
+    Public/Algorithm/Algo/1.LinearModel.hpp
+    Public/Algorithm/Algo/2.LogModel.hpp
+    Public/Algorithm/Algo/3.ExpModel.hpp
+    Public/Algorithm/Algo/4.PowerModel.hpp
+    Public/Algorithm/Algo/5.Hill.hpp   
+
+    Public/Algorithm/Algo/6.Logist3PModel.hpp
+    Public/Algorithm/Algo/7.Logist4PModel.hpp
+    Public/Algorithm/Algo/8.Logist5PModel.hpp
+    Public/Algorithm/Algo/9.Exp5PModel.hpp
+    Public/Algorithm/Algo/10.MMFModel.hpp             
+    Public/Algorithm/Algo/11.PolyModel.hpp       
+    Public/Algorithm/Algo/12.MultiLineModel.hpp  
+    Public/Algorithm/Algo/13.SplineCubicModel.hpp      
 )
 
 set(UIS

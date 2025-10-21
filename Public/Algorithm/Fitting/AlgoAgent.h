@@ -21,6 +21,8 @@
 namespace calib {
 inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int power = 3) {
   QSharedPointer<FitModel> fitModel;
+
+#if 0
   switch (algo) {
     case calib::FiitingAlgo::Linear:
       fitModel.reset(new LineModel());
@@ -65,9 +67,12 @@ inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int power = 3) {
       fitModel.reset(new HillModel());
       break;
   }
+
+#endif
+
   return fitModel;
 }
 
-}  // namespace calib
+} // namespace calib
 
-#endif  // ALGOAGENT_H
+#endif // ALGOAGENT_H

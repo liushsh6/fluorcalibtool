@@ -3,7 +3,6 @@
 #include <QxOrm_Impl.h>
 
 #include "../Base/precompiled.h"
-#include "FittingPo.h"
 #include "RangePo.h"
 
 QX_REGISTER_CPP_PO(SubItemPo)
@@ -26,8 +25,6 @@ void register_class(QxClass<SubItemPo> &t) {
 
   t.relationManyToOne(&SubItemPo::m_itemPtr, "item_id");
   t.relationOneToMany(&SubItemPo::m_rangePtrVect, "list_range", "sub_item_id");
-  t.relationOneToMany(&SubItemPo::m_fittingPtrVect, "list_fitting",
-                      "sub_item_id");
 }
 
 }  // namespace qx

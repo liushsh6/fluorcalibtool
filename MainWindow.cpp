@@ -31,6 +31,9 @@
 // Comm
 #include "Middle/Service/DataSrv.h"
 
+// Algo
+#include "Public/Algorithm/Algo/1.LinearModel.hpp"
+
 Logger *MainWindow::g_log = new Logger();
 
 MainWindow::MainWindow(QWidget *parent)
@@ -61,6 +64,32 @@ MainWindow::MainWindow(QWidget *parent)
   // // fittingPtr
   // subItemPtr->m_fittingPtrVect << fittingPtr;
   // sampTypePtr->m_fittingPtrVect << fittingPtr;
+
+  fitting::LinearModel m;
+  const double x[5] = {0, 1, 2, 3, 4};
+  const double y[5] = {1, 3, 5, 7, 9}; // 2x + 1
+
+  if (!m.fit(x, y, 5)) {
+    std::puts("fit failed");
+    return ;
+  }
+
+  std::printf("f(10)=%.3f\n", m.forward(10.0));
+  std::printf("f^-1(101)=%.3f\n", m.inverse(101.0));
+
+  uint8_t buf[64];
+  size_t n = 0;
+  if (!m.serialize(buf, sizeof(buf), &n)) {
+    std::puts("ser failed");
+    return ;
+  }
+
+  fitting::LinearModel m2;
+  if (!m2.deserialize(buf, n)) {
+    std::puts("de-ser failed");
+    return ;
+  }
+  std::printf("after load: f(1.5)=%.3f\n", m2.forward(1.5));
 }
 
 MainWindow::~MainWindow() { delete ui; }
@@ -137,7 +166,7 @@ void MainWindow::createDb() {
                   "FOR EACH ROW "
                   "BEGIN "
                   "  DELETE FROM d_fitting WHERE samp_type_id = OLD.id; "
-                  "END;"))  // 记得加分号
+                  "END;")) // 记得加分号
   {
     qCritical() << "create trg_samp_type_delete fail:"
                 << query.lastError().text();
@@ -221,9 +250,9 @@ void MainWindow::closeEvent(QCloseEvent *e) {
   }
 
   if (isSwitch) {
-    e->accept();  // 正常退出
+    e->accept(); // 正常退出
   } else {
-    e->ignore();  // 取消关闭
+    e->ignore(); // 取消关闭
   }
 }
 

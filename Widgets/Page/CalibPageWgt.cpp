@@ -127,11 +127,11 @@ bool CalibPageWgt::onLeave(EPageModel next) {
   msgBox.exec();
 
   if (msgBox.clickedButton() == btnSave) {
-    this->save();  // 执行保存逻辑
+    this->save(); // 执行保存逻辑
   } else if (msgBox.clickedButton() == btnExit) {
-    this->giveUp();  // 退出而不保存
+    this->giveUp(); // 退出而不保存
   } else if (msgBox.clickedButton() == btnEdit) {
-    return false;  // 不退出
+    return false; // 不退出
   }
 
   m_fittingMap.clear();
@@ -236,6 +236,8 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   // 界面部分功能使能
   auto algo = static_cast<calib::FiitingAlgo>(index);
   switch (algo) {
+
+#if 0
     case calib::FiitingAlgo::Linear:
     case calib::FiitingAlgo::Logistic4P:
     case calib::FiitingAlgo::Logistic5P:
@@ -260,6 +262,8 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
       // ui->sbxNumOfStep->setEnabled(false);
       ui->sbxPower->setEnabled(true);
       break;
+
+#endif
   }
 
   auto fitIdx = fittingIndex();
@@ -439,7 +443,8 @@ FitModelPtr CalibPageWgt::currentFitModel() {
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
-  if (!m_fittingMap.contains(idx)) return nullptr;
+  if (!m_fittingMap.contains(idx))
+    return nullptr;
 
   FittingPtr fitting = m_fittingMap[idx];
   if (fitting->m_calibPara.isEmpty()) {
@@ -496,7 +501,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   auto algo =
       static_cast<calib::FiitingAlgo>(ui->cbbFittingAlgo->currentIndex());
   auto fitModel = calib::create(algo, ui->sbxPower->value());
-  if (fitModel == nullptr) return;
+  if (fitModel == nullptr)
+    return;
 
   // auto *proxy = new QSortFilterProxyModel(this);
   // proxy->setSourceModel(m_calibModel);
@@ -509,7 +515,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   for (int i = 0; i < m_calibModel->rowCount(); i++) {
     auto x = m_calibModel->data(m_calibModel->index(i, 0), 0).toDouble();
     auto y = m_calibModel->data(m_calibModel->index(i, 1), 0).toDouble();
-    if (x == 0 && y == 0) break;
+    if (x == 0 && y == 0)
+      break;
     xVect.push_back(x);
     yVect.push_back(y);
   }
@@ -527,7 +534,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
 
-  if (!m_fittingMap.contains(idx)) return;
+  if (!m_fittingMap.contains(idx))
+    return;
 
   FittingPtr fitting = m_fittingMap[idx];
   fitting->m_calibMethon = algo;
@@ -544,11 +552,13 @@ void CalibPageWgt::on_btnFitting_clicked() {
 
 void CalibPageWgt::on_btnCalcX_clicked() {
   auto fitModel = currentFitModel();
-  if (fitModel == nullptr) return;
+  if (fitModel == nullptr)
+    return;
 
   for (int i = 0; i < 20; i++) {
     auto y = m_verifyModel->data(m_verifyModel->index(i, 0)).toDouble();
-    if (y == 0) break;
+    if (y == 0)
+      break;
 
     auto x = fitModel->inverse(y);
     m_verifyModel->setData(m_verifyModel->index(i, 1), x);
@@ -557,11 +567,13 @@ void CalibPageWgt::on_btnCalcX_clicked() {
 
 void CalibPageWgt::on_btnCalcY_clicked() {
   auto fitModel = currentFitModel();
-  if (fitModel == nullptr) return;
+  if (fitModel == nullptr)
+    return;
 
   for (int i = 0; i < 20; i++) {
     auto x = m_verifyModel->data(m_verifyModel->index(i, 1)).toDouble();
-    if (x == 0) break;
+    if (x == 0)
+      break;
 
     auto y = fitModel->predict(x);
     m_verifyModel->setData(m_verifyModel->index(i, 0), y);
@@ -575,7 +587,8 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
         m_calibModel->data(m_calibModel->index(i, 0), Qt::EditRole).toDouble();
     double y =
         m_calibModel->data(m_calibModel->index(i, 1), Qt::EditRole).toDouble();
-    if (qFuzzyIsNull(x)) continue;
+    if (qFuzzyIsNull(x))
+      continue;
     xy.emplace_back(x, y);
   }
 

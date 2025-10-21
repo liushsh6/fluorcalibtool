@@ -3,7 +3,6 @@
 #include <QxOrm_Impl.h>
 
 #include "../Base/precompiled.h"
-#include "FittingPo.h"
 
 QX_REGISTER_CPP_PO(SampTypePo)
 QX_PERSISTABLE_CPP(SampTypePo)
@@ -17,8 +16,6 @@ void register_class(QxClass<SampTypePo> &t) {
   t.data(&SampTypePo::m_sampType, "samp_type");
 
   t.relationManyToOne(&SampTypePo::m_itemPtr, "item_id");
-  t.relationOneToMany(&SampTypePo::m_fittingPtrVect, "list_fitting",
-                      "samp_type_id");
 }
 }  // namespace qx
 

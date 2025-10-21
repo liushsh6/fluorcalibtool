@@ -49,7 +49,7 @@ bool mainlinefit4p(double *para, double *x, double *y, int n) {
   }
 
   // 曲线参数赋初值
-  intpara4p3(para, x, y, n);  //
+  intpara4p3(para, x, y, n); //
 
   // 主曲线拟合
   nlinfit(log4p, para, 4, x, y, n);
@@ -81,7 +81,7 @@ bool mainlinefit5p(double *para, double *x, double *y, int n) {
   }
 
   // 曲线参数赋初值
-  intpara5p(para, x, y, n);  //
+  intpara5p(para, x, y, n); //
 
   // 主曲线拟合
   nlinfit(log5p, para, 5, x, y, n);
@@ -196,8 +196,8 @@ bool oneGetRecedPoint(PARA Para, ALG_TYPE alg_type, stPOINT *mainPoint,
   int n = recPoint->len;
 
   // 内存申请
-  double *yfit = new double[n];  // 校准点在曲线上的位置
-  double *ycor = new double[m];  // 校准后的主曲线点
+  double *yfit = new double[n]; // 校准点在曲线上的位置
+  double *ycor = new double[m]; // 校准后的主曲线点
 
   memset(yfit, 0, sizeof(double) * n);
   memset(ycor, 0, sizeof(double) * m);
@@ -287,8 +287,8 @@ bool twoGetRecedPoint(PARA Para1, PARA Para2, ALG_TYPE alg_type,
   int n = recPoint->len;
 
   // 内存申请
-  double *yfit = new double[n];  // 校准点在曲线上的位置
-  double *ycor = new double[m];  // 校准后的主曲线点
+  double *yfit = new double[n]; // 校准点在曲线上的位置
+  double *ycor = new double[m]; // 校准后的主曲线点
 
   memset(yfit, 0, sizeof(double) * n);
   memset(ycor, 0, sizeof(double) * m);
@@ -935,15 +935,15 @@ double calcons_2ft_spline_WithLimit(PARA Para, double *cons, double *nums,
   // 选择段参数
   int line_num = Para.len / 5;
   int para_index = -1;
-  double nums_0 = spline(para, 5, para[4]);  // 第一个点幅度
-  double nums_n = spline(para + 5 * (line_num - 1), 5, xMax);  // 最后一个点幅度
+  double nums_0 = spline(para, 5, para[4]); // 第一个点幅度
+  double nums_n = spline(para + 5 * (line_num - 1), 5, xMax); // 最后一个点幅度
   for (int i = 0; i < line_num; i++) {
     double nums_i =
-        spline((para + 5 * i), 5, para[4 + 5 * i]);  // 当前段，左边点幅度
+        spline((para + 5 * i), 5, para[4 + 5 * i]); // 当前段，左边点幅度
     double nums_i1 = spline((para + 5 * (i + 1)), 5,
-                            para[4 + 5 * (i + 1)]);  // 当前段，右边点幅度
+                            para[4 + 5 * (i + 1)]); // 当前段，右边点幅度
     if (i == (line_num - 1)) {
-      nums_i1 = spline((para + 5 * i), 5, xMax);  // 当前段，右边点幅度
+      nums_i1 = spline((para + 5 * i), 5, xMax); // 当前段，右边点幅度
     }
 
     if (inc > 0) {
@@ -1047,16 +1047,16 @@ double calcons_2ft_multiLine_WithLimit(PARA Para, double *cons, double *nums,
   // 选择段参数
   int line_num = Para.len / 3;
   int para_index = -1;
-  double nums_0 = multiLine(para, 3, para[2]);  // 第一个点幅度
+  double nums_0 = multiLine(para, 3, para[2]); // 第一个点幅度
   double nums_n =
-      multiLine(para + 3 * (line_num - 1), 3, xMax);  // 最后一个点幅度
+      multiLine(para + 3 * (line_num - 1), 3, xMax); // 最后一个点幅度
   for (int i = 0; i < line_num; i++) {
     double nums_i =
-        multiLine((para + 3 * i), 3, para[2 + 3 * i]);  // 当前段，左边点幅度
+        multiLine((para + 3 * i), 3, para[2 + 3 * i]); // 当前段，左边点幅度
     double nums_i1 = multiLine((para + 3 * (i + 1)), 3,
-                               para[2 + 3 * (i + 1)]);  // 当前段，右边点幅度
+                               para[2 + 3 * (i + 1)]); // 当前段，右边点幅度
     if (i == (line_num - 1)) {
-      nums_i1 = multiLine((para + 3 * i), 3, xMax);  // 当前段，右边点幅度
+      nums_i1 = multiLine((para + 3 * i), 3, xMax); // 当前段，右边点幅度
     }
 
     if (inc > 0) {
@@ -1133,7 +1133,7 @@ double calcons_2ft_multiLine_WithLimit(PARA Para, double *cons, double *nums,
 //************************************************************//
 bool calNums_l4p(double *para, double x, double *y) {
   if (para == NULL || y == NULL) {
-    *y = 0;  // 无效参数标志，暂定输出0
+    *y = 0; // 无效参数标志，暂定输出0
     return false;
   }
 
@@ -1147,7 +1147,7 @@ bool calNums_l4p(double *para, double x, double *y) {
 //************************************************************//
 bool calNums_log4p(double *para, double x, double *y) {
   if (para == NULL || y == NULL) {
-    *y = 0;  // 无效参数标志，暂定输出0
+    *y = 0; // 无效参数标志，暂定输出0
     return false;
   }
 
@@ -1288,7 +1288,7 @@ bool calNums_multiLine(PARA Para, double *cons, double x, double *y) {
   }
 
   // 选择段参数
-  int line_num = Para.len / 3;  // 0一次项，1常数项，2段浓度下限
+  int line_num = Para.len / 3; // 0一次项，1常数项，2段浓度下限
   int para_index = -1;
   for (int i = 0; i < line_num; i++) {
     if (x >= cons[i] && x <= cons[i + 1]) {
@@ -1679,7 +1679,7 @@ double exp5p(double *a, int m, double x) {
 // 曲线拟合
 //************************************************************//
 // 线性曲线拟合------------------------------------------------
-bool linefit(double *a, double *x, double *y, int n) {
+bool linefit(double *a, const double *x, const double *y, int n) {
   if (a == NULL || x == NULL || y == NULL) {
     return false;
   }
@@ -1817,7 +1817,7 @@ bool nlinfit(double (*fun)(double *a, int m, double x), double *a, int m,
       break;
     }
 
-  }  // end while
+  } // end while
 
   POINTER_FREE(jc);
   POINTER_FREE(rd);
@@ -1993,11 +1993,11 @@ void sort(double *x, double *y, int n) {
 
 bool GetReferParasVal_Exponential5p(double *a, int m, double *fArrC,
                                     double *fArrR, int lDataNum) {
-  double fTemp;  // 记录（R-R0)
+  double fTemp; // 记录（R-R0)
   int i;
   double *A, *At, *B;
   double *AtA, *Atb;
-  double *fx;  // 方程结果向量数组
+  double *fx; // 方程结果向量数组
 
   double *fValidC, *fValidR;
   int lValidDataNum;
@@ -2128,11 +2128,11 @@ bool GetReferParasVal_Polynomial5p(double *a, int m, double *fArrC,
                                    double *fArrR, int lDataNum) {
   //(lnC=a+b*((R-R0)/100)+c*((R-R0)/100)*((R-R0)/100)+d*((R-R0)/100)*((R-R0)/100)*((R-R0)/100))
 
-  double fTemp;  // 记录（R-R0)
+  double fTemp; // 记录（R-R0)
   int i;
   double *A, *At, *B;
   double *AtA, *Atb;
-  double *fx;  // 方程结果向量数组
+  double *fx; // 方程结果向量数组
 
   double *fValidC, *fValidR;
   int lValidDataNum;
@@ -2344,10 +2344,10 @@ bool GetReferParasVal_Spline(int lDataNum, double *fArrR, double *fArrC,
                              double *fR, double *fa, double *fb, double *fc) {
   double fTemp0, fTemp1;
   int i, j;
-  double *fArrH;  // 每个浓度区间的长度（上限值-下限值）数组
-  double *fArrTriangleA;  // 三对角矩阵
-  double *fArrM;          // 未知参数矩阵
-  double *fArrD;          // 均差差数组
+  double *fArrH; // 每个浓度区间的长度（上限值-下限值）数组
+  double *fArrTriangleA; // 三对角矩阵
+  double *fArrM;         // 未知参数矩阵
+  double *fArrD;         // 均差差数组
   int lArrParaSuffix[5] = {0};
 
   bool flag = false;
@@ -2362,7 +2362,7 @@ bool GetReferParasVal_Spline(int lDataNum, double *fArrR, double *fArrC,
 
     for (j = 0; j < lDataNum; j++) {
       if (i != j && fArrC[i] == fArrC[j]) {
-        return false;  // 不可有任意两个浓度相等
+        return false; // 不可有任意两个浓度相等
       }
     }
   }
@@ -2504,7 +2504,7 @@ bool GetReferParasVal_Spline(int lDataNum, double *fArrR, double *fArrC,
   // 4、根据方程的结果，求解各个参数值
   // 4.1常数项
   for (i = 0; i < lDataNum - 1; i++) {
-    fR[i] = fArrR[i];  // 区间参数R(i)=区间[i,i+1]下限点处的反应幅度值fArrR(i)
+    fR[i] = fArrR[i]; // 区间参数R(i)=区间[i,i+1]下限点处的反应幅度值fArrR(i)
   }
 
   // 4.2一次项
@@ -2559,12 +2559,12 @@ bool GetNDiffer(int lDataNum, double *fArrX, double *fArrY,
     for (j = 0; j <= lN; j++) {
       if (i != j) {
         fTemp1 = fTemp1 * (fArrX[fArrParaSuffixs[i]] -
-                           fArrX[fArrParaSuffixs[j]]);  // x[i]-x[j]
+                           fArrX[fArrParaSuffixs[j]]); // x[i]-x[j]
       }
     }
 
     if (fTemp1 != 0) {
-      fTemp0 = fTemp0 + fArrY[fArrParaSuffixs[i]] / fTemp1;  // 累加求和
+      fTemp0 = fTemp0 + fArrY[fArrParaSuffixs[i]] / fTemp1; // 累加求和
     } else {
       fTemp0 = fTemp0;
     }
@@ -2587,9 +2587,9 @@ bool isIncreOrDecre(int lDataNum, double *fArrData, bool nIncreaseFlag) {
     fDelta = fArrData[i] - fArrData[i - 1];
 
     if (nIncreaseFlag == true && fDelta <= 0) {
-      return false;  // 非严格单调递增
+      return false; // 非严格单调递增
     } else if (nIncreaseFlag == false && fDelta >= 0) {
-      return false;  // 非严格单调递减
+      return false; // 非严格单调递减
     }
   }
 
@@ -2613,34 +2613,34 @@ bool DoTriangleEquation(int lDataNum, double *fArrA, double *fArrB,
     return false;
   }
 
-  a = new double[lDataNum];     // 三角矩阵的下次对角元素
-  b = new double[lDataNum];     // 三角矩阵的主对角元素
-  c = new double[lDataNum];     // 三角矩阵的上次对角元素
-  alfa = new double[lDataNum];  // 中间结果矩阵
-  beta = new double[lDataNum];  // 中间结果矩阵
-  Y = new double[lDataNum];     // 中间结果矩阵
+  a = new double[lDataNum];    // 三角矩阵的下次对角元素
+  b = new double[lDataNum];    // 三角矩阵的主对角元素
+  c = new double[lDataNum];    // 三角矩阵的上次对角元素
+  alfa = new double[lDataNum]; // 中间结果矩阵
+  beta = new double[lDataNum]; // 中间结果矩阵
+  Y = new double[lDataNum];    // 中间结果矩阵
 
   for (k = 0; k < lDataNum; k++) {
     // 下对角元素
     if (k == 0) {
-      a[k] = 0;  // 在首行没有下次对角元素，可以赋0
+      a[k] = 0; // 在首行没有下次对角元素，可以赋0
     } else {
-      a[k] = fArrA[k * lDataNum + k - 1];  // 下对角元素ri = ai
+      a[k] = fArrA[k * lDataNum + k - 1]; // 下对角元素ri = ai
     }
 
     // 主对角元素
-    b[k] = fArrA[k * lDataNum + k];  // 主对角元素
+    b[k] = fArrA[k * lDataNum + k]; // 主对角元素
 
     // 上对角元素
     if (k == lDataNum - 1) {
-      c[k] = 0;  // 在末尾行没有上次对角元素，可以赋0
+      c[k] = 0; // 在末尾行没有上次对角元素，可以赋0
     } else {
-      c[k] = fArrA[k * lDataNum + k + 1];  // 上对角元素
+      c[k] = fArrA[k * lDataNum + k + 1]; // 上对角元素
     }
   }
 
   if (b[0] == 0) {
-    return false;  // 除数为0溢出
+    return false; // 除数为0溢出
   }
 
   alfa[0] = b[0];
@@ -2649,7 +2649,7 @@ bool DoTriangleEquation(int lDataNum, double *fArrA, double *fArrB,
     alfa[k] = b[k] - a[k] * beta[k - 1];
 
     if (alfa[k] == 0) {
-      return false;  // 除数为0溢出
+      return false; // 除数为0溢出
     }
 
     beta[k] = c[k] / alfa[k];
@@ -2658,7 +2658,7 @@ bool DoTriangleEquation(int lDataNum, double *fArrA, double *fArrB,
   alfa[lDataNum - 1] = b[lDataNum - 1] - a[lDataNum - 1] * beta[lDataNum - 2];
 
   if (alfa[lDataNum - 1] == 0) {
-    return false;  // 解不出结果
+    return false; // 解不出结果
   }
 
   // 方程Ly = f解y

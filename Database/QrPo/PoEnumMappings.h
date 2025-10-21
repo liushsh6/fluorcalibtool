@@ -12,127 +12,129 @@
 
 // ============================ 映射工具类 ============================
 class EnumMappings {
-  Q_DECLARE_TR_FUNCTIONS(EnumMappings)  // 允许在静态函数里使用 tr()
- public:
+  Q_DECLARE_TR_FUNCTIONS(EnumMappings) // 允许在静态函数里使用 tr()
+public:
   // --- 单值 → 文本 ---
   static QString toText(DeviceType v) {
     switch (v) {
-      case (DeviceType)0:
-        return tr("半自动荧光");  // DT_Fluor
-      case (DeviceType)1:
-        return tr("手持荧光");  // DT_Handle
+    case (DeviceType)0:
+      return tr("半自动荧光"); // DT_Fluor
+    case (DeviceType)1:
+      return tr("手持荧光"); // DT_Handle
     }
     return {};
   }
 
   static QString toText(PeakAlgor v) {
     switch (v) {
-      case (PeakAlgor)0:
-        return tr("峰值法");  // PCM_Peak
-      case (PeakAlgor)1:
-        return tr("全面积法");  // PCM_Area
-      case (PeakAlgor)2:
-        return tr("半高面积法");  // PCM_HalfArea
+    case (PeakAlgor)0:
+      return tr("峰值法"); // PCM_Peak
+    case (PeakAlgor)1:
+      return tr("全面积法"); // PCM_Area
+    case (PeakAlgor)2:
+      return tr("半高面积法"); // PCM_HalfArea
     }
     return {};
   }
 
   static QString toText(PeakType v) {
     switch (v) {
-      case (PeakType)0:
-        return ("X1");  // PT_X1
-      case (PeakType)1:
-        return ("X2");  // PT_X2
-      case (PeakType)2:
-        return ("X3");  // PT_X3
-      case (PeakType)3:
-        return ("X4");  // PT_X4
+    case (PeakType)0:
+      return ("X1"); // PT_X1
+    case (PeakType)1:
+      return ("X2"); // PT_X2
+    case (PeakType)2:
+      return ("X3"); // PT_X3
+    case (PeakType)3:
+      return ("X4"); // PT_X4
     }
     return {};
   }
 
   static QString toText(SampType v) {
     switch (v) {
-      case (SampType)0:
-        return tr("全血");  // WholeBlood
-      case (SampType)1:
-        return tr("血清");  // Serum
-      case (SampType)2:
-        return tr("血浆");  // Plasma
-      case (SampType)3:
-        return tr("毛发");  // Hair
-      case (SampType)4:
-        return tr("尿液");  // Urine
-      case (SampType)5:
-        return tr("粪便");  // Feces
-      case (SampType)6:
-        return tr("脑脊液");  // CerebrospinalFluid
-      case (SampType)7:
-        return tr("关节液");  // JointFluid
-      case (SampType)8:
-        return tr("泪液");  // Tears
-      case (SampType)9:
-        return tr("精液");  // Semen
-      case (SampType)10:
-        return tr("前列腺液");  // ProstateFluid
-      case (SampType)11:
-        return tr("阴道分泌物");  // VaginalSecretions
-      case (SampType)12:
-        return tr("痰液");  // Sputum
-      case (SampType)13:
-        return tr("唾液");  // Saliva
-      case (SampType)14:
-        return tr("浆膜腔积液");  // SerosalFluid
-      case (SampType)15:
-        return tr("其他");  // Others
-      case (SampType)16:
-        return tr("猫");  // Cat
-      case (SampType)17:
-        return tr("狗");  // Dog
+    case (SampType)0:
+      return tr("全血"); // WholeBlood
+    case (SampType)1:
+      return tr("血清"); // Serum
+    case (SampType)2:
+      return tr("血浆"); // Plasma
+    case (SampType)3:
+      return tr("毛发"); // Hair
+    case (SampType)4:
+      return tr("尿液"); // Urine
+    case (SampType)5:
+      return tr("粪便"); // Feces
+    case (SampType)6:
+      return tr("脑脊液"); // CerebrospinalFluid
+    case (SampType)7:
+      return tr("关节液"); // JointFluid
+    case (SampType)8:
+      return tr("泪液"); // Tears
+    case (SampType)9:
+      return tr("精液"); // Semen
+    case (SampType)10:
+      return tr("前列腺液"); // ProstateFluid
+    case (SampType)11:
+      return tr("阴道分泌物"); // VaginalSecretions
+    case (SampType)12:
+      return tr("痰液"); // Sputum
+    case (SampType)13:
+      return tr("唾液"); // Saliva
+    case (SampType)14:
+      return tr("浆膜腔积液"); // SerosalFluid
+    case (SampType)15:
+      return tr("其他"); // Others
+    case (SampType)16:
+      return tr("猫"); // Cat
+    case (SampType)17:
+      return tr("狗"); // Dog
     }
     return {};
   }
 
   static QString toText(CalculateType v) {
     switch (v) {
-      case (CalculateType)0:
-        return ("X1");  // CT_X1
-      case (CalculateType)1:
-        return ("X2");  // CT_X2
-      case (CalculateType)2:
-        return ("X1/X2");  // CT_X1_X2
-      case (CalculateType)3:
-        return ("X2/X1");  // CT_X2_X1
-      case (CalculateType)4:
-        return ("X3");  // CT_X3
-      case (CalculateType)5:
-        return ("X1/X3");  // CT_X1_X3
-      case (CalculateType)6:
-        return ("X2/X3");  // CT_X2_X3
-      case (CalculateType)7:
-        return ("X3/X1");  // CT_X3_X1
-      case (CalculateType)8:
-        return ("X3/X2");  // CT_X3_X2
-      case (CalculateType)9:
-        return ("X4");  // CT_X4
-      case (CalculateType)10:
-        return ("X1/X4");  // CT_X1_X4
-      case (CalculateType)11:
-        return ("X2/X4");  // CT_X2_X4
-      case (CalculateType)12:
-        return ("X3/X4");  // CT_X3_X4
-      case (CalculateType)13:
-        return ("X4/X1");  // CT_X4_X1
-      case (CalculateType)14:
-        return ("X4/X2");  // CT_X4_X2
-      case (CalculateType)15:
-        return ("X4/X3");  // CT_X4_X3
+    case (CalculateType)0:
+      return ("X1"); // CT_X1
+    case (CalculateType)1:
+      return ("X2"); // CT_X2
+    case (CalculateType)2:
+      return ("X1/X2"); // CT_X1_X2
+    case (CalculateType)3:
+      return ("X2/X1"); // CT_X2_X1
+    case (CalculateType)4:
+      return ("X3"); // CT_X3
+    case (CalculateType)5:
+      return ("X1/X3"); // CT_X1_X3
+    case (CalculateType)6:
+      return ("X2/X3"); // CT_X2_X3
+    case (CalculateType)7:
+      return ("X3/X1"); // CT_X3_X1
+    case (CalculateType)8:
+      return ("X3/X2"); // CT_X3_X2
+    case (CalculateType)9:
+      return ("X4"); // CT_X4
+    case (CalculateType)10:
+      return ("X1/X4"); // CT_X1_X4
+    case (CalculateType)11:
+      return ("X2/X4"); // CT_X2_X4
+    case (CalculateType)12:
+      return ("X3/X4"); // CT_X3_X4
+    case (CalculateType)13:
+      return ("X4/X1"); // CT_X4_X1
+    case (CalculateType)14:
+      return ("X4/X2"); // CT_X4_X2
+    case (CalculateType)15:
+      return ("X4/X3"); // CT_X4_X3
     }
     return {};
   }
 
   static QString toText(calib::FiitingAlgo v) {
     using calib::FiitingAlgo;
+
+#if 0
     switch (v) {
       case FiitingAlgo::Linear:
         return tr("直线拟合");
@@ -163,6 +165,8 @@ class EnumMappings {
       case FiitingAlgo::Hill:
         return tr("希尔曲线拟合");
     }
+#endif
+
     return {};
   }
 
@@ -170,37 +174,40 @@ class EnumMappings {
   static QString modelExpr(calib::FiitingAlgo v) {
     using calib::FiitingAlgo;
     switch (v) {
-      case FiitingAlgo::Linear:
-        return QStringLiteral("y = k·x + b");
-      case FiitingAlgo::Ploynomial:
-        return QStringLiteral("y = Σ a_n x^n");
-      case FiitingAlgo::Spline:
-        return QStringLiteral(
-            "y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3");
-      case FiitingAlgo::Logistic4P:
-        return QStringLiteral("y = (a - d) / (1 + (x / c)^b) + d");
-      case FiitingAlgo::Logistic5P:
-        return QStringLiteral("y = R + K / (1 + exp(-(A + B ln x + C x)))");
-      case FiitingAlgo::Logistic5PExp:
-        return QStringLiteral(
-            "y = e + a · exp(b·ln x + c·(ln x)^2 + d·(ln x)^3)");
-      case FiitingAlgo::MultiLine:
-        return QStringLiteral("y = k_i x + b_i   (x_i ≤ x < x_{i+1})");
-      case FiitingAlgo::Ploynomial5P:
-        return QStringLiteral(
-            "y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3");
-      case FiitingAlgo::Logistic3P:
-        return QStringLiteral("y = a / (1 + b · exp(-c x))");
-      case FiitingAlgo::MMFModel:
-        return QStringLiteral("y = (a·b + c·x^d) / (b + x^d)");
-      case FiitingAlgo::Logarithm:
-        return QStringLiteral("y = a + b · ln(x)");
-      case FiitingAlgo::Power:
-        return QStringLiteral("y = a · x^b");
-      case FiitingAlgo::Exponential:
-        return QStringLiteral("y = a · exp(b x)");
-      case FiitingAlgo::Hill:
-        return QStringLiteral("y = a · x^b / (c^b + x^b)");
+#if 0
+    case FiitingAlgo::Linear:
+      return QStringLiteral("y = k·x + b");
+    case FiitingAlgo::Ploynomial:
+      return QStringLiteral("y = Σ a_n x^n");
+    case FiitingAlgo::Spline:
+      return QStringLiteral(
+          "y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3");
+    case FiitingAlgo::Logistic4P:
+      return QStringLiteral("y = (a - d) / (1 + (x / c)^b) + d");
+    case FiitingAlgo::Logistic5P:
+      return QStringLiteral("y = R + K / (1 + exp(-(A + B ln x + C x)))");
+    case FiitingAlgo::Logistic5PExp:
+      return QStringLiteral(
+          "y = e + a · exp(b·ln x + c·(ln x)^2 + d·(ln x)^3)");
+    case FiitingAlgo::MultiLine:
+      return QStringLiteral("y = k_i x + b_i   (x_i ≤ x < x_{i+1})");
+    case FiitingAlgo::Ploynomial5P:
+      return QStringLiteral(
+          "y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3");
+    case FiitingAlgo::Logistic3P:
+      return QStringLiteral("y = a / (1 + b · exp(-c x))");
+    case FiitingAlgo::MMFModel:
+      return QStringLiteral("y = (a·b + c·x^d) / (b + x^d)");
+    case FiitingAlgo::Logarithm:
+      return QStringLiteral("y = a + b · ln(x)");
+    case FiitingAlgo::Power:
+      return QStringLiteral("y = a · x^b");
+    case FiitingAlgo::Exponential:
+      return QStringLiteral("y = a · exp(b x)");
+    case FiitingAlgo::Hill:
+      return QStringLiteral("y = a · x^b / (c^b + x^b)");
+
+#endif
     }
     return {};
   }
@@ -244,6 +251,8 @@ class EnumMappings {
   static QVector<QPair<int, QString>> allFiitingAlgo() {
     using calib::FiitingAlgo;
     return {
+
+#if 0
         {(int)FiitingAlgo::Linear, toText(FiitingAlgo::Linear)},
         {(int)FiitingAlgo::Ploynomial, toText(FiitingAlgo::Ploynomial)},
         {(int)FiitingAlgo::Spline, toText(FiitingAlgo::Spline)},
@@ -257,6 +266,9 @@ class EnumMappings {
         {(int)FiitingAlgo::Logarithm, toText(FiitingAlgo::Logarithm)},
         {(int)FiitingAlgo::Power, toText(FiitingAlgo::Power)},
         {(int)FiitingAlgo::Exponential, toText(FiitingAlgo::Exponential)},
-        {(int)FiitingAlgo::Hill, toText(FiitingAlgo::Hill)}};
+        {(int)FiitingAlgo::Hill, toText(FiitingAlgo::Hill)}
+#endif
+
+    };
   }
 };

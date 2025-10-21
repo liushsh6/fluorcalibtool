@@ -3,6 +3,7 @@
 #include <QMessageBox>
 #include <QProxyStyle>
 #include <QStandardItemModel>
+#include <algorithm>
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/RangePo.h"
@@ -70,7 +71,7 @@ void ItemPageWgt::onEnter(EPageModel) {
   }
 
   // 检查数据库数据合法性
-  if (ptr->m_subItemPtrVect.size() == 0 || ptr->m_sampTypePtrVect.size() == 0) {
+  if (ptr->m_subItemPtrVect.size() == 0 || ptr->sampTypeCount() == 0) {
     QMessageBox::critical(this, tr("错误"), "数据库错误！");
     this->setEnabled(false);
     return;
@@ -165,11 +166,12 @@ void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
   if (!item || !ptr) return;
 
   int row = item->row();
-  if (row >= ptr->m_sampTypePtrVect.size()) return;
+  if (row >= ptr->sampTypeCount()) return;
 
-  auto rp = ptr->m_sampTypePtrVect[row];
+  auto rp = ptr->sampTypeAt(row);
 
   rp->m_sampType = static_cast<SampType>(item->data(Qt::EditRole).toInt());
+  ptr->resyncSampTypeList();
 
   this->setValueChange();
 }
@@ -325,7 +327,7 @@ void ItemPageWgt::loadPeakModel(const ItemPtr &ptr) {
 void ItemPageWgt::loadSpTyModel(const ItemPtr &ptr) {
   m_sampTypeModel->blockSignals(true);
 
-  const auto &vect = ptr->m_sampTypePtrVect;
+  const auto &vect = ptr->sampTypePtrs();
   for (int r = 0; r < m_sampTypeMax; ++r) {
     ui->listViewSamp->setRowHidden(r, (r >= vect.size()));
     if (r < vect.size()) {
@@ -610,7 +612,7 @@ void ItemPageWgt::on_btnAddSt_clicked() {
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
   if (!itemPtr) return;
 
-  if (itemPtr->m_sampTypePtrVect.size() >= 6) return;
+  if (itemPtr->sampTypeCount() >= 6) return;
 
   SampTypePtr stPtr;
   if (!m_delSampTypeVect.isEmpty()) {
@@ -622,14 +624,14 @@ void ItemPageWgt::on_btnAddSt_clicked() {
     stPtr->m_itemPtr = itemPtr;
   }
 
-  ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), false);
+  ui->listViewSamp->setRowHidden(itemPtr->sampTypeCount(), false);
   m_sampTypeModel->setData(
-      m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
+      m_sampTypeModel->index(itemPtr->sampTypeCount(), 0),
       (int)stPtr->m_sampType);
   // m_sampTypeModel->setData(
-  //     m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
+  //     m_sampTypeModel->index(itemPtr->sampTypeCount(), 0),
   //     (int)stPtr->m_sampType, Qt::UserRole);
-  itemPtr->m_sampTypePtrVect.append(stPtr);
+  itemPtr->appendSampType(stPtr);
   this->setValueChange();
 }
 
@@ -637,22 +639,24 @@ void ItemPageWgt::on_btnDelSt_clicked() {
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
   if (!itemPtr) return;
 
-  if (itemPtr->m_sampTypePtrVect.size() <= 1) return;
+  if (itemPtr->sampTypeCount() <= 1) return;
 
-  auto stPtr = itemPtr->m_sampTypePtrVect.takeLast();
+  auto stPtr = itemPtr->takeLastSampType();
   m_delSampTypeVect.append(stPtr);
 
-  for (auto siPtr : itemPtr->m_subItemPtrVect) {
-    for (int i = 0; i < siPtr->m_fittingPtrVect.size(); i++) {
-      auto ftPtr = siPtr->m_fittingPtrVect[i];
-      if (stPtr->m_id == ftPtr->m_sampTypePtr->m_id) {
-        ftPtr->m_sampTypePtr.clear();
-        siPtr->m_fittingPtrVect.removeAt(i);
-        break;
-      }
-    }
-  }
+  auto &calibrations = itemPtr->m_calibrationPtrVect;
+  calibrations.erase(
+      std::remove_if(calibrations.begin(), calibrations.end(),
+                     [&](const FittingPtr &fit) {
+                       if (!fit || fit->m_sampTypePtr.isNull()) return false;
+                       const bool match = (stPtr->m_id == fit->m_sampTypePtr->m_id);
+                       if (match) {
+                         fit->m_sampTypePtr.clear();
+                       }
+                       return match;
+                     }),
+      calibrations.end());
 
-  ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
+  ui->listViewSamp->setRowHidden(itemPtr->sampTypeCount(), true);
   this->setValueChange();
 }

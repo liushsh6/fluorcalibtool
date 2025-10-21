@@ -194,17 +194,17 @@ double spline(double *a, int m, double x);
 double multiLine(double *a, int m, double x);
 
 // log4p
-double log4p_t(double *a, int m, double x);  //用于拟合R-R0
+double log4p_t(double *a, int m, double x); // 用于拟合R-R0
 
-double log4p(double *a, int m, double x);  //真正log4p函数
+double log4p(double *a, int m, double x); // 真正log4p函数
 
 // l4p
 double l4p(double *a, int m, double x);
 
 // log5P
-double log5p_t(double *a, int m, double x);  //用于拟合R-R0
+double log5p_t(double *a, int m, double x); // 用于拟合R-R0
 
-double log5p(double *a, int m, double x);  //真正log5p函数
+double log5p(double *a, int m, double x); // 真正log5p函数
 
 // poly5P
 double poly5p(double *a, int m, double x);
@@ -218,7 +218,7 @@ double exp5p(double *a, int m, double x);
 //************************************************************//
 // 曲线拟合
 //************************************************************//
-bool linefit(double *a, double *x, double *y, int n);
+bool linefit(double *a, const double *x, const double *y, int n);
 
 bool nlinfit(double (*fun)(double *a, int m, double x), double *a, int m,
              double *x, double *y, int n);
@@ -268,7 +268,7 @@ bool DoGausEquation(int lRabkNum, double *A, double *B, double *X);
 //************************************************************//
 // 辅助函数
 //************************************************************//
-//求N阶均差
+// 求N阶均差
 bool GetNDiffer(int lDataNum, double *fArrX, double *fArrY,
                 int *fArrParaSuffixs, int lN, double *fRetResult);
 

@@ -178,14 +178,15 @@ class ItemInfoHtmlRenderer {
     }
 
     // 四、样本类型
-    if (!itPtr->m_sampTypePtrVect.isEmpty()) {
+    if (!itPtr->sampTypesEmpty()) {
       h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
       h += trrow(QString("<td bgcolor=\"%1\"><b>%2</b></td>")
                      .arg(opt.sectionBg, esc(tr("四、样本类型"))));
 
       QStringList sampList;
-      for (auto stPtr : itPtr->m_sampTypePtrVect) {
+      const auto &sampTypeVect = itPtr->sampTypePtrs();
+      for (const auto &stPtr : sampTypeVect) {
         sampList << EnumMappings::toText(stPtr->m_sampType);
       }
 
@@ -274,13 +275,8 @@ class ItemInfoHtmlRenderer {
     }
 
     // 六、拟合目录
-    FittingPtrVect allFittingVect;
-    if (!itPtr->m_subItemPtrVect.isEmpty()) {
-      for (const auto& sitPtr : itPtr->m_subItemPtrVect) {
-        for (const auto& fitPtr : sitPtr->m_fittingPtrVect) {
-          allFittingVect << fitPtr;
-        }
-      }
+    FittingPtrVect allFittingVect = itPtr->m_calibrationPtrVect;
+    if (!allFittingVect.isEmpty()) {
 
       h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
@@ -293,12 +289,16 @@ class ItemInfoHtmlRenderer {
         QStringList links;
         for (int i = 0; i < allFittingVect.size(); ++i) {
           const auto& fitPtr = allFittingVect[i];
+          const QString subName = (fitPtr && fitPtr->m_subItemPtr)
+                                      ? fitPtr->m_subItemPtr->m_name
+                                      : QStringLiteral("-");
+          const QString sampText =
+              (fitPtr && fitPtr->m_sampTypePtr)
+                  ? EnumMappings::toText(fitPtr->m_sampTypePtr->m_sampType)
+                  : QStringLiteral("-");
           links << QString("<a href=\"#C%1\">%2</a>")
                        .arg(i + 1)
-                       .arg(esc(tr("%1 · %2")
-                                    .arg(fitPtr->m_subItemPtr->m_name)
-                                    .arg(EnumMappings::toText(
-                                        fitPtr->m_sampTypePtr->m_sampType))));
+                       .arg(esc(tr("%1 · %2").arg(subName, sampText)));
         }
         h += trrow(
             QString("<td>%1</td>")
@@ -318,9 +318,14 @@ class ItemInfoHtmlRenderer {
                        .arg(opt.sectionBg,
                             esc(tr("组合%1：%2 · %3")
                                     .arg(i + 1)
-                                    .arg(fitPtr->m_subItemPtr->m_name)
-                                    .arg(EnumMappings::toText(
-                                        fitPtr->m_sampTypePtr->m_sampType)))));
+                                    .arg(fitPtr && fitPtr->m_subItemPtr
+                                             ? fitPtr->m_subItemPtr->m_name
+                                             : QStringLiteral("-"))
+                                    .arg(fitPtr && fitPtr->m_sampTypePtr
+                                             ? EnumMappings::toText(
+                                                   fitPtr->m_sampTypePtr
+                                                       ->m_sampType)
+                                             : QStringLiteral("-")))));
 
         QString r;
         r += kv(tr("拟合算法"), EnumMappings::toText(fitPtr->m_calibMethon), 10,

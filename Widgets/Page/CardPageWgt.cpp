@@ -4,6 +4,7 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QSerialPortInfo>
+#include <exception>
 #include <cstring>
 
 #include "Database/Po/PeakPo.h"
@@ -14,6 +15,7 @@
 #include "Database/QrPo/QrCtrl.h"
 #include "Middle/Service/DataSrv.h"
 #include "QrCode/QrCodeItem.h"
+#include "QrCode/QrEncoder.h"
 #include "QrCode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
 
@@ -138,19 +140,7 @@ void CardPageWgt::readData(QByteArray buf) {
                       .arg(ptr->m_code)
                       .arg(ptr->m_expiration.toString()));
 
-  // 2.建立关系
-  for (auto siPtr : ptr->m_subItemPtrVect) {
-    auto fitSize =
-        std::min(siPtr->m_fittingPtrVect.size(), ptr->m_sampTypePtrVect.size());
-    for (int i = 0; i < fitSize; i++) {
-      auto ftPtr = siPtr->m_fittingPtrVect[i];
-      ftPtr->m_subItemPtr = siPtr;
-      ftPtr->m_sampTypePtr = ptr->m_sampTypePtrVect[i];
-      ptr->m_sampTypePtrVect[i]->m_fittingPtrVect.append(ftPtr);
-    }
-  }
-
-  // 3.可视化数据
+  // 2.可视化数据
   ui->letName->setText(ptr->m_name);
   ui->letBatch->setText(ptr->m_batchNumber);
   ui->letCode->setText(ptr->m_code);
@@ -441,18 +431,15 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     this->appendMsg(
         QString("生成二维码(%1byte)：%2").arg(stdStrBuf.size()).arg(strBuf));
   } else if (ui->cbbDevice->currentData().toInt() == 1) {
-    ItemPtr ptr = DataSrv::instance().itemPtr();
-
-    QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
-    out.setVersion(QDataStream::Qt_4_0);
-    out.setByteOrder(QDataStream::BigEndian);
-    out.setFloatingPointPrecision(QDataStream::SinglePrecision);
-    out << cg_scanVersion;
-    item_io::serializeItemPo(out, ptr);
-
-    LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
-    m_dataBuffer = qCompress(m_dataBuffer, 9);
-    stdStrBuf = m_dataBuffer.toBase64().toStdString();
+    try {
+      stdStrBuf = qr::encodeItemToBase45(ptr);
+    } catch (const std::exception& ex) {
+      LOG_WARN << "encodeItemToBase45 failed:" << ex.what();
+      QMessageBox::warning(this, tr("警告"),
+                           tr("二维码打包失败：%1")
+                               .arg(QString::fromUtf8(ex.what())));
+      return;
+    }
 
     if (stdStrBuf.size() > 2463) {
       QMessageBox::warning(this, tr("警告"),
@@ -462,7 +449,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
     this->appendMsg(QString(tr("准备二维码(%1byte)：%2"))
                         .arg(stdStrBuf.size())
-                        .arg(QString(m_dataBuffer.toBase64())));
+                        .arg(QString::fromStdString(stdStrBuf)));
   } else if (ui->cbbDevice->currentData().toInt() == 2) {
     QrModel model;
     QrCtrl::convertItemToQrModel(ptr, model);
@@ -491,9 +478,9 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   std::string filePath = "out.png";
   std::string errStr;
   if (QrCodeSrv::writeQrCode(stdStrBuf, filePath, errStr)) {
-    // if (QrCodeSrv::writeQrCode(compData.toStdString(), filePath, errStr)) {
-    // QMessageBox::warning(this, tr("警告"), QString::fromStdString(errStr));
-    QMessageBox::warning(this, tr("警告"), tr("无法生成带中文的二维码！"));
+    QString msg = errStr.empty() ? tr("无法生成二维码！")
+                                 : QString::fromStdString(errStr);
+    QMessageBox::warning(this, tr("警告"), msg);
     return;
   }
 
@@ -537,28 +524,29 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
   } else {
     // TODO：数据合法性验证，继续加强并封装好，在其他页面也需要添加同等验证
     if (m_tempItemPtr->m_subItemPtrVect.size() == 0 ||
-        m_tempItemPtr->m_sampTypePtrVect.size() == 0) {
+        m_tempItemPtr->sampTypeCount() == 0) {
       QMessageBox::warning(this, tr("提示"),
                            QString(tr("数据存在问题，样本或子项目不存在！")));
       return;
     } else {
       int lastNum = -1;
       for (auto sitPtr : m_tempItemPtr->m_subItemPtrVect) {
-        if (sitPtr->m_fittingPtrVect.size() == 0) {
+        auto fits = m_tempItemPtr->calibrationsForSubItem(sitPtr->m_id);
+        if (fits.size() == 0) {
           QMessageBox::warning(this, tr("提示"),
                                QString(tr("数据存在问题，缺少拟合数据！")));
           return;
         }
 
         if (lastNum == -1) {
-          lastNum = sitPtr->m_fittingPtrVect.size();
+          lastNum = fits.size();
         } else {
-          if (lastNum != sitPtr->m_fittingPtrVect.size()) {
+          if (lastNum != fits.size()) {
             QMessageBox::warning(this, tr("提示"),
                                  QString(tr("数据存在问题，缺少拟合数据！")));
             return;
           } else {
-            lastNum = sitPtr->m_fittingPtrVect.size();
+            lastNum = fits.size();
           }
         }
 
