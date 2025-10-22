@@ -80,16 +80,15 @@ set(SRCS
     Database/Po/SampTypePo.cpp
     Database/Po/SubItemPo.cpp
     Database/Po/FittPointPo.cpp
-    Database/QrPo/QrCtrl.cpp
-    Database/QrPo/QrModel.cpp
+    Database/Codec/ItemPackageCodec.cpp
+    Middle/Model/ItemModel.cpp
+    Middle/Model/RangeModel.cpp
     Middle/Delegate/ButtonDelegate.cpp
     Middle/Delegate/ComboBoxDelegate.cpp
     Middle/Delegate/DoubleSpinBoxDelegate.cpp
     Middle/Delegate/EnumDelegate.cpp
     Middle/Delegate/LineEditDelegate.cpp
     Middle/Delegate/SpinBoxDelegate.cpp
-    Middle/Model/ItemModel.cpp
-    Middle/Model/RangeModel.cpp
     Middle/Service/DataSrv.cpp
     Public/Algorithm/Alg/AlgUtil.cpp
     Public/Algorithm/Alg/CurveFitting.cpp
@@ -111,7 +110,6 @@ set(SRCS
     Public/QrCode/CalibrateParam.cpp
     Public/QrCode/QrCodeCombo.cpp
     Public/QrCode/QrCodeItem.cpp
-    Public/QrCode/QrEncoder.cpp
     Public/QrCode/QrCodeSrv.cpp
     Public/Settings/DbgCfg.cpp
     Public/Settings/LogCfg.cpp
@@ -154,10 +152,9 @@ set(HDRS
     Database/Po/SubItemPo.h
     Database/Po/FittPointPo.h
     Database/QrPo/ItemInfoHtmlRenderer.h
-    Database/QrPo/ItemPoIO.h
     Database/QrPo/PoEnumMappings.h
-    Database/QrPo/QrCtrl.h
-    Database/QrPo/QrModel.h
+    Database/Codec/ItemPackageCodec.h
+
     Middle/Delegate/ButtonDelegate.h
     Middle/Delegate/ComboBoxDelegate.h
     Middle/Delegate/DoubleSpinBoxDelegate.h
@@ -208,7 +205,6 @@ set(HDRS
     Public/QrCode/GlobalEnum.h
     Public/QrCode/QrCodeCombo.h
     Public/QrCode/QrCodeItem.h
-    Public/QrCode/QrEncoder.h
     Public/QrCode/QrCodeSrv.h
     Public/Settings/AppConfig.h
     Public/Settings/DbgCfg.h

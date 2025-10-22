@@ -53,9 +53,9 @@ public:
   PeakType m_bottomPeakType = PeakType::PT_X1; /** 加样峰值类别 **/
 
   /*-------- 关联参数 --------*/
-  QString m_sampTypeList;          /** 样本类型列表 **/
-  SubItemPtrVect m_subItemPtrVect; /** 项目列表 1->n **/
-  PeakPtrVect m_peakPtrVect;       /** 峰值列表 1->n **/
+  PeakPtrVect m_peakPtrVect;         /** 峰值列表 1->n **/
+  SubItemPtrVect m_subItemPtrVect;   /** 项目列表 1->n **/
+  SampTypePtrVect m_sampTypePtrVect; /** 项目类型 1->n **/
 
   /*-------- 定标参数（独立块） --------*/
   FittingPtrVect m_calibrationPtrVect; /** 定标数据集合 **/
@@ -72,17 +72,10 @@ public:
 
   FittingPtrVect calibrationsForSubItem(qint64 subItemId) const;
   FittingPtrVect calibrationsForSampleType(qint64 sampTypeId) const;
-  FittingPtrVect calibrationsForPair(qint64 subItemId, qint64 sampTypeId) const;
+  FittingPtrVect calibrationsForPair(qint64 subItemId,
+                                     qint64 sampTypeId) const;
   void addCalibration(const FittingPtr &fit);
   void removeCalibrationById(qint64 fittingId);
-
-private:
-  void ensureSampTypeCache() const;
-  void syncSampTypeListFromCache();
-
-private:
-  mutable QString m_sampTypeCacheSnapshot;
-  mutable SampTypePtrVect m_sampTypeCache;
 };
 
 typedef QSharedPointer<ItemPo> ItemPtr;

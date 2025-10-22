@@ -4,23 +4,21 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QSerialPortInfo>
-#include <exception>
 #include <cstring>
+#include <exception>
+#include <string>
 
+#include "Database/QrPo/ItemInfoHtmlRenderer.h"
+#include "Database/Codec/ItemPackageCodec.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SubItemPo.h"
-#include "Database/QrPo/ItemInfoHtmlRenderer.h"
-#include "Database/QrPo/QrCtrl.h"
+
 #include "Middle/Service/DataSrv.h"
 #include "QrCode/QrCodeItem.h"
-#include "QrCode/QrEncoder.h"
 #include "QrCode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
-
-// ok
-#include "Database/QrPo/ItemPoIO.h"
 
 const quint8 cg_cardVersion = 0x01;
 const quint8 cg_scanVersion = 0x01;
@@ -83,9 +81,12 @@ void CardPageWgt::initCardReader() {
   connect(&CardReader::instance(), &CardReader::readReady, this,
           &CardPageWgt::readData);
   connect(&CardReader::instance(), &CardReader::closing, this, [=]() {
-    if (ui->btnOpenSerial->text() == tr("关闭")) this->serialClose();
-    if (ui->btnWriteCard->text() == tr("结束写卡")) this->writeClose();
-    if (ui->btnReadCard->text() == tr("结束验卡")) this->readClose();
+    if (ui->btnOpenSerial->text() == tr("关闭"))
+      this->serialClose();
+    if (ui->btnWriteCard->text() == tr("结束写卡"))
+      this->writeClose();
+    if (ui->btnReadCard->text() == tr("结束验卡"))
+      this->readClose();
 
     this->appendMsg(tr("串口已经断开..."));
   });
@@ -108,7 +109,7 @@ void CardPageWgt::readData(QByteArray buf) {
   buf.remove(buf.size() - 2, 2);
   LOG_DEBUG << buf.size() << buf.toHex();
 
-  m_dataBuffer = qUncompress(buf);
+  m_dataBuffer = buf;
   LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
 
   QBuffer buffer1(&m_dataBuffer);
@@ -130,9 +131,34 @@ void CardPageWgt::readData(QByteArray buf) {
     return;
   }
 
-  // 1.解析出试剂
+  quint8 hasData = 0;
+  in >> hasData;
+  if (!hasData) {
+    this->appendMsg(tr("卡数据为空"));
+    m_curSta = ReadReady;
+    m_cardTimer->start(1000);
+    return;
+  }
+
+  quint32 rawSize = 0;
+  in >> rawSize;
+  QByteArray compressed;
+  in >> compressed;
+
   ItemPtr ptr;
-  item_io::deserializeItemPo(in, ptr);
+  try {
+    auto proto = item_io::ItemPackageCodec::cardToProto(
+        rawSize, std::string(compressed.constData(), compressed.size()));
+    ptr = item_io::ItemPackageCodec::protoToItem(proto);
+  } catch (const std::exception &ex) {
+    const QString err =
+        tr("解析卡数据失败: %1").arg(QString::fromUtf8(ex.what()));
+    this->appendMsg(err);
+    QMessageBox::warning(this, tr("提示"), err);
+    m_curSta = ReadReady;
+    m_cardTimer->start(1000);
+    return;
+  }
   this->appendMsg(QString(tr("读到(%1byte)：%2, [%3, %4], %5"))
                       .arg(buf.size())
                       .arg(ptr->m_batchNumber)
@@ -151,7 +177,7 @@ void CardPageWgt::readData(QByteArray buf) {
   m_tempItemPtr = ptr;
 
   QString html = ItemInfoHtmlRenderer::buildHtml(m_tempItemPtr);
-  ui->textBrowser_2->setOpenExternalLinks(true);  // 若有链接
+  ui->textBrowser_2->setOpenExternalLinks(true); // 若有链接
   ui->textBrowser_2->setHtml(html);
 
   ui->btnReview_2->setEnabled(true);
@@ -177,10 +203,35 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         out.setByteOrder(QDataStream::BigEndian);
         out.setFloatingPointPrecision(QDataStream::SinglePrecision);
         out << cg_cardVersion;
-        item_io::serializeItemPo(out, ptr);
+        out << static_cast<quint8>(ptr ? 1 : 0);
+
+        if (ptr.isNull()) {
+          const QString err = tr("序列化卡数据失败: 空指针");
+          this->appendMsg(err);
+          QMessageBox::warning(this, tr("提示"), err);
+          m_curSta = WriteReady;
+          m_cardTimer->start(1000);
+          return;
+        }
+
+        try {
+          auto proto = item_io::ItemPackageCodec::itemToProto(ptr);
+          auto payload = item_io::ItemPackageCodec::protoToCard(proto);
+          out << static_cast<quint32>(payload.rawSize);
+          QByteArray compressed(payload.compressed.data(),
+                                static_cast<int>(payload.compressed.size()));
+          out << compressed;
+        } catch (const std::exception &ex) {
+          const QString err =
+              tr("序列化卡数据失败: %1").arg(QString::fromUtf8(ex.what()));
+          this->appendMsg(err);
+          QMessageBox::warning(this, tr("提示"), err);
+          m_curSta = WriteReady;
+          m_cardTimer->start(1000);
+          return;
+        }
 
         LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
-        m_dataBuffer = qCompress(m_dataBuffer);
 
         // 判断卡型号
         // if (CardReader::cardType(m_cardUid) == 0x00) {
@@ -252,43 +303,42 @@ void CardPageWgt::setSerialControlsEnabled(bool enabled) {
 QString CardPageWgt::getStatusMessage(HXW523::CardStatus status) const {
   QString text;
   switch (status) {
-    case HXW523::ECS_NoCard:
-      text = tr("卡片不存在！");
-      break;
-    case HXW523::ECS_Success:
-      // return;
-      break;
-    case HXW523::ECS_ParmFail:
-      text = tr("命令参数错误！");
-      break;
-    case HXW523::ECS_ReadFail:
-      text = tr("读扇区失败！");
-      break;
-    case HXW523::ECS_WriteFail:
-      text = tr("写扇区失败！");
-      break;
-    case HXW523::ECS_PassedFail:
-      text = tr("验证密码失败，请检查卡大小！");
-      break;
-    case HXW523::ECS_CardNoRegi:
-      text = tr("卡片未注册！");
-      break;
-    case HXW523::ECS_Reserved0:
-      text = tr("钱包初始化地址错误！");
-      break;
-    case HXW523::ECS_Reserved1:
-      text = tr("充值超过上限！");
-      break;
-    case HXW523::ECS_Reserved2:
-      text = tr("卡片余额不足！");
-      break;
-    case HXW523::ECS_Reserved3:
-      text = tr("充值失败！");
-      break;
-    case HXW523::ECS_Reserved4:
-      text = tr("扣费失败！");
-      break;
-      break;
+  case HXW523::ECS_NoCard:
+    text = tr("卡片不存在！");
+    break;
+  case HXW523::ECS_Success:
+    // return;
+    break;
+  case HXW523::ECS_ParmFail:
+    text = tr("命令参数错误！");
+    break;
+  case HXW523::ECS_ReadFail:
+    text = tr("读扇区失败！");
+    break;
+  case HXW523::ECS_WriteFail:
+    text = tr("写扇区失败！");
+    break;
+  case HXW523::ECS_PassedFail:
+    text = tr("验证密码失败，请检查卡大小！");
+    break;
+  case HXW523::ECS_CardNoRegi:
+    text = tr("卡片未注册！");
+    break;
+  case HXW523::ECS_Reserved0:
+    text = tr("钱包初始化地址错误！");
+    break;
+  case HXW523::ECS_Reserved1:
+    text = tr("充值超过上限！");
+    break;
+  case HXW523::ECS_Reserved2:
+    text = tr("卡片余额不足！");
+    break;
+  case HXW523::ECS_Reserved3:
+    text = tr("充值失败！");
+    break;
+  case HXW523::ECS_Reserved4:
+    text = tr("扣费失败！");
+    break;
   }
   return text;
 }
@@ -365,9 +415,6 @@ void CardPageWgt::initDevice(DeviceType dev) {
   // if (dev == DeviceType::DT_Fluor) {
   ui->cbbDevice->addItem(tr("荧光项目"), 0);
   ui->cbbDevice->addItem(tr("荧光信息"), 1);
-  // } else {
-  ui->cbbDevice->addItem(tr("手持荧光"), 2);
-  // }
 }
 
 void CardPageWgt::appendMsg(QString msg) {
@@ -432,12 +479,12 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
         QString("生成二维码(%1byte)：%2").arg(stdStrBuf.size()).arg(strBuf));
   } else if (ui->cbbDevice->currentData().toInt() == 1) {
     try {
-      stdStrBuf = qr::encodeItemToBase45(ptr);
-    } catch (const std::exception& ex) {
+      stdStrBuf = item_io::ItemPackageCodec::itemToQrPayload(ptr);
+    } catch (const std::exception &ex) {
       LOG_WARN << "encodeItemToBase45 failed:" << ex.what();
-      QMessageBox::warning(this, tr("警告"),
-                           tr("二维码打包失败：%1")
-                               .arg(QString::fromUtf8(ex.what())));
+      QMessageBox::warning(
+          this, tr("警告"),
+          tr("二维码打包失败：%1").arg(QString::fromUtf8(ex.what())));
       return;
     }
 
@@ -450,27 +497,6 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     this->appendMsg(QString(tr("准备二维码(%1byte)：%2"))
                         .arg(stdStrBuf.size())
                         .arg(QString::fromStdString(stdStrBuf)));
-  } else if (ui->cbbDevice->currentData().toInt() == 2) {
-    QrModel model;
-    QrCtrl::convertItemToQrModel(ptr, model);
-    char *buf = serializeQrModel(&model);
-
-    QrModel model2;
-    int isOk = deserializeQrModel(buf, &model2);
-    if (!isOk) {
-      // 二维码生成失败
-      return;
-    }
-
-    stdStrBuf = buf;
-
-    this->appendMsg(QString("生成二维码(%1byte)：%2")
-                        .arg(stdStrBuf.size())
-                        .arg(QString::fromStdString(stdStrBuf)));
-
-    if (stdStrBuf.size() >= 1023) {
-      QMessageBox::warning(this, tr("警告"), tr("数据太大无法生成二维码！"));
-    }
   } else
     return;
 
@@ -498,7 +524,7 @@ void CardPageWgt::on_btnSaveQRcode_clicked() {
 void CardPageWgt::on_btnReview_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   QString html = ItemInfoHtmlRenderer::buildHtml(ptr);
-  ui->textBrowser_2->setOpenExternalLinks(true);  // 若有链接
+  ui->textBrowser_2->setOpenExternalLinks(true); // 若有链接
   ui->textBrowser_2->setHtml(html);
 }
 
@@ -585,6 +611,6 @@ void CardPageWgt::on_btnReview_2_clicked() {
   }
 
   QString html = ItemInfoHtmlRenderer::buildHtml(m_tempItemPtr);
-  ui->textBrowser_2->setOpenExternalLinks(true);  // 若有链接
+  ui->textBrowser_2->setOpenExternalLinks(true); // 若有链接
   ui->textBrowser_2->setHtml(html);
 }
