@@ -9,7 +9,7 @@
       "compileCommands": "${workspaceFolder}/build/ubuntu-gcc-debug/compile_commands.json",
       "includePath": [
         "${workspaceFolder}/**",
-  "${workspaceFolder}/ThirdParty/protobuf/linux/include",
+        "${workspaceFolder}/ThirdParty/protobuf/linux/include",
         "${workspaceFolder}/build/ubuntu-gcc-debug"
       ],
       "browse": {
@@ -29,7 +29,7 @@
       "compileCommands": "${workspaceFolder}/build/ubuntu-gcc-release/compile_commands.json",
       "includePath": [
         "${workspaceFolder}/**",
-  "${workspaceFolder}/ThirdParty/protobuf/linux/include",
+        "${workspaceFolder}/ThirdParty/protobuf/linux/include",
         "${workspaceFolder}/build/ubuntu-gcc-release"
       ],
       "browse": {
