@@ -20,12 +20,16 @@
 #include "Widgets/Page/ItemPageWgt.h"
 #include "Widgets/Page/MeasPageWgt.h"
 #include "ui_MainWindow.h"
+#include "version.hpp"
 
 // PO
+#include "Database/Po/FittPointPo.h"
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
+#include "Database/Po/RawDataPo.h"
+#include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
 
 // Comm
@@ -71,7 +75,7 @@ MainWindow::MainWindow(QWidget *parent)
 
   if (!m.fit(x, y, 5)) {
     std::puts("fit failed");
-    return ;
+    return;
   }
 
   std::printf("f(10)=%.3f\n", m.forward(10.0));
@@ -81,13 +85,13 @@ MainWindow::MainWindow(QWidget *parent)
   size_t n = 0;
   if (!m.serialize(buf, sizeof(buf), &n)) {
     std::puts("ser failed");
-    return ;
+    return;
   }
 
   fitting::LinearModel m2;
   if (!m2.deserialize(buf, n)) {
     std::puts("de-ser failed");
-    return ;
+    return;
   }
   std::printf("after load: f(1.5)=%.3f\n", m2.forward(1.5));
 }
@@ -96,7 +100,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   resize(1480, 870);
-  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg("V1.6"));
+  setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg(APP_VERSION_STR));
 
   // QFile file(":/Res/app.qss");  // 或磁盘路径
   // if (file.open(QIODevice::ReadOnly)) {
@@ -131,6 +135,7 @@ void MainWindow::createDb() {
   qx::dao::create_table<RangePo>();
   qx::dao::create_table<FittingPo>();
   qx::dao::create_table<RawDataPo>();
+  qx::dao::create_table<FittPointPo>();
 
   QSqlDatabase db = qx::QxSqlDatabase::getSingleton()->getDatabase();
   QSqlQuery query(db);

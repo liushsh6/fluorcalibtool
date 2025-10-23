@@ -1,5 +1,11 @@
 ﻿cmake_minimum_required(VERSION 3.20)
-project(FluorCalibTool LANGUAGES C CXX)
+project(FluorCalibTool VERSION 1.7 LANGUAGES C CXX)
+
+configure_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/version.hpp.in
+  ${CMAKE_BINARY_DIR}/version.hpp
+  @ONLY
+)
 
 
 set(CMAKE_AUTOMOC ON)
