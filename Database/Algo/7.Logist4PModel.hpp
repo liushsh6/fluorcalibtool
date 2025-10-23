@@ -111,6 +111,22 @@ public:
     }
   }
 
+  bool format_params(char *out, size_t cap) const {
+    char *ptr = out;
+    std::size_t remain = cap;
+    const auto &p = params();
+    if (!detail::append_format(ptr, remain,
+                               "logist4p:a=%.6g,b=%.6g,c=%.6g,d=%.6g",
+                               double(p.a()), double(p.b()), double(p.c()),
+                               double(p.d())))
+      return false;
+    if (m_forceR0 &&
+        !detail::append_format(ptr, remain, ";forceR0=true"))
+      return false;
+    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+                                 domain_low(), domain_high());
+  }
+
 private:
   bool m_forceR0;
 };

@@ -47,6 +47,17 @@ public:
       return std::numeric_limits<double>::quiet_NaN();
     return (y - b) / k;
   }
+
+  bool format_params(char *out, size_t cap) const {
+    char *ptr = out;
+    std::size_t remain = cap;
+    const auto &p = params();
+    if (!detail::append_format(ptr, remain, "linear:k=%.6g,b=%.6g",
+                               double(p.k()), double(p.b())))
+      return false;
+    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+                                 domain_low(), domain_high());
+  }
 };
 
 } // namespace fitting

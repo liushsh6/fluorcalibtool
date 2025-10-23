@@ -32,21 +32,28 @@ void SignalAnalyzer::clearPeakWindows() {
     win = PeakWindow{};
 }
 
-std::vector<uint16_t>
+SignalAnalyzer::SampleView
 SignalAnalyzer::findPeaks(const uint16_t *samples, std::size_t count,
                           bool removeBaseline) {
-  m_peaks.clear();
+  m_peakCount = 0;
+  m_rawSize = 0;
   if (!samples || count == 0)
-    return m_peaks;
+    return SampleView{m_peaks.data(), m_peakCount};
 
-  m_rawSignal.assign(samples, samples + count);
+  if (count > kMaxSamples)
+    count = kMaxSamples;
+  for (std::size_t i = 0; i < count; ++i)
+    m_rawSignal[i] = samples[i];
+  m_rawSize = count;
+
   m_maxSignal = 0;
-  for (auto value : m_rawSignal)
-    m_maxSignal = std::max(m_maxSignal, value);
+  for (std::size_t i = 0; i < m_rawSize; ++i)
+    m_maxSignal = std::max<uint16_t>(m_maxSignal, m_rawSignal[i]);
 
   if (removeBaseline) {
-    m_baseLine = baselineFromFlat(m_rawSignal);
-    for (auto &value : m_rawSignal) {
+    m_baseLine = baselineFromFlat(m_rawSignal.data(), m_rawSize);
+    for (std::size_t i = 0; i < m_rawSize; ++i) {
+      uint16_t &value = m_rawSignal[i];
       value = (value > m_baseLine) ? (value - m_baseLine) : 0;
     }
   } else {
@@ -57,34 +64,33 @@ SignalAnalyzer::findPeaks(const uint16_t *samples, std::size_t count,
     const auto &win = m_windows[i];
     if (!win.active)
       continue;
-    std::size_t start = clamp_index(win.start, 0, m_rawSignal.size());
-    std::size_t end = clamp_index(win.end, start, m_rawSignal.size());
-    m_peaks.push_back(static_cast<uint16_t>(findHighestPeak(start, end)));
+    std::size_t start = clamp_index(win.start, 0, m_rawSize);
+    std::size_t end = clamp_index(win.end, start, m_rawSize);
+    if (m_peakCount < m_peaks.size())
+      m_peaks[m_peakCount++] =
+          static_cast<uint16_t>(findHighestPeak(start, end));
   }
 
-  return m_peaks;
+  return SampleView{m_peaks.data(), m_peakCount};
 }
 
-std::vector<uint16_t>
-SignalAnalyzer::findPeaks(const std::vector<uint16_t> &samples,
-                          bool removeBaseline) {
-  return findPeaks(samples.data(), samples.size(), removeBaseline);
-}
-
-std::vector<uint16_t>
+SignalAnalyzer::SampleView
 SignalAnalyzer::findPeaksBytes(const uint8_t *rawBytes, std::size_t byteCount,
                                bool removeBaseline) {
-  m_peaks.clear();
+  m_peakCount = 0;
+  m_rawSize = 0;
   if (!rawBytes || byteCount < 4 || (byteCount & 1))
-    return m_peaks;
+    return SampleView{m_peaks.data(), m_peakCount};
 
-  const std::size_t sampleCount = byteCount / 2;
+  std::size_t sampleCount = byteCount / 2;
   if (sampleCount <= 2)
-    return m_peaks;
+    return SampleView{m_peaks.data(), m_peakCount};
+  if (sampleCount - 2 > kMaxSamples)
+    sampleCount = kMaxSamples + 2;
 
-  m_rawSignal.resize(sampleCount - 2);
+  m_rawSize = sampleCount - 2;
   m_maxSignal = 0;
-  for (std::size_t i = 0; i < m_rawSignal.size(); ++i) {
+  for (std::size_t i = 0; i < m_rawSize; ++i) {
     const std::size_t byteIndex = (i + 2) * 2;
     const uint16_t value = static_cast<uint16_t>(
         (static_cast<uint16_t>(rawBytes[byteIndex]) << 8) |
@@ -94,8 +100,9 @@ SignalAnalyzer::findPeaksBytes(const uint8_t *rawBytes, std::size_t byteCount,
   }
 
   if (removeBaseline) {
-    m_baseLine = baselineFromFlat(m_rawSignal);
-    for (auto &value : m_rawSignal) {
+    m_baseLine = baselineFromFlat(m_rawSignal.data(), m_rawSize);
+    for (std::size_t i = 0; i < m_rawSize; ++i) {
+      uint16_t &value = m_rawSignal[i];
       value = (value > m_baseLine) ? (value - m_baseLine) : 0;
     }
   } else {
@@ -106,17 +113,19 @@ SignalAnalyzer::findPeaksBytes(const uint8_t *rawBytes, std::size_t byteCount,
     const auto &win = m_windows[i];
     if (!win.active)
       continue;
-    std::size_t start = clamp_index(win.start, 0, m_rawSignal.size());
-    std::size_t end = clamp_index(win.end, start, m_rawSignal.size());
-    m_peaks.push_back(static_cast<uint16_t>(findHighestPeak(start, end)));
+    std::size_t start = clamp_index(win.start, 0, m_rawSize);
+    std::size_t end = clamp_index(win.end, start, m_rawSize);
+    if (m_peakCount < m_peaks.size())
+      m_peaks[m_peakCount++] =
+          static_cast<uint16_t>(findHighestPeak(start, end));
   }
 
-  return m_peaks;
+  return SampleView{m_peaks.data(), m_peakCount};
 }
 
-std::vector<double> SignalAnalyzer::calcPeakResult(PeakAlgor algo) {
+SignalAnalyzer::ResultView SignalAnalyzer::calcPeakResult(PeakAlgor algo) {
   auto safeVal = [&](PeakType type, std::size_t idx) -> double {
-    if (idx >= m_peaks.size())
+    if (idx >= m_peakCount)
       return 0.0;
     switch (algo) {
     case PeakAlgor::PCM_Peak:
@@ -134,32 +143,35 @@ std::vector<double> SignalAnalyzer::calcPeakResult(PeakAlgor algo) {
   m_x3 = safeVal(PeakType::PT_X3, 2);
   m_x4 = safeVal(PeakType::PT_X4, 3);
 
-  return {m_x1, m_x2, m_x3, m_x4};
+  m_peakValues[0] = m_x1;
+  m_peakValues[1] = m_x2;
+  m_peakValues[2] = m_x3;
+  m_peakValues[3] = m_x4;
+  return ResultView{m_peakValues.data(), m_peakValueCount};
 }
 
 double SignalAnalyzer::calcFinalResult(CalculateType calcType) {
-  return calcResult(calcType, m_x1, m_x2, m_x3, m_x4);
+  return SignalAnalyzer::calcResult(calcType, m_x1, m_x2, m_x3, m_x4);
 }
 
-std::vector<double> SignalAnalyzer::calcFinalResultAll() {
-  std::vector<double> rst(16, 0.0);
-  rst[0] = m_x1;
-  rst[1] = m_x2;
-  rst[2] = m_x1 / (m_x2 == 0.0 ? 1.0 : m_x2);
-  rst[3] = m_x2 / (m_x1 == 0.0 ? 1.0 : m_x1);
-  rst[4] = m_x3;
-  rst[5] = m_x1 / (m_x3 == 0.0 ? 1.0 : m_x3);
-  rst[6] = m_x3 / (m_x1 == 0.0 ? 1.0 : m_x1);
-  rst[7] = m_x2 / (m_x3 == 0.0 ? 1.0 : m_x3);
-  rst[8] = m_x3 / (m_x2 == 0.0 ? 1.0 : m_x2);
-  rst[9] = m_x4;
-  rst[10] = m_x1 / (m_x4 == 0.0 ? 1.0 : m_x4);
-  rst[11] = m_x2 / (m_x4 == 0.0 ? 1.0 : m_x4);
-  rst[12] = m_x3 / (m_x4 == 0.0 ? 1.0 : m_x4);
-  rst[13] = m_x4 / (m_x1 == 0.0 ? 1.0 : m_x1);
-  rst[14] = m_x4 / (m_x2 == 0.0 ? 1.0 : m_x2);
-  rst[15] = m_x4 / (m_x3 == 0.0 ? 1.0 : m_x3);
-  return rst;
+SignalAnalyzer::ResultView SignalAnalyzer::calcFinalResultAll() {
+  m_finalValues[0] = m_x1;
+  m_finalValues[1] = m_x2;
+  m_finalValues[2] = (m_x2 == 0.0 ? 0.0 : m_x1 / m_x2);
+  m_finalValues[3] = (m_x1 == 0.0 ? 0.0 : m_x2 / m_x1);
+  m_finalValues[4] = m_x3;
+  m_finalValues[5] = (m_x3 == 0.0 ? 0.0 : m_x1 / m_x3);
+  m_finalValues[6] = (m_x1 == 0.0 ? 0.0 : m_x3 / m_x1);
+  m_finalValues[7] = (m_x3 == 0.0 ? 0.0 : m_x2 / m_x3);
+  m_finalValues[8] = (m_x2 == 0.0 ? 0.0 : m_x3 / m_x2);
+  m_finalValues[9] = m_x4;
+  m_finalValues[10] = (m_x4 == 0.0 ? 0.0 : m_x1 / m_x4);
+  m_finalValues[11] = (m_x4 == 0.0 ? 0.0 : m_x2 / m_x4);
+  m_finalValues[12] = (m_x4 == 0.0 ? 0.0 : m_x3 / m_x4);
+  m_finalValues[13] = (m_x1 == 0.0 ? 0.0 : m_x4 / m_x1);
+  m_finalValues[14] = (m_x2 == 0.0 ? 0.0 : m_x4 / m_x2);
+  m_finalValues[15] = (m_x3 == 0.0 ? 0.0 : m_x4 / m_x3);
+  return ResultView{m_finalValues.data(), m_finalValueCount};
 }
 
 double SignalAnalyzer::peakMethod(PeakType peakType, std::size_t pos) const {
@@ -167,25 +179,24 @@ double SignalAnalyzer::peakMethod(PeakType peakType, std::size_t pos) const {
   if (idx >= m_windows.size())
     return 0.0;
   const auto &win = m_windows[idx];
-  if (!win.active || m_rawSignal.empty())
+  if (!win.active || m_rawSize == 0)
     return 0.0;
 
   const std::size_t left = clamp_index(
       (pos > win.width / 2) ? (pos - win.width / 2) : 0u, 0,
-      m_rawSignal.size() ? m_rawSignal.size() - 1 : 0);
+      m_rawSize ? m_rawSize - 1 : 0);
   const std::size_t right = clamp_index(
-      std::min<std::size_t>(pos + win.width / 2, m_rawSignal.size() - 1), left,
-      m_rawSignal.size() - 1);
+      std::min<std::size_t>(pos + win.width / 2, m_rawSize ? m_rawSize - 1 : 0),
+      left, m_rawSize - 1);
 
   if (left > right)
     return 0.0;
 
   double sum = 0.0;
+  const std::size_t count = right - left + 1;
   for (std::size_t i = left; i <= right; ++i)
     sum += m_rawSignal[i];
-
-  const double count = static_cast<double>(right - left + 1);
-  return count > 0.0 ? (sum / count) : 0.0;
+  return count > 0 ? (sum / static_cast<double>(count)) : 0.0;
 }
 
 double SignalAnalyzer::areaMethod(PeakType peakType, std::size_t pos) const {
@@ -193,15 +204,15 @@ double SignalAnalyzer::areaMethod(PeakType peakType, std::size_t pos) const {
   if (idx >= m_windows.size())
     return 0.0;
   const auto &win = m_windows[idx];
-  if (!win.active || m_rawSignal.empty())
+  if (!win.active || m_rawSize == 0)
     return 0.0;
 
   const std::size_t left = clamp_index(
       (pos > win.width / 2) ? (pos - win.width / 2) : 0u, 0,
-      m_rawSignal.size() ? m_rawSignal.size() - 1 : 0);
+      m_rawSize ? m_rawSize - 1 : 0);
   const std::size_t right = clamp_index(
-      std::min<std::size_t>(pos + win.width / 2, m_rawSignal.size() - 1), left,
-      m_rawSignal.size() - 1);
+      std::min<std::size_t>(pos + win.width / 2, m_rawSize ? m_rawSize - 1 : 0),
+      left, m_rawSize - 1);
 
   if (left > right)
     return 0.0;
@@ -209,7 +220,6 @@ double SignalAnalyzer::areaMethod(PeakType peakType, std::size_t pos) const {
   double sum = 0.0;
   for (std::size_t i = left; i <= right; ++i)
     sum += m_rawSignal[i];
-
   return sum;
 }
 
@@ -219,7 +229,7 @@ double SignalAnalyzer::halfAreaMethod(PeakType peakType,
   if (idx >= m_windows.size())
     return 0.0;
   const auto &win = m_windows[idx];
-  if (!win.active || m_rawSignal.empty())
+  if (!win.active || m_rawSize == 0)
     return 0.0;
 
   const std::size_t radius = win.width / 2;
@@ -265,38 +275,39 @@ double SignalAnalyzer::calcResult(CalculateType ct, double x1, double x2,
   return 0.0;
 }
 
-uint16_t
-SignalAnalyzer::baselineFromFlat(const std::vector<uint16_t> &signal) const {
-  if (signal.empty())
+uint16_t SignalAnalyzer::baselineFromFlat(const uint16_t *data,
+                                          std::size_t size) const {
+  if (!data || size == 0)
     return 0;
 
-  std::vector<uint16_t> flats;
-  flats.reserve(signal.size());
+  std::array<uint16_t, kMaxSamples> flats{};
+  std::size_t flatCount = 0;
 
   const std::size_t stride = 5;
-  for (std::size_t i = 0; i + stride < signal.size(); i += stride) {
+  for (std::size_t i = 0; i + stride < size; i += stride) {
     bool monotonic = true;
     for (std::size_t j = 1; j < stride; ++j) {
-      if (signal[i + j] != signal[i + j - 1]) {
+      if (data[i + j] != data[i + j - 1]) {
         monotonic = false;
         break;
       }
     }
-    if (monotonic)
-      flats.push_back(signal[i]);
+    if (monotonic && flatCount < flats.size())
+      flats[flatCount++] = data[i];
   }
 
-  if (flats.empty())
+  if (flatCount == 0)
     return 0;
 
-  std::nth_element(flats.begin(), flats.begin() + flats.size() / 2, flats.end());
-  return flats[flats.size() / 2];
+  auto begin = flats.begin();
+  std::nth_element(begin, begin + flatCount / 2, begin + flatCount);
+  return flats[flatCount / 2];
 }
 
 std::size_t SignalAnalyzer::findHighestPeak(std::size_t l,
                                             std::size_t r) const {
-  l = clamp_index(l, 0, m_rawSignal.size());
-  r = clamp_index(r, l, m_rawSignal.size());
+  l = clamp_index(l, 0, m_rawSize);
+  r = clamp_index(r, l, m_rawSize);
   if (l >= r)
     return l;
 
@@ -312,7 +323,7 @@ std::size_t SignalAnalyzer::findHighestPeak(std::size_t l,
 }
 
 double SignalAnalyzer::convolve(std::size_t center, std::size_t radius) const {
-  if (m_rawSignal.empty())
+  if (m_rawSize == 0)
     return 0.0;
 
   double sum = 0.0;
@@ -323,7 +334,7 @@ double SignalAnalyzer::convolve(std::size_t center, std::size_t radius) const {
   for (std::size_t offset = 0; offset <= radiusClamped; ++offset) {
     const std::size_t leftIndex = (center >= offset) ? center - offset : 0;
     const std::size_t rightIndex =
-        std::min(center + offset, m_rawSignal.size() - 1);
+        std::min(center + offset, m_rawSize - 1);
     const double k = sm_kernel[offset];
     sum += k * static_cast<double>(m_rawSignal[leftIndex]);
     weight += k;

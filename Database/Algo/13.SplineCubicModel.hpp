@@ -112,6 +112,25 @@ public:
   // 区间上）。 若你更希望完全复用旧的
   // calcons_spline_WithLinit，请告诉我它的头文件与签名， 我可以给出一个“把
   // proto 段参数临时拼成 PARA + 节点数组”的无堆适配实现。
+  bool format_params(char *out, size_t cap) const {
+    char *ptr = out;
+    std::size_t remain = cap;
+    const auto &p = params();
+    const int segs = p.segs_size();
+    if (!detail::append_format(ptr, remain, "spline:segs=%d", segs))
+      return false;
+    for (int i = 0; i < segs; ++i) {
+      const auto &seg = p.segs(i);
+      if (!detail::append_format(ptr, remain,
+                                 ";s%d{x0=%.6g,a=%.6g,b=%.6g,c=%.6g,d=%.6g}",
+                                 i + 1, double(seg.x0()), double(seg.a()),
+                                 double(seg.b()), double(seg.c()),
+                                 double(seg.d())))
+        return false;
+    }
+    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+                                 domain_low(), domain_high());
+  }
 };
 
 } // namespace fitting

@@ -116,6 +116,28 @@ public:
 
 private:
   int m_degree;
+
+public:
+  bool format_params(char *out, size_t cap) const {
+    char *ptr = out;
+    std::size_t remain = cap;
+    const auto &p = params();
+    const int deg = p.degree();
+    if (!detail::append_format(ptr, remain, "poly:degree=%d", deg))
+      return false;
+    if (!detail::append_format(ptr, remain, ";a=["))
+      return false;
+    const int coeffs = p.a_size();
+    for (int i = 0; i < coeffs; ++i) {
+      if (!detail::append_format(ptr, remain, i == 0 ? "%.6g" : ",%.6g",
+                                 double(p.a(i))))
+        return false;
+    }
+    if (!detail::append_format(ptr, remain, "]"))
+      return false;
+    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+                                 domain_low(), domain_high());
+  }
 };
 
 } // namespace fitting

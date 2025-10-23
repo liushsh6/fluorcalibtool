@@ -102,6 +102,19 @@ public:
     calcons_log5p_WithLinit(KABCR.data(), &x, y, domain_low(), domain_high());
     return x; // 旧函数内部已做区间/收敛处理
   }
+
+  bool format_params(char *out, size_t cap) const {
+    char *ptr = out;
+    std::size_t remain = cap;
+    const auto &p = params();
+    if (!detail::append_format(ptr, remain,
+                               "logist5p:k=%.6g,a=%.6g,b=%.6g,c=%.6g,r=%.6g",
+                               double(p.k()), double(p.a()), double(p.b()),
+                               double(p.c()), double(p.r())))
+      return false;
+    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+                                 domain_low(), domain_high());
+  }
 };
 
 } // namespace fitting

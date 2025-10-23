@@ -205,17 +205,25 @@ void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
     ContiMeasRpy rpy;
     if (rpy.jsonFrom(dat)) {
       auto samples = decodeRawSignal(rpy.m_data);
-      auto peaks = m_signalAnalyzer.findPeaks(samples, ui->cbxIsRemove->isChecked());
+      auto peakView = m_signalAnalyzer.findPeaks(
+          samples.data(), samples.size(), ui->cbxIsRemove->isChecked());
       m_signalAnalyzer.calcPeakResult(
           (PeakAlgor)ui->cbbCalcType->currentIndex());
-      auto resultVect = m_signalAnalyzer.calcFinalResultAll();
+      auto finalView = m_signalAnalyzer.calcFinalResultAll();
+      std::vector<double> resultVect(finalView.data,
+                                     finalView.data + finalView.size);
+
+      auto rawView = m_signalAnalyzer.rawSignalView();
+      std::vector<uint16_t> rawVec(rawView.data,
+                                   rawView.data + rawView.size);
 
       // 原始数据缓存用于导出
-      m_rawDataVect.append({m_signalAnalyzer.rawSignal(), resultVect});
+      m_rawDataVect.append({rawVec, resultVect});
 
       // 原始数据表格
       QList<QStandardItem *> dataItems;
-      for (auto val : m_signalAnalyzer.rawSignal()) {
+      for (std::size_t i = 0; i < rawView.size; ++i) {
+        auto val = rawView.data[i];
         auto *item = new QStandardItem();
         item->setData(val, Qt::EditRole);
         dataItems.append(item);
@@ -232,7 +240,9 @@ void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
       m_resultModel->appendRow(resultItems);
 
       // 图表显示
-      ui->chartWgt->appendRawData(m_signalAnalyzer.rawSignal(), peaks,
+      std::vector<uint16_t> peaksVec(peakView.data,
+                                     peakView.data + peakView.size);
+      ui->chartWgt->appendRawData(rawVec, peaksVec,
                                   m_signalAnalyzer.maxSignal());
     }
   }

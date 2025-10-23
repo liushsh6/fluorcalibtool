@@ -12,43 +12,53 @@ int normalize_poly_degree(int degree) {
   return degree;
 }
 
-ModelVariant make_poly(int degree) {
-  return ModelVariant{std::in_place_type<PolyModel>,
-                      normalize_poly_degree(degree)};
-}
-
 } // namespace
 
-ModelVariant create_model(calib::FiitingAlgo algo, int polyDegree) {
+ModelHolder create_model(calib::FiitingAlgo algo, int polyDegree) {
+  ModelHolder holder;
   switch (algo) {
   case calib::FiitingAlgo::Linear:
-    return ModelVariant{std::in_place_type<LinearModel>};
+    holder.emplace<LinearModel>(ModelHolder::Tag::Linear);
+    break;
   case calib::FiitingAlgo::Log:
-    return ModelVariant{std::in_place_type<LogModel>};
+    holder.emplace<LogModel>(ModelHolder::Tag::Log);
+    break;
   case calib::FiitingAlgo::Exp:
-    return ModelVariant{std::in_place_type<ExpModel>};
+    holder.emplace<ExpModel>(ModelHolder::Tag::Exp);
+    break;
   case calib::FiitingAlgo::Power:
-    return ModelVariant{std::in_place_type<PowerModel>};
+    holder.emplace<PowerModel>(ModelHolder::Tag::Power);
+    break;
   case calib::FiitingAlgo::Hill:
-    return ModelVariant{std::in_place_type<HillModel>};
+    holder.emplace<HillModel>(ModelHolder::Tag::Hill);
+    break;
   case calib::FiitingAlgo::Logist3P:
-    return ModelVariant{std::in_place_type<Logist3PModel>};
+    holder.emplace<Logist3PModel>(ModelHolder::Tag::Logist3P);
+    break;
   case calib::FiitingAlgo::Logist4P:
-    return ModelVariant{std::in_place_type<Logist4PModel>};
+    holder.emplace<Logist4PModel>(ModelHolder::Tag::Logist4P);
+    break;
   case calib::FiitingAlgo::Logist5P:
-    return ModelVariant{std::in_place_type<Logist5PModel>};
+    holder.emplace<Logist5PModel>(ModelHolder::Tag::Logist5P);
+    break;
   case calib::FiitingAlgo::Exp5P:
-    return ModelVariant{std::in_place_type<Exp5PModel>};
+    holder.emplace<Exp5PModel>(ModelHolder::Tag::Exp5P);
+    break;
   case calib::FiitingAlgo::MMF:
-    return ModelVariant{std::in_place_type<MMFModel>};
+    holder.emplace<MMFModel>(ModelHolder::Tag::MMF);
+    break;
   case calib::FiitingAlgo::Poly:
-    return make_poly(polyDegree);
+    holder.emplace<PolyModel>(ModelHolder::Tag::Poly,
+                              normalize_poly_degree(polyDegree));
+    break;
   case calib::FiitingAlgo::MultiLine:
-    return ModelVariant{std::in_place_type<MultiLineModel>};
+    holder.emplace<MultiLineModel>(ModelHolder::Tag::MultiLine);
+    break;
   case calib::FiitingAlgo::SplineCubic:
-    return ModelVariant{std::in_place_type<SplineCubicModel>};
+    holder.emplace<SplineCubicModel>(ModelHolder::Tag::SplineCubic);
+    break;
   }
-  return ModelVariant{std::in_place_type<LinearModel>};
+  return holder;
 }
 
 } // namespace fitting

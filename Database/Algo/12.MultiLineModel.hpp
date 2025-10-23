@@ -179,6 +179,25 @@ public:
       x = hi;
     return x;
   }
+
+  bool format_params(char *out, size_t cap) const {
+    char *ptr = out;
+    std::size_t remain = cap;
+    const auto &p = params();
+    const int segCnt = p.segs_size();
+    if (!detail::append_format(ptr, remain, "multiline:segs=%d", segCnt))
+      return false;
+    for (int i = 0; i < segCnt; ++i) {
+      const auto &seg = p.segs(i);
+      if (!detail::append_format(ptr, remain,
+                                 ";s%d{x0=%.6g,k=%.6g,b=%.6g}", i + 1,
+                                 double(seg.x0()), double(seg.k()),
+                                 double(seg.b())))
+        return false;
+    }
+    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+                                 domain_low(), domain_high());
+  }
 };
 
 } // namespace fitting

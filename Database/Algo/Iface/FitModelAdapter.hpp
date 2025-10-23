@@ -44,7 +44,7 @@ private:
 private:
   calib::FiitingAlgo m_algo;
   int m_polyDegree;
-  fitting::ModelVariant m_model;
+  fitting::ModelHolder m_model;
   bool m_hasRange = false;
   double m_low = 0.0;
   double m_high = 0.0;

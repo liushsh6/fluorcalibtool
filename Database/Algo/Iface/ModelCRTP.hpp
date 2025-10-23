@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdarg>
 #include <limits>
 
 namespace fitting {
@@ -47,6 +48,8 @@ struct BisectionInverse {
   }
 };
 
+namespace detail {
+
 // --- SFINAE：检测是否存在 eval_inverse(double) const ---
 template <class T> class has_eval_inverse {
   template <class U>
@@ -58,6 +61,35 @@ public:
   static constexpr bool value =
       std::is_same<decltype(test<T>(0)), std::true_type>::value;
 };
+
+template <class T> class has_format_params {
+  template <class U>
+  static auto test(int)
+      -> decltype(std::declval<const U>().format_params((char *)nullptr,
+                                                        std::size_t{}),
+                  std::true_type());
+  template <class> static auto test(...) -> std::false_type;
+
+public:
+  static constexpr bool value =
+      std::is_same<decltype(test<T>(0)), std::true_type>::value;
+};
+
+inline bool append_format(char *&out, std::size_t &remain, const char *fmt, ...) {
+  if (!out || remain == 0)
+    return false;
+  va_list args;
+  va_start(args, fmt);
+  int n = std::vsnprintf(out, remain, fmt, args);
+  va_end(args);
+  if (n < 0 || static_cast<std::size_t>(n) >= remain)
+    return false;
+  out += static_cast<std::size_t>(n);
+  remain -= static_cast<std::size_t>(n);
+  return true;
+}
+
+} // namespace detail
 
 // --- Proto 适配器概念：参见后面的 LinearPbAdapter ---
 // 需定义：using Pb; static size_t byte_size(const Pb&);
@@ -89,7 +121,7 @@ public:
 
   double inverse(double y) const override {
     return inverse_impl(
-        y, std::integral_constant<bool, has_eval_inverse<Self>::value>());
+        y, std::integral_constant<bool, detail::has_eval_inverse<Self>::value>());
   }
 
   bool serialize(uint8_t *buf, size_t cap, size_t *out_len) const override {
@@ -104,9 +136,13 @@ public:
   }
 
   bool to_chars(char *out, size_t cap) const override {
-    int n = std::snprintf(out, cap, "algo=%d, x=[%.6g,%.6g]", int(AlgoTag),
-                          m_lowLin, m_highLin);
-    return (n > 0 && size_t(n) < cap);
+    if constexpr (detail::has_format_params<Self>::value) {
+      return static_cast<const Self *>(this)->format_params(out, cap);
+    } else {
+      int n = std::snprintf(out, cap, "algo=%d, domain=[%.6g,%.6g]",
+                            int(AlgoTag), m_lowLin, m_highLin);
+      return (n > 0 && size_t(n) < cap);
+    }
   }
 
   size_t min_points() const override { return 2; }
