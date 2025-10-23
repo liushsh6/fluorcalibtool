@@ -1,6 +1,6 @@
 #pragma once
-#include "../Calib/ModelCRTP.hpp"
-#include "../Calib/PbAdapters.hpp" // 若其中还未提供 ExpPbAdapter，可用下方内联版本
+#include "Iface/ModelCRTP.hpp"
+#include "Iface/PbAdapters.hpp" // 若其中还未提供 ExpPbAdapter，可用下方内联版本
 #include <algorithm>
 #include <array>
 #include <cfloat>

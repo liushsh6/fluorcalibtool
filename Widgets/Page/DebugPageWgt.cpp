@@ -4,6 +4,7 @@
 #include <QMessageBox>
 #include <QScrollBar>
 #include <cmath>
+#include <array>
 
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
@@ -14,6 +15,48 @@
 QStringList s_calStrList = {
     "X1",    "X2", "X1/X2", "X2/X1", "X3",    "X1/X3", "X2/X3", "X3/X1",
     "X3/X2", "X4", "X1/X4", "X2/X4", "X3/X4", "X4/X1", "X4/X2", "X4/X3"};
+
+namespace {
+
+SignalAnalyzer::PeakWindowArray buildPeakWindows(const PeakPtrVect &peakVect) {
+  SignalAnalyzer::PeakWindowArray windows{};
+  for (const auto &peak : peakVect) {
+    if (peak.isNull())
+      continue;
+    const auto idx = static_cast<std::size_t>(peak->m_peakType);
+    if (idx >= windows.size())
+      continue;
+    auto &slot = windows[idx];
+    slot.active = true;
+    slot.start = peak->m_startPos;
+    slot.end = peak->m_endPos;
+    slot.width = peak->m_number;
+  }
+  return windows;
+}
+
+std::vector<uint16_t> decodeRawSignal(const QByteArray &rawData) {
+  std::vector<uint16_t> samples;
+  if (rawData.size() < 4 || (rawData.size() & 1))
+    return samples;
+
+  const int sampleCount = rawData.size() / 2 - 2;
+  if (sampleCount <= 0)
+    return samples;
+
+  samples.resize(static_cast<std::size_t>(sampleCount));
+  for (int i = 0; i < sampleCount; ++i) {
+    const int byteIdx = (i + 2) * 2;
+    const uint16_t value = static_cast<uint16_t>(
+        (static_cast<uint16_t>(static_cast<unsigned char>(rawData[byteIdx]))
+         << 8) |
+        static_cast<uint16_t>(static_cast<unsigned char>(rawData[byteIdx + 1])));
+    samples[static_cast<std::size_t>(i)] = value;
+  }
+  return samples;
+}
+
+} // namespace
 
 DebugPageWgt::DebugPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::DebugPageWgt) {
@@ -31,7 +74,7 @@ void DebugPageWgt::onEnter(EPageModel) {
 
   this->loadConfig();
 
-  m_signalAnalyzer.setPeakVect(m_peakVect);
+  m_signalAnalyzer.setPeakWindows(buildPeakWindows(m_peakVect));
   ui->chartWgt->setPeakVect(m_peakVect);
 }
 
@@ -161,11 +204,11 @@ void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
   if (instr == Instruction::ContinuousMeasure) {
     ContiMeasRpy rpy;
     if (rpy.jsonFrom(dat)) {
-      auto peaks =
-          m_signalAnalyzer.findPeaks(rpy.m_data, ui->cbxIsRemove->isChecked());
+      auto samples = decodeRawSignal(rpy.m_data);
+      auto peaks = m_signalAnalyzer.findPeaks(samples, ui->cbxIsRemove->isChecked());
       m_signalAnalyzer.calcPeakResult(
           (PeakAlgor)ui->cbbCalcType->currentIndex());
-      auto resultVect = m_signalAnalyzer.calcFinalResult();
+      auto resultVect = m_signalAnalyzer.calcFinalResultAll();
 
       // 原始数据缓存用于导出
       m_rawDataVect.append({m_signalAnalyzer.rawSignal(), resultVect});
@@ -346,7 +389,7 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
     }
   }
 
-  m_signalAnalyzer.setPeakVect(m_peakVect);
+  m_signalAnalyzer.setPeakWindows(buildPeakWindows(m_peakVect));
   ui->chartWgt->setPeakVect(m_peakVect);
 }
 
@@ -453,7 +496,7 @@ void DebugPageWgt::on_btnExport_clicked() {
   // ItemPtr ptr = DataSrv::instance().itemPtr();
 
   SignalAnalyzer analyzer;
-  analyzer.setPeakVect(m_peakVect);
+  analyzer.setPeakWindows(buildPeakWindows(m_peakVect));
 
   QString tableStr;
   tableStr += QString("%1").arg(tr("原始数据,,"));

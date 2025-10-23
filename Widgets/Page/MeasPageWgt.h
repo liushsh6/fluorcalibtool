@@ -7,7 +7,7 @@
 #include <QStandardItemModel>
 #include <QWidget>
 
-#include "Algorithm/Fluor/SignalAnalyzer.h"
+#include "Database/Algo/Fluor/SignalAnalyzer.h"
 #include "Database/Po/RawDataPo.h"
 #include "Public/NetWork/Frame/InstrDef.h"
 #include "Public/NetWork/TcpSocket.h"

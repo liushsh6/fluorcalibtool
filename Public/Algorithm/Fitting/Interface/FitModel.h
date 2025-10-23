@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "../../Alg/Scale.h"
+#include "Database/Algo/Alg/Scale.h"
 
 namespace calib {
 

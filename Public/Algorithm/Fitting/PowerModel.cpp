@@ -1,6 +1,6 @@
 #include "PowerModel.h"
 
-#include "../Alg/Scale.h"  // 复用已有 linefit(y=kx+b)
+#include "Database/Algo/Alg/Scale.h"  // 复用已有 linefit(y=kx+b)
 
 namespace calib {
 

@@ -7,11 +7,12 @@
 #include <QTableView>
 #include <QTcpSocket>
 #include <QWidget>
+#include <QVector>
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
-#include "Public/Algorithm/Fitting/Interface/FitModel.h"
+#include "Database/Algo/Iface/FitModelAdapter.hpp"
 #include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"
 
@@ -61,8 +62,15 @@ class CalibPageWgt : public IPageWidget {
 
   FitModelPtr currentFitModel();
   QString fittingIndex(int siId = -1, int stId = -1);
+  int findAlgoIndex(calib::FiitingAlgo algo) const;
 
  private:
+  struct AlgoOption {
+    calib::FiitingAlgo algo;
+    bool enablePower = false;
+    QString iconName;
+  };
+
   Ui::CalibPageWgt *ui;
 
   QStandardItemModel *m_calibModel;   // 定标输入
@@ -72,6 +80,7 @@ class CalibPageWgt : public IPageWidget {
   QStandardItemModel *m_reactivityModel;  // 反应度偏差
 
   QMap<QString, FittingPtr> m_fittingMap;
+  QVector<AlgoOption> m_algoOptions;
 };
 
 #endif  // CALIBPAGEWGT_H

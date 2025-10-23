@@ -2,6 +2,7 @@
 #pragma once
 #include <QtCore>
 #include <QtGui>
+#include <cstring>
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/ItemPo.h"
@@ -10,7 +11,7 @@
 #include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
 #include "PoEnumMappings.h"
-#include "Public/Algorithm/Fitting/AlgoAgent.h"
+#include "Database/Algo/Iface/FitModelAdapter.hpp"
 
 class ItemInfoHtmlRenderer {
   Q_DECLARE_TR_FUNCTIONS(ItemInfoHtmlRenderer)  // 允许在类内使用 tr()
@@ -335,8 +336,15 @@ class ItemInfoHtmlRenderer {
 
         QString paramsStr;
         auto calibPtr = calib::create(fitPtr->m_calibMethon);
-        if (calibPtr->deserialise(fitPtr->m_calibPara)) {
-          paramsStr = QString::fromStdString(calibPtr->toString());
+        calib::ProtoBuffer buf;
+        if (calibPtr &&
+            fitPtr->m_calibPara.size() <= static_cast<int>(buf.data.size())) {
+          buf.size = static_cast<std::size_t>(fitPtr->m_calibPara.size());
+          std::memcpy(buf.data.data(), fitPtr->m_calibPara.constData(),
+                      buf.size);
+          if (calibPtr->deserialise(buf)) {
+            paramsStr = QString::fromStdString(calibPtr->toString());
+          }
         }
 
         r += kv(tr("参数"), paramsStr, 10, 30);

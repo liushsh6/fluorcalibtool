@@ -8,7 +8,7 @@
 #include <exception>
 #include <string>
 
-#include "Database/QrPo/ItemInfoHtmlRenderer.h"
+#include "Database/Show/ItemInfoHtmlRenderer.h"
 #include "Database/Codec/ItemPackageCodec.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/PoCleanup.h"

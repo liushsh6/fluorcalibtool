@@ -1,7 +1,7 @@
 #ifndef CALIBIFACE_H
 #define CALIBIFACE_H
 
-#include "Algorithm/Fitting/Interface/FittingEnumDef.h"
+#include "FittingEnumDef.hpp"
 #include "fitting.pb.h"
 
 #include <cmath>
@@ -44,6 +44,15 @@ public:
 
   // 可选：最少样本
   virtual size_t min_points() const { return 2; }
+
+  void set_domain(double low, double high) {
+    if (low >= high)
+      return;
+    m_lowLin = low;
+    m_highLin = high;
+  }
+  double domain_low() const { return m_lowLin; }
+  double domain_high() const { return m_highLin; }
 
 protected:
   // 线性范围

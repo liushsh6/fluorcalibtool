@@ -43,14 +43,14 @@ find_package(Protobuf REQUIRED)
 
 
 set(PROTO_FILES
-    Public/Algorithm/proto/item.proto
-    Public/Algorithm/proto/fitting.proto
-    Public/Algorithm/proto/package.proto
+    Database/Algo/proto/item.proto
+    Database/Algo/proto/fitting.proto
+    Database/Algo/proto/package.proto
 )
 set(OPTION_FILES
-    Public/Algorithm/proto/item.options
-    Public/Algorithm/proto/fitting.options
-    Public/Algorithm/proto/package.options
+    Database/Algo/proto/item.options
+    Database/Algo/proto/fitting.options
+    Database/Algo/proto/package.options
 )
 
 # 生成到构建目录（${CMAKE_CURRENT_BINARY_DIR}）
@@ -90,17 +90,13 @@ set(SRCS
     Middle/Delegate/LineEditDelegate.cpp
     Middle/Delegate/SpinBoxDelegate.cpp
     Middle/Service/DataSrv.cpp
-    Public/Algorithm/Alg/AlgUtil.cpp
-    Public/Algorithm/Alg/CurveFitting.cpp
-    Public/Algorithm/Alg/Matrix.cpp
-    Public/Algorithm/Alg/Scale.cpp
-    Public/Algorithm/Fitting/ExpModel.cpp
-    Public/Algorithm/Fitting/HillModel.cpp
-    Public/Algorithm/Fitting/LogModel.cpp
-    Public/Algorithm/Fitting/Logist3PModel.cpp
-    Public/Algorithm/Fitting/MMFModel.cpp
-    Public/Algorithm/Fitting/PowerModel.cpp
-    Public/Algorithm/Fluor/SignalAnalyzer.cpp
+    Database/Algo/Alg/AlgUtil.cpp
+    Database/Algo/Alg/CurveFitting.cpp
+    Database/Algo/Alg/Matrix.cpp
+    Database/Algo/Alg/Scale.cpp
+    Database/Algo/Iface/ModelFactory.cpp
+    Database/Algo/Iface/FitModelAdapter.cpp
+    Database/Algo/Fluor/SignalAnalyzer.cpp
 
     Public/CardReader/CardReader.cpp
     Public/CardReader/HXW523.cpp
@@ -151,8 +147,8 @@ set(HDRS
     Database/Po/SampTypePo.h
     Database/Po/SubItemPo.h
     Database/Po/FittPointPo.h
-    Database/QrPo/ItemInfoHtmlRenderer.h
-    Database/QrPo/PoEnumMappings.h
+    Database/Show/ItemInfoHtmlRenderer.h
+    Database/Show/PoEnumMappings.h
     Database/Codec/ItemPackageCodec.h
 
     Middle/Delegate/ButtonDelegate.h
@@ -166,29 +162,15 @@ set(HDRS
     Middle/Model/ItemModel.h
     Middle/Model/RangeModel.h
     Middle/Service/DataSrv.h
-    Public/Algorithm/Alg/AlgUtil.h
-    Public/Algorithm/Alg/BaseType.h
-    Public/Algorithm/Alg/CurveFitting.h
-    Public/Algorithm/Alg/Matrix.h
-    Public/Algorithm/Alg/Scale.h
-    Public/Algorithm/Fitting/AlgoAgent.h
-    Public/Algorithm/Fitting/Exp5PModel.h
-    Public/Algorithm/Fitting/ExpModel.h
-    Public/Algorithm/Fitting/HillModel.h
-    Public/Algorithm/Fitting/Interface/FitModel.h
-    Public/Algorithm/Fitting/Interface/FittingEnumDef.h
-    Public/Algorithm/Fitting/LogModel.h
-    Public/Algorithm/Fitting/Logist3PModel.h
-    Public/Algorithm/Fitting/MMFModel.h
-    Public/Algorithm/Fitting/MultiLineModel.h
-    Public/Algorithm/Fitting/LineModel.h
-    Public/Algorithm/Fitting/Logist4PModel.h
-    Public/Algorithm/Fitting/Logist5PModel.h
-    Public/Algorithm/Fitting/Poly5PModel.h
-    Public/Algorithm/Fitting/PolyModel.h
-    Public/Algorithm/Fitting/PowerModel.h
-    Public/Algorithm/Fitting/SplineModel.h
-    Public/Algorithm/Fluor/SignalAnalyzer.h
+    Database/Algo/Alg/AlgUtil.h
+    Database/Algo/Alg/BaseType.h
+    Database/Algo/Alg/CurveFitting.h
+    Database/Algo/Alg/Matrix.h
+    Database/Algo/Alg/Scale.h
+    Database/Algo/Iface/FitModelAdapter.hpp
+    Database/Algo/Iface/FittingEnumDef.hpp
+    Database/Algo/Iface/ModelFactory.hpp
+    Database/Algo/Fluor/SignalAnalyzer.h
     Public/CardReader/CardReader.h
     Public/CardReader/HXW523.h
     Public/ModelProxy/Model/PoModel.h
@@ -244,22 +226,22 @@ set(HDRS
     Widgets/Widget/RawDataChartView.h
     Widgets/Widget/SubItemWgt.h
 
-    Public/Algorithm/Calib/ModelCRTP.hpp
-    Public/Algorithm/Calib/CalibIface.hpp
-    Public/Algorithm/Algo/1.LinearModel.hpp
-    Public/Algorithm/Algo/2.LogModel.hpp
-    Public/Algorithm/Algo/3.ExpModel.hpp
-    Public/Algorithm/Algo/4.PowerModel.hpp
-    Public/Algorithm/Algo/5.Hill.hpp   
+    Database/Algo/Iface/ModelCRTP.hpp
+    Database/Algo/Iface/CalibIface.hpp
+    Database/Algo/1.LinearModel.hpp
+    Database/Algo/2.LogModel.hpp
+    Database/Algo/3.ExpModel.hpp
+    Database/Algo/4.PowerModel.hpp
+    Database/Algo/5.Hill.hpp
 
-    Public/Algorithm/Algo/6.Logist3PModel.hpp
-    Public/Algorithm/Algo/7.Logist4PModel.hpp
-    Public/Algorithm/Algo/8.Logist5PModel.hpp
-    Public/Algorithm/Algo/9.Exp5PModel.hpp
-    Public/Algorithm/Algo/10.MMFModel.hpp             
-    Public/Algorithm/Algo/11.PolyModel.hpp       
-    Public/Algorithm/Algo/12.MultiLineModel.hpp  
-    Public/Algorithm/Algo/13.SplineCubicModel.hpp      
+    Database/Algo/6.Logist3PModel.hpp
+    Database/Algo/7.Logist4PModel.hpp
+    Database/Algo/8.Logist5PModel.hpp
+    Database/Algo/9.Exp5PModel.hpp
+    Database/Algo/10.MMFModel.hpp
+    Database/Algo/11.PolyModel.hpp
+    Database/Algo/12.MultiLineModel.hpp
+    Database/Algo/13.SplineCubicModel.hpp
 )
 
 set(UIS

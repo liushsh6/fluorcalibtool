@@ -1,8 +1,8 @@
 // ==== Logist4PModel.hpp ====
 #pragma once
-#include "../Alg/Scale.h" // 声明: bool mainlinefit(...); void calcons_l4p_WithLinit(...);
-#include "../Calib/ModelCRTP.hpp"
-#include "../Calib/PbAdapters.hpp" // 需要 GenericPbAdapter + Logist4PPbAdapter 别名
+#include "Alg/Scale.h" // 声明: bool mainlinefit(...); void calcons_l4p_WithLinit(...);
+#include "Iface/ModelCRTP.hpp"
+#include "Iface/PbAdapters.hpp" // 需要 GenericPbAdapter + Logist4PPbAdapter 别名
 #include <algorithm>
 #include <array>
 #include <cfloat>

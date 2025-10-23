@@ -1,7 +1,7 @@
 // ==== LogModel.hpp ====
 #pragma once
-#include "../Calib/ModelCRTP.hpp"
-#include "../Calib/PbAdapters.hpp"
+#include "Iface/ModelCRTP.hpp"
+#include "Iface/PbAdapters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>

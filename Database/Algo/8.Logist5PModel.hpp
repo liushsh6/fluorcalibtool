@@ -1,8 +1,8 @@
 // ==== Logist5PModel.hpp ====
 #pragma once
-#include "../Alg/Scale.h" // 声明: bool mainlinefit5p(...); void calcons_log5p_WithLinit(...); double log5p(...);
-#include "../Calib/ModelCRTP.hpp"
-#include "../Calib/PbAdapters.hpp" // 需要 GenericPbAdapter；下方有别名 using Logist5PPbAdapter = ...
+#include "Alg/Scale.h" // 声明: bool mainlinefit5p(...); void calcons_log5p_WithLinit(...); double log5p(...);
+#include "Iface/ModelCRTP.hpp"
+#include "Iface/PbAdapters.hpp" // 需要 GenericPbAdapter；下方有别名 using Logist5PPbAdapter = ...
 #include <algorithm>
 #include <array>
 #include <cfloat>

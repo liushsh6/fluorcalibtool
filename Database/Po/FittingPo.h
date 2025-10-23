@@ -2,7 +2,7 @@
 #define FITTINGPO_H
 
 #include "../Base/APo.h"
-#include "Algorithm/Fitting/Interface/FittingEnumDef.h"
+#include "Database/Algo/Iface/FittingEnumDef.hpp"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 

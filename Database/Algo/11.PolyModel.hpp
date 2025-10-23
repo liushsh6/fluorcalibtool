@@ -1,8 +1,8 @@
 // ==== PolyModel.hpp ====
 #pragma once
-#include "../Alg/Scale.h" // 声明: GetReferParasVal_Poly / calcons_poly_WithLinit / PARA
-#include "../Calib/ModelCRTP.hpp"
-#include "../Calib/PbAdapters.hpp" // 需要: using PolyPbAdapter = GenericPbAdapter<fluor::ParamsPoly>;
+#include "Alg/Scale.h" // 声明: GetReferParasVal_Poly / calcons_poly_WithLinit / PARA
+#include "Iface/ModelCRTP.hpp"
+#include "Iface/PbAdapters.hpp" // 需要: using PolyPbAdapter = GenericPbAdapter<fluor::ParamsPoly>;
 #include <algorithm>
 #include <array>
 #include <cfloat>

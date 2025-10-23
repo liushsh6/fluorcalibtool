@@ -1,7 +1,7 @@
 // ==== HillModel.hpp ====
 #pragma once
-#include "../Calib/ModelCRTP.hpp"
-#include "../Calib/PbAdapters.hpp" // 确保已有: template<class T> using GenericPbAdapter = ...
+#include "Iface/ModelCRTP.hpp"
+#include "Iface/PbAdapters.hpp" // 确保已有: template<class T> using GenericPbAdapter = ...
 #include <algorithm>
 #include <array>
 #include <cfloat>

@@ -8,13 +8,29 @@
 #include <QPen>
 #include <QValueAxis>
 #include <cmath>
+#include <cstring>
 #include <limits>
 
-#include "Algorithm/Fitting/AlgoAgent.h"
+#include "Database/Algo/Iface/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
 #include "ui_CurveChartView.h"
 
 QT_CHARTS_USE_NAMESPACE
+
+namespace {
+
+bool loadModel(calib::FitModel &model, const QByteArray &payload) {
+  calib::ProtoBuffer buf;
+  if (payload.isEmpty())
+    return false;
+  if (static_cast<std::size_t>(payload.size()) > buf.data.size())
+    return false;
+  std::memcpy(buf.data.data(), payload.constData(), payload.size());
+  buf.size = static_cast<std::size_t>(payload.size());
+  return model.deserialise(buf);
+}
+
+} // namespace
 
 static inline QString tipHtml(const QPointF &pt) {
   return QString("x = %1<br/>y = %2")
@@ -168,7 +184,7 @@ void CurveChartView::setFitting(FittingPtr ptr) {
 
   // 模型
   auto fitModel = calib::create(ptr->m_calibMethon);
-  if (!fitModel || !fitModel->deserialise(ptr->m_calibPara)) {
+  if (!fitModel || !loadModel(*fitModel, ptr->m_calibPara)) {
     ensureHoverHelpers(axisX, axisY);
     hideHover();
     return;

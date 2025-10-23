@@ -8,12 +8,13 @@
 #include <QStandardItem>
 #include <QValueAxis>
 #include <cmath>
+#include <array>
 
 #include "Database/Po/SampTypePo.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "NetWork/Protocol/ContiMeas.h"
-#include "Public/Algorithm/Fluor/SignalAnalyzer.h"
+#include "Database/Algo/Fluor/SignalAnalyzer.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "ui_MeasPageWgt.h"
 
@@ -26,6 +27,48 @@ static const QMap<CalculateType, QString> s_calStrHash{
     {CalculateType::CT_X1_X4, "X1/X4"}, {CalculateType::CT_X2_X4, "X2/X4"},
     {CalculateType::CT_X3_X4, "X3/X4"}, {CalculateType::CT_X4_X1, "X4/X1"},
     {CalculateType::CT_X4_X2, "X4/X2"}, {CalculateType::CT_X4_X3, "X4/X3"}};
+
+namespace {
+
+SignalAnalyzer::PeakWindowArray buildPeakWindows(const PeakPtrVect &peakVect) {
+  SignalAnalyzer::PeakWindowArray windows{};
+  for (const auto &peak : peakVect) {
+    if (peak.isNull())
+      continue;
+    const auto idx = static_cast<std::size_t>(peak->m_peakType);
+    if (idx >= windows.size())
+      continue;
+    auto &slot = windows[idx];
+    slot.active = true;
+    slot.start = peak->m_startPos;
+    slot.end = peak->m_endPos;
+    slot.width = peak->m_number;
+  }
+  return windows;
+}
+
+std::vector<uint16_t> decodeRawSignal(const QByteArray &rawData) {
+  std::vector<uint16_t> samples;
+  if (rawData.size() < 4 || (rawData.size() & 1))
+    return samples;
+
+  const int sampleCount = rawData.size() / 2 - 2;
+  if (sampleCount <= 0)
+    return samples;
+
+  samples.resize(static_cast<std::size_t>(sampleCount));
+  for (int i = 0; i < sampleCount; ++i) {
+    const int byteIdx = (i + 2) * 2;
+    const uint16_t value = static_cast<uint16_t>(
+        (static_cast<uint16_t>(static_cast<unsigned char>(rawData[byteIdx]))
+         << 8) |
+        static_cast<uint16_t>(static_cast<unsigned char>(rawData[byteIdx + 1])));
+    samples[static_cast<std::size_t>(i)] = value;
+  }
+  return samples;
+}
+
+} // namespace
 
 MeasPageWgt::MeasPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::MeasPageWgt) {
@@ -76,7 +119,7 @@ void MeasPageWgt::onEnter(EPageModel) {
   }
 
   ui->chartWgt->setPeakVect(ptr->m_peakPtrVect);
-  m_signalAnalyzer.setPeakVect(ptr->m_peakPtrVect);
+  m_signalAnalyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
   this->onSwitchRawData();
 }
 
@@ -329,7 +372,8 @@ void MeasPageWgt::initModel() {
 void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType,
                                 int row) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
-  auto peaks = m_signalAnalyzer.findPeaks(rawData, ptr->m_isRemoveBase);
+  auto samples = decodeRawSignal(rawData);
+  auto peaks = m_signalAnalyzer.findPeaks(samples, ptr->m_isRemoveBase);
   auto resultVect = m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
   resultVect.insert(resultVect.begin(),
                     m_signalAnalyzer.calcFinalResult(calcType));
@@ -572,7 +616,8 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
 
   QMap<int, std::pair<int, double>> stat;
   for (auto rPtr : vect) {
-    m_signalAnalyzer.findPeaks(rPtr->m_rawData, ptr->m_isRemoveBase);
+    auto samples = decodeRawSignal(rPtr->m_rawData);
+    m_signalAnalyzer.findPeaks(samples, ptr->m_isRemoveBase);
     m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
     double rst = m_signalAnalyzer.calcFinalResult(subItem->m_calcType);
 
@@ -601,7 +646,7 @@ void MeasPageWgt::on_btnExport_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
   SignalAnalyzer analyzer;
-  analyzer.setPeakVect(ptr->m_peakPtrVect);
+  analyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
 
   QString tableStr;
   QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
@@ -621,13 +666,13 @@ void MeasPageWgt::on_btnExport_clicked() {
       // 原始数据
       QVector<std::vector<double>> resultVectVect;
       for (auto rdPtr : m_rawDataMap[key]) {
-        auto peakVect = analyzer.findPeaks(rdPtr->m_rawData);
-        auto resultVect = m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
+        auto samples = decodeRawSignal(rdPtr->m_rawData);
+        analyzer.findPeaks(samples, ptr->m_isRemoveBase);
+        auto resultVect = analyzer.calcPeakResult(ptr->m_peakAlgor);
         resultVect.insert(resultVect.begin(),
-                          m_signalAnalyzer.calcFinalResult(siPtr->m_calcType));
+                          analyzer.calcFinalResult(siPtr->m_calcType));
         QStringList parts;
-        parts.reserve(static_cast<int>(peakVect.size()));
-        LOG_DEBUG << peakVect.size();
+        parts.reserve(static_cast<int>(analyzer.rawSignal().size()));
         for (auto n : analyzer.rawSignal()) {
           parts << QString::number(n);
         }

@@ -22,7 +22,6 @@ namespace calib {
 inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int power = 3) {
   QSharedPointer<FitModel> fitModel;
 
-#if 0
   switch (algo) {
     case calib::FiitingAlgo::Linear:
       fitModel.reset(new LineModel());
@@ -68,7 +67,6 @@ inline QSharedPointer<FitModel> create(calib::FiitingAlgo algo, int power = 3) {
       break;
   }
 
-#endif
 
   return fitModel;
 }

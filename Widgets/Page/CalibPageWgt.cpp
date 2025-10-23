@@ -7,11 +7,74 @@
 #include <QMessageBox>
 #include <QSortFilterProxyModel>
 #include <QValueAxis>
+#include <QSignalBlocker>
+#include <array>
+#include <cstring>
 
-#include "Algorithm/Fitting/AlgoAgent.h"
+#include "Database/Algo/Iface/FitModelAdapter.hpp"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "ui_CalibPageWgt.h"
+
+namespace {
+struct AlgoMeta {
+  const char *label;
+  const char *icon;
+  calib::FiitingAlgo algo;
+  bool enablePower;
+  bool requireFluor;
+};
+
+static const AlgoMeta kAlgoMeta[] = {
+    {QT_TR_NOOP("1.直线拟合"), "1.line.svg", calib::FiitingAlgo::Linear, false,
+     false},
+    {QT_TR_NOOP("2.多项式"), "2.poly.svg", calib::FiitingAlgo::Poly, true,
+     false},
+    {QT_TR_NOOP("3.三次样条"), "3.spline.svg",
+     calib::FiitingAlgo::SplineCubic, false, false},
+    {QT_TR_NOOP("4.逻辑斯蒂4参数"), "4.log4p.svg",
+     calib::FiitingAlgo::Logist4P, false, false},
+    {QT_TR_NOOP("5.逻辑斯蒂5参数"), "5.log5p.svg",
+     calib::FiitingAlgo::Logist5P, false, false},
+    {QT_TR_NOOP("6.指数5参数"), "6.exp5p.svg", calib::FiitingAlgo::Exp5P,
+     false, false},
+    {QT_TR_NOOP("7.分段线性"), "7.multiline.svg",
+     calib::FiitingAlgo::MultiLine, false, false},
+    {QT_TR_NOOP("8.多项式5点法"), "8.poly5p.svg", calib::FiitingAlgo::Poly,
+     true, false},
+    {QT_TR_NOOP("9.逻辑斯蒂3参数"), "9.logistic.svg",
+     calib::FiitingAlgo::Logist3P, false, true},
+    {QT_TR_NOOP("10.四参数增长模型"), "10.MMFModel.svg",
+     calib::FiitingAlgo::MMF, false, true},
+    {QT_TR_NOOP("11.对数拟合"), "11.logarithm.svg", calib::FiitingAlgo::Log,
+     false, true},
+    {QT_TR_NOOP("12.幂函数拟合"), "12.power.svg",
+     calib::FiitingAlgo::Power, false, true},
+    {QT_TR_NOOP("13.指数拟合"), "13.exponentail.svg", calib::FiitingAlgo::Exp,
+     false, true},
+    {QT_TR_NOOP("14.希尔曲线拟合"), "14.hill.svg",
+     calib::FiitingAlgo::Hill, false, true},
+};
+
+bool loadModel(calib::FitModel &model, const QByteArray &payload) {
+  calib::ProtoBuffer buf;
+  if (payload.isEmpty())
+    return false;
+  if (static_cast<std::size_t>(payload.size()) > buf.data.size())
+    return false;
+  std::memcpy(buf.data.data(), payload.constData(), payload.size());
+  buf.size = static_cast<std::size_t>(payload.size());
+  return model.deserialise(buf);
+}
+
+QByteArray dumpModel(const calib::FitModel &model) {
+  calib::ProtoBuffer buf;
+  if (!model.serialize(buf))
+    return {};
+  return QByteArray(reinterpret_cast<const char *>(buf.data.data()),
+                    static_cast<int>(buf.size));
+}
+} // namespace
 
 CalibPageWgt::CalibPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CalibPageWgt) {
@@ -191,7 +254,7 @@ void CalibPageWgt::onSwitchFitting() {
 
     auto fitModel =
         calib::create(fitting->m_calibMethon, ui->sbxPower->value());
-    if (fitModel->deserialise(fitting->m_calibPara)) {
+    if (fitModel && loadModel(*fitModel, fitting->m_calibPara)) {
       fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
 
       ui->textBrowser->setPlainText(
@@ -199,8 +262,10 @@ void CalibPageWgt::onSwitchFitting() {
       this->calcDeviation(fitModel);
     }
   } else {
-    auto algoIdx = ui->cbbFittingAlgo->currentIndex();
-    auto algo = static_cast<calib::FiitingAlgo>(algoIdx);
+    calib::FiitingAlgo algo = calib::FiitingAlgo::Linear;
+    int algoIdx = ui->cbbFittingAlgo->currentIndex();
+    if (algoIdx >= 0 && algoIdx < m_algoOptions.size())
+      algo = m_algoOptions[algoIdx].algo;
     // 创建一个新拟合数据
     fitting.reset(new FittingPo);
     fitting->m_id = -1;
@@ -215,56 +280,24 @@ void CalibPageWgt::onSwitchFitting() {
     this->on_btnClearFP_clicked();
   }
 
-  if (ui->cbbFittingAlgo->currentIndex() == (int)fitting->m_calibMethon) {
-    ui->cbbFittingAlgo->setCurrentIndex((int)fitting->m_calibMethon);
-    this->on_cbbFittingAlgo_currentIndexChanged((int)fitting->m_calibMethon);
-  } else {
-    ui->cbbFittingAlgo->setCurrentIndex((int)fitting->m_calibMethon);
+  int targetIndex = findAlgoIndex(fitting->m_calibMethon);
+  if (targetIndex >= 0) {
+    {
+      QSignalBlocker blocker(ui->cbbFittingAlgo);
+      ui->cbbFittingAlgo->setCurrentIndex(targetIndex);
+    }
+    on_cbbFittingAlgo_currentIndexChanged(targetIndex);
   }
 }
 
 void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
-  static QStringList funcStr = {
-      "1.line.svg",         "2.poly.svg",       "3.spline.svg",
-      "4.log4p.svg",        "5.log5p.svg",      "6.exp5p.svg",
-      "7.multiline.svg",    "8.poly5p.svg",     "9.logistic.svg",
-      "10.MMFModel.svg",    "11.logarithm.svg", "12.power.svg",
-      "13.exponentail.svg", "14.hill.svg"
+  if (index < 0 || index >= m_algoOptions.size())
+    return;
 
-  };
+  const auto &opt = m_algoOptions[index];
+  const auto algo = opt.algo;
 
-  // 界面部分功能使能
-  auto algo = static_cast<calib::FiitingAlgo>(index);
-  switch (algo) {
-
-#if 0
-    case calib::FiitingAlgo::Linear:
-    case calib::FiitingAlgo::Logistic4P:
-    case calib::FiitingAlgo::Logistic5P:
-    case calib::FiitingAlgo::Logistic5PExp:
-    case calib::FiitingAlgo::Spline:
-    case calib::FiitingAlgo::Ploynomial5P:
-
-    case calib::FiitingAlgo::Logistic3P:
-    case calib::FiitingAlgo::MMFModel:
-    case calib::FiitingAlgo::Logarithm:
-    case calib::FiitingAlgo::Power:
-    case calib::FiitingAlgo::Exponential:
-    case calib::FiitingAlgo::Hill:
-      // ui->sbxNumOfStep->setEnabled(false);
-      ui->sbxPower->setEnabled(false);
-      break;
-    case calib::FiitingAlgo::MultiLine:
-      // ui->sbxNumOfStep->setEnabled(true);
-      ui->sbxPower->setEnabled(false);
-      break;
-    case calib::FiitingAlgo::Ploynomial:
-      // ui->sbxNumOfStep->setEnabled(false);
-      ui->sbxPower->setEnabled(true);
-      break;
-
-#endif
-  }
+  ui->sbxPower->setEnabled(opt.enablePower);
 
   auto fitIdx = fittingIndex();
   if (!m_fittingMap.contains(fitIdx)) {
@@ -278,7 +311,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 
     auto fitModel =
         calib::create(fitting->m_calibMethon, ui->sbxPower->value());
-    if (fitModel && fitModel->deserialise(fitting->m_calibPara))
+    if (fitModel && loadModel(*fitModel, fitting->m_calibPara))
       ui->textBrowser->setPlainText(
           QString::fromStdString(fitModel->toString()));
   } else {
@@ -286,9 +319,11 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
     ui->textBrowser->clear();
   }
 
-  if (funcStr.size() > index && index >= 0) {
-    QPixmap pixmap(QString(":/Res/algo/%1").arg(funcStr[index]));
+  if (!opt.iconName.isEmpty()) {
+    QPixmap pixmap(QString(":/Res/algo/%1").arg(opt.iconName));
     ui->lblFunc->setPixmap(pixmap);
+  } else {
+    ui->lblFunc->clear();
   }
 }
 
@@ -353,27 +388,21 @@ void CalibPageWgt::initModel() {
 void CalibPageWgt::initAlgo(DeviceType dev) {
   ui->cbbFittingAlgo->blockSignals(true);
   ui->cbbFittingAlgo->clear();
+  m_algoOptions.clear();
 
-  // calib::FiitingAlgo::Linear;
-  ui->cbbFittingAlgo->addItem(tr("1.直线拟合"));
-  ui->cbbFittingAlgo->addItem(tr("2.多项式"));
-  ui->cbbFittingAlgo->addItem(tr("3.三次样条"));
-  ui->cbbFittingAlgo->addItem(tr("4.逻辑斯蒂4参数"));
-  ui->cbbFittingAlgo->addItem(tr("5.逻辑斯蒂5参数"));
-  ui->cbbFittingAlgo->addItem(tr("6.逻辑斯蒂5参数exp"));
-  ui->cbbFittingAlgo->addItem(tr("7.分段线性"));
-  ui->cbbFittingAlgo->addItem(tr("8.多项式5点法"));
-
-  if (dev == DeviceType::DT_Fluor) {
-    ui->cbbFittingAlgo->addItem(tr("9.逻辑斯蒂3参数"));
-    ui->cbbFittingAlgo->addItem(tr("10.四参数增长模型"));
-    ui->cbbFittingAlgo->addItem(tr("11.对数拟合"));
-    ui->cbbFittingAlgo->addItem(tr("12.幂函数拟合"));
-    ui->cbbFittingAlgo->addItem(tr("13.指数拟合"));
-    ui->cbbFittingAlgo->addItem(tr("14.希尔曲线拟合"));
-    // ui->cbbFittingAlgo->addItem(tr("15.直线回归"));
+  const bool isFluor = (dev == DeviceType::DT_Fluor);
+  for (const auto &meta : kAlgoMeta) {
+    if (meta.requireFluor && !isFluor)
+      continue;
+    ui->cbbFittingAlgo->addItem(tr(meta.label));
+    m_algoOptions.append({meta.algo, meta.enablePower, QString::fromLatin1(meta.icon)});
   }
   ui->cbbFittingAlgo->blockSignals(false);
+
+  if (!m_algoOptions.isEmpty()) {
+    ui->cbbFittingAlgo->setCurrentIndex(0);
+    on_cbbFittingAlgo_currentIndexChanged(0);
+  }
 }
 
 void CalibPageWgt::calcDeviation(FitModelPtr fmPtr) {
@@ -434,19 +463,22 @@ void CalibPageWgt::calcDeviation(FitModelPtr fmPtr) {
 }
 
 FitModelPtr CalibPageWgt::currentFitModel() {
-  auto algo =
-      static_cast<calib::FiitingAlgo>(ui->cbbFittingAlgo->currentIndex());
+  auto comboIdx = ui->cbbFittingAlgo->currentIndex();
+  if (comboIdx < 0 || comboIdx >= m_algoOptions.size())
+    return nullptr;
+
+  auto algo = m_algoOptions[comboIdx].algo;
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->sampTypeAt(sampTypeRow);
-  auto idx = fittingIndex(subItem->m_id, sampType->m_id);
-  if (!m_fittingMap.contains(idx))
+  auto key = fittingIndex(subItem->m_id, sampType->m_id);
+  if (!m_fittingMap.contains(key))
     return nullptr;
 
-  FittingPtr fitting = m_fittingMap[idx];
+  FittingPtr fitting = m_fittingMap[key];
   if (fitting->m_calibPara.isEmpty()) {
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
     return nullptr;
@@ -454,7 +486,7 @@ FitModelPtr CalibPageWgt::currentFitModel() {
 
   auto fitModel = calib::create(algo);
   fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
-  if (!fitModel->deserialise(fitting->m_calibPara)) {
+  if (!fitModel || !loadModel(*fitModel, fitting->m_calibPara)) {
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
     return nullptr;
   }
@@ -481,6 +513,14 @@ QString CalibPageWgt::fittingIndex(int siId, int stId) {
   return QString("%1-%2").arg(siId).arg(stId);
 }
 
+int CalibPageWgt::findAlgoIndex(calib::FiitingAlgo algo) const {
+  for (int i = 0; i < m_algoOptions.size(); ++i) {
+    if (m_algoOptions[i].algo == algo)
+      return i;
+  }
+  return -1;
+}
+
 void CalibPageWgt::on_btnClear_clicked() {
   for (int i = 0; i < m_verifyModel->rowCount(); i++) {
     for (int j = 0; j < m_verifyModel->columnCount(); j++) {
@@ -498,8 +538,11 @@ void CalibPageWgt::on_btnClearFP_clicked() {
 }
 
 void CalibPageWgt::on_btnFitting_clicked() {
-  auto algo =
-      static_cast<calib::FiitingAlgo>(ui->cbbFittingAlgo->currentIndex());
+  int comboIdx = ui->cbbFittingAlgo->currentIndex();
+  if (comboIdx < 0 || comboIdx >= m_algoOptions.size())
+    return;
+
+  auto algo = m_algoOptions[comboIdx].algo;
   auto fitModel = calib::create(algo, ui->sbxPower->value());
   if (fitModel == nullptr)
     return;
@@ -532,14 +575,20 @@ void CalibPageWgt::on_btnFitting_clicked() {
   int sampTypeRow = ui->listSampType->currentRow();
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->sampTypeAt(sampTypeRow);
-  auto idx = fittingIndex(subItem->m_id, sampType->m_id);
+  auto fitKey = fittingIndex(subItem->m_id, sampType->m_id);
 
-  if (!m_fittingMap.contains(idx))
+  if (!m_fittingMap.contains(fitKey))
     return;
 
-  FittingPtr fitting = m_fittingMap[idx];
+  const QByteArray payload = dumpModel(*fitModel);
+  if (payload.isEmpty()) {
+    QMessageBox::warning(this, tr("提示"), tr("模型序列化失败！"));
+    return;
+  }
+
+  FittingPtr fitting = m_fittingMap[fitKey];
   fitting->m_calibMethon = algo;
-  fitting->m_calibPara = fitModel->serialise();
+  fitting->m_calibPara = payload;
   fitting->setCalibData(xVect, yVect);
 
   fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
