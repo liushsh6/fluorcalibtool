@@ -33,9 +33,7 @@ void HomePageWgt::initTable() {
 
   auto *delegateDevType =
       new EnumDelegate({{(int)DeviceType::DT_Fluor, tr("半自动荧光")},
-                        // {(int)DeviceType::DT_FluorPet, tr("半自动荧光宠物")},
-                        {(int)DeviceType::DT_Handle, tr("手持荧光")},
-                        {(int)DeviceType::DT_Handle, tr("半自动荧光2025")}});
+                        {(int)DeviceType::DT_Handle, tr("手持荧光")}});
 
   ui->tableView->setEditTriggers(QTableView::NoEditTriggers);
 
@@ -63,7 +61,8 @@ void HomePageWgt::initTable() {
             [this] {
               auto *sel = ui->tableView->selectionModel();
               auto *m = ui->tableView->model();
-              if (!sel || !m) return;
+              if (!sel || !m)
+                return;
 
               // 如果不是“新增”触发的刷新：保持“翻页不选中”的默认策略
               if (m_selectAfterPageChanged < 0) {
@@ -85,14 +84,15 @@ void HomePageWgt::initTable() {
                 ui->tableView->selectRow(want);
                 DataSrv::instance().setSelectRow(want);
               }
-              m_selectAfterPageChanged = -1;  // 用完即清
+              m_selectAfterPageChanged = -1; // 用完即清
             },
             Qt::QueuedConnection);
       },
       Qt::QueuedConnection);
 
   auto wireSelection = [this] {
-    if (!ui->tableView->selectionModel()) return;
+    if (!ui->tableView->selectionModel())
+      return;
     connect(ui->tableView->selectionModel(),
             &QItemSelectionModel::selectionChanged, this,
             &HomePageWgt::onSelectionChanged, Qt::UniqueConnection);

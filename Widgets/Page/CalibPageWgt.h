@@ -79,7 +79,6 @@ class CalibPageWgt : public IPageWidget {
   QStandardItemModel *m_solubilityModel;  // 浓度偏差
   QStandardItemModel *m_reactivityModel;  // 反应度偏差
 
-  QMap<QString, FittingPtr> m_fittingMap;
   QVector<AlgoOption> m_algoOptions;
 };
 

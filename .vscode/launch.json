@@ -8,20 +8,11 @@
       "program": "${workspaceFolder}/build/ubuntu-gcc-debug/FluorCalibTool",
       "args": [],
       "stopAtEntry": false,
-      "cwd": "${workspaceFolder}/build",
+      "cwd": "${workspaceFolder}/build/ubuntu-gcc-debug",
       "environment": [
-        {
-          "name": "QT_QPA_PLATFORM",
-          "value": "xcb"
-        },
-        {
-          "name": "LD_LIBRARY_PATH",
-          "value": "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}"
-        },
-        {
-          "name": "QT_PLUGIN_PATH",
-          "value": "/opt/Qt/5.15.2/gcc_64/plugins"
-        }
+        { "name": "QT_QPA_PLATFORM", "value": "xcb" },
+        { "name": "LD_LIBRARY_PATH", "value": "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}" },
+        { "name": "QT_PLUGIN_PATH", "value": "/opt/Qt/5.15.2/gcc_64/plugins" }
       ],
       "externalConsole": false,
       "MIMode": "gdb",
@@ -30,6 +21,21 @@
         {
           "description": "Enable pretty-printing for gdb",
           "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Load libstdc++ printers",
+          "text": "-interpreter-exec console \"python import sys, glob; sys.path[:0] = glob.glob('/usr/share/gcc-*/python'); from libstdcxx.v6.printers import register_libstdcxx_printers; register_libstdcxx_printers(gdb)\"",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Load Qt Creator dumper stack",
+          "text": "-interpreter-exec console \"python import sys; sys.path.insert(0, '/opt/Qt/Tools/QtCreator/share/qtcreator/debugger'); import gdbbridge\"",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Enable pretty output",
+          "text": "set print pretty on",
           "ignoreFailures": true
         }
       ],

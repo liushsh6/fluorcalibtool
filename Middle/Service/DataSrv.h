@@ -2,9 +2,13 @@
 #define DATASRV_H
 
 #include <QObject>
+#include <QMap>
+#include <QVector>
 
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/SubItemPo.h"
+#include "Database/Po/FittingPo.h"
+#include "Database/Po/RawDataPo.h"
 #include "Middle/Model/ItemModel.h"
 #include "Singleton.h"
 
@@ -21,11 +25,24 @@ class DataSrv : public QObject, public Singleton<DataSrv> {
   ItemPtr itemPtr();
   void resetItemPtr();
 
+  QMap<QString, FittingPtr> &fittingMap();
+  const QMap<QString, FittingPtr> &fittingMap() const;
+  FittingPtr fitting(const QString &key) const;
+  void clearFittingMap();
+
+  QMap<QString, QVector<RawDataPtr>> &rawDataMap();
+  const QMap<QString, QVector<RawDataPtr>> &rawDataMap() const;
+  QVector<RawDataPtr> rawData(const QString &key) const;
+  void clearRawDataMap();
+
  private:
   ItemPtr m_itemPtr;
   ItemModel* m_model;
 
   int m_selectRow = -1;
+  bool m_itemLoaded = false;
+  QMap<QString, FittingPtr> m_fittingMap;
+  QMap<QString, QVector<RawDataPtr>> m_rawDataMap;
 };
 
 #endif  // DATASRV_H

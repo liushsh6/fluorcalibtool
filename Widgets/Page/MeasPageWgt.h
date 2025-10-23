@@ -68,7 +68,6 @@ class MeasPageWgt : public IPageWidget {
   // 数据处理
   int m_runTimes = 0;
   SignalAnalyzer m_signalAnalyzer;
-  QMap<QString, QVector<RawDataPtr>> m_rawDataMap;
 
   // 删除缓存
   QVector<RawDataPtr> m_delRawDataVect;

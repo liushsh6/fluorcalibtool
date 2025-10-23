@@ -1,7 +1,7 @@
 #include "DataSrv.h"
 
-#include <QStringList>
 #include <QSqlError>
+#include <QStringList>
 #include <QVector>
 #include <algorithm>
 
@@ -9,6 +9,7 @@
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/RangePo.h"
+#include "Database/Po/RawDataPo.h"
 #include "Database/Po/SampTypePo.h"
 
 DataSrv::DataSrv(QObject *parent) : QObject{parent} {
@@ -18,8 +19,8 @@ DataSrv::DataSrv(QObject *parent) : QObject{parent} {
 namespace {
 
 template <typename PtrVector>
-auto findById(const PtrVector &vect, qint64 id)
-    -> typename PtrVector::value_type {
+auto findById(const PtrVector &vect, qint64 id) ->
+    typename PtrVector::value_type {
   for (const auto &ptr : vect) {
     if (ptr && ptr->m_id == id) {
       return ptr;
@@ -29,20 +30,24 @@ auto findById(const PtrVector &vect, qint64 id)
 }
 
 void loadCalibrationsForItem(const ItemPtr &item) {
-  if (item.isNull()) return;
+  if (item.isNull())
+    return;
 
   item->m_calibrationPtrVect.clear();
   QList<qint64> subIds;
   subIds.reserve(item->m_subItemPtrVect.size());
   for (const auto &sub : item->m_subItemPtrVect) {
-    if (sub && sub->m_id > 0) subIds.append(sub->m_id);
+    if (sub && sub->m_id > 0)
+      subIds.append(sub->m_id);
   }
-  if (subIds.isEmpty()) return;
+  if (subIds.isEmpty())
+    return;
 
   QStringList idStrings;
-  for (qint64 id : subIds) idStrings << QString::number(id);
-  qx_query query(QString("WHERE d_fitting.sub_item_id IN (%1)")
-                     .arg(idStrings.join(',')));
+  for (qint64 id : subIds)
+    idStrings << QString::number(id);
+  qx_query query(
+      QString("WHERE d_fitting.sub_item_id IN (%1)").arg(idStrings.join(',')));
 
   qx::QxCollection<long, FittingPtr> records;
   QSqlError err = qx::dao::fetch_by_query(query, records);
@@ -53,7 +58,8 @@ void loadCalibrationsForItem(const ItemPtr &item) {
 
   for (auto it = records.begin(); it != records.end(); ++it) {
     const FittingPtr &fit = it->second;
-    if (!fit) continue;
+    if (!fit)
+      continue;
 
     if (fit->m_subItemPtr) {
       fit->m_subItemPtr =
@@ -68,37 +74,62 @@ void loadCalibrationsForItem(const ItemPtr &item) {
     item->m_calibrationPtrVect.append(fit);
   }
 
-  std::sort(item->m_calibrationPtrVect.begin(), item->m_calibrationPtrVect.end(),
-            [](const FittingPtr &lhs, const FittingPtr &rhs) {
-              auto lhsSub = lhs && lhs->m_subItemPtr ? lhs->m_subItemPtr->m_id : 0;
-              auto rhsSub = rhs && rhs->m_subItemPtr ? rhs->m_subItemPtr->m_id : 0;
-              if (lhsSub != rhsSub) return lhsSub < rhsSub;
-              auto lhsSamp = lhs && lhs->m_sampTypePtr ? lhs->m_sampTypePtr->m_id : 0;
-              auto rhsSamp = rhs && rhs->m_sampTypePtr ? rhs->m_sampTypePtr->m_id : 0;
-              if (lhsSamp != rhsSamp) return lhsSamp < rhsSamp;
-              auto lhsId = lhs ? lhs->m_id : 0;
-              auto rhsId = rhs ? rhs->m_id : 0;
-              return lhsId < rhsId;
-            });
+  std::sort(
+      item->m_calibrationPtrVect.begin(), item->m_calibrationPtrVect.end(),
+      [](const FittingPtr &lhs, const FittingPtr &rhs) {
+        auto lhsSub = lhs && lhs->m_subItemPtr ? lhs->m_subItemPtr->m_id : 0;
+        auto rhsSub = rhs && rhs->m_subItemPtr ? rhs->m_subItemPtr->m_id : 0;
+        if (lhsSub != rhsSub)
+          return lhsSub < rhsSub;
+        auto lhsSamp = lhs && lhs->m_sampTypePtr ? lhs->m_sampTypePtr->m_id : 0;
+        auto rhsSamp = rhs && rhs->m_sampTypePtr ? rhs->m_sampTypePtr->m_id : 0;
+        if (lhsSamp != rhsSamp)
+          return lhsSamp < rhsSamp;
+        auto lhsId = lhs ? lhs->m_id : 0;
+        auto rhsId = rhs ? rhs->m_id : 0;
+        return lhsId < rhsId;
+      });
 }
 
-}  // namespace
+} // namespace
 
 ItemModel *DataSrv::model() { return m_model; }
 
 void DataSrv::setSelectRow(int row) {
   m_selectRow = row;
+  m_fittingMap.clear();
+  m_rawDataMap.clear();
   if (m_selectRow == -1) {
     m_itemPtr = nullptr;
+    m_itemLoaded = false;
     return;
   }
 
   m_itemPtr = m_model->atRow(m_selectRow);
+  m_itemLoaded = false;
 }
 
 ItemPtr DataSrv::itemPtr() {
+  if (!m_itemPtr)
+    return m_itemPtr;
+
+  if (m_itemLoaded)
+    return m_itemPtr;
+
   qx::QxSession session;
 
+  /*
+    试剂：
+      峰值列表
+      子项目列表
+        区间列表
+      样本类型列表
+
+      定标数据列表
+        点列表
+  */
+
+  // 加载区间列表
   for (auto subItem : m_itemPtr->m_subItemPtrVect) {
     if (subItem->m_rangePtrVect.size() == 0) {
       session += qx::dao::fetch_by_id_with_all_relation(subItem);
@@ -113,11 +144,13 @@ ItemPtr DataSrv::itemPtr() {
   }
 
   loadCalibrationsForItem(m_itemPtr);
+  m_itemLoaded = true;
 
   return m_itemPtr;
 }
 
 void DataSrv::resetItemPtr() {
+  m_itemLoaded = false;
   ItemPtr itemPtr(new ItemPo);
   itemPtr->m_id = m_itemPtr->m_id;
 
@@ -152,5 +185,35 @@ void DataSrv::resetItemPtr() {
 
   loadCalibrationsForItem(m_itemPtr);
 
+  m_fittingMap.clear();
+  m_rawDataMap.clear();
+
+  m_itemLoaded = true;
   m_model->setRowItem(m_selectRow, m_itemPtr);
 }
+
+QMap<QString, FittingPtr> &DataSrv::fittingMap() { return m_fittingMap; }
+
+const QMap<QString, FittingPtr> &DataSrv::fittingMap() const {
+  return m_fittingMap;
+}
+
+FittingPtr DataSrv::fitting(const QString &key) const {
+  return m_fittingMap.value(key);
+}
+
+void DataSrv::clearFittingMap() { m_fittingMap.clear(); }
+
+QMap<QString, QVector<RawDataPtr>> &DataSrv::rawDataMap() {
+  return m_rawDataMap;
+}
+
+const QMap<QString, QVector<RawDataPtr>> &DataSrv::rawDataMap() const {
+  return m_rawDataMap;
+}
+
+QVector<RawDataPtr> DataSrv::rawData(const QString &key) const {
+  return m_rawDataMap.value(key);
+}
+
+void DataSrv::clearRawDataMap() { m_rawDataMap.clear(); }

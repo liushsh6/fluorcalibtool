@@ -68,6 +68,14 @@ std::vector<uint16_t> decodeRawSignal(const QByteArray &rawData) {
   return samples;
 }
 
+inline QMap<QString, QVector<RawDataPtr>> &rawDataCache() {
+  return DataSrv::instance().rawDataMap();
+}
+
+inline const QMap<QString, QVector<RawDataPtr>> &rawDataCacheConst() {
+  return DataSrv::instance().rawDataMap();
+}
+
 } // namespace
 
 MeasPageWgt::MeasPageWgt(QWidget *parent)
@@ -86,6 +94,7 @@ void MeasPageWgt::onEnter(EPageModel) {
 
   // 1.初始化界面选择
   ItemPtr ptr = DataSrv::instance().itemPtr();
+  rawDataCache().clear();
   ui->listSubItem->blockSignals(true);
   ui->listSubItem->clear();
   for (auto siPtr : ptr->m_subItemPtrVect) {
@@ -108,13 +117,14 @@ void MeasPageWgt::onEnter(EPageModel) {
   query.where("item_id").isEqualTo((int)ptr->m_id);
   QVector<RawDataPtr> rawDataVect;
   qx::dao::fetch_by_query(query, rawDataVect);
+  auto &rawDataMap = rawDataCache();
   for (auto rdPtr : rawDataVect) {
-    auto idx =
-        rawDataIndex(rdPtr->m_subItemPtr->m_id, rdPtr->m_sampTypePtr->m_id);
-    if (m_rawDataMap.contains(idx)) {
-      m_rawDataMap[idx].append(rdPtr);
+    auto idx = rawDataIndex(rdPtr->m_subItemPtr->m_id,
+                            rdPtr->m_sampTypePtr->m_id);
+    if (rawDataMap.contains(idx)) {
+      rawDataMap[idx].append(rdPtr);
     } else {
-      m_rawDataMap[idx] = {rdPtr};
+      rawDataMap[idx] = {rdPtr};
     }
   }
 
@@ -129,7 +139,7 @@ bool MeasPageWgt::onLeave(EPageModel next) {
   auto cleanUp = [this]() {
     disconnect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
                &MeasPageWgt::frameReady);
-    m_rawDataMap.clear();
+    rawDataCache().clear();
     m_delRawDataVect.clear();
   };
 
@@ -176,7 +186,7 @@ void MeasPageWgt::save() {
   }
 
   QVector<RawDataPtr> saveRawDataVect;
-  for (auto rdPtrVect : m_rawDataMap.values()) {
+  for (auto rdPtrVect : rawDataCacheConst().values()) {
     saveRawDataVect.append(rdPtrVect);
   }
 
@@ -222,7 +232,7 @@ void MeasPageWgt::onSwitchRawData() {
 
   // 设置新的数据
   const QString key = rawDataIndex(subItem->m_id, sampType->m_id);
-  const auto &rawDataVect = m_rawDataMap[key];
+  const auto rawDataVect = rawDataCacheConst().value(key);
   for (int i = 0; i < rawDataVect.size(); i++) {
     auto rdPtr = rawDataVect[i];
     if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
@@ -272,7 +282,7 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
 
   if (instruction == Instruction::ContinuousMeasure) {
     const QString key = rawDataIndex(subItem->m_id, sampType->m_id);
-    auto &rawDataVect = m_rawDataMap[key];
+    auto &rawDataVect = rawDataCache()[key];
 
     ContiMeasRpy rpy;
     if (rpy.jsonFrom(data)) {
@@ -462,9 +472,9 @@ void MeasPageWgt::on_btnClearAll_clicked() {
   // 移除模型
   auto key = rawDataIndex();
   if (ui->cbxSlobShowAll->isChecked()) {
-    m_delRawDataVect.append(m_rawDataMap.take(key));
+    m_delRawDataVect.append(rawDataCache().take(key));
   } else {
-    auto &rdVect = m_rawDataMap[key];
+    auto &rdVect = rawDataCache()[key];
     for (int i = rdVect.size() - 1; i >= 0; i--) {
       if (rdVect[i]->m_solubIdx == ui->cbbSolNo->currentIndex()) {
         m_delRawDataVect.append(rdVect.takeAt(i));
@@ -504,7 +514,8 @@ void MeasPageWgt::on_btnDelRows_clicked() {
     auto key = rawDataIndex();
     auto vectIdx =
         m_dataModel->data(m_dataModel->index(row, 0), Qt::UserRole).toInt();
-    m_delRawDataVect.append(m_rawDataMap[key].takeAt(vectIdx));
+    auto &cache = rawDataCache();
+    m_delRawDataVect.append(cache[key].takeAt(vectIdx));
     // if (ui->cbxSlobShowAll->isChecked()) {
     //   m_delRawDataVect.append(m_rawDataMap[key].takeAt(row));
     // }
@@ -525,8 +536,8 @@ void MeasPageWgt::on_btnClearAllData_clicked() {
 
   // 移除模型
   QVector<RawDataPtr> saveRawDataVect;
-  for (auto key : m_rawDataMap.keys()) {
-    m_delRawDataVect.append(m_rawDataMap.take(key));
+  for (auto key : rawDataCache().keys()) {
+    m_delRawDataVect.append(rawDataCache().take(key));
   }
 
   saveRawDataVect.clear();
@@ -616,7 +627,7 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
 
   // 计算每个浓度的数据
   auto key = rawDataIndex();
-  auto vect = m_rawDataMap[key];
+  auto vect = rawDataCacheConst().value(key);
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
   int subItemRow = ui->listSubItem->currentRow();
@@ -665,7 +676,7 @@ void MeasPageWgt::on_btnExport_clicked() {
     const auto &sampTypesIter = ptr->sampTypePtrs();
     for (const auto &stPtr : sampTypesIter) {
       const QString key = rawDataIndex(siPtr->m_id, stPtr->m_id);
-      if (!m_rawDataMap.contains(key)) continue;
+      if (!rawDataCacheConst().contains(key)) continue;
 
       tableStr += QString("%1-%2\n%3\n,")
                       .arg(siPtr->m_name)
@@ -674,7 +685,8 @@ void MeasPageWgt::on_btnExport_clicked() {
 
       // 原始数据
       QVector<std::vector<double>> resultVectVect;
-      for (auto rdPtr : m_rawDataMap[key]) {
+      auto rawVect = rawDataCacheConst().value(key);
+      for (auto rdPtr : rawVect) {
         auto samples = decodeRawSignal(rdPtr->m_rawData);
         auto peakView = analyzer.findPeaks(samples.data(), samples.size(),
                                            ptr->m_isRemoveBase);

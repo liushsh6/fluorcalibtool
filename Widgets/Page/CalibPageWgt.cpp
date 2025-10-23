@@ -85,9 +85,12 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
 CalibPageWgt::~CalibPageWgt() { delete ui; }
 
 void CalibPageWgt::onEnter(EPageModel) {
+  auto &srv = DataSrv::instance();
   // 1.初始化界面选择
-  ItemPtr ptr = DataSrv::instance().itemPtr();
+  ItemPtr ptr = srv.itemPtr();
   this->initAlgo(ptr->m_deviceType);
+  srv.clearFittingMap();
+  auto &fittingMap = srv.fittingMap();
 
   ui->listSubItem->blockSignals(true);
   ui->listSubItem->clear();
@@ -112,9 +115,9 @@ void CalibPageWgt::onEnter(EPageModel) {
         fitting->m_sampTypePtr.isNull()) {
       continue;
     }
-    auto idx =
-        fittingIndex(fitting->m_subItemPtr->m_id, fitting->m_sampTypePtr->m_id);
-    m_fittingMap[idx] = fitting;
+    auto idx = fittingIndex(fitting->m_subItemPtr->m_id,
+                            fitting->m_sampTypePtr->m_id);
+    fittingMap[idx] = fitting;
   }
 
   this->onSwitchFitting();
@@ -130,8 +133,21 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
   int stRow = varList.takeLast().toInt();
 
   // 选中实验中选中的项目和样本
-  ItemPtr ptr = DataSrv::instance().itemPtr();
+  auto &srv = DataSrv::instance();
+  ItemPtr ptr = srv.itemPtr();
   this->initAlgo(ptr->m_deviceType);
+  auto &fittingMap = srv.fittingMap();
+  if (fittingMap.isEmpty()) {
+    for (const auto &fitting : ptr->m_calibrationPtrVect) {
+      if (fitting.isNull() || fitting->m_subItemPtr.isNull() ||
+          fitting->m_sampTypePtr.isNull()) {
+        continue;
+      }
+      auto idx = fittingIndex(fitting->m_subItemPtr->m_id,
+                              fitting->m_sampTypePtr->m_id);
+      fittingMap[idx] = fitting;
+    }
+  }
 
   ui->listSubItem->blockSignals(true);
   ui->listSubItem->clear();
@@ -152,9 +168,9 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
 
   // 更新表格数据
   auto fitIdx = fittingIndex();
-  if (m_fittingMap.contains(fitIdx)) {
-    m_fittingMap[fitIdx]->m_calibPara.clear();
-    m_fittingMap[fitIdx]->m_fittingPointVect.clear();
+  if (fittingMap.contains(fitIdx)) {
+    fittingMap[fitIdx]->m_calibPara.clear();
+    fittingMap[fitIdx]->m_fittingPointVect.clear();
   }
   this->onSwitchFitting();
 
@@ -168,8 +184,9 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
 
 bool CalibPageWgt::onLeave(EPageModel next) {
   Q_UNUSED(next)
+  auto &fittingMap = DataSrv::instance().fittingMap();
   if (!isChangeData()) {
-    m_fittingMap.clear();
+    fittingMap.clear();
     return true;
   }
 
@@ -195,7 +212,7 @@ bool CalibPageWgt::onLeave(EPageModel next) {
     return false; // 不退出
   }
 
-  m_fittingMap.clear();
+  fittingMap.clear();
 
   return true;
 }
@@ -203,7 +220,7 @@ bool CalibPageWgt::onLeave(EPageModel next) {
 void CalibPageWgt::save() {
   FittingPtrVect fitVect;
   ItemPtr item = DataSrv::instance().itemPtr();
-  for (auto fitting : m_fittingMap.values()) {
+  for (auto fitting : DataSrv::instance().fittingMap().values()) {
     fitVect.append(fitting);
     if (fitting->m_id == -1) {
       if (!item.isNull()) {
@@ -220,6 +237,7 @@ void CalibPageWgt::giveUp() { IPageWidget::giveUp(); }
 
 void CalibPageWgt::onSwitchFitting() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
+  auto &fittingMap = DataSrv::instance().fittingMap();
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   if (subItemRow == -1 || sampTypeRow == -1) {
@@ -233,8 +251,8 @@ void CalibPageWgt::onSwitchFitting() {
   auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
   FittingPtr fitting;
-  if (m_fittingMap.contains(idx)) {
-    fitting = m_fittingMap[idx];
+  if (fittingMap.contains(idx)) {
+    fitting = fittingMap[idx];
 
     ui->wgtGraphics->setFitting(fitting);
     std::vector<double> xVect, yVect;
@@ -270,7 +288,7 @@ void CalibPageWgt::onSwitchFitting() {
     fitting->m_calibMethon = algo;
     fitting->m_subItemPtr = subItem;
     fitting->m_sampTypePtr = sampType;
-    m_fittingMap[idx] = fitting;
+    fittingMap[idx] = fitting;
     // emit valueChange();
 
     ui->wgtGraphics->clearAll();
@@ -298,12 +316,13 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   ui->sbxPower->setEnabled(opt.enablePower);
 
   auto fitIdx = fittingIndex();
-  if (!m_fittingMap.contains(fitIdx)) {
+  auto &fittingMap = DataSrv::instance().fittingMap();
+  if (!fittingMap.contains(fitIdx)) {
     LOG_DEBUG << "Dont contains " << fitIdx;
     return;
   }
 
-  auto fitting = m_fittingMap[fitIdx];
+  auto fitting = fittingMap[fitIdx];
   if (fitting->m_calibMethon == algo) {
     ui->wgtGraphics->setFitting(fitting);
 
@@ -473,10 +492,11 @@ FitModelPtr CalibPageWgt::currentFitModel() {
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto key = fittingIndex(subItem->m_id, sampType->m_id);
-  if (!m_fittingMap.contains(key))
+  auto &fittingMap = DataSrv::instance().fittingMap();
+  if (!fittingMap.contains(key))
     return nullptr;
 
-  FittingPtr fitting = m_fittingMap[key];
+  FittingPtr fitting = fittingMap[key];
   if (fitting->m_calibPara.isEmpty()) {
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
     return nullptr;
@@ -575,7 +595,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto fitKey = fittingIndex(subItem->m_id, sampType->m_id);
 
-  if (!m_fittingMap.contains(fitKey))
+  auto &fittingMap = DataSrv::instance().fittingMap();
+  if (!fittingMap.contains(fitKey))
     return;
 
   const QByteArray payload = dumpModel(*fitModel);
@@ -584,7 +605,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
     return;
   }
 
-  FittingPtr fitting = m_fittingMap[fitKey];
+  FittingPtr fitting = fittingMap[fitKey];
   fitting->m_calibMethon = algo;
   fitting->m_calibPara = payload;
   fitting->setCalibData(xVect, yVect);
