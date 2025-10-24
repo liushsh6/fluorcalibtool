@@ -6,13 +6,14 @@
 #include <QStandardItemModel>
 #include <QTableView>
 #include <QTcpSocket>
-#include <QWidget>
 #include <QVector>
+#include <QWidget>
+#include <QString>
 
+#include "Database/Algo/Iface/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
-#include "Database/Algo/Iface/FitModelAdapter.hpp"
 #include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"
 
@@ -25,7 +26,7 @@ class CalibPageWgt;
 class CalibPageWgt : public IPageWidget {
   Q_OBJECT
 
- public:
+public:
   explicit CalibPageWgt(QWidget *parent = nullptr);
   ~CalibPageWgt();
 
@@ -36,7 +37,7 @@ class CalibPageWgt : public IPageWidget {
   void save() override;
   void giveUp() override;
 
- private slots:
+private slots:
   void onSwitchFitting();
 
   void on_cbbFittingAlgo_currentIndexChanged(int index);
@@ -53,7 +54,7 @@ class CalibPageWgt : public IPageWidget {
 
   void on_btnAutoSort_clicked();
 
- private:
+private:
   void initUi();
   void initModel();
   void initAlgo(DeviceType dev);
@@ -63,8 +64,10 @@ class CalibPageWgt : public IPageWidget {
   FitModelPtr currentFitModel();
   QString fittingIndex(int siId = -1, int stId = -1);
   int findAlgoIndex(calib::FiitingAlgo algo) const;
+  void syncCalibTableToFitting(const QString &key);
+  void syncCurrentCalibTable();
 
- private:
+private:
   struct AlgoOption {
     calib::FiitingAlgo algo;
     bool enablePower = false;
@@ -73,13 +76,14 @@ class CalibPageWgt : public IPageWidget {
 
   Ui::CalibPageWgt *ui;
 
-  QStandardItemModel *m_calibModel;   // 定标输入
-  QStandardItemModel *m_verifyModel;  // 验证反算
+  QStandardItemModel *m_calibModel;  // 定标输入
+  QStandardItemModel *m_verifyModel; // 验证反算
 
-  QStandardItemModel *m_solubilityModel;  // 浓度偏差
-  QStandardItemModel *m_reactivityModel;  // 反应度偏差
+  QStandardItemModel *m_solubilityModel; // 浓度偏差
+  QStandardItemModel *m_reactivityModel; // 反应度偏差
 
   QVector<AlgoOption> m_algoOptions;
+  QString m_activeFittingKey;
 };
 
-#endif  // CALIBPAGEWGT_H
+#endif // CALIBPAGEWGT_H
