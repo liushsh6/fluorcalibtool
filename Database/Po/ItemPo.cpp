@@ -5,7 +5,6 @@
 #include <algorithm>
 
 #include "../Base/precompiled.h"
-#include "FittingPo.h"
 #include "PeakPo.h"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
@@ -51,70 +50,6 @@ SampTypePtr ItemPo::sampTypeAt(int index) const {
 
 void ItemPo::resyncSampTypeList() {
   // 保留旧接口，现已无需额外同步逻辑
-}
-
-FittingPtrVect ItemPo::calibrationsForSubItem(qint64 subItemId) const {
-  FittingPtrVect result;
-  result.reserve(m_calibrationPtrVect.size());
-  for (const auto &fit : m_calibrationPtrVect) {
-    if (fit && fit->m_subItemPtr && fit->m_subItemPtr->m_id == subItemId) {
-      result.append(fit);
-    }
-  }
-  return result;
-}
-
-FittingPtrVect ItemPo::calibrationsForSampleType(qint64 sampTypeId) const {
-  FittingPtrVect result;
-  result.reserve(m_calibrationPtrVect.size());
-  for (const auto &fit : m_calibrationPtrVect) {
-    if (fit && fit->m_sampTypePtr && fit->m_sampTypePtr->m_id == sampTypeId) {
-      result.append(fit);
-    }
-  }
-  return result;
-}
-
-FittingPtrVect ItemPo::calibrationsForPair(qint64 subItemId,
-                                           qint64 sampTypeId) const {
-  FittingPtrVect result;
-  result.reserve(m_calibrationPtrVect.size());
-  for (const auto &fit : m_calibrationPtrVect) {
-    if (!fit) continue;
-    const bool subMatch =
-        fit->m_subItemPtr && fit->m_subItemPtr->m_id == subItemId;
-    const bool sampMatch =
-        fit->m_sampTypePtr && fit->m_sampTypePtr->m_id == sampTypeId;
-    if (subMatch && sampMatch) {
-      result.append(fit);
-    }
-  }
-  return result;
-}
-
-void ItemPo::addCalibration(const FittingPtr &fit) {
-  if (!fit) return;
-  auto it = std::find_if(m_calibrationPtrVect.begin(),
-                         m_calibrationPtrVect.end(),
-                         [&](const FittingPtr &existing) {
-                           return existing && existing->m_id == fit->m_id &&
-                                  fit->m_id != 0;
-                         });
-  if (it == m_calibrationPtrVect.end()) {
-    m_calibrationPtrVect.append(fit);
-  } else {
-    *it = fit;
-  }
-}
-
-void ItemPo::removeCalibrationById(qint64 fittingId) {
-  if (fittingId == 0) return;
-  auto it = std::remove_if(m_calibrationPtrVect.begin(),
-                           m_calibrationPtrVect.end(),
-                           [&](const FittingPtr &fit) {
-                             return fit && fit->m_id == fittingId;
-                           });
-  m_calibrationPtrVect.erase(it, m_calibrationPtrVect.end());
 }
 
 namespace qx {

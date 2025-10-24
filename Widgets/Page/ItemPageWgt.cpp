@@ -644,18 +644,16 @@ void ItemPageWgt::on_btnDelSt_clicked() {
   auto stPtr = itemPtr->takeLastSampType();
   m_delSampTypeVect.append(stPtr);
 
-  auto &calibrations = itemPtr->m_calibrationPtrVect;
-  calibrations.erase(
-      std::remove_if(calibrations.begin(), calibrations.end(),
-                     [&](const FittingPtr &fit) {
-                       if (!fit || fit->m_sampTypePtr.isNull()) return false;
-                       const bool match = (stPtr->m_id == fit->m_sampTypePtr->m_id);
-                       if (match) {
-                         fit->m_sampTypePtr.clear();
-                       }
-                       return match;
-                     }),
-      calibrations.end());
+  auto &fitMap = DataSrv::instance().fittingMap();
+  const QList<QString> keys = fitMap.keys();
+  for (const auto &key : keys) {
+    const auto &fit = fitMap.value(key);
+    if (!fit || fit->m_sampTypePtr.isNull())
+      continue;
+    if (fit->m_sampTypePtr->m_id == stPtr->m_id) {
+      DataSrv::instance().fittingMap().remove(key);
+    }
+  }
 
   ui->listViewSamp->setRowHidden(itemPtr->sampTypeCount(), true);
   this->setValueChange();

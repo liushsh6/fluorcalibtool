@@ -8,11 +8,20 @@
       "program": "${workspaceFolder}/build/ubuntu-gcc-debug/FluorCalibTool",
       "args": [],
       "stopAtEntry": false,
-      "cwd": "${workspaceFolder}/build/ubuntu-gcc-debug",
+      "cwd": "${workspaceFolder}/build",
       "environment": [
-        { "name": "QT_QPA_PLATFORM", "value": "xcb" },
-        { "name": "LD_LIBRARY_PATH", "value": "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}" },
-        { "name": "QT_PLUGIN_PATH", "value": "/opt/Qt/5.15.2/gcc_64/plugins" }
+        {
+          "name": "QT_QPA_PLATFORM",
+          "value": "xcb"
+        },
+        {
+          "name": "LD_LIBRARY_PATH",
+          "value": "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}"
+        },
+        {
+          "name": "QT_PLUGIN_PATH",
+          "value": "/opt/Qt/5.15.2/gcc_64/plugins"
+        }
       ],
       "externalConsole": false,
       "MIMode": "gdb",
@@ -62,7 +71,8 @@
           }
         ],
         "cwd": "${workspaceFolder}/build/win-msvc-debug"
-      }
+      },
+      "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
     }
   ]
 }

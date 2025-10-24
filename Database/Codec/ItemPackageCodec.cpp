@@ -25,6 +25,7 @@ extern "C" {
 #include "../Po/RangePo.h"
 #include "../Po/SampTypePo.h"
 #include "../Po/SubItemPo.h"
+#include "Middle/Service/DataSrv.h"
 #endif // QT_CORE_LIB
 
 namespace item_io {
@@ -296,7 +297,8 @@ void fillPoints(const FittPointPtrVect &points,
 }
 
 void appendFittings(const ItemPtr &item, fluor::ItemPackage *package) {
-  for (const auto &fitPtr : item->m_calibrationPtrVect) {
+  const auto fits = DataSrv::fetchCalibrations(item);
+  for (const auto &fitPtr : fits) {
     if (fitPtr.isNull())
       continue;
     auto *payload = package->add_fittings();
@@ -431,9 +433,10 @@ void hydrateItem(const fluor::Item &item_msg, const ItemPtr &item) {
   hydrateSubItems(item, item_msg);
 }
 
-void hydrateFittings(const fluor::ItemPackage &package, const ItemPtr &item) {
-  item->m_calibrationPtrVect.clear();
-  item->m_calibrationPtrVect.reserve(package.fittings_size());
+QVector<FittingPtr> hydrateFittings(const fluor::ItemPackage &package,
+                                    const ItemPtr &item) {
+  QVector<FittingPtr> list;
+  list.reserve(package.fittings_size());
   for (const auto &payload : package.fittings()) {
     auto fit = QSharedPointer<FittingPo>::create();
     fit->m_id = static_cast<qint64>(payload.id());
@@ -460,8 +463,9 @@ void hydrateFittings(const fluor::ItemPackage &package, const ItemPtr &item) {
       fit->m_fittingPointVect.append(point);
     }
 
-    item->m_calibrationPtrVect.append(fit);
+    list.append(fit);
   }
+  return list;
 }
 
 fluor::ItemPackage buildPackage(const ItemPtr &item) {
@@ -477,7 +481,21 @@ ItemPtr makeItemFromPackage(const fluor::ItemPackage &package) {
   }
   auto item = QSharedPointer<ItemPo>::create();
   hydrateItem(package.item(), item);
-  hydrateFittings(package, item);
+#ifdef QT_CORE_LIB
+  auto fittings = hydrateFittings(package, item);
+  auto &srv = DataSrv::instance();
+  srv.clearFittingMap();
+  for (const auto &fit : fittings) {
+    if (fit && fit->m_subItemPtr && fit->m_sampTypePtr) {
+      const QString key = QStringLiteral("%1-%2")
+                              .arg(fit->m_subItemPtr->m_id)
+                              .arg(fit->m_sampTypePtr->m_id);
+      srv.fittingMap()[key] = fit;
+    }
+  }
+#else
+  Q_UNUSED(package);
+#endif
   return item;
 }
 

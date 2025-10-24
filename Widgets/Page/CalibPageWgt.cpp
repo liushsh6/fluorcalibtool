@@ -9,6 +9,7 @@
 #include <QSortFilterProxyModel>
 #include <QValueAxis>
 #include <array>
+#include <algorithm>
 #include <cstring>
 
 #include "Database/Algo/Iface/FitModelAdapter.hpp"
@@ -74,6 +75,16 @@ QByteArray dumpModel(const calib::FitModel &model) {
                     static_cast<int>(buf.size));
 }
 
+void bindPointsToFitting(const FittingPtr &fitting) {
+  if (!fitting)
+    return;
+  for (auto &point : fitting->m_fittingPointVect) {
+    if (!point)
+      continue;
+    point->m_fittingPtr = fitting;
+  }
+}
+
 void ensureFittingCache(const ItemPtr &item) {
   auto &srv = DataSrv::instance();
   auto &cache = srv.fittingMap();
@@ -84,20 +95,11 @@ void ensureFittingCache(const ItemPtr &item) {
   for (const auto &fit : fits) {
     if (!fit || fit->m_subItemPtr.isNull() || fit->m_sampTypePtr.isNull())
       continue;
+    bindPointsToFitting(fit);
     const QString key = QStringLiteral("%1-%2")
                             .arg(fit->m_subItemPtr->m_id)
                             .arg(fit->m_sampTypePtr->m_id);
     cache.insert(key, fit);
-  }
-}
-
-void bindPointsToFitting(const FittingPtr &fitting) {
-  if (!fitting)
-    return;
-  for (auto &point : fitting->m_fittingPointVect) {
-    if (!point)
-      continue;
-    point->m_fittingPtr = fitting;
   }
 }
 } // namespace
@@ -114,6 +116,7 @@ CalibPageWgt::~CalibPageWgt() { delete ui; }
 
 void CalibPageWgt::onEnter(EPageModel) {
   m_activeFittingKey.clear();
+  m_removedPoints.clear();
   auto &srv = DataSrv::instance();
   // 1.初始化界面选择
   ItemPtr ptr = srv.itemPtr();
@@ -152,6 +155,7 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
 
   // 选中实验中选中的项目和样本
   m_activeFittingKey.clear();
+  m_removedPoints.clear();
   auto &srv = DataSrv::instance();
   ItemPtr ptr = srv.itemPtr();
   this->initAlgo(ptr->m_deviceType);
@@ -229,19 +233,46 @@ bool CalibPageWgt::onLeave(EPageModel next) {
 
 void CalibPageWgt::save() {
   syncCurrentCalibTable();
+  qx::QxSession session;
+
+  FittPointPtrVect delPoints;
+  for (auto it = m_removedPoints.begin(); it != m_removedPoints.end(); ++it) {
+    for (const auto &pt : it.value()) {
+      if (!pt.isNull() && pt->m_id != -1) {
+        delPoints.append(pt);
+      }
+    }
+  }
+  if (!delPoints.isEmpty())
+    session += qx::dao::destroy_by_id(delPoints);
+
   auto &fittingMap = DataSrv::instance().fittingMap();
   for (auto it = fittingMap.begin(); it != fittingMap.end(); ++it) {
     FittingPtr fitting = it.value();
     if (!fitting)
       continue;
     bindPointsToFitting(fitting);
-    qx::dao::save_with_all_relation(fitting);
+    session += qx::dao::save_with_relation(
+        QStringLiteral("list_fitting_point"), *fitting);
   }
+
+  if (session.isValid()) {
+    session.commit();
+    LOG_DEBUG << "CALIB SAVE OK";
+  } else {
+    LOG_DEBUG << session.lastError().text();
+    session.rollback();
+  }
+
+  m_removedPoints.clear();
 
   IPageWidget::save();
 }
 
-void CalibPageWgt::giveUp() { IPageWidget::giveUp(); }
+void CalibPageWgt::giveUp() {
+  m_removedPoints.clear();
+  IPageWidget::giveUp();
+}
 
 void CalibPageWgt::onSwitchFitting() {
   syncCurrentCalibTable();
@@ -265,7 +296,7 @@ void CalibPageWgt::onSwitchFitting() {
   //           << fittingMap.keys();
   if (fittingMap.contains(idx)) {
     fitting = fittingMap[idx];
-    // bindPointsToFitting(fitting);
+    bindPointsToFitting(fitting);
 
     ui->wgtGraphics->setFitting(fitting);
     std::vector<double> xVect, yVect;
@@ -302,6 +333,7 @@ void CalibPageWgt::onSwitchFitting() {
     fitting->m_subItemPtr = subItem;
     fitting->m_sampTypePtr = sampType;
     fittingMap[idx] = fitting;
+    bindPointsToFitting(fitting);
     // emit valueChange();
 
     ui->wgtGraphics->clearAll();
@@ -586,7 +618,35 @@ void CalibPageWgt::syncCalibTableToFitting(const QString &key) {
     ys.push_back(y);
   }
 
-  fitting->setCalibData(xs, ys);
+  const int newCount =
+      static_cast<int>(std::min(xs.size(), ys.size()));
+  auto &points = fitting->m_fittingPointVect;
+  auto &recycle = m_removedPoints[key];
+
+  if (points.size() > newCount) {
+    for (int idx = newCount; idx < points.size(); ++idx) {
+      const auto &pt = points.at(idx);
+      if (!pt.isNull())
+        recycle.append(pt);
+    }
+  }
+
+  points.resize(newCount);
+  for (int idx = 0; idx < newCount; ++idx) {
+    FittPointPtr &pt = points[idx];
+    if (pt.isNull()) {
+      if (!recycle.isEmpty()) {
+        pt = recycle.takeLast();
+      } else {
+        pt = QSharedPointer<FittPointPo>::create();
+        pt->m_id = -1;
+      }
+    }
+    pt->m_solubility = xs[static_cast<size_t>(idx)];
+    pt->m_reactivity = ys[static_cast<size_t>(idx)];
+    pt->m_fittingPtr = fitting;
+  }
+
   bindPointsToFitting(fitting);
 }
 
@@ -665,8 +725,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   FittingPtr fitting = fittingMap[fitKey];
   fitting->m_calibMethon = algo;
   fitting->m_calibPara = payload;
-  fitting->setCalibData(xVect, yVect);
-  // bindPointsToFitting(fitting);
+  m_activeFittingKey = fitKey;
+  syncCalibTableToFitting(fitKey);
 
 
   fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);

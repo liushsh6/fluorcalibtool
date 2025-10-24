@@ -9,7 +9,6 @@
 class SubItemPo;
 class SampTypePo;
 class PeakPo;
-class FittingPo;
 
 typedef QSharedPointer<SubItemPo> SubItemPtr;
 typedef QVector<SubItemPtr> SubItemPtrVect;
@@ -19,9 +18,6 @@ typedef QVector<SampTypePtr> SampTypePtrVect;
 
 typedef QSharedPointer<PeakPo> PeakPtr;
 typedef QVector<PeakPtr> PeakPtrVect;
-
-typedef QSharedPointer<FittingPo> FittingPtr;
-typedef QVector<FittingPtr> FittingPtrVect;
 
 class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
@@ -57,9 +53,6 @@ public:
   SubItemPtrVect m_subItemPtrVect;   /** 项目列表 1->n **/
   SampTypePtrVect m_sampTypePtrVect; /** 项目类型 1->n **/
 
-  /*-------- 定标参数（独立块） --------*/
-  FittingPtrVect m_calibrationPtrVect; /** 定标数据集合 **/
-
   const SampTypePtrVect &sampTypePtrs() const;
   void setSampTypePtrs(const SampTypePtrVect &types);
   void appendSampType(const SampTypePtr &type);
@@ -69,13 +62,6 @@ public:
   bool sampTypesEmpty() const;
   SampTypePtr sampTypeAt(int index) const;
   void resyncSampTypeList();
-
-  FittingPtrVect calibrationsForSubItem(qint64 subItemId) const;
-  FittingPtrVect calibrationsForSampleType(qint64 sampTypeId) const;
-  FittingPtrVect calibrationsForPair(qint64 subItemId,
-                                     qint64 sampTypeId) const;
-  void addCalibration(const FittingPtr &fit);
-  void removeCalibrationById(qint64 fittingId);
 };
 
 typedef QSharedPointer<ItemPo> ItemPtr;

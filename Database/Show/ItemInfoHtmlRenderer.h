@@ -11,6 +11,8 @@
 #include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
 #include "PoEnumMappings.h"
+#include "Database/Po/FittingPo.h"
+#include "Middle/Service/DataSrv.h"
 #include "Database/Algo/Iface/FitModelAdapter.hpp"
 
 class ItemInfoHtmlRenderer {
@@ -276,7 +278,10 @@ class ItemInfoHtmlRenderer {
     }
 
     // 六、拟合目录
-    FittingPtrVect allFittingVect = itPtr->m_calibrationPtrVect;
+        QVector<FittingPtr> allFittingVect =
+            DataSrv::instance().allFittings();
+        if (allFittingVect.isEmpty())
+          allFittingVect = DataSrv::fetchCalibrations(itPtr);
     if (!allFittingVect.isEmpty()) {
 
       h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")

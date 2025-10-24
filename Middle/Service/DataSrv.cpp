@@ -29,11 +29,11 @@ auto findById(const PtrVector &vect, qint64 id) ->
   return typename PtrVector::value_type();
 }
 
-void loadCalibrationsForItem(const ItemPtr &item) {
+QVector<FittingPtr> fetchCalibrationsForItem(const ItemPtr &item) {
+  QVector<FittingPtr> result;
   if (item.isNull())
-    return;
+    return result;
 
-  item->m_calibrationPtrVect.clear();
   QList<qint64> subIds;
   subIds.reserve(item->m_subItemPtrVect.size());
   for (const auto &sub : item->m_subItemPtrVect) {
@@ -41,7 +41,7 @@ void loadCalibrationsForItem(const ItemPtr &item) {
       subIds.append(sub->m_id);
   }
   if (subIds.isEmpty())
-    return;
+    return result;
 
   QStringList idStrings;
   for (qint64 id : subIds)
@@ -50,16 +50,18 @@ void loadCalibrationsForItem(const ItemPtr &item) {
       QString("WHERE d_fitting.sub_item_id IN (%1)").arg(idStrings.join(',')));
 
   qx::QxCollection<long, FittingPtr> records;
-  QSqlError err = qx::dao::fetch_by_query(query, records);
+  QSqlError err = qx::dao::fetch_by_query_with_all_relation(query, records);
   if (err.isValid()) {
     LOG_WARN << "fetch fittings failed:" << err.text();
-    return;
+    return result;
   }
 
   for (auto it = records.begin(); it != records.end(); ++it) {
     const FittingPtr &fit = it->second;
     if (!fit)
       continue;
+
+    LOG_DEBUG << "POINTSIZE" << fit->m_fittingPointVect.size();
 
     if (fit->m_subItemPtr) {
       fit->m_subItemPtr =
@@ -71,11 +73,11 @@ void loadCalibrationsForItem(const ItemPtr &item) {
           findById(item->sampTypePtrs(), fit->m_sampTypePtr->m_id);
     }
 
-    item->m_calibrationPtrVect.append(fit);
+    result.append(fit);
   }
 
   std::sort(
-      item->m_calibrationPtrVect.begin(), item->m_calibrationPtrVect.end(),
+      result.begin(), result.end(),
       [](const FittingPtr &lhs, const FittingPtr &rhs) {
         auto lhsSub = lhs && lhs->m_subItemPtr ? lhs->m_subItemPtr->m_id : 0;
         auto rhsSub = rhs && rhs->m_subItemPtr ? rhs->m_subItemPtr->m_id : 0;
@@ -89,6 +91,8 @@ void loadCalibrationsForItem(const ItemPtr &item) {
         auto rhsId = rhs ? rhs->m_id : 0;
         return lhsId < rhsId;
       });
+
+  return result;
 }
 
 } // namespace
@@ -143,7 +147,17 @@ ItemPtr DataSrv::itemPtr() {
     LOG_DEBUG << session.lastError().text();
   }
 
-  loadCalibrationsForItem(m_itemPtr);
+  m_fittingMap.clear();
+  const auto fittings = fetchCalibrationsForItem(m_itemPtr);
+  for (const auto &fit : fittings) {
+    if (fit && fit->m_subItemPtr && fit->m_sampTypePtr) {
+      const QString key = QStringLiteral("%1-%2")
+                              .arg(fit->m_subItemPtr->m_id)
+                              .arg(fit->m_sampTypePtr->m_id);
+      LOG_DEBUG << key;
+      m_fittingMap.insert(key, fit);
+    }
+  }
   m_itemLoaded = true;
 
   return m_itemPtr;
@@ -183,9 +197,16 @@ void DataSrv::resetItemPtr() {
     LOG_DEBUG << session.lastError().text();
   }
 
-  loadCalibrationsForItem(m_itemPtr);
-
   m_fittingMap.clear();
+  const auto fittings = fetchCalibrationsForItem(m_itemPtr);
+  for (const auto &fit : fittings) {
+    if (fit && fit->m_subItemPtr && fit->m_sampTypePtr) {
+      const QString key = QStringLiteral("%1-%2")
+                              .arg(fit->m_subItemPtr->m_id)
+                              .arg(fit->m_sampTypePtr->m_id);
+      m_fittingMap.insert(key, fit);
+    }
+  }
   m_rawDataMap.clear();
 
   m_itemLoaded = true;
@@ -200,6 +221,18 @@ const QMap<QString, FittingPtr> &DataSrv::fittingMap() const {
 
 FittingPtr DataSrv::fitting(const QString &key) const {
   return m_fittingMap.value(key);
+}
+
+QVector<FittingPtr> DataSrv::allFittings() const {
+  QVector<FittingPtr> list;
+  list.reserve(m_fittingMap.size());
+  for (auto it = m_fittingMap.cbegin(); it != m_fittingMap.cend(); ++it)
+    list.append(it.value());
+  return list;
+}
+
+QVector<FittingPtr> DataSrv::fetchCalibrations(const ItemPtr &item) {
+  return fetchCalibrationsForItem(item);
 }
 
 void DataSrv::clearFittingMap() { m_fittingMap.clear(); }

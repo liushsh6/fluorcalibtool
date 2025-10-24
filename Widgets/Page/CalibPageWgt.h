@@ -3,6 +3,7 @@
 
 #include <QChartGlobal>
 #include <QChartView>
+#include <QMap>
 #include <QStandardItemModel>
 #include <QTableView>
 #include <QTcpSocket>
@@ -84,6 +85,7 @@ private:
 
   QVector<AlgoOption> m_algoOptions;
   QString m_activeFittingKey;
+  QMap<QString, FittPointPtrVect> m_removedPoints;
 };
 
 #endif // CALIBPAGEWGT_H

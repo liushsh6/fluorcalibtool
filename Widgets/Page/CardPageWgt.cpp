@@ -556,8 +556,16 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
       return;
     } else {
       int lastNum = -1;
+      auto &fitMap = DataSrv::instance().fittingMap();
       for (auto sitPtr : m_tempItemPtr->m_subItemPtrVect) {
-        auto fits = m_tempItemPtr->calibrationsForSubItem(sitPtr->m_id);
+        QVector<FittingPtr> fits;
+        for (auto it = fitMap.cbegin(); it != fitMap.cend(); ++it) {
+          const auto &fit = it.value();
+          if (fit && fit->m_subItemPtr &&
+              fit->m_subItemPtr->m_id == sitPtr->m_id) {
+            fits.append(fit);
+          }
+        }
         if (fits.size() == 0) {
           QMessageBox::warning(this, tr("提示"),
                                QString(tr("数据存在问题，缺少拟合数据！")));
