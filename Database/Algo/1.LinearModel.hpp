@@ -1,7 +1,7 @@
 // ==== LinearModel.hpp ====
 #pragma once
-#include "Iface/PbAdapters.hpp"
 #include "Iface/ModelCRTP.hpp"
+#include "Iface/PbAdapters.hpp"
 #include <cfloat>
 #include <cmath>
 
@@ -52,10 +52,19 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
-    if (!detail::append_format(ptr, remain, "linear:k=%.6g,b=%.6g",
+
+    // Linear fit: y = kx + b
+    if (!detail::append_format(ptr, remain, "Linear: y = %.6gx + %.6g",
                                double(p.k()), double(p.b())))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    // Parameters
+    if (!detail::append_format(ptr, remain, "\nParams: k=%.6g, b=%.6g",
+                               double(p.k()), double(p.b())))
+      return false;
+
+    // Domain
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };

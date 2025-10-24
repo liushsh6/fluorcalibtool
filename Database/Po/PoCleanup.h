@@ -5,6 +5,8 @@
 #include <QSharedPointer>
 
 // 前置声明（用你工程里的真实类型名）
+#include "FittPointPo.h"
+#include "FittingPo.h"
 #include "ItemPo.h"
 #include "PeakPo.h"
 #include "RangePo.h"
@@ -17,17 +19,21 @@ using SubItemPtr = QSharedPointer<SubItemPo>;
 using SampTypePtr = QSharedPointer<SampTypePo>;
 using RangePtr = QSharedPointer<RangePo>;
 using PeakPtr = QSharedPointer<PeakPo>;
+using FittingPtr = QSharedPointer<FittingPo>;
+using FittPointPtr = QSharedPointer<FittPointPo>;
 
 struct PoCleanup {
   // 断开所有强引用关系并释放整棵对象树
   // 注意：参数是 “ItemPtr&”，最后会把 iPtr.clear()
   static inline void detachAndFree(ItemPtr &iPtr) noexcept {
-    if (!iPtr) return;
+    if (!iPtr)
+      return;
 
     // 1) 断 SampType 侧
     const auto &sampTypeVect = iPtr->sampTypePtrs();
     for (const auto &stPtr : sampTypeVect) {
-      if (stPtr) stPtr->m_itemPtr.clear();
+      if (stPtr)
+        stPtr->m_itemPtr.clear();
     }
 
     // 2) 再断 SubItem 侧
@@ -55,6 +61,26 @@ struct PoCleanup {
     // 5) 顶层置空，确保没有最后一份强引用残留
     iPtr.clear();
   }
+
+  // 新增：处理FittingPo循环引用的方法
+  static inline void detachAndFree(FittingPtr &fPtr) noexcept {
+    if (!fPtr)
+      return;
+
+    // 断开FittPointPo的循环引用
+    for (auto &ptPtr : fPtr->m_fittingPointVect) {
+      if (ptPtr)
+        ptPtr->m_fittingPtr.clear();
+    }
+    fPtr->m_fittingPointVect.clear();
+
+    // 断开与SubItem和SampType的引用
+    fPtr->m_subItemPtr.clear();
+    fPtr->m_sampTypePtr.clear();
+
+    // 顶层置空
+    fPtr.clear();
+  }
 };
 
-#endif  // POCLEANUP_H
+#endif // POCLEANUP_H

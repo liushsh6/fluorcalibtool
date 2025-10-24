@@ -91,10 +91,19 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
-    if (!detail::append_format(ptr, remain, "exp:a=%.6g,b=%.6g",
+
+    // Exponential fit: y = a * e^(bx)
+    if (!detail::append_format(ptr, remain, "Exponential: y = %.6g*e^(%.6gx)",
                                double(p.a()), double(p.b())))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    // Parameters
+    if (!detail::append_format(ptr, remain, "\nParams: a=%.6g, b=%.6g",
+                               double(p.a()), double(p.b())))
+      return false;
+
+    // Domain
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };

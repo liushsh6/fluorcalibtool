@@ -1,29 +1,30 @@
 // ==== SplineCubicModel.hpp ====
 #pragma once
-#include "Alg/Scale.h" // 声明: GetReferParasVal_Spline(...)
+#include "Alg/Scale.h" // GetReferParasVal_Spline(...), calcons_spline_WithLinit(...), PARA
 #include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 需要: using SplinePbAdapter = GenericPbAdapter<fluor::ParamsSplineCubic>;
+#include "Iface/PbAdapters.hpp" // using SplinePbAdapter = GenericPbAdapter<fluor::ParamsSplineCubic>;
+
 #include <algorithm>
 #include <array>
-#include <cfloat>
 #include <cmath>
+#include <cstddef>
+#include <limits>
 
 namespace fitting {
 
-// 13. 样条  y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
+// 13. 三次样条： y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
 class SplineCubicModel final
     : public ModelCRTP<SplineCubicModel, calib::FiitingAlgo::SplineCubic,
                        SplinePbAdapter> {
 public:
-  // 拟合：排序 → 调用旧拟合函数 → 写入 proto 段系数（无堆）
+  // 拟合流程：排序 + 去重 → 旧求参 → 写入 proto 段（无堆内存）
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
 
-    // 1) 将输入拷贝到固定容量缓冲并按 x 升序排序
+    // 1) 拷贝并升序排序（按 x），随后去重（同 x 仅保留第一项）
     struct XY {
-      double x;
-      double y;
+      double x, y;
     };
     std::array<XY, Limits::max_points> pts{};
     for (size_t i = 0; i < n; ++i) {
@@ -33,8 +34,7 @@ public:
     std::sort(pts.begin(), pts.begin() + n,
               [](const XY &a, const XY &b) { return a.x < b.x; });
 
-    // 去重（同 x 取前者）
-    const double eps = 1e-12;
+    const double eps = 1e-10; // 略放宽，增强鲁棒性
     size_t m = 0;
     for (size_t i = 0; i < n; ++i) {
       if (m == 0 || std::fabs(pts[i].x - pts[m - 1].x) >= eps)
@@ -45,18 +45,18 @@ public:
 
     const int N = static_cast<int>(m);
     const int SEG = N - 1;
-    if (SEG > static_cast<int>(Limits::max_spline_segments))
+    if (SEG <= 0 || SEG > static_cast<int>(Limits::max_spline_segments))
       return false;
 
-    // 2) 准备旧接口需要的数组（R,a,b,c 与节点 x,y）
+    // 2) 旧接口所需数组：节点 x,y 以及各段 R,a,b,c
     std::array<double, Limits::max_points> xc{}, yc{};
     for (int i = 0; i < N; ++i) {
       xc[size_t(i)] = pts[size_t(i)].x;
       yc[size_t(i)] = pts[size_t(i)].y;
     }
-
     std::array<double, Limits::max_spline_segments> R{}, A{}, B{}, C{};
-    // 旧接口：GetReferParasVal_Spline(n, y[], x[], R[], a[], b[], c[])
+    // 备注：旧函数签名为 GetReferParasVal_Spline(n, y[], x[], R[], a[], b[],
+    // c[])
     if (!GetReferParasVal_Spline(N, yc.data(), xc.data(), R.data(), A.data(),
                                  B.data(), C.data()))
       return false;
@@ -68,68 +68,144 @@ public:
     for (int i = 0; i < SEG; ++i) {
       fluor::ParamsSplineCubic::Segment seg;
       seg.set_x0(static_cast<float>(xc[size_t(i)]));
-      seg.set_a(static_cast<float>(A[size_t(i)])); // a_i
-      seg.set_b(static_cast<float>(B[size_t(i)])); // b_i
-      seg.set_c(static_cast<float>(C[size_t(i)])); // c_i
-      seg.set_d(static_cast<float>(R[size_t(i)])); // R_i
+      seg.set_a(static_cast<float>(A[size_t(i)])); // 二次项系数 a_i
+      seg.set_b(static_cast<float>(B[size_t(i)])); // 一次项系数 b_i
+      seg.set_c(static_cast<float>(C[size_t(i)])); // 常数项   c_i
+      seg.set_d(static_cast<float>(R[size_t(i)])); // 三次项系数 R_i
       *p.add_segs() = seg;
     }
 
-    // 4) 设置反算兜底区间
+    // 4) 反算兜底区间（按节点首尾）
     set_linear_domain(xc.front(), xc[size_t(N - 1)]);
     return true;
   }
 
-  // 正算：按段三次多项式
+  // 正算：段选择 + 三次多项式
   double eval_forward(double x) const {
-    const auto &p = params();
-    const int segs = p.segs_size();
+    LegacyBuffers buf{};
+    const int segs = prepare_legacy_buffers(buf);
     if (segs <= 0)
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 选择所在段：最大 i 使 x >= x0[i]
-    int idx = 0;
-    for (int i = 0; i < segs; ++i) {
-      const double xi = static_cast<double>(p.segs(i).x0());
-      if (x >= xi)
-        idx = i;
-      else
-        break;
-    }
-    // 最后一段的有效右端是 domain_high()
-    const double x0 = static_cast<double>(p.segs(idx).x0());
-    const double a = static_cast<double>(p.segs(idx).a());
-    const double b = static_cast<double>(p.segs(idx).b());
-    const double c = static_cast<double>(p.segs(idx).c());
-    const double R = static_cast<double>(p.segs(idx).d());
-
-    const double dx = x - x0;
-    // y = c + b*dx + a*dx^2 + R*dx^3
-    return c + b * dx + a * dx * dx + R * dx * dx * dx;
+    double y = std::numeric_limits<double>::quiet_NaN();
+    PARA P{buf.para.data(), segs * 5};
+    if (!calNums_spline(P, buf.cons.data(), x, &y))
+      return std::numeric_limits<double>::quiet_NaN();
+    return y;
   }
 
-  // 不提供解析 inverse；让 CRTP 的二分法兜底求解（在 set_linear_domain
-  // 区间上）。 若你更希望完全复用旧的
-  // calcons_spline_WithLinit，请告诉我它的头文件与签名， 我可以给出一个“把
-  // proto 段参数临时拼成 PARA + 节点数组”的无堆适配实现。
+  // 反算：优先走旧版“分段定位+分段二分”以复刻 SplineModel 行为；失败再回退 CRTP
+  double eval_inverse(double y) const {
+    double x = std::numeric_limits<double>::quiet_NaN();
+    if (inverse_oldstyle(y, &x))
+      return x;
+    // 回退：全局二分（在 set_linear_domain 区间内）
+    return BisectionInverse::solve(*this, y, domain_low(), domain_high());
+  }
+
+  // 友好参数串
   bool format_params(char *out, size_t cap) const {
     char *ptr = out;
-    std::size_t remain = cap;
-    const auto &p = params();
-    const int segs = p.segs_size();
-    if (!detail::append_format(ptr, remain, "spline:segs=%d", segs))
+    size_t remain = cap;
+    LegacyBuffers buf{};
+    const int segs = prepare_legacy_buffers(buf);
+
+    if (!detail::append_format(ptr, remain, "CubicSpline: segments=%d", segs))
       return false;
+
     for (int i = 0; i < segs; ++i) {
-      const auto &seg = p.segs(i);
+      const double x0 = buf.cons[size_t(i)];
+      const double x1 = buf.cons[size_t(i + 1)];
+      const double c = buf.para[5 * i + 0];
+      const double b = buf.para[5 * i + 1];
+      const double a = buf.para[5 * i + 2];
+      const double R = buf.para[5 * i + 3];
+      // 正确的显示顺序：c（常数）、b（一次）、a（二次）、d=R（三次）
       if (!detail::append_format(ptr, remain,
-                                 ";s%d{x0=%.6g,a=%.6g,b=%.6g,c=%.6g,d=%.6g}",
-                                 i + 1, double(seg.x0()), double(seg.a()),
-                                 double(seg.b()), double(seg.c()),
-                                 double(seg.d())))
+                                 "\nSeg%d: [%.6g, %.6g] y = %.6g + %.6g*(x-%.6g) + "
+                                 "%.6g*(x-%.6g)^2 + %.6g*(x-%.6g)^3",
+                                 i + 1, x0, x1, c, b, x0, a, x0, R, x0))
         return false;
     }
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
-                                 domain_low(), domain_high());
+
+    if (!detail::append_format(ptr, remain, "\nParams: %d cubic segments",
+                               segs))
+      return false;
+
+    double lo = domain_low();
+    double hi = domain_high();
+    if (!std::isfinite(lo) && segs > 0)
+      lo = buf.cons[0];
+    if (!std::isfinite(hi) && segs > 0)
+      hi = buf.cons[size_t(segs)];
+
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]", lo, hi);
+  }
+
+private:
+  struct LegacyBuffers {
+    std::array<double, Limits::max_spline_segments * 5> para{};
+    std::array<double, Limits::max_points> cons{};
+    std::array<double, Limits::max_points> nums{};
+    int segs = 0;
+  };
+
+  int prepare_legacy_buffers(LegacyBuffers &buf) const {
+    const auto &p = params();
+    const int segs = p.segs_size();
+    if (segs <= 0)
+      return 0;
+
+    buf.segs = segs;
+    for (int i = 0; i < segs; ++i) {
+      const auto &s = p.segs(i);
+      buf.para[5 * i + 0] = double(s.c());
+      buf.para[5 * i + 1] = double(s.b());
+      buf.para[5 * i + 2] = double(s.a());
+      buf.para[5 * i + 3] = double(s.d());
+      buf.para[5 * i + 4] = double(s.x0());
+      buf.cons[size_t(i)] = buf.para[5 * i + 4];
+      buf.nums[size_t(i)] = buf.para[5 * i + 0];
+    }
+
+    const double fallback_high = buf.cons[size_t(segs - 1)];
+    double high = domain_high();
+    if (!std::isfinite(high) || (segs > 0 && high < buf.cons[size_t(segs - 1)]))
+      high = fallback_high;
+    buf.cons[size_t(segs)] = high;
+    if (segs > 0) {
+      const int last = segs - 1;
+      const double c = buf.para[5 * last + 0];
+      const double b = buf.para[5 * last + 1];
+      const double a = buf.para[5 * last + 2];
+      const double R = buf.para[5 * last + 3];
+      const double x0 = buf.para[5 * last + 4];
+      const double dx = high - x0;
+      buf.nums[size_t(segs)] =
+          c + b * dx + a * dx * dx + R * dx * dx * dx;
+    }
+
+    return segs;
+  }
+
+  // 复刻旧 SplineModel 的反算：将 proto 段拼成旧式 PARA 与节点数组，调用
+  // calcons_spline_WithLinit
+  bool inverse_oldstyle(double y, double *out_x) const {
+    LegacyBuffers buf{};
+    const int segs = prepare_legacy_buffers(buf);
+    if (segs <= 0)
+      return false;
+
+    PARA P{buf.para.data(), segs * 5};
+
+    double x = 0.0;
+    const double xmax = buf.cons[size_t(segs)];
+    const bool ok =
+        calcons_spline_WithLinit(P, buf.cons.data(), buf.nums.data(), &x, y,
+                                 xmax);
+    if (ok && out_x)
+      *out_x = x;
+    return ok;
   }
 };
 

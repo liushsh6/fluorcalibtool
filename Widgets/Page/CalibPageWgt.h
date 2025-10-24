@@ -5,11 +5,11 @@
 #include <QChartView>
 #include <QMap>
 #include <QStandardItemModel>
+#include <QString>
 #include <QTableView>
 #include <QTcpSocket>
 #include <QVector>
 #include <QWidget>
-#include <QString>
 
 #include "Database/Algo/Iface/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
@@ -67,6 +67,10 @@ private:
   int findAlgoIndex(calib::FiitingAlgo algo) const;
   void syncCalibTableToFitting(const QString &key);
   void syncCurrentCalibTable();
+
+  // 新增：公共方法减少代码重复
+  void populateSubItemList(const ItemPtr &ptr, int defaultRow = 0);
+  void populateSampTypeList(const ItemPtr &ptr, int defaultRow = 0);
 
 private:
   struct AlgoOption {

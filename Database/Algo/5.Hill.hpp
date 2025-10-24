@@ -141,10 +141,20 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
-    if (!detail::append_format(ptr, remain, "hill:a=%.6g,b=%.6g,c=%.6g",
+
+    // Hill equation fit
+    if (!detail::append_format(ptr, remain,
+                               "Hill: y = %.6g*x^%.6g/(%.6g^%.6g + x^%.6g)",
+                               double(p.a()), double(p.b()), double(p.c()),
+                               double(p.b()), double(p.b())))
+      return false;
+
+    // Parameters
+    if (!detail::append_format(ptr, remain, "\nParams: a=%.6g, b=%.6g, c=%.6g",
                                double(p.a()), double(p.b()), double(p.c())))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };

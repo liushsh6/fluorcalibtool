@@ -34,8 +34,8 @@ public:
       return false;
 
     auto &p = params(); // CRTP提供
-    p.set_a(static_cast<float>(ab[0]));
-    p.set_b(static_cast<float>(ab[1]));
+    p.set_a(static_cast<float>(ab[1]));
+    p.set_b(static_cast<float>(ab[0]));
 
     set_linear_domain(xmin, xmax); // 给兜底反算策略一个x区间
     return std::isfinite(static_cast<double>(p.a())) &&
@@ -69,10 +69,20 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
-    if (!detail::append_format(ptr, remain, "log:a=%.6g,b=%.6g",
+
+    // Logarithmic fit: y = a + b*ln(x)
+    if (!detail::append_format(ptr, remain,
+                               "Logarithmic: y = %.6g + %.6g*ln(x)",
                                double(p.a()), double(p.b())))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    // Parameters
+    if (!detail::append_format(ptr, remain, "\nParams: a=%.6g, b=%.6g",
+                               double(p.a()), double(p.b())))
+      return false;
+
+    // Domain
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };

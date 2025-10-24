@@ -10,7 +10,7 @@ namespace calib {
 namespace {
 
 std::string modelToString(const fitting::ICalibModel &model) {
-  char buf[256]{};
+  char buf[1024]{};
   if (!model.to_chars(buf, sizeof(buf))) {
     return {};
   }
@@ -41,16 +41,14 @@ FitModel::FitModel(calib::FiitingAlgo algo, int polyDegree)
 bool FitModel::fit(const double *x, const double *y, std::size_t n) {
   if (!x || !y || n == 0)
     return false;
-  bool ok = fitting::visit_model(m_model, [&](auto &impl) {
-    return impl.fit(x, y, n);
-  });
+  bool ok = fitting::visit_model(m_model,
+                                 [&](auto &impl) { return impl.fit(x, y, n); });
   if (ok)
     applySearchRange();
   return ok;
 }
 
-bool FitModel::fit(const std::vector<double> &x,
-                   const std::vector<double> &y) {
+bool FitModel::fit(const std::vector<double> &x, const std::vector<double> &y) {
   if (x.size() != y.size())
     return false;
   return fit(x.data(), y.data(), x.size());

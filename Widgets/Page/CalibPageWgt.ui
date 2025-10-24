@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>904</width>
-    <height>504</height>
+    <width>858</width>
+    <height>572</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -165,24 +165,24 @@
       <string>计算验证</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_3">
-      <item row="1" column="1">
-       <widget class="QPushButton" name="btnCalcX">
-        <property name="text">
-         <string>计算浓度</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="1" colspan="3">
+      <item row="0" column="0" colspan="3">
        <widget class="QTableView" name="tableViewVerify"/>
       </item>
-      <item row="1" column="2">
+      <item row="2" column="1">
        <widget class="QPushButton" name="btnCalcY">
         <property name="text">
-         <string>反算反应度</string>
+         <string>浓度-&gt;反应度</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="3">
+      <item row="2" column="0">
+       <widget class="QPushButton" name="btnCalcX">
+        <property name="text">
+         <string>反应度-&gt;浓度</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="2">
        <widget class="QPushButton" name="btnClear">
         <property name="text">
          <string>清空</string>

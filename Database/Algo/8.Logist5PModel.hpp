@@ -107,12 +107,23 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
-    if (!detail::append_format(ptr, remain,
-                               "logist5p:k=%.6g,a=%.6g,b=%.6g,c=%.6g,r=%.6g",
-                               double(p.k()), double(p.a()), double(p.b()),
-                               double(p.c()), double(p.r())))
+
+    // Logistic 5-parameter fit
+    if (!detail::append_format(
+            ptr, remain,
+            "Logistic5P: y = %.6g + (%.6g-%.6g)/(1+(x/%.6g)^%.6g)^%.6g",
+            double(p.k()), double(p.a()), double(p.k()), double(p.c()),
+            double(p.b()), double(p.r())))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    // Parameters
+    if (!detail::append_format(
+            ptr, remain, "\nParams: k=%.6g, a=%.6g, b=%.6g, c=%.6g, r=%.6g",
+            double(p.k()), double(p.a()), double(p.b()), double(p.c()),
+            double(p.r())))
+      return false;
+
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };

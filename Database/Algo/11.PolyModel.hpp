@@ -123,19 +123,38 @@ public:
     std::size_t remain = cap;
     const auto &p = params();
     const int deg = p.degree();
-    if (!detail::append_format(ptr, remain, "poly:degree=%d", deg))
+
+    // Polynomial fit
+    if (!detail::append_format(ptr, remain, "Polynomial: degree=%d", deg))
       return false;
-    if (!detail::append_format(ptr, remain, ";a=["))
+
+    // Build polynomial expression
+    if (!detail::append_format(ptr, remain, "\nExpression: y = "))
       return false;
+
     const int coeffs = p.a_size();
     for (int i = 0; i < coeffs; ++i) {
-      if (!detail::append_format(ptr, remain, i == 0 ? "%.6g" : ",%.6g",
-                                 double(p.a(i))))
-        return false;
+      const double coeff = double(p.a(i));
+      if (i == 0) {
+        if (!detail::append_format(ptr, remain, "%.6g", coeff))
+          return false;
+      } else {
+        if (coeff >= 0) {
+          if (!detail::append_format(ptr, remain, " + %.6g*x^%d", coeff, i))
+            return false;
+        } else {
+          if (!detail::append_format(ptr, remain, " - %.6g*x^%d", -coeff, i))
+            return false;
+        }
+      }
     }
-    if (!detail::append_format(ptr, remain, "]"))
+
+    // Parameters
+    if (!detail::append_format(ptr, remain, "\nParams: %d coefficients",
+                               coeffs))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };

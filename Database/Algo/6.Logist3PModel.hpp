@@ -138,11 +138,19 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
+
+    // Logistic 3-parameter fit
     if (!detail::append_format(ptr, remain,
-                               "logist3p:a=%.6g,b=%.6g,c=%.6g",
+                               "Logistic3P: y = %.6g/(1+(x/%.6g)^%.6g)",
+                               double(p.a()), double(p.c()), double(p.b())))
+      return false;
+
+    // Parameters
+    if (!detail::append_format(ptr, remain, "\nParams: a=%.6g, b=%.6g, c=%.6g",
                                double(p.a()), double(p.b()), double(p.c())))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };

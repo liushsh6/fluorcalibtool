@@ -185,17 +185,24 @@ public:
     std::size_t remain = cap;
     const auto &p = params();
     const int segCnt = p.segs_size();
-    if (!detail::append_format(ptr, remain, "multiline:segs=%d", segCnt))
+
+    // Multi-line fit with segments
+    if (!detail::append_format(ptr, remain, "MultiLine: segments=%d", segCnt))
       return false;
+
     for (int i = 0; i < segCnt; ++i) {
       const auto &seg = p.segs(i);
-      if (!detail::append_format(ptr, remain,
-                                 ";s%d{x0=%.6g,k=%.6g,b=%.6g}", i + 1,
-                                 double(seg.x0()), double(seg.k()),
-                                 double(seg.b())))
+      if (!detail::append_format(
+              ptr, remain, "\nSeg%d: y = %.6g*(x-%.6g) + %.6g", i + 1,
+              double(seg.k()), double(seg.x0()), double(seg.b())))
         return false;
     }
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    // Parameters summary
+    if (!detail::append_format(ptr, remain, "\nParams: %d segments", segCnt))
+      return false;
+
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };

@@ -115,15 +115,27 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
-    if (!detail::append_format(ptr, remain,
-                               "logist4p:a=%.6g,b=%.6g,c=%.6g,d=%.6g",
-                               double(p.a()), double(p.b()), double(p.c()),
-                               double(p.d())))
+
+    // Logistic 4-parameter fit: y = (a-d)/(1+(x/c)^b) + d
+    if (!detail::append_format(
+            ptr, remain, "Logistic4P: y = (%.6g-%.6g)/(1+(x/%.6g)^%.6g) + %.6g",
+            double(p.a()), double(p.d()), double(p.c()), double(p.b()),
+            double(p.d())))
       return false;
+
+    // Parameters
+    if (!detail::append_format(
+            ptr, remain, "\nParams: a=%.6g, b=%.6g, c=%.6g, d=%.6g",
+            double(p.a()), double(p.b()), double(p.c()), double(p.d())))
+      return false;
+
+    // Special flag
     if (m_forceR0 &&
-        !detail::append_format(ptr, remain, ";forceR0=true"))
+        !detail::append_format(ptr, remain, "\nSpecial: force d=0"))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    // Domain
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 

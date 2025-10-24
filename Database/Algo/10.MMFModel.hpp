@@ -191,12 +191,21 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
+
+    // MMF (Morgan-Mercer-Flodin) fit
     if (!detail::append_format(ptr, remain,
-                               "mmf:a=%.6g,b=%.6g,c=%.6g,d=%.6g",
-                               double(p.a()), double(p.b()), double(p.c()),
-                               double(p.d())))
+                               "MMF: y = %.6g - (%.6g-%.6g)/(1+(%.6g*x)^%.6g)",
+                               double(p.a()), double(p.a()), double(p.d()),
+                               double(p.b()), double(p.c())))
       return false;
-    return detail::append_format(ptr, remain, ";domain=[%.6g,%.6g]",
+
+    // Parameters
+    if (!detail::append_format(
+            ptr, remain, "\nParams: a=%.6g, b=%.6g, c=%.6g, d=%.6g",
+            double(p.a()), double(p.b()), double(p.c()), double(p.d())))
+      return false;
+
+    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 };
