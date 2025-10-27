@@ -53,8 +53,8 @@ public:
     p.set_c(static_cast<float>(KABCR[3]));
     p.set_r(static_cast<float>(KABCR[4]));
 
-    if (xmin <= xmax)
-      set_linear_domain(xmin, xmax);
+    // if (xmin <= xmax)
+      // set_linear_domain(xmin, xmax);
     return true;
   }
 

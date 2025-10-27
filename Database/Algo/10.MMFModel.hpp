@@ -126,8 +126,8 @@ public:
     p.set_c(static_cast<float>(best_c));
     p.set_d(static_cast<float>(best_d));
 
-    if (xmin <= xmax)
-      set_linear_domain(xmin, xmax);
+    // if (xmin <= xmax)
+    //   set_linear_domain(xmin, xmax);
     return std::isfinite(best_a) && std::isfinite(best_b) &&
            std::isfinite(best_c) && std::isfinite(best_d);
   }

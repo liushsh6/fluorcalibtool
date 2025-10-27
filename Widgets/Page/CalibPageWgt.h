@@ -87,9 +87,10 @@ private:
   QStandardItemModel *m_solubilityModel; // 浓度偏差
   QStandardItemModel *m_reactivityModel; // 反应度偏差
 
-  QVector<AlgoOption> m_algoOptions;
   QString m_activeFittingKey;
+  QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
+  
 };
 
 #endif // CALIBPAGEWGT_H

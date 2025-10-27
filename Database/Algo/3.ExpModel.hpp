@@ -63,8 +63,8 @@ public:
     p.set_b(static_cast<float>(b));
 
     // 给兜底反算策略一个合理的搜索区间
-    if (xmin <= xmax)
-      set_linear_domain(xmin, xmax);
+    // if (xmin <= xmax)
+      // set_linear_domain(xmin, xmax);
 
     return true;
   }

@@ -42,22 +42,12 @@ public:
   // 6 可视字符
   virtual bool to_chars(char *out, size_t cap) const = 0;
 
-  // 可选：最少样本
+  // 7 最少样本点数
   virtual size_t min_points() const { return 2; }
 
-  void set_domain(double low, double high) {
-    if (low >= high)
-      return;
-    m_lowLin = low;
-    m_highLin = high;
-  }
-  double domain_low() const { return m_lowLin; }
-  double domain_high() const { return m_highLin; }
-
-protected:
-  // 线性范围
-  double m_lowLin = 0.0;
-  double m_highLin = 1e6;
+  virtual void set_linear_domain(double lo, double hi) = 0;
+  virtual double domain_low() const = 0;
+  virtual double domain_high() const = 0;
 };
 
 } // namespace fitting

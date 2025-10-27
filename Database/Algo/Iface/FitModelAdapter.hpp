@@ -8,22 +8,19 @@
 #include <vector>
 
 #include "FittingEnumDef.hpp"
-#include "ModelFactory.hpp"
+#include "ModelHolder.hpp"
 
 namespace calib {
 
 struct ProtoBuffer {
   std::array<uint8_t, fitting::Limits::max_proto_bytes> data{};
   std::size_t size = 0;
-
   void clear() { size = 0; }
 };
 
 class FitModel {
 public:
   FitModel(calib::FiitingAlgo algo, int polyDegree = 3);
-
-  bool fit(const double *x, const double *y, std::size_t n);
   bool fit(const std::vector<double> &x, const std::vector<double> &y);
   double predict(double x) const;
   double inverse(double y) const;
@@ -39,15 +36,10 @@ public:
   int polyDegree() const { return m_polyDegree; }
 
 private:
-  void applySearchRange();
-
-private:
   calib::FiitingAlgo m_algo;
+  fitting::ModelHolder m_holder;
+
   int m_polyDegree;
-  fitting::ModelHolder m_model;
-  bool m_hasRange = false;
-  double m_low = 0.0;
-  double m_high = 0.0;
 };
 
 std::shared_ptr<FitModel> create(calib::FiitingAlgo algo, int power = 3);

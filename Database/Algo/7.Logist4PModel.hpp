@@ -50,8 +50,8 @@ public:
     if (!(p.a() == p.a() && p.b() == p.b() && p.c() == p.c() && p.d() == p.d()))
       return false;
 
-    if (xmin <= xmax)
-      set_linear_domain(xmin, xmax);
+    // if (xmin <= xmax)
+      // set_linear_domain(xmin, xmax);
     return true;
   }
 

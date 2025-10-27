@@ -82,7 +82,7 @@ public:
     const double xmax = pts[m - 1].x;
     if (!(xmin < xmax))
       return false;
-    set_linear_domain(xmin, xmax);
+    // set_linear_domain(xmin, xmax);
 
     return true;
   }

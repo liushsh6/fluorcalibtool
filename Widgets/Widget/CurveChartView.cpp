@@ -95,7 +95,8 @@ CurveChartView::~CurveChartView() { delete ui; }
 
 void CurveChartView::ensureHoverHelpers(QValueAxis *axisX, QValueAxis *axisY) {
   QChart *chart = ui->chartView->chart();
-  if (!chart || !axisX || !axisY) return;
+  if (!chart || !axisX || !axisY)
+    return;
 
   if (!m_hoverSeries) {
     m_hoverSeries = new QScatterSeries(chart);
@@ -105,49 +106,54 @@ void CurveChartView::ensureHoverHelpers(QValueAxis *axisX, QValueAxis *axisY) {
     m_hoverSeries->setColor(QColor(255, 80, 80, 80));
     m_hoverSeries->setName(QStringLiteral("_hover_point_"));
   }
-  if (!chart->series().contains(m_hoverSeries)) chart->addSeries(m_hoverSeries);
+  if (!chart->series().contains(m_hoverSeries))
+    chart->addSeries(m_hoverSeries);
   m_hoverSeries->attachAxis(axisX);
   m_hoverSeries->attachAxis(axisY);
 }
 
 void CurveChartView::hideHover() {
-  if (m_hoverSeries) m_hoverSeries->clear();
-  if (m_tipLabel) m_tipLabel->hide();
+  if (m_hoverSeries)
+    m_hoverSeries->clear();
+  if (m_tipLabel)
+    m_tipLabel->hide();
 }
 
 bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
   if (obj == ui->chartView || obj == ui->chartView->viewport()) {
     switch (ev->type()) {
-      case QEvent::Leave:
-        hideHover();
+    case QEvent::Leave:
+      hideHover();
+      break;
+
+    case QEvent::Resize:
+    case QEvent::Move:
+      if (m_tipLabel && m_tipLabel->isVisible())
+        m_tipLabel->hide();
+      break;
+
+    case QEvent::MouseMove: {
+      auto *chart = ui->chartView->chart();
+      if (!chart || m_pointsData.isEmpty())
         break;
 
-      case QEvent::Resize:
-      case QEvent::Move:
-        if (m_tipLabel && m_tipLabel->isVisible()) m_tipLabel->hide();
-        break;
-
-      case QEvent::MouseMove: {
-        auto *chart = ui->chartView->chart();
-        if (!chart || m_pointsData.isEmpty()) break;
-
-        const QMouseEvent *me = static_cast<QMouseEvent *>(ev);
-        QPointF picked;
-        const int dpx = pickNearestPoint(me->pos(), picked);
-        if (dpx <= m_pickRadiusPx) {
-          if (m_hoverSeries) {
-            m_hoverSeries->clear();
-            m_hoverSeries->append(picked);
-          }
-          showTipAt(picked);
-        } else {
-          hideHover();
+      const QMouseEvent *me = static_cast<QMouseEvent *>(ev);
+      QPointF picked;
+      const int dpx = pickNearestPoint(me->pos(), picked);
+      if (dpx <= m_pickRadiusPx) {
+        if (m_hoverSeries) {
+          m_hoverSeries->clear();
+          m_hoverSeries->append(picked);
         }
-        break;
+        showTipAt(picked);
+      } else {
+        hideHover();
       }
+      break;
+    }
 
-      default:
-        break;
+    default:
+      break;
     }
   }
   return QWidget::eventFilter(obj, ev);
@@ -155,7 +161,8 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
 
 void CurveChartView::setFitting(FittingPtr ptr) {
   auto *chart = ui->chartView->chart();
-  if (!chart) return;
+  if (!chart)
+    return;
 
   // 清空旧 series
   chart->removeAllSeries();
@@ -189,6 +196,8 @@ void CurveChartView::setFitting(FittingPtr ptr) {
     hideHover();
     return;
   }
+  fitModel->setSearchRange(ptr->m_subItemPtr->m_lineMin,
+                           ptr->m_subItemPtr->m_lineMax);
 
   std::vector<double> xs, ys;
   ptr->getCalibData(xs, ys);
@@ -214,7 +223,8 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   for (uint i = 0; i <= pointCount; ++i) {
     const double xx = xMin + i * ix;
     const double yy = fitModel->predict(xx);
-    if (std::isfinite(yy)) line->append(xx, yy);
+    if (std::isfinite(yy))
+      line->append(xx, yy);
   }
   chart->addSeries(line);
   line->attachAxis(axisX);
@@ -240,7 +250,8 @@ void CurveChartView::setFitting(FittingPtr ptr) {
 
 void CurveChartView::clearAll() {
   auto *chart = ui->chartView->chart();
-  if (!chart) return;
+  if (!chart)
+    return;
 
   chart->removeAllSeries();
   m_pointsSeries = nullptr;
@@ -253,7 +264,8 @@ void CurveChartView::clearAll() {
 // ───────────────────────────────
 QPointF CurveChartView::dataToView(const QPointF &data) const {
   QChart *chart = ui->chartView->chart();
-  if (!chart) return {};
+  if (!chart)
+    return {};
   // 数据 -> chart 坐标
   const QPointF chartPt = chart->mapToPosition(data);
   // chart 坐标 -> scene 坐标
@@ -264,7 +276,8 @@ QPointF CurveChartView::dataToView(const QPointF &data) const {
 
 QPointF CurveChartView::viewToChart(const QPoint &viewPos) const {
   QChart *chart = ui->chartView->chart();
-  if (!chart) return {};
+  if (!chart)
+    return {};
   // view -> scene
   const QPointF scenePt = ui->chartView->mapToScene(viewPos);
   // scene -> chart
@@ -275,7 +288,8 @@ QPointF CurveChartView::viewToChart(const QPoint &viewPos) const {
 int CurveChartView::pickNearestPoint(const QPoint &viewPos,
                                      QPointF &pickedDataPt) {
   QChart *chart = ui->chartView->chart();
-  if (!chart || m_pointsData.isEmpty()) return std::numeric_limits<int>::max();
+  if (!chart || m_pointsData.isEmpty())
+    return std::numeric_limits<int>::max();
 
   // 仅当鼠标位于 plotArea 内部（以 chart 坐标判断）
   const QPointF chartPos = viewToChart(viewPos);
@@ -287,7 +301,8 @@ int CurveChartView::pickNearestPoint(const QPoint &viewPos,
 
   // 遍历散点，比较在 view 坐标系中的像素距离
   for (const QPointF &p : m_pointsData) {
-    if (!std::isfinite(p.x()) || !std::isfinite(p.y())) continue;
+    if (!std::isfinite(p.x()) || !std::isfinite(p.y()))
+      continue;
     const QPointF pv = dataToView(p);
     const int dx = int(std::round(pv.x() - viewPos.x()));
     const int dy = int(std::round(pv.y() - viewPos.y()));
@@ -298,14 +313,17 @@ int CurveChartView::pickNearestPoint(const QPoint &viewPos,
     }
   }
 
-  if (bestDist <= m_pickRadiusPx) pickedDataPt = bestPt;
+  if (bestDist <= m_pickRadiusPx)
+    pickedDataPt = bestPt;
   return bestDist;
 }
 
 void CurveChartView::showTipAt(const QPointF &dataPt) {
-  if (!m_tipLabel) return;
+  if (!m_tipLabel)
+    return;
   QChart *chart = ui->chartView->chart();
-  if (!chart) return;
+  if (!chart)
+    return;
 
   const QPointF viewPos = dataToView(dataPt);
   // 再次确认在 plotArea 内（以 chart 坐标）
@@ -324,8 +342,10 @@ void CurveChartView::showTipAt(const QPointF &dataPt) {
   QRect vp = ui->chartView->viewport()->rect();
   if (target.x() + m_tipLabel->width() > vp.right() - 2)
     target.setX(vp.right() - 2 - m_tipLabel->width());
-  if (target.x() < vp.left() + 2) target.setX(vp.left() + 2);
-  if (target.y() < vp.top() + 2) target.setY(vp.top() + 2);
+  if (target.x() < vp.left() + 2)
+    target.setX(vp.left() + 2);
+  if (target.y() < vp.top() + 2)
+    target.setY(vp.top() + 2);
   if (target.y() + m_tipLabel->height() > vp.bottom() - 2)
     target.setY(vp.bottom() - 2 - m_tipLabel->height());
 

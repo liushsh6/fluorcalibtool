@@ -12,8 +12,7 @@ QX_PERSISTABLE_CPP(FittingPo)
 
 namespace qx {
 
-template <>
-void register_class(QxClass<FittingPo> &t) {
+template <> void register_class(QxClass<FittingPo> &t) {
   t.setName("d_fitting");
 
   // t.data(&FittingPo::m_sampIndex, "samp_index");
@@ -27,7 +26,7 @@ void register_class(QxClass<FittingPo> &t) {
   t.relationManyToOne(&FittingPo::m_sampTypePtr, "samp_type_id");
 }
 
-}  // namespace qx
+} // namespace qx
 
 void FittingPo::setCalibData(const std::vector<double> &xVect,
                              const std::vector<double> &yVect) {
@@ -52,8 +51,52 @@ void FittingPo::getCalibData(std::vector<double> &xVect,
   xVect.reserve(static_cast<size_t>(m_fittingPointVect.size()));
   yVect.reserve(static_cast<size_t>(m_fittingPointVect.size()));
   for (const auto &point : m_fittingPointVect) {
-    if (point.isNull()) continue;
+    if (point.isNull())
+      continue;
     xVect.push_back(point->m_solubility);
     yVect.push_back(point->m_reactivity);
   }
+}
+
+inline bool serializeToBytes(const calib::FitModel &model, QByteArray &out) {
+  calib::ProtoBuffer buf;
+  if (!model.serialize(buf))
+    return false;
+  out = QByteArray(reinterpret_cast<const char *>(buf.data.data()),
+                   static_cast<int>(buf.size));
+  return true;
+}
+
+inline bool deserializeFromBytes(calib::FitModel &model, const QByteArray &in) {
+  if (in.isEmpty())
+    return false;
+  calib::ProtoBuffer buf;
+  if (static_cast<std::size_t>(in.size()) > buf.data.size())
+    return false;
+  std::memcpy(buf.data.data(), in.constData(), in.size());
+  buf.size = static_cast<std::size_t>(in.size());
+  return model.deserialise(buf);
+}
+
+bool FittingPo::saveModelParams(const calib::FitModel &model) {
+  QByteArray payload;
+  if (!serializeToBytes(model, payload))
+    return false;
+  m_calibPara = payload;
+  return true;
+}
+
+FitModelPtr FittingPo::loadModelParams(int powerOnlyForPoly) const {
+  // 依据当前记录的算法类型创建对应模型
+  auto fm = calib::create(m_calibMethon, powerOnlyForPoly);
+  if (!fm)
+    return nullptr;
+  if (!deserializeFromBytes(*fm, m_calibPara))
+    return nullptr;
+  return fm;
+}
+
+std::string FittingPo::modelDebugString(int powerOnlyForPoly) const {
+  auto fm = loadModelParams(powerOnlyForPoly);
+  return fm ? fm->toString() : std::string{};
 }

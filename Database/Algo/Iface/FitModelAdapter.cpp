@@ -35,70 +35,58 @@ bool deserializeFromBuffer(fitting::ICalibModel &model,
 } // namespace
 
 FitModel::FitModel(calib::FiitingAlgo algo, int polyDegree)
-    : m_algo(algo), m_polyDegree(polyDegree),
-      m_model(fitting::create_model(algo, polyDegree)) {}
-
-bool FitModel::fit(const double *x, const double *y, std::size_t n) {
-  if (!x || !y || n == 0)
-    return false;
-  bool ok = fitting::visit_model(m_model,
-                                 [&](auto &impl) { return impl.fit(x, y, n); });
-  if (ok)
-    applySearchRange();
-  return ok;
+    : m_algo(algo), m_polyDegree(polyDegree) {
+  m_holder.set_algo_type(algo);
 }
 
 bool FitModel::fit(const std::vector<double> &x, const std::vector<double> &y) {
-  if (x.size() != y.size())
+  if (x.size() != y.size()) {
     return false;
-  return fit(x.data(), y.data(), x.size());
+  }
+  return m_holder.fit(x.data(), y.data(), x.size());
 }
 
-double FitModel::predict(double x) const {
-  return fitting::visit_model(
-      m_model, [&](const auto &impl) { return impl.forward(x); });
-}
+double FitModel::predict(double x) const { return m_holder.forward(x); }
 
-double FitModel::inverse(double y) const {
-  return fitting::visit_model(
-      m_model, [&](const auto &impl) { return impl.inverse(y); });
-}
+double FitModel::inverse(double y) const { return m_holder.inverse(y); }
 
 void FitModel::setSearchRange(double lo, double hi) {
-  if (lo >= hi)
+  if (lo >= hi) {
     throw std::invalid_argument("low >= high in setSearchRange");
-  m_hasRange = true;
-  m_low = lo;
-  m_high = hi;
-  applySearchRange();
+  }
+  m_holder.set_domain(lo, hi);
 }
 
 bool FitModel::serialize(ProtoBuffer &out) const {
-  bool ok = fitting::visit_model(
-      m_model, [&](const auto &impl) { return serializeToBuffer(impl, out); });
-  if (!ok)
-    out.clear();
-  return ok;
+  uint8_t buf[fitting::Limits::max_proto_bytes];
+  size_t outLen = m_holder.serialize(buf, sizeof(buf));
+
+  out.size = outLen;
+  memcpy(out.data.data(), buf, out.size);
+
+  return true;
 }
 
 bool FitModel::deserialise(const ProtoBuffer &in) {
-  bool ok = fitting::visit_model(
-      m_model, [&](auto &impl) { return deserializeFromBuffer(impl, in); });
-  if (ok)
-    applySearchRange();
-  return ok;
+  uint8_t buf[fitting::Limits::max_proto_bytes];
+  if (in.size > sizeof(buf)) {
+    return false;
+  }
+  memcpy(buf, in.data.data(), in.size);
+  if (!m_holder.deserialize(buf, in.size)) {
+    return false;
+  }
+
+  return true;
 }
 
 std::string FitModel::toString() const {
-  return fitting::visit_model(
-      m_model, [&](const auto &impl) { return modelToString(impl); });
-}
-
-void FitModel::applySearchRange() {
-  if (!m_hasRange)
-    return;
-  fitting::visit_model(m_model,
-                       [&](auto &impl) { impl.set_domain(m_low, m_high); });
+  char buffer[1024];
+  size_t len = m_holder.to_string(buffer, sizeof(buffer));
+  if (len == 0) {
+    return "Error: Unable to format model";
+  }
+  return std::string(buffer, len);
 }
 
 std::shared_ptr<FitModel> create(calib::FiitingAlgo algo, int power) {

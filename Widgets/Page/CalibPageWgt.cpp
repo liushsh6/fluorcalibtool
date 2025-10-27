@@ -57,25 +57,6 @@ static const AlgoMeta kAlgoMeta[] = {
      false, false},
 };
 
-bool loadModel(calib::FitModel &model, const QByteArray &payload) {
-  calib::ProtoBuffer buf;
-  if (payload.isEmpty())
-    return false;
-  if (static_cast<std::size_t>(payload.size()) > buf.data.size())
-    return false;
-  std::memcpy(buf.data.data(), payload.constData(), payload.size());
-  buf.size = static_cast<std::size_t>(payload.size());
-  return model.deserialise(buf);
-}
-
-QByteArray dumpModel(const calib::FitModel &model) {
-  calib::ProtoBuffer buf;
-  if (!model.serialize(buf))
-    return {};
-  return QByteArray(reinterpret_cast<const char *>(buf.data.data()),
-                    static_cast<int>(buf.size));
-}
-
 void bindPointsToFitting(const FittingPtr &fitting) {
   if (!fitting)
     return;
@@ -286,11 +267,11 @@ void CalibPageWgt::onSwitchFitting() {
   auto sampType = ptr->sampTypeAt(sampTypeRow);
   auto idx = fittingIndex(subItem->m_id, sampType->m_id);
   FittingPtr fitting;
-  // LOG_DEBUG << fittingMap.size() << idx << fittingMap.contains(idx)
-  //           << fittingMap.keys();
   if (fittingMap.contains(idx)) {
     fitting = fittingMap[idx];
     bindPointsToFitting(fitting);
+
+
 
     ui->wgtGraphics->setFitting(fitting);
     std::vector<double> xVect, yVect;
@@ -306,15 +287,14 @@ void CalibPageWgt::onSwitchFitting() {
       m_calibModel->setData(m_calibModel->index(i, 1), 0);
     }
 
-    auto fitModel =
-        calib::create(fitting->m_calibMethon, ui->sbxPower->value());
-    if (fitModel && loadModel(*fitModel, fitting->m_calibPara)) {
+    auto fitModel = fitting->loadModelParams(ui->sbxPower->value());
+    if (fitModel) {
       fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
-
       ui->textBrowser->setPlainText(
           QString::fromStdString(fitModel->toString()));
       this->calcDeviation(fitModel);
     }
+
   } else {
     calib::FiitingAlgo algo = calib::FiitingAlgo::Linear;
     int algoIdx = ui->cbbFittingAlgo->currentIndex();
@@ -350,11 +330,25 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   if (index < 0 || index >= m_algoOptions.size())
     return;
 
+  // 取出相关重要数据
   const auto &opt = m_algoOptions[index];
   const auto algo = opt.algo;
 
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  int subItemRow = ui->listSubItem->currentRow();
+  int sampTypeRow = ui->listSampType->currentRow();
+
+  // 验证索引有效性
+  if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size() ||
+      sampTypeRow < 0 || sampTypeRow >= ptr->sampTypeCount()) {
+    return;
+  }
+  auto subItem = ptr->m_subItemPtrVect[subItemRow];
+  auto sampType = ptr->sampTypeAt(sampTypeRow);
+
   ui->sbxPower->setEnabled(opt.enablePower);
 
+  // 取出拟合数据
   auto fitIdx = fittingIndex();
   auto &fittingMap = DataSrv::instance().fittingMap();
   if (!fittingMap.contains(fitIdx)) {
@@ -364,13 +358,13 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 
   auto fitting = fittingMap[fitIdx];
   if (fitting->m_calibMethon == algo) {
-    ui->wgtGraphics->setFitting(fitting);
-
-    auto fitModel =
-        calib::create(fitting->m_calibMethon, ui->sbxPower->value());
-    if (fitModel && loadModel(*fitModel, fitting->m_calibPara))
+    auto fitModel = fitting->loadModelParams(ui->sbxPower->value());
+    if (fitModel) {
+      fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
       ui->textBrowser->setPlainText(
           QString::fromStdString(fitModel->toString()));
+      ui->wgtGraphics->setFitting(fitting);
+    }
   } else {
     ui->wgtGraphics->clearAll();
     ui->textBrowser->clear();
@@ -557,12 +551,12 @@ FitModelPtr CalibPageWgt::currentFitModel() {
     return nullptr;
   }
 
-  auto fitModel = calib::create(algo);
-  fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
-  if (!fitModel || !loadModel(*fitModel, fitting->m_calibPara)) {
+  auto fitModel = fitting->loadModelParams(ui->sbxPower->value());
+  if (!fitModel) {
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
     return nullptr;
   }
+  fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
   return fitModel;
 }
 
@@ -735,15 +729,13 @@ void CalibPageWgt::on_btnFitting_clicked() {
   if (!fittingMap.contains(fitKey))
     return;
 
-  const QByteArray payload = dumpModel(*fitModel);
-  if (payload.isEmpty()) {
+  FittingPtr fitting = fittingMap[fitKey];
+  fitting->m_calibMethon = algo;
+  if (!fitting->saveModelParams(*fitModel)) {
     QMessageBox::warning(this, tr("提示"), tr("模型序列化失败！"));
     return;
   }
 
-  FittingPtr fitting = fittingMap[fitKey];
-  fitting->m_calibMethon = algo;
-  fitting->m_calibPara = payload;
   m_activeFittingKey = fitKey;
   syncCalibTableToFitting(fitKey);
 

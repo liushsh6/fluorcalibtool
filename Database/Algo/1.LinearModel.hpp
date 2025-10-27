@@ -2,6 +2,7 @@
 #pragma once
 #include "Iface/ModelCRTP.hpp"
 #include "Iface/PbAdapters.hpp"
+#include <array>
 #include <cfloat>
 #include <cmath>
 
@@ -29,7 +30,7 @@ public:
       xmin = std::min(xmin, x[i]);
       xmax = std::max(xmax, x[i]);
     }
-    set_linear_domain(xmin, xmax);
+    // set_linear_domain(xmin, xmax);
 
     return std::isfinite(p.k()) && std::isfinite(p.b());
   }

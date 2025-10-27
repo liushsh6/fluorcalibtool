@@ -85,8 +85,8 @@ public:
     p.set_b(static_cast<float>(b));
     p.set_c(static_cast<float>(c));
 
-    if (xmin <= xmax)
-      set_linear_domain(xmin, xmax);
+    // if (xmin <= xmax)
+      // set_linear_domain(xmin, xmax);
     return true;
   }
 

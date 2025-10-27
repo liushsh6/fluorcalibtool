@@ -37,7 +37,7 @@ public:
     p.set_a(static_cast<float>(ab[1]));
     p.set_b(static_cast<float>(ab[0]));
 
-    set_linear_domain(xmin, xmax); // 给兜底反算策略一个x区间
+    // set_linear_domain(xmin, xmax); 
     return std::isfinite(static_cast<double>(p.a())) &&
            std::isfinite(static_cast<double>(p.b()));
   }

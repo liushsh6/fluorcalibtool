@@ -76,7 +76,7 @@ public:
     }
 
     // 4) 反算兜底区间（按节点首尾）
-    set_linear_domain(xc.front(), xc[size_t(N - 1)]);
+    // set_linear_domain(xc.front(), xc[size_t(N - 1)]);
     return true;
   }
 
@@ -94,13 +94,11 @@ public:
     return y;
   }
 
-  // 反算：优先走旧版“分段定位+分段二分”以复刻 SplineModel 行为；失败再回退 CRTP
   double eval_inverse(double y) const {
     double x = std::numeric_limits<double>::quiet_NaN();
     if (inverse_oldstyle(y, &x))
       return x;
-    // 回退：全局二分（在 set_linear_domain 区间内）
-    return BisectionInverse::solve(*this, y, domain_low(), domain_high());
+    return 0;
   }
 
   // 友好参数串
@@ -121,10 +119,11 @@ public:
       const double a = buf.para[5 * i + 2];
       const double R = buf.para[5 * i + 3];
       // 正确的显示顺序：c（常数）、b（一次）、a（二次）、d=R（三次）
-      if (!detail::append_format(ptr, remain,
-                                 "\nSeg%d: [%.6g, %.6g] y = %.6g + %.6g*(x-%.6g) + "
-                                 "%.6g*(x-%.6g)^2 + %.6g*(x-%.6g)^3",
-                                 i + 1, x0, x1, c, b, x0, a, x0, R, x0))
+      if (!detail::append_format(
+              ptr, remain,
+              "\nSeg%d: [%.6g, %.6g] y = %.6g + %.6g*(x-%.6g) + "
+              "%.6g*(x-%.6g)^2 + %.6g*(x-%.6g)^3",
+              i + 1, x0, x1, c, b, x0, a, x0, R, x0))
         return false;
     }
 
@@ -181,8 +180,7 @@ private:
       const double R = buf.para[5 * last + 3];
       const double x0 = buf.para[5 * last + 4];
       const double dx = high - x0;
-      buf.nums[size_t(segs)] =
-          c + b * dx + a * dx * dx + R * dx * dx * dx;
+      buf.nums[size_t(segs)] = c + b * dx + a * dx * dx + R * dx * dx * dx;
     }
 
     return segs;
@@ -200,9 +198,8 @@ private:
 
     double x = 0.0;
     const double xmax = buf.cons[size_t(segs)];
-    const bool ok =
-        calcons_spline_WithLinit(P, buf.cons.data(), buf.nums.data(), &x, y,
-                                 xmax);
+    const bool ok = calcons_spline_WithLinit(P, buf.cons.data(),
+                                             buf.nums.data(), &x, y, xmax);
     if (ok && out_x)
       *out_x = x;
     return ok;

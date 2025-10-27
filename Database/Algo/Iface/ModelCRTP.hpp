@@ -2,55 +2,16 @@
 #pragma once
 #include "CalibIface.hpp"
 #include <cmath>
+#include <cstdarg>
 #include <cstdint>
 #include <cstdio>
-#include <cstdarg>
 #include <limits>
 
 namespace fitting {
 
-// --- 保底反算策略：二分法（前提：在 [low,high] 单调且有根） ---
-struct BisectionInverse {
-  template <class Derived>
-  static double solve(const Derived &d, double y, double low, double high,
-                      int iters = Limits::inverse_iterations) {
-    auto f = [&](double x) { return d.eval_forward(x) - y; };
-    double a = low, b = high, fa = f(a), fb = f(b);
-    if (!(std::isfinite(fa) && std::isfinite(fb)))
-      return std::numeric_limits<double>::quiet_NaN();
-    if (fa == 0)
-      return a;
-    if (fb == 0)
-      return b;
-    // 尝试扩区间（避免同号）
-    for (int k = 0; k < 4 && fa * fb > 0; ++k) {
-      double len = b - a;
-      a -= 0.5 * len;
-      b += 0.5 * len;
-      fa = f(a);
-      fb = f(b);
-    }
-    if (fa * fb > 0)
-      return std::numeric_limits<double>::quiet_NaN();
-    for (int i = 0; i < iters; ++i) {
-      double c = 0.5 * (a + b), fc = f(c);
-      if (std::fabs(fc) <= 1e-12 * (1.0 + std::fabs(y)))
-        return c;
-      if (fa * fc <= 0) {
-        b = c;
-        fb = fc;
-      } else {
-        a = c;
-        fa = fc;
-      }
-    }
-    return 0.5 * (a + b);
-  }
-};
-
 namespace detail {
 
-// --- SFINAE：检测是否存在 eval_inverse(double) const ---
+// C++14兼容的SFINAE检测 - 检测是否存在 eval_inverse(double) const
 template <class T> class has_eval_inverse {
   template <class U>
   static auto test(int) -> decltype(std::declval<const U>().eval_inverse(0.0),
@@ -62,12 +23,13 @@ public:
       std::is_same<decltype(test<T>(0)), std::true_type>::value;
 };
 
+// C++14兼容的SFINAE检测 - 检测是否存在 format_params(char*, size_t) const
 template <class T> class has_format_params {
   template <class U>
-  static auto test(int)
-      -> decltype(std::declval<const U>().format_params((char *)nullptr,
-                                                        std::size_t{}),
-                  std::true_type());
+  static auto
+  test(int) -> decltype(std::declval<const U>().format_params((char *)nullptr,
+                                                              std::size_t{}),
+                        std::true_type());
   template <class> static auto test(...) -> std::false_type;
 
 public:
@@ -75,8 +37,9 @@ public:
       std::is_same<decltype(test<T>(0)), std::true_type>::value;
 };
 
-inline bool append_format(char *&out, std::size_t &remain, const char *fmt, ...) {
-  if (!out || remain == 0)
+inline bool append_format(char *&out, std::size_t &remain, const char *fmt,
+                          ...) {
+  if (!out || !remain)
     return false;
   va_list args;
   va_start(args, fmt);
@@ -91,13 +54,8 @@ inline bool append_format(char *&out, std::size_t &remain, const char *fmt, ...)
 
 } // namespace detail
 
-// --- Proto 适配器概念：参见后面的 LinearPbAdapter ---
-// 需定义：using Pb; static size_t byte_size(const Pb&);
-//        static bool serialize(const Pb&, uint8_t*, size_t, size_t*);
-//        static bool parse(Pb&, const uint8_t*, size_t);
 
-template <class Derived, calib::FiitingAlgo AlgoTag, class PbAdapter,
-          class InversePolicy = BisectionInverse>
+template <class Derived, calib::FiitingAlgo AlgoTag, class PbAdapter>
 class ModelCRTP : public ICalibModel {
 public:
   using Self = Derived;
@@ -121,28 +79,26 @@ public:
 
   double inverse(double y) const override {
     return inverse_impl(
-        y, std::integral_constant<bool, detail::has_eval_inverse<Self>::value>());
+        y,
+        std::integral_constant<bool, detail::has_eval_inverse<Self>::value>());
   }
 
   bool serialize(uint8_t *buf, size_t cap, size_t *out_len) const override {
     return PbAdapter::serialize(params_, buf, cap, out_len);
   }
+
   bool deserialize(const uint8_t *buf, size_t len) override {
     Pb tmp;
     if (!PbAdapter::parse(tmp, buf, len))
       return false;
-    params_ = tmp; // 不改算法数据结构
+    params_ = tmp;
     return true;
   }
 
   bool to_chars(char *out, size_t cap) const override {
-    if constexpr (detail::has_format_params<Self>::value) {
-      return static_cast<const Self *>(this)->format_params(out, cap);
-    } else {
-      int n = std::snprintf(out, cap, "algo=%d, domain=[%.6g,%.6g]",
-                            int(AlgoTag), m_lowLin, m_highLin);
-      return (n > 0 && size_t(n) < cap);
-    }
+    return to_chars_impl(
+        out, cap,
+        std::integral_constant<bool, detail::has_format_params<Self>::value>());
   }
 
   size_t min_points() const override { return 2; }
@@ -151,29 +107,76 @@ public:
     m_lowLin = low;
     m_highLin = high;
   }
+
   double domain_low() const { return m_lowLin; }
   double domain_high() const { return m_highLin; }
 
 protected:
-  // 给派生类访问存的 Params（就是你 proto 里的 fluor::ParamsXxx）
   Pb &params() { return params_; }
   const Pb &params() const { return params_; }
 
 private:
-  // 有 eval_inverse：走解析反算
   double inverse_impl(double y, std::true_type) const {
     return static_cast<const Self *>(this)->eval_inverse(y);
   }
-  // 没有 eval_inverse：走通用二分
+  
   double inverse_impl(double y, std::false_type) const {
-    return InversePolicy::solve(*static_cast<const Self *>(this), y, m_lowLin,
-                                m_highLin);
+    return bisection_inverse(y);
+  }
+
+  bool to_chars_impl(char *out, size_t cap, std::true_type) const {
+    return static_cast<const Self *>(this)->format_params(out, cap);
+  }
+
+  bool to_chars_impl(char *out, size_t cap, std::false_type) const {
+    int n = std::snprintf(out, cap, "algo=%d, domain=[%.6g,%.6g]", int(AlgoTag),
+                          m_lowLin, m_highLin);
+    return (n > 0 && size_t(n) < cap);
+  }
+
+  double bisection_inverse(double y) const {
+    if (!std::isfinite(m_lowLin) || !std::isfinite(m_highLin) ||
+        m_lowLin >= m_highLin) {
+      return std::numeric_limits<double>::quiet_NaN();
+    }
+
+    const int max_iterations = Limits::inverse_iterations;
+    const double tolerance = 1e-10;
+
+    double x_low = m_lowLin;
+    double x_high = m_highLin;
+
+    for (int i = 0; i < max_iterations; ++i) {
+      double x_mid = (x_low + x_high) * 0.5;
+      double y_mid = static_cast<const Self *>(this)->eval_forward(x_mid);
+
+      if (!std::isfinite(y_mid)) {
+        return std::numeric_limits<double>::quiet_NaN();
+      }
+
+      double diff = y_mid - y;
+      if (std::abs(diff) < tolerance) {
+        return x_mid;
+      }
+
+      if (diff > 0) {
+        x_high = x_mid;
+      } else {
+        x_low = x_mid;
+      }
+
+      if (std::abs(x_high - x_low) < tolerance) {
+        return x_mid;
+      }
+    }
+
+    return std::numeric_limits<double>::quiet_NaN();
   }
 
 private:
   double m_lowLin = 0.0;
   double m_highLin = 1.0;
-  Pb params_{}; // 不改变你现有的参数类型
+  Pb params_{};
 };
 
 } // namespace fitting

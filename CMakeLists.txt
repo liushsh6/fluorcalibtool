@@ -100,7 +100,6 @@ set(SRCS
     Database/Algo/Alg/CurveFitting.cpp
     Database/Algo/Alg/Matrix.cpp
     Database/Algo/Alg/Scale.cpp
-    Database/Algo/Iface/ModelFactory.cpp
     Database/Algo/Iface/FitModelAdapter.cpp
     Database/Algo/Fluor/SignalAnalyzer.cpp
 
@@ -175,7 +174,6 @@ set(HDRS
     Database/Algo/Alg/Scale.h
     Database/Algo/Iface/FitModelAdapter.hpp
     Database/Algo/Iface/FittingEnumDef.hpp
-    Database/Algo/Iface/ModelFactory.hpp
     Database/Algo/Fluor/SignalAnalyzer.h
     Public/CardReader/CardReader.h
     Public/CardReader/HXW523.h

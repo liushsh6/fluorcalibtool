@@ -66,8 +66,8 @@ public:
       xmin = std::min(xmin, x[i]);
       xmax = std::max(xmax, x[i]);
     }
-    if (xmin <= xmax)
-      set_linear_domain(xmin, xmax);
+    // if (xmin <= xmax)
+    //   set_linear_domain(xmin, xmax);
 
     return true;
   }
