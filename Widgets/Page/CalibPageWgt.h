@@ -61,6 +61,7 @@ private:
   void initAlgo(DeviceType dev);
 
   void calcDeviation(FitModelPtr fmPtr);
+  void displayDeviationR(bool hasValue, double value);
 
   FitModelPtr currentFitModel();
   QString fittingIndex(int siId = -1, int stId = -1);

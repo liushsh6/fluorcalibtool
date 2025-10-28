@@ -10,204 +10,382 @@
 namespace calibfit {
 
 // 10. 四参数增长模型： y = (a*b + c*x^d) / (b + x^d)
-// 约束：b > 0, d > 0；x 拟合期望 x ≥ 0（负数会退化为 0 处理）
 class MMFModel final
     : public ModelCRTP<MMFModel, calibfit::FittingAlgo::MMF, MMFPbAdapter> {
 public:
-  // 无堆拟合：两层小网格 (b,d) + 闭式线性最小二乘(a,c)
+  // ---------- 拟合：Gauss–Newton + LM（4x4，无堆） ----------
   bool do_fit(const double *x, const double *y, size_t n) {
-    if (!x || !y || n < 4 || n > Limits::max_points)
+    if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
 
-    // 检查 x 域并记录拟合区间
+    // 收集统计
     double xmin = DBL_MAX, xmax = -DBL_MAX;
+    double ylo = 0.0, yhi = 0.0;
+    size_t cntlo = 0, cnthi = 0;
+
+    // 仅接受 x>0（需要 ln(x)）
     for (size_t i = 0; i < n; ++i) {
-      if (!(x[i] >= 0.0))
-        return false; // 按旧版约束：需要非负 x
+      if (!(x[i] > 0.0) || !std::isfinite(y[i]))
+        continue;
       xmin = std::min(xmin, x[i]);
       xmax = std::max(xmax, x[i]);
     }
+    if (!(xmin < xmax))
+      return false;
 
-    // ---- 预估 a,c 基线（用于网格范围设定），取端点 y 值的稳健近似 ----
-    double y_min = DBL_MAX, y_max = -DBL_MAX;
+    // 估计端点均值（前25%、后25%）
     for (size_t i = 0; i < n; ++i) {
-      y_min = std::min(y_min, y[i]);
-      y_max = std::max(y_max, y[i]);
-    }
-    if (!std::isfinite(y_min) || !std::isfinite(y_max))
-      return false;
-
-    // ---- 网格：d ∈ {0.5, 0.8, 1.0, 1.2, 1.5, 2.0}；b 在 log10 均匀：10^β,
-    // β∈{-3,-2,-1,0,1,2}
-    // 你可按需调整集合大小；它们是小尺寸、嵌入式可承受的扫描。
-    const double d_grid[] = {0.5, 0.8, 1.0, 1.2, 1.5, 2.0};
-    const double lb_grid[] = {1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0};
-
-    // 缓存 x^d 不行（每个 d 不同），直接当场算；n ≤ max_points，代价很小。
-    double best_sse = DBL_MAX;
-    double best_a = 0.0, best_b = 0.0, best_c = 0.0, best_d = 0.0;
-
-    for (size_t id = 0; id < sizeof(d_grid) / sizeof(d_grid[0]); ++id) {
-      const double d = d_grid[id];
-      if (!(d > 0.0) || !std::isfinite(d))
+      if (!(x[i] > 0.0) || !std::isfinite(y[i]))
         continue;
-
-      // 预先算一遍 t_i=x_i^d，避免在 b 网格内重复 pow（小优化）
-      std::array<double, Limits::max_points> T{}; // t_i = x_i^d
-      for (size_t i = 0; i < n; ++i) {
-        const double xi = x[i];
-        T[i] = (xi <= 0.0) ? 0.0 : std::exp(d * std::log(xi)); // pow(xi,d)
+      if (x[i] <= xmin + 0.25 * (xmax - xmin)) {
+        ylo += y[i];
+        ++cntlo;
       }
-
-      for (size_t ib = 0; ib < sizeof(lb_grid) / sizeof(lb_grid[0]); ++ib) {
-        const double b = lb_grid[ib];
-        if (!(b > 0.0) || !std::isfinite(b))
-          continue;
-
-        // 线性最小二乘：y ≈ a*s1 + c*s2
-        // s1 = b / (b + t), s2 = t / (b + t)
-        double S11 = 0.0, S12 = 0.0, S22 = 0.0, Sy1 = 0.0, Sy2 = 0.0;
-        for (size_t i = 0; i < n; ++i) {
-          const double t = T[i];
-          const double den = b + t;
-          if (!(den > 0.0) || !std::isfinite(den))
-            continue;
-          const double s1 = b / den;
-          const double s2 = t / den;
-          const double yi = y[i];
-          S11 += s1 * s1;
-          S12 += s1 * s2;
-          S22 += s2 * s2;
-          Sy1 += s1 * yi;
-          Sy2 += s2 * yi;
-        }
-        // 解 2x2: [S11 S12; S12 S22] [a;c] = [Sy1; Sy2]
-        const double D = S11 * S22 - S12 * S12;
-        if (std::fabs(D) < 1e-18)
-          continue;
-        const double invD = 1.0 / D;
-        const double a = (Sy1 * S22 - S12 * Sy2) * invD;
-        const double c = (S11 * Sy2 - S12 * Sy1) * invD;
-        if (!std::isfinite(a) || !std::isfinite(c))
-          continue;
-
-        // 计算 SSE
-        double sse = 0.0;
-        for (size_t i = 0; i < n; ++i) {
-          const double t = T[i];
-          const double den = b + t;
-          if (!(den > 0.0))
-            continue;
-          const double yi_hat = (a * b + c * t) / den;
-          const double r = yi_hat - y[i];
-          sse += r * r;
-        }
-
-        // 记录最优
-        if (sse < best_sse) {
-          best_sse = sse;
-          best_a = a;
-          best_b = b;
-          best_c = c;
-          best_d = d;
-        }
+      if (x[i] >= xmax - 0.25 * (xmax - xmin)) {
+        yhi += y[i];
+        ++cnthi;
       }
     }
-
-    if (!(best_sse < DBL_MAX))
+    if (cntlo == 0 || cnthi == 0)
       return false;
-    if (!(best_b > 0.0 && best_d > 0.0))
+    ylo /= (double)cntlo;
+    yhi /= (double)cnthi;
+
+    // 初值：a0≈低端，c0≈高端；d0 适中；b0≈x0^d0（用中位x做过渡点）
+    double a = ylo;
+    double c = yhi;
+    if (!std::isfinite(a) || !std::isfinite(c))
       return false;
 
-    // 写入参数
+    // 估计中位 x
+    std::array<double, Limits::max_points> Xbuf{};
+    size_t m = 0;
+    for (size_t i = 0; i < n && m < Limits::max_points; ++i) {
+      if (x[i] > 0.0 && std::isfinite(y[i]))
+        Xbuf[m++] = x[i];
+    }
+    if (m < 3)
+      return false;
+    std::sort(Xbuf.begin(), Xbuf.begin() + m);
+    const double xmed = Xbuf[m / 2];
+
+    double d = 1.5;                // 初始陡峭度
+    d = std::clamp(d, 1e-3, 10.0); // 合理范围
+    double b = std::pow(xmed, d);  // 让 s=0.5 时落在中位附近
+    b = std::max(b, 1e-12);
+
+    // 若数据是下降型，(c<a) 也允许；不强制交换，交给 LM 自调
+    // LM 参数
+    double lambda = 1e-3;
+    const int kMaxIter = 100;
+    const double kTolAbs = 1e-10;
+    const double kTolRel = 1e-10;
+
+    auto model = [](double a, double b, double c, double d,
+                    double xi) -> double {
+      if (!(xi > 0.0) || !(b > 0.0) || !(d > 0.0))
+        return std::numeric_limits<double>::quiet_NaN();
+      double lnxi = std::log(xi);
+      double u = d * lnxi;            // u = d ln x
+      u = std::clamp(u, -50.0, 50.0); // 限幅避免溢出
+      double t = std::exp(u);         // t = x^d
+      double den = b + t;
+      if (!(den > 0.0))
+        return std::numeric_limits<double>::quiet_NaN();
+      return (a * b + c * t) / den;
+    };
+
+    auto sse_of = [&](double aa, double bb, double cc, double dd) -> double {
+      double sse = 0.0;
+      for (size_t i = 0; i < n; ++i) {
+        if (!(x[i] > 0.0) || !std::isfinite(y[i]))
+          continue;
+        double fi = model(aa, bb, cc, dd, x[i]);
+        if (!std::isfinite(fi))
+          return std::numeric_limits<double>::infinity();
+        double r = y[i] - fi;
+        sse += r * r;
+      }
+      return sse;
+    };
+
+    // 4x4 线性方程组解（部分选主元）
+    auto solve4 = [](double H[4][4], double g[4], double out[4]) -> bool {
+      double A[4][4];
+      double bvec[4];
+      for (int r = 0; r < 4; ++r) {
+        for (int c = 0; c < 4; ++c)
+          A[r][c] = H[r][c];
+        bvec[r] = g[r];
+      }
+      for (int i = 0; i < 4; ++i) {
+        int piv = i;
+        double maxv = std::fabs(A[i][i]);
+        for (int r = i + 1; r < 4; ++r) {
+          double v = std::fabs(A[r][i]);
+          if (v > maxv) {
+            maxv = v;
+            piv = r;
+          }
+        }
+        if (maxv < 1e-18)
+          return false;
+        if (piv != i) {
+          for (int c = i; c < 4; ++c)
+            std::swap(A[i][c], A[piv][c]);
+          std::swap(bvec[i], bvec[piv]);
+        }
+        double inv = 1.0 / A[i][i];
+        for (int c = i; c < 4; ++c)
+          A[i][c] *= inv;
+        bvec[i] *= inv;
+        for (int r = 0; r < 4; ++r)
+          if (r != i) {
+            double f = A[r][i];
+            if (f != 0.0) {
+              for (int c = i; c < 4; ++c)
+                A[r][c] -= f * A[i][c];
+              bvec[r] -= f * bvec[i];
+            }
+          }
+      }
+      for (int i = 0; i < 4; ++i)
+        out[i] = bvec[i];
+      return true;
+    };
+
+    // 初始误差
+    double sse = sse_of(a, b, c, d);
+    if (!std::isfinite(sse))
+      return false;
+
+    for (int it = 0; it < kMaxIter; ++it) {
+      // 累积 J^T J 与 J^T r
+      double H[4][4] = {{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
+      double g[4] = {0, 0, 0, 0};
+
+      for (size_t i = 0; i < n; ++i) {
+        const double xi = x[i], yi = y[i];
+        if (!(xi > 0.0) || !std::isfinite(yi))
+          continue;
+
+        const double lnxi = std::log(xi);
+        double u = d * lnxi;
+        u = std::clamp(u, -50.0, 50.0);
+        const double t = std::exp(u); // x^d
+        const double den = b + t;
+        if (!(den > 0.0))
+          continue;
+
+        const double fi = (a * b + c * t) / den;
+        const double r = yi - fi;
+
+        // s = t/(b+t)
+        const double s = t / den;
+        const double one_minus_s = 1.0 - s;
+
+        // 导数
+        const double dfa = one_minus_s; // ∂y/∂a = b/den = 1 - s
+        const double dfc = s;           // ∂y/∂c = t/den = s
+        const double dfb =
+            (a - c) * (t) /
+            (den * den); // ∂y/∂b = (ab+ct)' w.r.t b over quotient  → (a*den -
+                         // (ab+ct)*1)/(den^2) = (a(b+t)-(ab+ct))/den^2 = (a t -
+                         // c t)/den^2 = (a-c) t/den^2
+        const double dfd = (c - a) * (b * t * lnxi) /
+                           (den * den); // ∂s/∂d = b t ln x / (b+t)^2
+
+        const double J[4] = {dfa, dfb, dfc, dfd};
+
+        // 累积
+        for (int r1 = 0; r1 < 4; ++r1) {
+          g[r1] += J[r1] * r;
+          for (int c1 = 0; c1 < 4; ++c1)
+            H[r1][c1] += J[r1] * J[c1];
+        }
+      }
+
+      // LM 阻尼
+      H[0][0] += lambda;
+      H[1][1] += lambda;
+      H[2][2] += lambda;
+      H[3][3] += lambda;
+
+      // 解更新
+      double dp[4];
+      if (!solve4(H, g, dp))
+        break;
+
+      // 线搜索/约束投影
+      double step = 1.0;
+      bool accepted = false;
+      double a_new = a, b_new = b, c_new = c, d_new = d, sse_new = sse;
+
+      for (int ls = 0; ls < 12; ++ls) {
+        a_new = a + step * dp[0];
+        b_new = b + step * dp[1];
+        c_new = c + step * dp[2];
+        d_new = d + step * dp[3];
+
+        // 约束：b>0, d>0；其余允许（可上升或下降）
+        if (!(b_new > 1e-12) || !(d_new > 1e-3)) {
+          step *= 0.5;
+          continue;
+        }
+        if (d_new > 10.0)
+          d_new = 10.0; // 合理上限，避免过陡
+
+        sse_new = sse_of(a_new, b_new, c_new, d_new);
+        if (std::isfinite(sse_new) && sse_new < sse) {
+          accepted = true;
+          break;
+        }
+        step *= 0.5;
+      }
+
+      if (!accepted) {
+        lambda *= 10.0;
+        if (lambda > 1e12)
+          break;
+        continue;
+      }
+
+      const double da = std::fabs(a_new - a);
+      const double db = std::fabs(b_new - b);
+      const double dc = std::fabs(c_new - c);
+      const double dd = std::fabs(d_new - d);
+
+      a = a_new;
+      b = b_new;
+      c = c_new;
+      d = d_new;
+      sse = sse_new;
+      lambda = std::max(1e-12, lambda * 0.3);
+
+      if (da <= kTolAbs && db <= kTolAbs && dc <= kTolAbs && dd <= kTolAbs)
+        break;
+      if (da <= kTolRel * std::max(1.0, std::fabs(a)) &&
+          db <= kTolRel * std::max(1.0, std::fabs(b)) &&
+          dc <= kTolRel * std::max(1.0, std::fabs(c)) &&
+          dd <= kTolRel * std::max(1.0, std::fabs(d)))
+        break;
+    }
+
+    if (!(b > 0.0 && d > 0.0) || !std::isfinite(sse))
+      return false;
+
+    // 写回参数
     auto &p = params();
-    p.set_a(static_cast<float>(best_a));
-    p.set_b(static_cast<float>(best_b));
-    p.set_c(static_cast<float>(best_c));
-    p.set_d(static_cast<float>(best_d));
+    p.set_a(static_cast<float>(a));
+    p.set_b(static_cast<float>(b));
+    p.set_c(static_cast<float>(c));
+    p.set_d(static_cast<float>(d));
 
-    // if (xmin <= xmax)
-    //   set_linear_domain(xmin, xmax);
-    return std::isfinite(best_a) && std::isfinite(best_b) &&
-           std::isfinite(best_c) && std::isfinite(best_d);
+    // 线性域：按样本范围 + 1% padding
+    double pad = 0.01 * (xmax - xmin);
+    if (!(pad > 0.0))
+      pad = 0.0;
+    set_linear_domain(std::max(std::nextafter(0.0, 1.0), xmin - pad),
+                      xmax + pad);
+
+    return true;
   }
 
-  // 正算：y = (a*b + c*x^d) / (b + x^d)
+  // ---------- 正算 ----------
   double eval_forward(double x) const {
     const auto &p = params();
-    const double a = static_cast<double>(p.a());
-    const double b = static_cast<double>(p.b());
-    const double c = static_cast<double>(p.c());
-    const double d = static_cast<double>(p.d());
-
-    if (!(b > 0.0 && d > 0.0))
+    const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c(),
+                 d = (double)p.d();
+    if (!(x > 0.0) || !(b > 0.0) || !(d > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
-    if (x < 0.0)
-      x = 0.0; // 与旧版保持一致的保护
-    const double xd = (x <= 0.0) ? 0.0 : std::exp(d * std::log(x));
-    const double den = b + xd;
+
+    // 只在越界时软截断
+    if (std::isfinite(domain_low()) && x < domain_low())
+      x = domain_low();
+    if (std::isfinite(domain_high()) && x > domain_high())
+      x = domain_high();
+
+    double u = d * std::log(x);
+    u = std::clamp(u, -50.0, 50.0);
+    const double t = std::exp(u); // x^d
+    const double den = b + t;
     if (!(den > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
-    return (a * b + c * xd) / den;
+    return (a * b + c * t) / den;
   }
 
-  // 反算（解析）：x = [ b * (a - y) / (y - c) ]^(1/d)
+  // ---------- 反算（解析 + 仅越界时软截断） ----------
+  // 从 y = (ab + c x^d)/(b + x^d) 得到 x = ( b * (y - a) / (c - y) )^{1/d}
   double eval_inverse(double y) const {
     const auto &p = params();
-    const double a = static_cast<double>(p.a());
-    const double b = static_cast<double>(p.b());
-    const double c = static_cast<double>(p.c());
-    const double d = static_cast<double>(p.d());
-
-    if (!(b > 0.0 && d > 0.0))
+    const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c(),
+                 d = (double)p.d();
+    if (!(b > 0.0) || !(d > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
 
-    const double num = b * (a - y);
-    const double den = (y - c);
-    if (std::fabs(den) < 1e-15) {
-      // y==c → x→+∞，返回上界
+    // 上升或下降两种情形：确保 y 在 (min(a,c), max(a,c)) 内
+    const double loY = std::min(a, c), hiY = std::max(a, c);
+    const double eps = std::max(1e-12, 1e-12 * (hiY - loY));
+    if (y <= loY)
+      return domain_low();
+    if (y >= hiY)
       return domain_high();
-    }
 
-    const double ratio = num / den;
-    if (!(ratio > 0.0) || !std::isfinite(ratio))
-      return domain_low(); // 或者
-                           // NaN，看你旧版约定；这里与旧版“夹取返回”保持一致
-
-    double x = std::pow(ratio, 1.0 / d);
-    if (!std::isfinite(x))
+    const double num = b * (y - a);
+    const double den = (c - y);
+    if (!(den != 0.0))
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 夹取到拟合区间
-    const double lo = domain_low(), hi = domain_high();
-    if (std::isfinite(lo) && x < lo)
-      x = lo;
-    if (std::isfinite(hi) && x > hi)
-      x = hi;
+    const double q = num / den;
+    if (!(q > 0.0) || !std::isfinite(q))
+      return std::numeric_limits<double>::quiet_NaN();
+
+    const double x = std::exp(std::log(q) / d);
+    if (!std::isfinite(x) || !(x > 0.0))
+      return std::numeric_limits<double>::quiet_NaN();
+
+    if (std::isfinite(domain_low()) && x < domain_low())
+      return domain_low();
+    if (std::isfinite(domain_high()) && x > domain_high())
+      return domain_high();
     return x;
   }
 
+  // ---------- 友好打印（附带与 4PL 形态的等价参数） ----------
   bool format_params(char *out, size_t cap) const {
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
+    const double a = double(p.a()), b = double(p.b()), c = double(p.c()),
+                 d = double(p.d());
 
-    // MMF (Morgan-Mercer-Flodin) fit
+    // 4PL 等价形态： y = (D + A (B^C x^C)) / (1 + B^C x^C)
+    // 映射：A=c, D=a, C=d, B=(1/b)^{1/d}
+    const double A = c, D = a, C = d;
+    double B = std::numeric_limits<double>::quiet_NaN();
+    if (b > 0.0 && d > 0.0) {
+      B = std::exp(-std::log(b) / d); // (1/b)^{1/d}
+    }
+
     if (!detail::append_format(ptr, remain,
-                               "MMF: y = %.6g - (%.6g-%.6g)/(1+(%.6g*x)^%.6g)",
-                               double(p.a()), double(p.a()), double(p.d()),
-                               double(p.b()), double(p.c())))
+                               "MMF: y = (a*b + c*x^d)/(b + x^d)\nParams: "
+                               "a=%.6g, b=%.6g, c=%.6g, d=%.6g",
+                               a, b, c, d))
       return false;
-
-    // Parameters
+#if 0
     if (!detail::append_format(
-            ptr, remain, "\nParams: a=%.6g, b=%.6g, c=%.6g, d=%.6g",
-            double(p.a()), double(p.b()), double(p.c()), double(p.d())))
+            ptr, remain,
+            "\nEq.4PL: y = (D + A*(B^C * x^C))/(1 + B^C * x^C)"
+            "\nEq.Params: A=%.6g, B=%.6g, C=%.6g, D=%.6g",
+            A, B, C, D))
       return false;
+#endif
 
     return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
+
+  size_t min_points() const override { return 3; }
 };
 
 } // namespace calibfit

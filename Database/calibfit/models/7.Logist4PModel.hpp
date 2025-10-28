@@ -1,8 +1,8 @@
 // ==== Logist4PModel.hpp ====
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp" // 需要 GenericPbAdapter + Logist4PPbAdapter 别名
-#include "../legacy/Scale.h" // 声明: bool mainlinefit(...); void calcons_l4p_WithLinit(...);
+#include "../iface/PbAdapters.hpp"
+#include "../legacy/Scale.h"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -15,100 +15,107 @@ class Logist4PModel final
     : public ModelCRTP<Logist4PModel, calibfit::FittingAlgo::Logist4P,
                        Logist4PPbAdapter> {
 public:
-  explicit Logist4PModel(bool forceR0 = false) : m_forceR0(forceR0) {}
+  explicit Logist4PModel() : m_forceR0(false) {}
 
-  // 拟合：直接使用你已有的 mainlinefit（与旧版一致）
+  // —— 拟合：直接调用 Scale 的 mainlinefit4p（LM + 经过验证的初值）——
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 4 || n > Limits::max_points)
       return false;
 
-    // 记录域（供兜底反算区间、与旧版一致）
-    double xmin = DBL_MAX, xmax = -DBL_MAX;
+    // 拷贝到可写缓冲（Scale 接口是非 const）
+    std::array<double, Limits::max_points> X{};
+    std::array<double, Limits::max_points> Y{};
     for (size_t i = 0; i < n; ++i) {
-      xmin = std::min(xmin, x[i]);
-      xmax = std::max(xmax, x[i]);
+      X[i] = x[i];
+      Y[i] = y[i];
     }
 
-    // 旧实现的参数顺序：m_para = { a, c, b, d }
-    std::array<double, 4> pcbd{{0.0, 0.0, 0.0, 0.0}};
-    const bool ok =
-        mainlinefit(pcbd.data(), (double *)x, (double *)y, static_cast<int>(n));
+    double para[4] = {0, 0, 0, 0}; // a,c,b,d
+    const bool ok = mainlinefit(para, X.data(), Y.data(), static_cast<int>(n));
     if (!ok)
       return false;
 
+    // 若要求强制 R=0（与老版行为兼容）
     if (m_forceR0)
-      pcbd[3] = 0.0; // d=0
+      para[3] = 0.0;
 
-    // 映射到 proto：ParamsLogist4P { a,b,c,d }
     auto &p = params();
-    p.set_a(static_cast<float>(pcbd[0])); // a
-    p.set_b(static_cast<float>(pcbd[2])); // b  (来自旧顺序的第3个)
-    p.set_c(static_cast<float>(pcbd[1])); // c  (来自旧顺序的第2个)
-    p.set_d(static_cast<float>(pcbd[3])); // d
+    p.set_a(static_cast<float>(para[0])); // a
+    p.set_b(static_cast<float>(para[1])); // c
+    p.set_c(static_cast<float>(para[2])); // b
+    p.set_d(static_cast<float>(para[3])); // d
 
-    // 数值检查
-    if (!(p.a() == p.a() && p.b() == p.b() && p.c() == p.c() && p.d() == p.d()))
-      return false;
-
-    // if (xmin <= xmax)
-    // set_linear_domain(xmin, xmax);
+    // 设定线性域（用于反算二分的初始区间；B策略仅越界时软截断）
+    double xmin = X[0], xmax = X[0];
+    for (size_t i = 1; i < n; ++i) {
+      xmin = std::min(xmin, X[i]);
+      xmax = std::max(xmax, X[i]);
+    }
+    set_linear_domain(xmin, xmax);
     return true;
   }
 
-  // 正算：y = (a-d)/(1+(x/c)^b)+d
+  // —— 正算：与 Scale 的 log4p 完全一致 ——
   double eval_forward(double x) const {
-    const auto &p = params();
-    const double a = static_cast<double>(p.a());
-    const double b = static_cast<double>(p.b());
-    const double c = static_cast<double>(p.c());
-    const double d = static_cast<double>(p.d());
+    // 软截断：仅当越界才夹域（B策略）
+    if (std::isfinite(domain_low()) && x < domain_low())
+      x = domain_low();
+    if (std::isfinite(domain_high()) && x > domain_high())
+      x = domain_high();
 
+    const auto &p = params();
+    double para[4] = {(double)p.a(), (double)p.b(), (double)p.c(),
+                      (double)p.d()}; // a,c,b,d
+    if (!(std::isfinite(para[0]) && std::isfinite(para[1]) &&
+          std::isfinite(para[2]) && std::isfinite(para[3])))
+      return std::numeric_limits<double>::quiet_NaN();
+
+    if (!(x > 0.0))
+      return std::numeric_limits<double>::quiet_NaN();
+    return l4p(para, 4, x);
+  }
+
+  // —— 反算：优先解析解；失败再用 Scale 风格的二分兜底 ——
+  double eval_inverse(double y) const {
+    const auto &p = params();
+    const double a = (double)p.a(); // 上平台
+    const double c = (double)p.b(); // 尺度 c
+    const double b = (double)p.c(); // 斜率 b
+    const double d = (double)p.d(); // 下平台 R
     if (!(std::isfinite(a) && std::isfinite(b) && std::isfinite(c) &&
           std::isfinite(d)))
       return std::numeric_limits<double>::quiet_NaN();
-    if (!(c > 0.0) || !(b > 0.0))
-      return std::numeric_limits<double>::quiet_NaN();
 
-    const double xc = x / c;
-    const double term =
-        std::pow(std::fabs(xc),
-                 b); // 允许 x<0 时使用 |x/c|^b（若你不希望，可改为 x<0→NaN）
-    const double y = (a - d) / (1.0 + term) + d;
-    return y;
-  }
-
-  // 反算：
-  // - forceR0=true（d=0）走解析：x = c * (a / y - 1)^{1/b}
-  // - 否则调用你已有的 calcons_l4p_WithLinit，与旧版保持一致
-  double eval_inverse(double y) const {
-    const auto &p = params();
-    const double a = static_cast<double>(p.a());
-    const double b = static_cast<double>(p.b());
-    const double c = static_cast<double>(p.c());
-    const double d = static_cast<double>(p.d());
-
-    if (!(a > d && b > 0.0 && c > 0.0))
-      return std::numeric_limits<double>::quiet_NaN();
-
-    if (m_forceR0) {
-      // 旧版特殊分支：d=0 时的解析反算
-      if (y <= 0.0 || y >= a) {
-        // 旧版这里直接返回 0（不抛异常）
-        return 0.0;
-      }
-      // x = c * (a / y - 1)^{1/b}
+    // 若强制R=0（或确实 d==0），走解析解： x = c * ( (a/y) - 1 )^{1/b}
+    if (m_forceR0 || std::fabs(d) < 1e-18) {
+      if (!(b != 0.0 && c > 0.0 && a > 0.0))
+        return std::numeric_limits<double>::quiet_NaN();
+      if (!(y > 0.0 && y < a))
+        return std::numeric_limits<double>::quiet_NaN();
       const double t = a / y - 1.0;
       if (!(t > 0.0) || !std::isfinite(t))
         return std::numeric_limits<double>::quiet_NaN();
       const double x = c * std::pow(t, 1.0 / b);
-      return std::isfinite(x) ? x : std::numeric_limits<double>::quiet_NaN();
-    } else {
-      // 一般情形：调用旧有求解器（需要旧顺序 {a,c,b,d}）
-      std::array<double, 4> pcbd{{a, c, b, d}};
-      double x = 0.0;
-      calcons_l4p_WithLinit(pcbd.data(), &x, y, domain_low(), domain_high());
-      return x; // 旧函数内部已做区间/收敛处理
+      if (!std::isfinite(x) || !(x > 0.0))
+        return std::numeric_limits<double>::quiet_NaN();
+      // 仅越界时软截断
+      if (std::isfinite(domain_low()) && x < domain_low())
+        return domain_low();
+      if (std::isfinite(domain_high()) && x > domain_high())
+        return domain_high();
+      return x;
     }
+
+    // 一般情形：用老版数值反算（带线性域初始化）
+    double para[4] = {a, c, b, d};
+    double x = 0.0;
+    calcons_l4p_WithLinit(para, &x, y, domain_low(), domain_high());
+    // 老接口本身就会在域内求解；这里再做一层保护
+    if (std::isfinite(domain_low()) && x < domain_low())
+      x = domain_low();
+    if (std::isfinite(domain_high()) && x > domain_high())
+      x = domain_high();
+    return x;
   }
 
   bool format_params(char *out, size_t cap) const {
@@ -129,18 +136,13 @@ public:
             double(p.a()), double(p.b()), double(p.c()), double(p.d())))
       return false;
 
-    // Special flag
-    if (m_forceR0 &&
-        !detail::append_format(ptr, remain, "\nSpecial: force d=0"))
-      return false;
-
     // Domain
     return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
 
 private:
-  bool m_forceR0;
+  bool m_forceR0 = false;
 };
 
 } // namespace calibfit

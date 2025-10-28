@@ -18,6 +18,7 @@ template <> void register_class(QxClass<FittingPo> &t) {
   // t.data(&FittingPo::m_sampIndex, "samp_index");
   t.data(&FittingPo::m_calibMethon, "calib_methon");
 
+  t.data(&FittingPo::m_deviationR, "deviation_r");
   t.data(&FittingPo::m_calibPara, "calib_para");
   t.relationOneToMany(&FittingPo::m_fittingPointVect, "list_fitting_point",
                       "fitting_id");

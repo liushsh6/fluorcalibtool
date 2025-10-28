@@ -1,15 +1,20 @@
 #include "CalibPageWgt.h"
 
+#include <QApplication>
 #include <QBuffer>
 #include <QDataStream>
+#include <QClipboard>
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
 #include <QSignalBlocker>
 #include <QSortFilterProxyModel>
+#include <QShortcut>
+#include <QKeySequence>
 #include <QValueAxis>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 
 #include "Database/Po/FittPointPo.h"
@@ -83,6 +88,74 @@ void ensureFittingCache(const ItemPtr &item) {
                             .arg(fit->m_sampTypePtr->m_id);
     cache.insert(key, fit);
   }
+}
+
+QString selectionToPlainText(QTableView *view) {
+  if (!view)
+    return QString();
+  QItemSelectionModel *selection = view->selectionModel();
+  if (!selection || !selection->hasSelection())
+    return QString();
+
+  QModelIndexList indexes = selection->selectedIndexes();
+  if (indexes.isEmpty())
+    return QString();
+
+  std::sort(indexes.begin(), indexes.end(),
+            [](const QModelIndex &lhs, const QModelIndex &rhs) {
+              if (lhs.row() == rhs.row())
+                return lhs.column() < rhs.column();
+              return lhs.row() < rhs.row();
+            });
+
+  QMap<int, QMap<int, QString>> rowData;
+  for (QModelIndexList::const_iterator it = indexes.constBegin();
+       it != indexes.constEnd(); ++it) {
+    const QModelIndex &idx = *it;
+    rowData[idx.row()].insert(idx.column(),
+                              idx.data(Qt::DisplayRole).toString());
+  }
+
+  QStringList rows;
+  for (QMap<int, QMap<int, QString>>::const_iterator it = rowData.constBegin();
+       it != rowData.constEnd(); ++it) {
+    const QMap<int, QString> &cols = it.value();
+    if (cols.isEmpty())
+      continue;
+    QStringList pieces;
+    int lastColumn = cols.firstKey() - 1;
+    for (QMap<int, QString>::const_iterator colIt = cols.constBegin();
+         colIt != cols.constEnd(); ++colIt) {
+      const int colIndex = colIt.key();
+      while (lastColumn + 1 < colIndex) {
+        pieces.append(QString());
+        ++lastColumn;
+      }
+      pieces.append(colIt.value());
+      lastColumn = colIndex;
+    }
+    rows.append(pieces.join(QChar('\t')));
+  }
+
+  return rows.join(QChar('\n'));
+}
+
+void installCopyShortcut(QTableView *view) {
+  if (!view)
+    return;
+  view->setSelectionMode(QAbstractItemView::ExtendedSelection);
+  view->setSelectionBehavior(QAbstractItemView::SelectItems);
+
+  QShortcut *copyShortcut = new QShortcut(QKeySequence::Copy, view);
+  copyShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+  auto copyHandler = [view]() {
+    const QString text = selectionToPlainText(view);
+    if (!text.isEmpty())
+      QApplication::clipboard()->setText(text);
+  };
+  QObject::connect(copyShortcut, &QShortcut::activated, view, copyHandler);
+  QObject::connect(copyShortcut, &QShortcut::activatedAmbiguously, view,
+                   copyHandler);
 }
 } // namespace
 
@@ -291,6 +364,19 @@ void CalibPageWgt::onSwitchFitting() {
       ui->textBrowser->setPlainText(
           QString::fromStdString(fitModel->toString()));
       this->calcDeviation(fitModel);
+      double deviationR = 0.0;
+      if (fitModel->calculateDeviationR(xVect, yVect, deviationR)) {
+        fitting->m_deviationR = deviationR;
+        displayDeviationR(true, deviationR);
+      } else if (std::isfinite(fitting->m_deviationR)) {
+        displayDeviationR(true, fitting->m_deviationR);
+      } else {
+        displayDeviationR(false, 0.0);
+      }
+    } else if (std::isfinite(fitting->m_deviationR)) {
+      displayDeviationR(true, fitting->m_deviationR);
+    } else {
+      displayDeviationR(false, 0.0);
     }
 
   } else {
@@ -311,6 +397,7 @@ void CalibPageWgt::onSwitchFitting() {
     ui->wgtGraphics->clearAll();
     ui->textBrowser->clear();
     this->on_btnClearFP_clicked();
+    displayDeviationR(false, 0.0);
   }
 
   int targetIndex = findAlgoIndex(fitting->m_calibMethon);
@@ -381,6 +468,8 @@ void CalibPageWgt::initUi() {
           &CalibPageWgt::onSwitchFitting);
   connect(ui->listSampType, &QListWidget::currentRowChanged, this,
           &CalibPageWgt::onSwitchFitting);
+  ui->ledBiasR->setReadOnly(true);
+  ui->ledBiasR->setPlaceholderText(QStringLiteral(""));
 }
 
 void CalibPageWgt::initModel() {
@@ -432,6 +521,11 @@ void CalibPageWgt::initModel() {
   ui->tableViewReactivity->setModel(m_reactivityModel);
   ui->tableViewReactivity->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
+
+  installCopyShortcut(ui->tableViewCalib);
+  installCopyShortcut(ui->tableViewVerify);
+  installCopyShortcut(ui->tableViewSolubility);
+  installCopyShortcut(ui->tableViewReactivity);
 }
 
 void CalibPageWgt::initAlgo(DeviceType dev) {
@@ -516,6 +610,14 @@ void CalibPageWgt::calcDeviation(FitModelPtr fmPtr) {
   //   m_reactivityModel->setData(m_reactivityModel->index(i, 2), 0);
   //   m_reactivityModel->setData(m_reactivityModel->index(i, 3), 0);
   // }
+}
+
+void CalibPageWgt::displayDeviationR(bool hasValue, double value) {
+  if (hasValue && std::isfinite(value)) {
+    ui->ledBiasR->setText(QString::number(value, 'f', 6));
+  } else {
+    ui->ledBiasR->clear();
+  }
 }
 
 FitModelPtr CalibPageWgt::currentFitModel() {
@@ -707,6 +809,9 @@ void CalibPageWgt::on_btnFitting_clicked() {
     QMessageBox::warning(this, tr("提示"), tr("拟合失败！"));
     return;
   }
+  double deviationR = 0.0;
+  const bool hasDeviationR =
+      fitModel->calculateDeviationR(xVect, yVect, deviationR);
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
   int subItemRow = ui->listSubItem->currentRow();
@@ -729,6 +834,11 @@ void CalibPageWgt::on_btnFitting_clicked() {
 
   FittingPtr fitting = fittingMap[fitKey];
   fitting->m_calibMethon = algo;
+  if (hasDeviationR) {
+    fitting->m_deviationR = deviationR;
+  } else if (!std::isfinite(fitting->m_deviationR)) {
+    fitting->m_deviationR = 0.0;
+  }
   if (!fitting->saveModelParams(*fitModel)) {
     QMessageBox::warning(this, tr("提示"), tr("模型序列化失败！"));
     return;
@@ -739,6 +849,12 @@ void CalibPageWgt::on_btnFitting_clicked() {
 
   fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
   this->calcDeviation(fitModel);
+  if (hasDeviationR) {
+    displayDeviationR(true, deviationR);
+  } else {
+    const bool storedValid = std::isfinite(fitting->m_deviationR);
+    displayDeviationR(storedValid, fitting->m_deviationR);
+  }
   ui->wgtGraphics->setFitting(fitting);
   ui->textBrowser->setPlainText(QString::fromStdString(fitModel->toString()));
 

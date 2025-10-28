@@ -22,6 +22,7 @@ public:
 public:
   calibfit::FittingAlgo m_calibMethon; /** 定标方法 **/
 
+  double m_deviationR;                 /** 偏差R **/
   QByteArray m_calibPara;              /** 定标参数 **/
   FittPointPtrVect m_fittingPointVect; /** {浓度,反应度}列表 **/
 

@@ -7,8 +7,6 @@
 #include <cfloat>
 #include <cmath>
 
-// 如未在别处定义，启用这一行别名：
-
 namespace calibfit {
 
 // 5. 希尔曲线  y = a * x^b / (c^b + x^b)

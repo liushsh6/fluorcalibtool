@@ -30,6 +30,9 @@ public:
   bool serialize(ProtoBuffer &out) const;
   bool deserialise(const ProtoBuffer &in);
 
+  bool calculateDeviationR(const std::vector<double> &x,
+                           const std::vector<double> &y, double &outR) const;
+
   std::string toString() const;
 
   calibfit::FittingAlgo algo() const { return m_algo; }
