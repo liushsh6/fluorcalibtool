@@ -6,8 +6,8 @@
 #include <QStandardItemModel>
 #include <QWidget>
 
-#include "Database/Algo/Fluor/SignalAnalyzer.h"
 #include "Database/Po/PeakPo.h"
+#include "Database/calibfit/Fluor/SignalAnalyzer.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "Widgets/Widget/IPageWidget.h"
 
@@ -21,7 +21,7 @@ class DebugPageWgt;
 class DebugPageWgt : public IPageWidget {
   Q_OBJECT
 
- public:
+public:
   explicit DebugPageWgt(QWidget *parent = nullptr);
   ~DebugPageWgt();
 
@@ -30,11 +30,11 @@ class DebugPageWgt : public IPageWidget {
 
   void save() override;
 
- private:
+private:
   void loadConfig();
   void saveConfig();
 
- private slots:
+private slots:
   void onPeakItemChanged(QStandardItem *item);
   void onSelectModel(const QItemSelection &selected,
                      const QItemSelection &deselected);
@@ -52,11 +52,11 @@ class DebugPageWgt : public IPageWidget {
 
   void on_btnExport_clicked();
 
- private:
+private:
   void initPeak();
   void initModel();
 
- private:
+private:
   Ui::DebugPageWgt *ui;
 
   // 峰值
@@ -76,4 +76,4 @@ class DebugPageWgt : public IPageWidget {
   QVector<QPair<std::vector<uint16_t>, std::vector<double>>> m_rawDataVect;
 };
 
-#endif  // DEBUGPAGEWGT_H
+#endif // DEBUGPAGEWGT_H

@@ -11,8 +11,8 @@
 #include <cstring>
 #include <limits>
 
-#include "Database/Algo/IFace/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
+#include "Database/calibfit/iface/FitModelAdapter.hpp"
 #include "ui_CurveChartView.h"
 
 QT_CHARTS_USE_NAMESPACE

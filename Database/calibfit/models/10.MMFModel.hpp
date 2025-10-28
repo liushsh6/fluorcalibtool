@@ -1,7 +1,7 @@
 // ==== MMFModel.hpp ====
 #pragma once
-#include "IFace/ModelCRTP.hpp"
-#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter；若未定义别名，请添加 using MMFPbAdapter = GenericPbAdapter<fluor::ParamsMMF>;
+#include "../iface/ModelCRTP.hpp"
+#include "../iface/PbAdapters.hpp" // 需要 GenericPbAdapter；若未定义别名，请添加 using MMFPbAdapter = GenericPbAdapter<fluor::ParamsMMF>;
 #include <algorithm>
 #include <array>
 #include <cfloat>

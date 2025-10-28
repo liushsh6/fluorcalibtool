@@ -44,6 +44,6 @@ private:
 
 std::shared_ptr<FitModel> create(calibfit::FittingAlgo algo, int power = 3);
 
-} // namespace calib
+} // namespace calibfit
 
 typedef std::shared_ptr<calibfit::FitModel> FitModelPtr;

@@ -1,8 +1,8 @@
 // ==== Exp5PModel.hpp ====
 #pragma once
-#include "Alg/Scale.h" // 声明: GetReferParasVal_Exponential5p / exp5p / calcons_exp5p_WithLinit
-#include "IFace/ModelCRTP.hpp"
-#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter
+#include "../iface/ModelCRTP.hpp"
+#include "../iface/PbAdapters.hpp" // 需要 GenericPbAdapter
+#include "../legacy/Scale.h" // 声明: GetReferParasVal_Exponential5p / exp5p / calcons_exp5p_WithLinit
 #include <algorithm>
 #include <array>
 #include <cfloat>

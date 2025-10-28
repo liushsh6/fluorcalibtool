@@ -1,14 +1,14 @@
 // ==== PowerModel.hpp ====
 #pragma once
-#include "IFace/ModelCRTP.hpp"
-#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter；若未提供别名，可在此处 using PowerPbAdapter = GenericPbAdapter<fluor::ParamsPower>;
+#include "../iface/ModelCRTP.hpp"
+#include "../iface/PbAdapters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
 // 你的 linefit 声明头（与旧工程一致）
-#include "Alg/Scale.h" // bool linefit(double* ab, const double* x, const double* y, int n);
+#include "../legacy/Scale.h" // bool linefit(double* ab, const double* x, const double* y, int n);
 
 namespace calibfit {
 

@@ -49,14 +49,14 @@ find_package(Protobuf REQUIRED)
 
 
 set(PROTO_FILES
-    Database/Algo/proto/item.proto
-    Database/Algo/proto/fitting.proto
-    Database/Algo/proto/package.proto
+    Database/calibfit/proto/item.proto
+    Database/calibfit/proto/fitting.proto
+    Database/calibfit/proto/package.proto
 )
 set(OPTION_FILES
-    Database/Algo/proto/item.options
-    Database/Algo/proto/fitting.options
-    Database/Algo/proto/package.options
+    Database/calibfit/proto/item.options
+    Database/calibfit/proto/fitting.options
+    Database/calibfit/proto/package.options
 )
 
 # 生成到构建目录（${CMAKE_CURRENT_BINARY_DIR}）
@@ -96,12 +96,12 @@ set(SRCS
     Middle/Delegate/LineEditDelegate.cpp
     Middle/Delegate/SpinBoxDelegate.cpp
     Middle/Service/DataSrv.cpp
-    Database/Algo/Alg/AlgUtil.cpp
-    Database/Algo/Alg/CurveFitting.cpp
-    Database/Algo/Alg/Matrix.cpp
-    Database/Algo/Alg/Scale.cpp
-    Database/Algo/IFace/FitModelAdapter.cpp
-    Database/Algo/Fluor/SignalAnalyzer.cpp
+    Database/calibfit/legacy/AlgUtil.cpp
+    Database/calibfit/legacy/CurveFitting.cpp
+    Database/calibfit/legacy/Matrix.cpp
+    Database/calibfit/legacy/Scale.cpp
+    Database/calibfit/iface/FitModelAdapter.cpp
+    Database/calibfit/Fluor/SignalAnalyzer.cpp
 
     Public/CardReader/CardReader.cpp
     Public/CardReader/HXW523.cpp
@@ -167,14 +167,14 @@ set(HDRS
     Middle/Model/ItemModel.h
     Middle/Model/RangeModel.h
     Middle/Service/DataSrv.h
-    Database/Algo/Alg/AlgUtil.h
-    Database/Algo/Alg/BaseType.h
-    Database/Algo/Alg/CurveFitting.h
-    Database/Algo/Alg/Matrix.h
-    Database/Algo/Alg/Scale.h
-    Database/Algo/IFace/FitModelAdapter.hpp
-    Database/Algo/IFace/FittingEnumDef.hpp
-    Database/Algo/Fluor/SignalAnalyzer.h
+    Database/calibfit/legacy/AlgUtil.h
+    Database/calibfit/legacy/BaseType.h
+    Database/calibfit/legacy/CurveFitting.h
+    Database/calibfit/legacy/Matrix.h
+    Database/calibfit/legacy/Scale.h
+    Database/calibfit/iface/FitModelAdapter.hpp
+    Database/calibfit/iface/FittingEnumDef.hpp
+    Database/calibfit/Fluor/SignalAnalyzer.h
     Public/CardReader/CardReader.h
     Public/CardReader/HXW523.h
     Public/ModelProxy/Model/PoModel.h
@@ -230,22 +230,22 @@ set(HDRS
     Widgets/Widget/RawDataChartView.h
     Widgets/Widget/SubItemWgt.h
 
-    Database/Algo/IFace/ModelCRTP.hpp
-    Database/Algo/IFace/ICalibModel.hpp
-    Database/Algo/IFace/ModelConcepts.hpp
-    Database/Algo/1.LinearModel.hpp
-    Database/Algo/2.LogModel.hpp
-    Database/Algo/3.ExpModel.hpp
-    Database/Algo/4.PowerModel.hpp
-    Database/Algo/5.Hill.hpp
-    Database/Algo/6.Logist3PModel.hpp
-    Database/Algo/7.Logist4PModel.hpp
-    Database/Algo/8.Logist5PModel.hpp
-    Database/Algo/9.Exp5PModel.hpp
-    Database/Algo/10.MMFModel.hpp
-    Database/Algo/11.PolyModel.hpp
-    Database/Algo/12.MultiLineModel.hpp
-    Database/Algo/13.SplineCubicModel.hpp
+    Database/calibfit/iface/ModelCRTP.hpp
+    Database/calibfit/iface/ICalibModel.hpp
+    Database/calibfit/iface/ModelConcepts.hpp
+    Database/calibfit/models/1.LinearModel.hpp
+    Database/calibfit/models/2.LogModel.hpp
+    Database/calibfit/models/3.ExpModel.hpp
+    Database/calibfit/models/4.PowerModel.hpp
+    Database/calibfit/models/5.HillModel.hpp
+    Database/calibfit/models/6.Logist3PModel.hpp
+    Database/calibfit/models/7.Logist4PModel.hpp
+    Database/calibfit/models/8.Logist5PModel.hpp
+    Database/calibfit/models/9.Exp5PModel.hpp
+    Database/calibfit/models/10.MMFModel.hpp
+    Database/calibfit/models/11.PolyModel.hpp
+    Database/calibfit/models/12.MultiLineModel.hpp
+    Database/calibfit/models/13.SplineCubicModel.hpp
 )
 
 set(UIS

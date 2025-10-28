@@ -1,8 +1,8 @@
 // ==== SplineCubicModel.hpp ====
 #pragma once
-#include "Alg/Scale.h" // GetReferParasVal_Spline(...), calcons_spline_WithLinit(...), PARA
-#include "IFace/ModelCRTP.hpp"
-#include "IFace/PbAdapters.hpp" // using SplinePbAdapter = GenericPbAdapter<fluor::ParamsSplineCubic>;
+#include "../iface/ModelCRTP.hpp"
+#include "../iface/PbAdapters.hpp" // using SplinePbAdapter = GenericPbAdapter<fluor::ParamsSplineCubic>;
+#include "../legacy/Scale.h" // GetReferParasVal_Spline(...), calcons_spline_WithLinit(...), PARA
 
 #include <algorithm>
 #include <array>

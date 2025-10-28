@@ -5,7 +5,7 @@
 #include "ModelConcepts.hpp"
 #include "fitting.pb.h"
 
-#include "../Alg/Scale.h"
+#include "../legacy/Scale.h"
 
 namespace calibfit {
 

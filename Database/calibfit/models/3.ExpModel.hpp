@@ -1,6 +1,6 @@
 #pragma once
-#include "IFace/ModelCRTP.hpp"
-#include "IFace/PbAdapters.hpp" // 若其中还未提供 ExpPbAdapter，可用下方内联版本
+#include "../iface/ModelCRTP.hpp"
+#include "../iface/PbAdapters.hpp" // 若其中还未提供 ExpPbAdapter，可用下方内联版本
 #include <algorithm>
 #include <array>
 #include <cfloat>

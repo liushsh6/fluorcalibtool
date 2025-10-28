@@ -1,7 +1,7 @@
 // ==== Logist3PModel.hpp ====
 #pragma once
-#include "IFace/ModelCRTP.hpp"
-#include "IFace/PbAdapters.hpp" // 需已有: template<class T> using GenericPbAdapter = ...
+#include "../iface/ModelCRTP.hpp"
+#include "../iface/PbAdapters.hpp" // 需已有: template<class T> using GenericPbAdapter = ...
 #include <algorithm>
 #include <array>
 #include <cfloat>

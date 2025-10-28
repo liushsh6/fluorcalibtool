@@ -10,21 +10,21 @@
         <file>Res/main/debug.svg</file>
         <file>Res/main/fitting.svg</file>
         <file>Res/main/test.svg</file>
-        <file>Res/algo/1.line.svg</file>
-        <file>Res/algo/2.poly.svg</file>
-        <file>Res/algo/3.spline.svg</file>
-        <file>Res/algo/4.log4p.svg</file>
-        <file>Res/algo/5.log5p.svg</file>
-        <file>Res/algo/6.exp5p.svg</file>
-        <file>Res/algo/7.multiline.svg</file>
-        <file>Res/algo/8.poly5p.svg</file>
+        <file>Res/calibfit/1.line.svg</file>
+        <file>Res/calibfit/2.poly.svg</file>
+        <file>Res/calibfit/3.spline.svg</file>
+        <file>Res/calibfit/4.log4p.svg</file>
+        <file>Res/calibfit/5.log5p.svg</file>
+        <file>Res/calibfit/6.exp5p.svg</file>
+        <file>Res/calibfit/7.multiline.svg</file>
+        <file>Res/calibfit/8.poly5p.svg</file>
         <file>Res/app.qss</file>
-        <file>Res/algo/9.logistic.svg</file>
-        <file>Res/algo/10.MMFModel.svg</file>
-        <file>Res/algo/11.logarithm.svg</file>
-        <file>Res/algo/12.power.svg</file>
-        <file>Res/algo/13.exponentail.svg</file>
-        <file>Res/algo/14.hill.svg</file>
+        <file>Res/calibfit/9.logistic.svg</file>
+        <file>Res/calibfit/10.MMFModel.svg</file>
+        <file>Res/calibfit/11.logarithm.svg</file>
+        <file>Res/calibfit/12.power.svg</file>
+        <file>Res/calibfit/13.exponentail.svg</file>
+        <file>Res/calibfit/14.hill.svg</file>
         <file>Res/html/itemInfo.html</file>
         <file>Res/lan/en_US.qm</file>
     </qresource>

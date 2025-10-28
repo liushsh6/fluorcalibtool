@@ -11,9 +11,9 @@
 #include <QVector>
 #include <QWidget>
 
-#include "Database/Algo/IFace/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
+#include "Database/calibfit/iface/FitModelAdapter.hpp"
 #include "NetWork/Frame/InstrDef.h"
 #include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"

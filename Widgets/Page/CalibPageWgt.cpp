@@ -12,9 +12,9 @@
 #include <array>
 #include <cstring>
 
-#include "Database/Algo/IFace/FitModelAdapter.hpp"
 #include "Database/Po/FittPointPo.h"
 #include "Database/Po/PoCleanup.h"
+#include "Database/calibfit/iface/FitModelAdapter.hpp"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "ui_CalibPageWgt.h"
@@ -369,7 +369,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   }
 
   if (!opt.iconName.isEmpty()) {
-    QPixmap pixmap(QString(":/Res/algo/%1").arg(opt.iconName));
+    QPixmap pixmap(QString(":/Res/calibfit/%1").arg(opt.iconName));
     ui->lblFunc->setPixmap(pixmap);
   } else {
     ui->lblFunc->clear();

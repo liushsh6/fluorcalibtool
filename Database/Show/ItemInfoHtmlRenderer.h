@@ -4,13 +4,13 @@
 #include <QtGui>
 #include <cstring>
 
-#include "Database/Algo/IFace/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
+#include "Database/calibfit/iface/FitModelAdapter.hpp"
 #include "Middle/Service/DataSrv.h"
 #include "PoEnumMappings.h"
 

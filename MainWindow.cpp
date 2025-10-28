@@ -36,7 +36,7 @@
 #include "Middle/Service/DataSrv.h"
 
 // Algo
-#include "Database/Algo/1.LinearModel.hpp"
+#include "Database/calibfit/models/1.LinearModel.hpp"
 
 Logger *MainWindow::g_log = new Logger();
 

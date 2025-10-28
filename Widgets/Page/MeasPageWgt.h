@@ -7,8 +7,8 @@
 #include <QStandardItemModel>
 #include <QWidget>
 
-#include "Database/Algo/Fluor/SignalAnalyzer.h"
 #include "Database/Po/RawDataPo.h"
+#include "Database/calibfit/Fluor/SignalAnalyzer.h"
 #include "Public/NetWork/Frame/InstrDef.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "Widgets/Widget/IPageWidget.h"
@@ -23,7 +23,7 @@ class MeasPageWgt;
 class MeasPageWgt : public IPageWidget {
   Q_OBJECT
 
- public:
+public:
   explicit MeasPageWgt(QWidget *parent = nullptr);
   ~MeasPageWgt();
 
@@ -33,7 +33,7 @@ class MeasPageWgt : public IPageWidget {
   void save() override;
   void giveUp() override;
 
- private slots:
+private slots:
   void onSwitchRawData();
   void onSelectModel(const QItemSelection &selected,
                      const QItemSelection &deselected);
@@ -49,14 +49,14 @@ class MeasPageWgt : public IPageWidget {
 
   void on_btnExport_clicked();
 
- private:
+private:
   void initUi();
   void initModel();
 
   void appendRawData(QByteArray rawData, CalculateType calcType, int row);
   QString rawDataIndex(int si = -1, int st = -1);
 
- private:
+private:
   Ui::MeasPageWgt *ui;
 
   // 表格模型
@@ -73,4 +73,4 @@ class MeasPageWgt : public IPageWidget {
   QVector<RawDataPtr> m_delRawDataVect;
 };
 
-#endif  // MEASPAGEWGT_H
+#endif // MEASPAGEWGT_H

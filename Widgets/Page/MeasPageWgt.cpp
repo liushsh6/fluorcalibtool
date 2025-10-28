@@ -7,14 +7,14 @@
 #include <QScrollBar>
 #include <QStandardItem>
 #include <QValueAxis>
-#include <cmath>
 #include <array>
+#include <cmath>
 
 #include "Database/Po/SampTypePo.h"
+#include "Database/calibfit/Fluor/SignalAnalyzer.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "NetWork/Protocol/ContiMeas.h"
-#include "Database/Algo/Fluor/SignalAnalyzer.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "ui_MeasPageWgt.h"
 
@@ -62,7 +62,8 @@ std::vector<uint16_t> decodeRawSignal(const QByteArray &rawData) {
     const uint16_t value = static_cast<uint16_t>(
         (static_cast<uint16_t>(static_cast<unsigned char>(rawData[byteIdx]))
          << 8) |
-        static_cast<uint16_t>(static_cast<unsigned char>(rawData[byteIdx + 1])));
+        static_cast<uint16_t>(
+            static_cast<unsigned char>(rawData[byteIdx + 1])));
     samples[static_cast<std::size_t>(i)] = value;
   }
   return samples;
@@ -119,8 +120,8 @@ void MeasPageWgt::onEnter(EPageModel) {
   qx::dao::fetch_by_query(query, rawDataVect);
   auto &rawDataMap = rawDataCache();
   for (auto rdPtr : rawDataVect) {
-    auto idx = rawDataIndex(rdPtr->m_subItemPtr->m_id,
-                            rdPtr->m_sampTypePtr->m_id);
+    auto idx =
+        rawDataIndex(rdPtr->m_subItemPtr->m_id, rdPtr->m_sampTypePtr->m_id);
     if (rawDataMap.contains(idx)) {
       rawDataMap[idx].append(rdPtr);
     } else {
@@ -182,7 +183,8 @@ bool MeasPageWgt::onLeave(EPageModel next) {
 void MeasPageWgt::save() {
   QVector<RawDataPtr> delRawDataVect;
   for (auto rdPtr : m_delRawDataVect) {
-    if (rdPtr->m_id != -1) delRawDataVect.append(rdPtr);
+    if (rdPtr->m_id != -1)
+      delRawDataVect.append(rdPtr);
   }
 
   QVector<RawDataPtr> saveRawDataVect;
@@ -255,14 +257,14 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
              &MeasPageWgt::onSelectModel);
   for (QModelIndex index : selected.indexes()) {
     QItemSelection itemSelection;
-    selectionModel->select(
-        index, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    selectionModel->select(index, QItemSelectionModel::Select |
+                                      QItemSelectionModel::Rows);
     // ui->tableViewResult->selectRow(index.row());
   }
   for (QModelIndex index : deselected.indexes()) {
     QItemSelection itemSelection;
-    selectionModel->select(
-        index, QItemSelectionModel::Deselect | QItemSelectionModel::Rows);
+    selectionModel->select(index, QItemSelectionModel::Deselect |
+                                      QItemSelectionModel::Rows);
     // ui->tableViewResult->selectRow(index.row());
   }
   connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
@@ -278,7 +280,8 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
   auto sampType = ptr->sampTypeAt(sampTypeRow);
   int solubIdx = ui->cbbSolNo->currentIndex();
 
-  if (event == TcpSocket::DE_Timeout) return;
+  if (event == TcpSocket::DE_Timeout)
+    return;
 
   if (instruction == Instruction::ContinuousMeasure) {
     const QString key = rawDataIndex(subItem->m_id, sampType->m_id);
@@ -305,7 +308,8 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
   }
 
   m_runTimes++;
-  if (m_runTimes == ui->sbxCount->value()) emit changeEnable(true);
+  if (m_runTimes == ui->sbxCount->value())
+    emit changeEnable(true);
 }
 
 void MeasPageWgt::initUi() {
@@ -372,10 +376,12 @@ void MeasPageWgt::initModel() {
   auto sbData = ui->tableViewData->verticalScrollBar();
   auto sbResult = ui->tableViewResult->verticalScrollBar();
   connect(sbData, &QScrollBar::valueChanged, this, [sbResult](int v) {
-    if (sbResult->value() != v) sbResult->setValue(v);
+    if (sbResult->value() != v)
+      sbResult->setValue(v);
   });
   connect(sbResult, &QScrollBar::valueChanged, this, [sbData](int v) {
-    if (sbData->value() != v) sbData->setValue(v);
+    if (sbData->value() != v)
+      sbData->setValue(v);
   });
 }
 
@@ -383,9 +389,8 @@ void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType,
                                 int row) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   auto samples = decodeRawSignal(rawData);
-  auto peakView =
-      m_signalAnalyzer.findPeaks(samples.data(), samples.size(),
-                                 ptr->m_isRemoveBase);
+  auto peakView = m_signalAnalyzer.findPeaks(samples.data(), samples.size(),
+                                             ptr->m_isRemoveBase);
   auto peakResultView = m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
   std::vector<double> resultVect(peakResultView.data,
                                  peakResultView.data + peakResultView.size);
@@ -416,8 +421,7 @@ void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType,
 
   // 图表显示
   std::vector<uint16_t> rawVec(rawView.data, rawView.data + rawView.size);
-  std::vector<uint16_t> peakVec(peakView.data,
-                                peakView.data + peakView.size);
+  std::vector<uint16_t> peakVec(peakView.data, peakView.data + peakView.size);
   ui->chartWgt->appendRawData(rawVec, peakVec, m_signalAnalyzer.maxSignal());
 }
 
@@ -467,7 +471,8 @@ void MeasPageWgt::on_btnMeasure_clicked() {
 void MeasPageWgt::on_btnClearAll_clicked() {
   auto rst = QMessageBox::question(this, tr(""),
                                    tr("你真的要删除当前表格的全部数据吗?"));
-  if (rst == QMessageBox::No) return;
+  if (rst == QMessageBox::No)
+    return;
 
   // 移除模型
   auto key = rawDataIndex();
@@ -494,7 +499,8 @@ void MeasPageWgt::on_btnClearAll_clicked() {
 void MeasPageWgt::on_btnDelRows_clicked() {
   auto rst =
       QMessageBox::question(this, tr(""), tr("你真的要删除选中行的数据吗?"));
-  if (rst == QMessageBox::No) return;
+  if (rst == QMessageBox::No)
+    return;
 
   auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();
   // 提取并去重所有选中的行号，按从大到小排序
@@ -503,12 +509,13 @@ void MeasPageWgt::on_btnDelRows_clicked() {
     rowsSet.insert(idx.row());
   }
   QList<int> rows = rowsSet.values();
-  std::sort(rows.begin(), rows.end(), std::greater<int>());  // 降序排列
+  std::sort(rows.begin(), rows.end(), std::greater<int>()); // 降序排列
 
   // 按逆序删除，避免行号变化影响
   for (auto row : rows) {
     // 确保行号有效
-    if (row < 0 || row >= m_dataModel->rowCount()) continue;
+    if (row < 0 || row >= m_dataModel->rowCount())
+      continue;
 
     // 处理数据模型
     auto key = rawDataIndex();
@@ -532,7 +539,8 @@ void MeasPageWgt::on_btnDelRows_clicked() {
 void MeasPageWgt::on_btnClearAllData_clicked() {
   auto rst = QMessageBox::question(this, tr(""),
                                    tr("你真的要删除项目的所有实验数据吗?"));
-  if (rst == QMessageBox::No) return;
+  if (rst == QMessageBox::No)
+    return;
 
   // 移除模型
   QVector<RawDataPtr> saveRawDataVect;
@@ -564,9 +572,9 @@ void MeasPageWgt::on_btnClearAllData_clicked() {
 }
 
 void MeasPageWgt::on_btnCalcResult_clicked() {
-  const int cols = 5;  // X1‥X4
+  const int cols = 5; // X1‥X4
   const int nRowsRes = m_resultModel->rowCount();
-  const int nStatCols = 3;  // 平均、标准差、CV
+  const int nStatCols = 3; // 平均、标准差、CV
   const auto nan = std::numeric_limits<double>::quiet_NaN();
 
   // 先清空统计表（防止残留）
@@ -574,7 +582,8 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
     for (int c = 0; c < nStatCols; ++c)
       m_statisModel->setData(m_statisModel->index(r, c), QVariant());
 
-  if (nRowsRes == 0) return;  // 没数据就退
+  if (nRowsRes == 0)
+    return; // 没数据就退
 
   for (int col = 0; col < cols; ++col) {
     double sum = 0.0, sumSq = 0.0;
@@ -585,7 +594,8 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
       bool ok = false;
       double v =
           m_resultModel->index(row, col).data(Qt::EditRole).toDouble(&ok);
-      if (!ok) continue;  // 无效单元格跳过
+      if (!ok)
+        continue; // 无效单元格跳过
 
       sum += v;
       sumSq += v * v;
@@ -601,10 +611,11 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
     }
 
     const double mean = sum / cnt;
-    double var = 0.0;                                          // 方差
-    if (cnt > 1) var = (sumSq - sum * sum / cnt) / (cnt - 1);  // 无偏估计
+    double var = 0.0; // 方差
+    if (cnt > 1)
+      var = (sumSq - sum * sum / cnt) / (cnt - 1); // 无偏估计
     const double sd = std::sqrt(std::max(0.0, var));
-    const double cv = (mean != 0.0) ? sd / mean : nan;  // 变异系数
+    const double cv = (mean != 0.0) ? sd / mean : nan; // 变异系数
 
     m_statisModel->setData(m_statisModel->index(col, 0),
                            QString::number(mean, 'f', 5));
@@ -623,7 +634,8 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
 
   auto rst = QMessageBox::question(
       this, tr("提示"), tr("是否执行操作，执行后会覆盖原有的拟合数据"));
-  if (rst != QMessageBox::Yes) return;
+  if (rst != QMessageBox::Yes)
+    return;
 
   // 计算每个浓度的数据
   auto key = rawDataIndex();
@@ -650,7 +662,7 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
   QVariantList avgList;
   for (auto it = stat.cbegin(); it != stat.cend(); ++it) {
     double avg = it.value().second / it.value().first;
-    avgList << avg;  // key 已按升序遍历
+    avgList << avg; // key 已按升序遍历
   }
 
   avgList << ui->listSubItem->currentRow() << ui->listSampType->currentRow();
@@ -661,7 +673,8 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
 void MeasPageWgt::on_btnExport_clicked() {
   auto fileName = QFileDialog::getSaveFileName(
       this, QDir::homePath(), ("fluor_measure_table.csv"), "*.csv");
-  if (fileName.isEmpty()) return;
+  if (fileName.isEmpty())
+    return;
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
@@ -676,7 +689,8 @@ void MeasPageWgt::on_btnExport_clicked() {
     const auto &sampTypesIter = ptr->sampTypePtrs();
     for (const auto &stPtr : sampTypesIter) {
       const QString key = rawDataIndex(siPtr->m_id, stPtr->m_id);
-      if (!rawDataCacheConst().contains(key)) continue;
+      if (!rawDataCacheConst().contains(key))
+        continue;
 
       tableStr += QString("%1-%2\n%3\n,")
                       .arg(siPtr->m_name)

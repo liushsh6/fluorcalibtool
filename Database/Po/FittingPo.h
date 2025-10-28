@@ -2,8 +2,8 @@
 #define FITTINGPO_H
 
 #include "../Base/APo.h"
-#include "Database/Algo/IFace/FitModelAdapter.hpp"
-#include "Database/Algo/IFace/FittingEnumDef.hpp"
+#include "Database/calibfit/iface/FitModelAdapter.hpp"
+#include "Database/calibfit/iface/FittingEnumDef.hpp"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 

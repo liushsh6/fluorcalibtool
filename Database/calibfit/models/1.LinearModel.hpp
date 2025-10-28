@@ -1,7 +1,7 @@
 // ==== LinearModel.hpp ====
 #pragma once
-#include "IFace/ModelCRTP.hpp"
-#include "IFace/PbAdapters.hpp"
+#include "../iface/ModelCRTP.hpp"
+#include "../iface/PbAdapters.hpp"
 #include <array>
 #include <cfloat>
 #include <cmath>
