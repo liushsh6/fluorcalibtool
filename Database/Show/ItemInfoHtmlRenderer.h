@@ -4,20 +4,19 @@
 #include <QtGui>
 #include <cstring>
 
+#include "Database/Algo/IFace/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
-#include "PoEnumMappings.h"
-#include "Database/Po/FittingPo.h"
 #include "Middle/Service/DataSrv.h"
-#include "Database/Algo/Iface/FitModelAdapter.hpp"
+#include "PoEnumMappings.h"
 
 class ItemInfoHtmlRenderer {
-  Q_DECLARE_TR_FUNCTIONS(ItemInfoHtmlRenderer)  // 允许在类内使用 tr()
- public:
+  Q_DECLARE_TR_FUNCTIONS(ItemInfoHtmlRenderer) // 允许在类内使用 tr()
+public:
   // ====== 你的实体结构（保持不变；此处仅为示例） ======
   // struct PeakRangePo {
   //   int idx = 0;
@@ -72,20 +71,18 @@ class ItemInfoHtmlRenderer {
     int maxColsSubitemDir;
 
     HtmlOptions()
-        : title(tr("试剂配置信息")),
-          dateFmt(QStringLiteral("yyyy-MM-dd")),
-          tableCellPadding(6),
-          sectionBg(QStringLiteral("#eef3ff")),
+        : title(tr("试剂配置信息")), dateFmt(QStringLiteral("yyyy-MM-dd")),
+          tableCellPadding(6), sectionBg(QStringLiteral("#eef3ff")),
           maxColsSubitemDir(3) {}
   };
 
   static QString buildHtml(const ItemPtr itPtr,
-                           const HtmlOptions& opt = HtmlOptions()) {
+                           const HtmlOptions &opt = HtmlOptions()) {
     QString h;
     h.reserve(64 * 1024);
     auto pad = [&](int p) { return QString("cellpadding=\"%1\"").arg(p); };
     auto pct = [](int n) { return QString::number(n) + "%"; };
-    auto esc = [](const QString& s) { return QString(s).toHtmlEscaped(); };
+    auto esc = [](const QString &s) { return QString(s).toHtmlEscaped(); };
     auto num = [](double v, int dec = 3) {
       return QLocale::c().toString(v, 'f', qBound(0, dec, 9));
     };
@@ -93,7 +90,7 @@ class ItemInfoHtmlRenderer {
       return QString("<td width=\"%1\"><b>%2</b></td><td width=\"%3\">%4</td>")
           .arg(pct(kw), esc(k), pct(vw), esc(v));
     };
-    auto trrow = [](const QString& inner) {
+    auto trrow = [](const QString &inner) {
       return "<tr>" + inner + "</tr>\n";
     };
 
@@ -169,7 +166,7 @@ class ItemInfoHtmlRenderer {
       h += "<tr><th width=\"15%\">" + esc(tr("峰")) + "</th><th>" +
            esc(tr("起点")) + "</th><th>" + esc(tr("终点")) + "</th><th>" +
            esc(tr("取值")) + "</th></tr>\n";
-      for (const auto& pkPtr : itPtr->m_peakPtrVect) {
+      for (const auto &pkPtr : itPtr->m_peakPtrVect) {
         const QString name = QString("X%1").arg(uint(pkPtr->m_peakType) + 1);
         h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
                        .arg(name)
@@ -210,7 +207,7 @@ class ItemInfoHtmlRenderer {
       int col = 0;
       h += "<tr>";
       for (int i = 0; i < itPtr->m_subItemPtrVect.size(); ++i) {
-        const auto& sitPtr = itPtr->m_subItemPtrVect[i];
+        const auto &sitPtr = itPtr->m_subItemPtrVect[i];
         const QString anchor = QString("T%1").arg(i + 1);
         h += QString("<td><a href=\"#%1\">%2</a></td>")
                  .arg(anchor,
@@ -222,7 +219,8 @@ class ItemInfoHtmlRenderer {
         }
       }
       if (col > 0) {
-        for (; col < opt.maxColsSubitemDir; ++col) h += "<td></td>";
+        for (; col < opt.maxColsSubitemDir; ++col)
+          h += "<td></td>";
         h += "</tr>";
       } else {
         h += "</tr>";
@@ -266,7 +264,7 @@ class ItemInfoHtmlRenderer {
              "</th><th width=\"40%\">" + esc(tr("标签")) + "</th></tr>\n";
 
         for (int j = 0; j < sitPtr->m_rangePtrVect.size(); j++) {
-          const auto& rgPtr = sitPtr->m_rangePtrVect[j];
+          const auto &rgPtr = sitPtr->m_rangePtrVect[j];
           h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
                          .arg(QString::number(j + 1), num(rgPtr->m_minValue, 6),
                               num(rgPtr->m_maxValue, 6), esc(rgPtr->m_label)));
@@ -278,10 +276,9 @@ class ItemInfoHtmlRenderer {
     }
 
     // 六、拟合目录
-        QVector<FittingPtr> allFittingVect =
-            DataSrv::instance().allFittings();
-        if (allFittingVect.isEmpty())
-          allFittingVect = DataSrv::fetchCalibrations(itPtr);
+    QVector<FittingPtr> allFittingVect = DataSrv::instance().allFittings();
+    if (allFittingVect.isEmpty())
+      allFittingVect = DataSrv::fetchCalibrations(itPtr);
     if (!allFittingVect.isEmpty()) {
 
       h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
@@ -294,7 +291,7 @@ class ItemInfoHtmlRenderer {
       {
         QStringList links;
         for (int i = 0; i < allFittingVect.size(); ++i) {
-          const auto& fitPtr = allFittingVect[i];
+          const auto &fitPtr = allFittingVect[i];
           const QString subName = (fitPtr && fitPtr->m_subItemPtr)
                                       ? fitPtr->m_subItemPtr->m_name
                                       : QStringLiteral("-");
@@ -313,25 +310,25 @@ class ItemInfoHtmlRenderer {
       h += "</table>\n<br/>\n";
 
       for (int i = 0; i < allFittingVect.size(); ++i) {
-        const auto& fitPtr = allFittingVect[i];
+        const auto &fitPtr = allFittingVect[i];
         const QString anchor = QString("C%1").arg(i + 1);
         h += QString("<a name=\"%1\"></a>\n").arg(anchor);
 
         h += QString(
                  "<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                  .arg(pad(opt.tableCellPadding));
-        h += trrow(QString("<td colspan=\"6\" bgcolor=\"%1\"><b>%2</b></td>")
-                       .arg(opt.sectionBg,
-                            esc(tr("组合%1：%2 · %3")
-                                    .arg(i + 1)
-                                    .arg(fitPtr && fitPtr->m_subItemPtr
-                                             ? fitPtr->m_subItemPtr->m_name
-                                             : QStringLiteral("-"))
-                                    .arg(fitPtr && fitPtr->m_sampTypePtr
-                                             ? EnumMappings::toText(
-                                                   fitPtr->m_sampTypePtr
-                                                       ->m_sampType)
-                                             : QStringLiteral("-")))));
+        h += trrow(
+            QString("<td colspan=\"6\" bgcolor=\"%1\"><b>%2</b></td>")
+                .arg(opt.sectionBg,
+                     esc(tr("组合%1：%2 · %3")
+                             .arg(i + 1)
+                             .arg(fitPtr && fitPtr->m_subItemPtr
+                                      ? fitPtr->m_subItemPtr->m_name
+                                      : QStringLiteral("-"))
+                             .arg(fitPtr && fitPtr->m_sampTypePtr
+                                      ? EnumMappings::toText(
+                                            fitPtr->m_sampTypePtr->m_sampType)
+                                      : QStringLiteral("-")))));
 
         QString r;
         r += kv(tr("拟合算法"), EnumMappings::toText(fitPtr->m_calibMethon), 10,
@@ -340,8 +337,8 @@ class ItemInfoHtmlRenderer {
                 20);
 
         QString paramsStr;
-        auto calibPtr = calib::create(fitPtr->m_calibMethon);
-        calib::ProtoBuffer buf;
+        auto calibPtr = calibfit::create(fitPtr->m_calibMethon);
+        calibfit::ProtoBuffer buf;
         if (calibPtr &&
             fitPtr->m_calibPara.size() <= static_cast<int>(buf.data.size())) {
           buf.size = static_cast<std::size_t>(fitPtr->m_calibPara.size());

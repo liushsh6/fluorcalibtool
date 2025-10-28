@@ -1,67 +1,33 @@
 // ==== ModelCRTP.hpp ====
 #pragma once
-#include "CalibIface.hpp"
+#include "ICalibModel.hpp"
+#include "ModelConcepts.hpp"
+
 #include <cmath>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <limits>
 
-namespace fitting {
+namespace calibfit {
 
-namespace detail {
-
-// C++14兼容的SFINAE检测 - 检测是否存在 eval_inverse(double) const
-template <class T> class has_eval_inverse {
-  template <class U>
-  static auto test(int) -> decltype(std::declval<const U>().eval_inverse(0.0),
-                                    std::true_type());
-  template <class> static auto test(...) -> std::false_type;
-
-public:
-  static constexpr bool value =
-      std::is_same<decltype(test<T>(0)), std::true_type>::value;
+struct ModelMetrics {
+  double r2 = std::numeric_limits<double>::quiet_NaN();   // 决定系数
+  double rmse = std::numeric_limits<double>::quiet_NaN(); // 均方根误差
+  double mae = std::numeric_limits<double>::quiet_NaN();  // 平均绝对误差
+  double sse = 0.0; // 残差平方和 Σ(yi - ŷi)^2
+  double sst = 0.0; // 总变差   Σ(yi - ȳ)^2
+  size_t n = 0;     // 参与评估的有效点数
+  double r2_adj = std::numeric_limits<double>::quiet_NaN(); // 修正R²（可选）
 };
 
-// C++14兼容的SFINAE检测 - 检测是否存在 format_params(char*, size_t) const
-template <class T> class has_format_params {
-  template <class U>
-  static auto
-  test(int) -> decltype(std::declval<const U>().format_params((char *)nullptr,
-                                                              std::size_t{}),
-                        std::true_type());
-  template <class> static auto test(...) -> std::false_type;
-
-public:
-  static constexpr bool value =
-      std::is_same<decltype(test<T>(0)), std::true_type>::value;
-};
-
-inline bool append_format(char *&out, std::size_t &remain, const char *fmt,
-                          ...) {
-  if (!out || !remain)
-    return false;
-  va_list args;
-  va_start(args, fmt);
-  int n = std::vsnprintf(out, remain, fmt, args);
-  va_end(args);
-  if (n < 0 || static_cast<std::size_t>(n) >= remain)
-    return false;
-  out += static_cast<std::size_t>(n);
-  remain -= static_cast<std::size_t>(n);
-  return true;
-}
-
-} // namespace detail
-
-
-template <class Derived, calib::FiitingAlgo AlgoTag, class PbAdapter>
+template <class Derived, calibfit::FittingAlgo AlgoTag, class PbAdapter>
 class ModelCRTP : public ICalibModel {
 public:
   using Self = Derived;
   using Pb = typename PbAdapter::Pb;
 
-  calib::FiitingAlgo algo() const override { return AlgoTag; }
+  calibfit::FittingAlgo algo() const override { return AlgoTag; }
 
   bool fit(const double *x, const double *y, size_t n) override {
     if (!x || !y)
@@ -111,6 +77,74 @@ public:
   double domain_low() const { return m_lowLin; }
   double domain_high() const { return m_highLin; }
 
+  // 评估拟合质量（通用，基于 forward()）
+  ModelMetrics evaluate_fit_quality(const double *x, const double *y, size_t n,
+                                    bool clamp_to_domain = true,
+                                    int param_count_for_adjR2 = 0) const {
+    ModelMetrics fm;
+    if (!x || !y || n < 2)
+      return fm;
+
+    // 1) y 的均值
+    double sum_y = 0.0;
+    for (size_t i = 0; i < n; ++i)
+      sum_y += y[i];
+    const double mean_y = sum_y / static_cast<double>(n);
+
+    // 2) 累积误差
+    double sse = 0.0, sst = 0.0, mae = 0.0;
+    size_t cnt = 0;
+
+    const double lo = domain_low();
+    const double hi = domain_high();
+
+    for (size_t i = 0; i < n; ++i) {
+      double xi = x[i];
+      if (clamp_to_domain && std::isfinite(lo) && std::isfinite(hi) &&
+          lo < hi) {
+        if (xi < lo)
+          xi = lo;
+        else if (xi > hi)
+          xi = hi;
+      }
+
+      const double fi = static_cast<const Self *>(this)->eval_forward(xi);
+      if (!std::isfinite(fi))
+        continue; // 跳过不可用预测
+
+      const double ri = y[i] - fi;
+      sse += ri * ri;
+      mae += std::fabs(ri);
+
+      const double dy = y[i] - mean_y;
+      sst += dy * dy;
+
+      ++cnt;
+    }
+
+    fm.n = cnt;
+    fm.sse = sse;
+    fm.sst = sst;
+
+    if (cnt >= 2 && sst > 0.0) {
+      fm.r2 = 1.0 - (sse / sst);
+      fm.rmse = std::sqrt(sse / static_cast<double>(cnt));
+      fm.mae = mae / static_cast<double>(cnt);
+
+      // 修正 R²（可选）：p=参数个数（如 3参模型=3）
+      if (param_count_for_adjR2 > 0 &&
+          static_cast<long>(cnt) - param_count_for_adjR2 - 1 > 0) {
+        const double dof_model = static_cast<double>(param_count_for_adjR2);
+        const double dof_tot = static_cast<double>(cnt - 1);
+        const double dof_err = static_cast<double>(cnt - param_count_for_adjR2);
+        // R²_adj = 1 - (SSE/(n-p)) / (SST/(n-1))
+        fm.r2_adj = 1.0 - ((sse / dof_err) / (sst / dof_tot));
+      }
+    }
+
+    return fm;
+  }
+
 protected:
   Pb &params() { return params_; }
   const Pb &params() const { return params_; }
@@ -119,7 +153,7 @@ private:
   double inverse_impl(double y, std::true_type) const {
     return static_cast<const Self *>(this)->eval_inverse(y);
   }
-  
+
   double inverse_impl(double y, std::false_type) const {
     return bisection_inverse(y);
   }
@@ -176,7 +210,8 @@ private:
 private:
   double m_lowLin = 0.0;
   double m_highLin = 1.0;
+
   Pb params_{};
 };
 
-} // namespace fitting
+} // namespace calibfit

@@ -1,7 +1,7 @@
 // ==== ModelHolder.hpp ====
 #pragma once
-#include "CalibIface.hpp"
 #include "FittingEnumDef.hpp"
+#include "ICalibModel.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstring> // for strnlen
@@ -24,23 +24,23 @@
 #include "../8.Logist5PModel.hpp"
 #include "../9.Exp5PModel.hpp"
 
-namespace fitting {
+namespace calibfit {
 
 // 一处列出“枚举 ↔ 类型”
 #define MODEL_LIST(X)                                                          \
-  X(calib::FiitingAlgo::Linear, LinearModel)                                   \
-  X(calib::FiitingAlgo::Log, LogModel)                                         \
-  X(calib::FiitingAlgo::Exp, ExpModel)                                         \
-  X(calib::FiitingAlgo::Power, PowerModel)                                     \
-  X(calib::FiitingAlgo::Hill, HillModel)                                       \
-  X(calib::FiitingAlgo::Logist3P, Logist3PModel)                               \
-  X(calib::FiitingAlgo::Logist4P, Logist4PModel)                               \
-  X(calib::FiitingAlgo::Logist5P, Logist5PModel)                               \
-  X(calib::FiitingAlgo::Exp5P, Exp5PModel)                                     \
-  X(calib::FiitingAlgo::MMF, MMFModel)                                         \
-  X(calib::FiitingAlgo::Poly, PolyModel)                                       \
-  X(calib::FiitingAlgo::MultiLine, MultiLineModel)                             \
-  X(calib::FiitingAlgo::SplineCubic, SplineCubicModel)
+  X(calibfit::FittingAlgo::Linear, LinearModel)                                \
+  X(calibfit::FittingAlgo::Log, LogModel)                                      \
+  X(calibfit::FittingAlgo::Exp, ExpModel)                                      \
+  X(calibfit::FittingAlgo::Power, PowerModel)                                  \
+  X(calibfit::FittingAlgo::Hill, HillModel)                                    \
+  X(calibfit::FittingAlgo::Logist3P, Logist3PModel)                            \
+  X(calibfit::FittingAlgo::Logist4P, Logist4PModel)                            \
+  X(calibfit::FittingAlgo::Logist5P, Logist5PModel)                            \
+  X(calibfit::FittingAlgo::Exp5P, Exp5PModel)                                  \
+  X(calibfit::FittingAlgo::MMF, MMFModel)                                      \
+  X(calibfit::FittingAlgo::Poly, PolyModel)                                    \
+  X(calibfit::FittingAlgo::MultiLine, MultiLineModel)                          \
+  X(calibfit::FittingAlgo::SplineCubic, SplineCubicModel)
 
 // ==== 计算最大 size/align（无 void 参与，支持空参包）====
 
@@ -78,7 +78,7 @@ using DtorFn = void (*)(void *);
 
 // 每种算法的“放置构造 + 析构”条目（无虚表、无 new）
 struct Entry {
-  calib::FiitingAlgo algo;
+  calibfit::FittingAlgo algo;
   void (*ctor)(void *); // placement new 的构造器
   DtorFn dtor;          // 正确析构具体类型
 };
@@ -98,7 +98,7 @@ static constexpr Entry kTable[] = {
 
 class ModelHolder {
 public:
-  using AlgoType = calib::FiitingAlgo;
+  using AlgoType = calibfit::FittingAlgo;
   enum class Status : uint8_t {
     Uninitialized = 0,
     Initialized = 1,
@@ -141,13 +141,13 @@ public:
   }
 
   double forward(double x) const {
-    if (!iface_ || status_ != Status::Fitted)
+    if (!iface_ || status_ == Status::Uninitialized || status_ == Status::Error)
       return std::numeric_limits<double>::quiet_NaN();
     return iface_->forward(x);
   }
 
   double inverse(double y) const {
-    if (!iface_ || status_ != Status::Fitted)
+    if (!iface_ || status_ == Status::Uninitialized || status_ == Status::Error)
       return std::numeric_limits<double>::quiet_NaN();
     return iface_->inverse(y);
   }
@@ -188,7 +188,7 @@ public:
   }
 
   size_t min_points() const { return iface_ ? iface_->min_points() : 2; }
-  calib::FiitingAlgo algo_from_model() const {
+  calibfit::FittingAlgo algo_from_model() const {
     return iface_ ? iface_->algo() : algo_;
   }
 
@@ -246,4 +246,4 @@ private:
   Status status_;
 };
 
-} // namespace fitting
+} // namespace calibfit

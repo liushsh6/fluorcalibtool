@@ -1,8 +1,8 @@
 // ==== SplineCubicModel.hpp ====
 #pragma once
 #include "Alg/Scale.h" // GetReferParasVal_Spline(...), calcons_spline_WithLinit(...), PARA
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // using SplinePbAdapter = GenericPbAdapter<fluor::ParamsSplineCubic>;
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // using SplinePbAdapter = GenericPbAdapter<fluor::ParamsSplineCubic>;
 
 #include <algorithm>
 #include <array>
@@ -10,11 +10,11 @@
 #include <cstddef>
 #include <limits>
 
-namespace fitting {
+namespace calibfit {
 
 // 13. 三次样条： y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
 class SplineCubicModel final
-    : public ModelCRTP<SplineCubicModel, calib::FiitingAlgo::SplineCubic,
+    : public ModelCRTP<SplineCubicModel, calibfit::FittingAlgo::SplineCubic,
                        SplinePbAdapter> {
 public:
   // 拟合流程：排序 + 去重 → 旧求参 → 写入 proto 段（无堆内存）
@@ -206,4 +206,4 @@ private:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

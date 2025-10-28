@@ -1,14 +1,14 @@
 // ==== Logist5PModel.hpp ====
 #pragma once
 #include "Alg/Scale.h" // 声明: bool mainlinefit5p(...); void calcons_log5p_WithLinit(...); double log5p(...);
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 需要 GenericPbAdapter；下方有别名 using Logist5PPbAdapter = ...
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter；下方有别名 using Logist5PPbAdapter = ...
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 // 若未在公共位置定义过，启用这一行别名：
 using Logist5PPbAdapter = GenericPbAdapter<fluor::ParamsLogist5P>;
@@ -18,7 +18,7 @@ using Logist5PPbAdapter = GenericPbAdapter<fluor::ParamsLogist5P>;
 // 旧工程里参数内部顺序为 {K, A, B, C, R}（见你贴的 Logist5PModel.h），proto
 // 则是 {k, a, b, c, r}。
 class Logist5PModel final
-    : public ModelCRTP<Logist5PModel, calib::FiitingAlgo::Logist5P,
+    : public ModelCRTP<Logist5PModel, calibfit::FittingAlgo::Logist5P,
                        Logist5PPbAdapter> {
 public:
   // 直接用你现成的 mainlinefit5p 做拟合；不分配动态内存
@@ -54,7 +54,7 @@ public:
     p.set_r(static_cast<float>(KABCR[4]));
 
     // if (xmin <= xmax)
-      // set_linear_domain(xmin, xmax);
+    // set_linear_domain(xmin, xmax);
     return true;
   }
 
@@ -128,4 +128,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

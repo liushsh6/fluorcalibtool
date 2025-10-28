@@ -11,7 +11,7 @@
 #include <QVector>
 #include <QWidget>
 
-#include "Database/Algo/Iface/FitModelAdapter.hpp"
+#include "Database/Algo/IFace/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "NetWork/Frame/InstrDef.h"
@@ -64,7 +64,7 @@ private:
 
   FitModelPtr currentFitModel();
   QString fittingIndex(int siId = -1, int stId = -1);
-  int findAlgoIndex(calib::FiitingAlgo algo) const;
+  int findAlgoIndex(calibfit::FittingAlgo algo) const;
   void syncCalibTableToFitting(const QString &key);
   void syncCurrentCalibTable();
 
@@ -74,7 +74,7 @@ private:
 
 private:
   struct AlgoOption {
-    calib::FiitingAlgo algo;
+    calibfit::FittingAlgo algo;
     bool enablePower = false;
     QString iconName;
   };
@@ -90,7 +90,6 @@ private:
   QString m_activeFittingKey;
   QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
-  
 };
 
 #endif // CALIBPAGEWGT_H

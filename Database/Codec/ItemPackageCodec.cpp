@@ -440,7 +440,7 @@ QVector<FittingPtr> hydrateFittings(const fluor::ItemPackage &package,
   for (const auto &payload : package.fittings()) {
     auto fit = QSharedPointer<FittingPo>::create();
     fit->m_id = static_cast<qint64>(payload.id());
-    fit->m_calibMethon = static_cast<calib::FiitingAlgo>(payload.methon());
+    fit->m_calibMethon = static_cast<calibfit::FittingAlgo>(payload.methon());
     fit->m_calibPara =
         QByteArray(payload.calib_para().data(),
                    static_cast<int>(payload.calib_para().size()));

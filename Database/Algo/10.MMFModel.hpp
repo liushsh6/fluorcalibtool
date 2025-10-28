@@ -1,18 +1,18 @@
 // ==== MMFModel.hpp ====
 #pragma once
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 需要 GenericPbAdapter；若未定义别名，请添加 using MMFPbAdapter = GenericPbAdapter<fluor::ParamsMMF>;
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter；若未定义别名，请添加 using MMFPbAdapter = GenericPbAdapter<fluor::ParamsMMF>;
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 // 10. 四参数增长模型： y = (a*b + c*x^d) / (b + x^d)
 // 约束：b > 0, d > 0；x 拟合期望 x ≥ 0（负数会退化为 0 处理）
 class MMFModel final
-    : public ModelCRTP<MMFModel, calib::FiitingAlgo::MMF, MMFPbAdapter> {
+    : public ModelCRTP<MMFModel, calibfit::FittingAlgo::MMF, MMFPbAdapter> {
 public:
   // 无堆拟合：两层小网格 (b,d) + 闭式线性最小二乘(a,c)
   bool do_fit(const double *x, const double *y, size_t n) {
@@ -210,4 +210,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

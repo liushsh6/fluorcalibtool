@@ -1,16 +1,16 @@
 // ==== LogModel.hpp ====
 #pragma once
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp"
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 class LogModel final
-    : public ModelCRTP<LogModel, calib::FiitingAlgo::Log, LogPbAdapter> {
+    : public ModelCRTP<LogModel, calibfit::FittingAlgo::Log, LogPbAdapter> {
 public:
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 2 || n > Limits::max_points)
@@ -37,7 +37,7 @@ public:
     p.set_a(static_cast<float>(ab[1]));
     p.set_b(static_cast<float>(ab[0]));
 
-    // set_linear_domain(xmin, xmax); 
+    // set_linear_domain(xmin, xmax);
     return std::isfinite(static_cast<double>(p.a())) &&
            std::isfinite(static_cast<double>(p.b()));
   }
@@ -56,13 +56,23 @@ public:
     const auto &p = params();
     const double a = static_cast<double>(p.a());
     const double b = static_cast<double>(p.b());
+
     if (std::fabs(b) < 1e-18)
       return std::numeric_limits<double>::quiet_NaN();
-    const double t = (y - a) / b;
+
+    const double ymin = a + b * std::log(domain_low());
+    const double ymax = a + b * std::log(domain_high());
+
+    double yc = std::clamp(y, std::min(ymin, ymax), std::max(ymin, ymax));
+
+    const double t = (yc - a) / b;
     if (!std::isfinite(t))
       return std::numeric_limits<double>::quiet_NaN();
-    const double xv = std::exp(t);
-    return std::isfinite(xv) ? xv : std::numeric_limits<double>::quiet_NaN();
+
+    double x = std::exp(t);
+    x = std::clamp(x, domain_low(), domain_high());
+
+    return x;
   }
 
   bool format_params(char *out, size_t cap) const {
@@ -87,4 +97,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

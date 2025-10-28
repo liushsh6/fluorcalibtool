@@ -58,8 +58,8 @@ void FittingPo::getCalibData(std::vector<double> &xVect,
   }
 }
 
-inline bool serializeToBytes(const calib::FitModel &model, QByteArray &out) {
-  calib::ProtoBuffer buf;
+inline bool serializeToBytes(const calibfit::FitModel &model, QByteArray &out) {
+  calibfit::ProtoBuffer buf;
   if (!model.serialize(buf))
     return false;
   out = QByteArray(reinterpret_cast<const char *>(buf.data.data()),
@@ -67,10 +67,11 @@ inline bool serializeToBytes(const calib::FitModel &model, QByteArray &out) {
   return true;
 }
 
-inline bool deserializeFromBytes(calib::FitModel &model, const QByteArray &in) {
+inline bool deserializeFromBytes(calibfit::FitModel &model,
+                                 const QByteArray &in) {
   if (in.isEmpty())
     return false;
-  calib::ProtoBuffer buf;
+  calibfit::ProtoBuffer buf;
   if (static_cast<std::size_t>(in.size()) > buf.data.size())
     return false;
   std::memcpy(buf.data.data(), in.constData(), in.size());
@@ -78,7 +79,7 @@ inline bool deserializeFromBytes(calib::FitModel &model, const QByteArray &in) {
   return model.deserialise(buf);
 }
 
-bool FittingPo::saveModelParams(const calib::FitModel &model) {
+bool FittingPo::saveModelParams(const calibfit::FitModel &model) {
   QByteArray payload;
   if (!serializeToBytes(model, payload))
     return false;
@@ -88,7 +89,7 @@ bool FittingPo::saveModelParams(const calib::FitModel &model) {
 
 FitModelPtr FittingPo::loadModelParams(int powerOnlyForPoly) const {
   // 依据当前记录的算法类型创建对应模型
-  auto fm = calib::create(m_calibMethon, powerOnlyForPoly);
+  auto fm = calibfit::create(m_calibMethon, powerOnlyForPoly);
   if (!fm)
     return nullptr;
   if (!deserializeFromBytes(*fm, m_calibPara))

@@ -1,8 +1,8 @@
 #pragma once
 
-namespace calib {
+namespace calibfit {
 
-enum class FiitingAlgo : int {
+enum class FittingAlgo : int {
   Linear = 1,
   Log = 2,
   Exp = 3,
@@ -18,4 +18,4 @@ enum class FiitingAlgo : int {
   SplineCubic = 13,
 };
 
-} // namespace calib
+} // namespace calibfit

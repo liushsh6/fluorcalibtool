@@ -1,18 +1,18 @@
 // ==== PolyModel.hpp ====
 #pragma once
 #include "Alg/Scale.h" // 声明: GetReferParasVal_Poly / calcons_poly_WithLinit / PARA
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 需要: using PolyPbAdapter = GenericPbAdapter<fluor::ParamsPoly>;
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // 需要: using PolyPbAdapter = GenericPbAdapter<fluor::ParamsPoly>;
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 // 11. 多项式  y = Σ a_i x^i
 class PolyModel final
-    : public ModelCRTP<PolyModel, calib::FiitingAlgo::Poly, PolyPbAdapter> {
+    : public ModelCRTP<PolyModel, calibfit::FittingAlgo::Poly, PolyPbAdapter> {
 public:
   explicit PolyModel(int degree = 3) : m_degree(degree < 0 ? 0 : degree) {
     if (m_degree > int(Limits::max_poly_degree))
@@ -159,4 +159,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

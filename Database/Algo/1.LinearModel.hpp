@@ -1,15 +1,15 @@
 // ==== LinearModel.hpp ====
 #pragma once
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp"
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp"
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 class LinearModel final
-    : public ModelCRTP<LinearModel, calib::FiitingAlgo::Linear,
+    : public ModelCRTP<LinearModel, calibfit::FittingAlgo::Linear,
                        LinearPbAdapter> {
 public:
   bool do_fit(const double *x, const double *y, size_t n) {
@@ -70,4 +70,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

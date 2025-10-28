@@ -1,7 +1,7 @@
 // ==== PowerModel.hpp ====
 #pragma once
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 需要 GenericPbAdapter；若未提供别名，可在此处 using PowerPbAdapter = GenericPbAdapter<fluor::ParamsPower>;
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter；若未提供别名，可在此处 using PowerPbAdapter = GenericPbAdapter<fluor::ParamsPower>;
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -10,7 +10,7 @@
 // 你的 linefit 声明头（与旧工程一致）
 #include "Alg/Scale.h" // bool linefit(double* ab, const double* x, const double* y, int n);
 
-namespace fitting {
+namespace calibfit {
 
 // 如果 PbAdapters.hpp 中尚未定义 PowerPbAdapter，可启用这行别名：
 
@@ -18,7 +18,8 @@ namespace fitting {
 // 拟合方法：仅使用 x>0 & y>0 的样本；令 U=ln(x), V=ln(y) → V = (b)*U +
 // ln(a)，对 (U,V) 用 linefit。
 class PowerModel final
-    : public ModelCRTP<PowerModel, calib::FiitingAlgo::Power, PowerPbAdapter> {
+    : public ModelCRTP<PowerModel, calibfit::FittingAlgo::Power,
+                       PowerPbAdapter> {
 public:
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 2 || n > Limits::max_points)
@@ -61,7 +62,7 @@ public:
     p.set_b(static_cast<float>(b));
 
     // if (xmin <= xmax)
-      // set_linear_domain(xmin, xmax);
+    // set_linear_domain(xmin, xmax);
     return true;
   }
 
@@ -125,4 +126,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

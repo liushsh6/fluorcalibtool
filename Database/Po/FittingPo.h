@@ -2,8 +2,8 @@
 #define FITTINGPO_H
 
 #include "../Base/APo.h"
-#include "Database/Algo/Iface/FitModelAdapter.hpp"
-#include "Database/Algo/Iface/FittingEnumDef.hpp"
+#include "Database/Algo/IFace/FitModelAdapter.hpp"
+#include "Database/Algo/IFace/FittingEnumDef.hpp"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
@@ -20,7 +20,7 @@ public:
   ~FittingPo() { LOG_DEBUG << "~FittingPo()"; }
 
 public:
-  calib::FiitingAlgo m_calibMethon; /** 定标方法 **/
+  calibfit::FittingAlgo m_calibMethon; /** 定标方法 **/
 
   QByteArray m_calibPara;              /** 定标参数 **/
   FittPointPtrVect m_fittingPointVect; /** {浓度,反应度}列表 **/
@@ -33,7 +33,7 @@ public:
                     const std::vector<double> &yVect);
   void getCalibData(std::vector<double> &xVect, std::vector<double> &yVect);
 
-  bool saveModelParams(const calib::FitModel &model);
+  bool saveModelParams(const calibfit::FitModel &model);
   FitModelPtr loadModelParams(int powerOnlyForPoly = 0) const;
   std::string modelDebugString(int powerOnlyForPoly = 0) const;
 };

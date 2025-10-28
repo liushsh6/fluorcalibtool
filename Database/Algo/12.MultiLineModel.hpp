@@ -1,20 +1,20 @@
 // ==== MultiLineModel.hpp ====
 #pragma once
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 需要 GenericPbAdapter；若未定义别名，请添加：using MultiLinePbAdapter = GenericPbAdapter<fluor::ParamsMultiLine>;
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter；若未定义别名，请添加：using MultiLinePbAdapter = GenericPbAdapter<fluor::ParamsMultiLine>;
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 // 若项目公共处尚未定义，可放一行别名：
 // using MultiLinePbAdapter = GenericPbAdapter<fluor::ParamsMultiLine>;
 
 // 12. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
 class MultiLineModel final
-    : public ModelCRTP<MultiLineModel, calib::FiitingAlgo::MultiLine,
+    : public ModelCRTP<MultiLineModel, calibfit::FittingAlgo::MultiLine,
                        MultiLinePbAdapter> {
 public:
   // 拟合：排序→去重→逐段拟合→参数落地到 ParamsMultiLine::segs[]
@@ -207,4 +207,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

@@ -2,16 +2,12 @@
 #define CALIBIFACE_H
 
 #include "FittingEnumDef.hpp"
+#include "ModelConcepts.hpp"
 #include "fitting.pb.h"
-
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <limits>
 
 #include "../Alg/Scale.h"
 
-namespace fitting {
+namespace calibfit {
 
 struct Limits {
   static constexpr std::size_t max_points = 16;
@@ -26,7 +22,7 @@ struct Limits {
 class ICalibModel {
 public:
   virtual ~ICalibModel() {}
-  virtual calib::FiitingAlgo algo() const = 0;
+  virtual calibfit::FittingAlgo algo() const = 0;
 
   // 1 拟合
   virtual bool fit(const double *x, const double *y, size_t n) = 0;
@@ -45,11 +41,12 @@ public:
   // 7 最少样本点数
   virtual size_t min_points() const { return 2; }
 
+  // 8 线性范围（域）
   virtual void set_linear_domain(double lo, double hi) = 0;
   virtual double domain_low() const = 0;
   virtual double domain_high() const = 0;
 };
 
-} // namespace fitting
+} // namespace calibfit
 
 #endif // CALIBIFACE_H

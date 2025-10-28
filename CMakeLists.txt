@@ -100,7 +100,7 @@ set(SRCS
     Database/Algo/Alg/CurveFitting.cpp
     Database/Algo/Alg/Matrix.cpp
     Database/Algo/Alg/Scale.cpp
-    Database/Algo/Iface/FitModelAdapter.cpp
+    Database/Algo/IFace/FitModelAdapter.cpp
     Database/Algo/Fluor/SignalAnalyzer.cpp
 
     Public/CardReader/CardReader.cpp
@@ -172,8 +172,8 @@ set(HDRS
     Database/Algo/Alg/CurveFitting.h
     Database/Algo/Alg/Matrix.h
     Database/Algo/Alg/Scale.h
-    Database/Algo/Iface/FitModelAdapter.hpp
-    Database/Algo/Iface/FittingEnumDef.hpp
+    Database/Algo/IFace/FitModelAdapter.hpp
+    Database/Algo/IFace/FittingEnumDef.hpp
     Database/Algo/Fluor/SignalAnalyzer.h
     Public/CardReader/CardReader.h
     Public/CardReader/HXW523.h
@@ -230,14 +230,14 @@ set(HDRS
     Widgets/Widget/RawDataChartView.h
     Widgets/Widget/SubItemWgt.h
 
-    Database/Algo/Iface/ModelCRTP.hpp
-    Database/Algo/Iface/CalibIface.hpp
+    Database/Algo/IFace/ModelCRTP.hpp
+    Database/Algo/IFace/ICalibModel.hpp
+    Database/Algo/IFace/ModelConcepts.hpp
     Database/Algo/1.LinearModel.hpp
     Database/Algo/2.LogModel.hpp
     Database/Algo/3.ExpModel.hpp
     Database/Algo/4.PowerModel.hpp
     Database/Algo/5.Hill.hpp
-
     Database/Algo/6.Logist3PModel.hpp
     Database/Algo/7.Logist4PModel.hpp
     Database/Algo/8.Logist5PModel.hpp

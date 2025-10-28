@@ -7,7 +7,7 @@
 #include <QVector>
 
 // ========== 你的原枚举（这里只 forward 声明，实际以你已有的头为准） ==========
-#include "Database/Algo/Iface/FittingEnumDef.hpp"
+#include "Database/Algo/IFace/FittingEnumDef.hpp"
 #include "Database/Base/PoDef.h"
 
 // ============================ 映射工具类 ============================
@@ -131,72 +131,72 @@ public:
     return {};
   }
 
-  static QString toText(calib::FiitingAlgo v) {
-    using calib::FiitingAlgo;
+  static QString toText(calibfit::FittingAlgo v) {
+    using calibfit::FittingAlgo;
 
     switch (v) {
-      case FiitingAlgo::Linear:
-        return tr("直线拟合");
-      case FiitingAlgo::Poly:
-        return tr("多项式");
-      case FiitingAlgo::SplineCubic:
-        return tr("三次样条");
-      case FiitingAlgo::Logist4P:
-        return tr("逻辑斯蒂4参数");
-      case FiitingAlgo::Logist5P:
-        return tr("逻辑斯蒂5参数");
-      case FiitingAlgo::Exp5P:
-        return tr("指数5参数");
-      case FiitingAlgo::MultiLine:
-        return tr("分段线性");
-      case FiitingAlgo::Logist3P:
-        return tr("逻辑斯蒂3参数");
-      case FiitingAlgo::MMF:
-        return tr("四参数增长模型");
-      case FiitingAlgo::Log:
-        return tr("对数拟合");
-      case FiitingAlgo::Power:
-        return tr("幂函数拟合");
-      case FiitingAlgo::Exp:
-        return tr("指数拟合");
-      case FiitingAlgo::Hill:
-        return tr("希尔曲线拟合");
+    case FittingAlgo::Linear:
+      return tr("直线拟合");
+    case FittingAlgo::Poly:
+      return tr("多项式");
+    case FittingAlgo::SplineCubic:
+      return tr("三次样条");
+    case FittingAlgo::Logist4P:
+      return tr("逻辑斯蒂4参数");
+    case FittingAlgo::Logist5P:
+      return tr("逻辑斯蒂5参数");
+    case FittingAlgo::Exp5P:
+      return tr("指数5参数");
+    case FittingAlgo::MultiLine:
+      return tr("分段线性");
+    case FittingAlgo::Logist3P:
+      return tr("逻辑斯蒂3参数");
+    case FittingAlgo::MMF:
+      return tr("四参数增长模型");
+    case FittingAlgo::Log:
+      return tr("对数拟合");
+    case FittingAlgo::Power:
+      return tr("幂函数拟合");
+    case FittingAlgo::Exp:
+      return tr("指数拟合");
+    case FittingAlgo::Hill:
+      return tr("希尔曲线拟合");
     }
 
     return {};
   }
 
   // --- 模型公式（展示在 HTML / 帮助里） ---
-  static QString modelExpr(calib::FiitingAlgo v) {
-    using calib::FiitingAlgo;
+  static QString modelExpr(calibfit::FittingAlgo v) {
+    using calibfit::FittingAlgo;
     switch (v) {
-    case FiitingAlgo::Linear:
+    case FittingAlgo::Linear:
       return QStringLiteral("y = k·x + b");
-    case FiitingAlgo::Poly:
+    case FittingAlgo::Poly:
       return QStringLiteral("y = Σ a_n x^n");
-    case FiitingAlgo::SplineCubic:
+    case FittingAlgo::SplineCubic:
       return QStringLiteral(
           "y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3");
-    case FiitingAlgo::Logist4P:
+    case FittingAlgo::Logist4P:
       return QStringLiteral("y = (a - d) / (1 + (x / c)^b) + d");
-    case FiitingAlgo::Logist5P:
+    case FittingAlgo::Logist5P:
       return QStringLiteral("y = R + K / (1 + exp(-(A + B ln x + C x)))");
-    case FiitingAlgo::Exp5P:
+    case FittingAlgo::Exp5P:
       return QStringLiteral(
           "y = e + a · exp(b·ln x + c·(ln x)^2 + d·(ln x)^3)");
-    case FiitingAlgo::MultiLine:
+    case FittingAlgo::MultiLine:
       return QStringLiteral("y = k_i x + b_i   (x_i ≤ x < x_{i+1})");
-    case FiitingAlgo::Logist3P:
+    case FittingAlgo::Logist3P:
       return QStringLiteral("y = a / (1 + b · exp(-c x))");
-    case FiitingAlgo::MMF:
+    case FittingAlgo::MMF:
       return QStringLiteral("y = (a·b + c·x^d) / (b + x^d)");
-    case FiitingAlgo::Log:
+    case FittingAlgo::Log:
       return QStringLiteral("y = a + b · ln(x)");
-    case FiitingAlgo::Power:
+    case FittingAlgo::Power:
       return QStringLiteral("y = a · x^b");
-    case FiitingAlgo::Exp:
+    case FittingAlgo::Exp:
       return QStringLiteral("y = a · exp(b x)");
-    case FiitingAlgo::Hill:
+    case FittingAlgo::Hill:
       return QStringLiteral("y = a · x^b / (c^b + x^b)");
     }
     return {};
@@ -238,22 +238,20 @@ public:
             {12, toText((CalculateType)12)}, {13, toText((CalculateType)13)},
             {14, toText((CalculateType)14)}, {15, toText((CalculateType)15)}};
   }
-  static QVector<QPair<int, QString>> allFiitingAlgo() {
-    using calib::FiitingAlgo;
-    return {
-        {(int)FiitingAlgo::Linear, toText(FiitingAlgo::Linear)},
-        {(int)FiitingAlgo::Poly, toText(FiitingAlgo::Poly)},
-        {(int)FiitingAlgo::SplineCubic, toText(FiitingAlgo::SplineCubic)},
-        {(int)FiitingAlgo::Logist4P, toText(FiitingAlgo::Logist4P)},
-        {(int)FiitingAlgo::Logist5P, toText(FiitingAlgo::Logist5P)},
-        {(int)FiitingAlgo::Exp5P, toText(FiitingAlgo::Exp5P)},
-        {(int)FiitingAlgo::MultiLine, toText(FiitingAlgo::MultiLine)},
-        {(int)FiitingAlgo::Logist3P, toText(FiitingAlgo::Logist3P)},
-        {(int)FiitingAlgo::MMF, toText(FiitingAlgo::MMF)},
-        {(int)FiitingAlgo::Log, toText(FiitingAlgo::Log)},
-        {(int)FiitingAlgo::Power, toText(FiitingAlgo::Power)},
-        {(int)FiitingAlgo::Exp, toText(FiitingAlgo::Exp)},
-        {(int)FiitingAlgo::Hill, toText(FiitingAlgo::Hill)}
-    };
+  static QVector<QPair<int, QString>> allFittingAlgo() {
+    using calibfit::FittingAlgo;
+    return {{(int)FittingAlgo::Linear, toText(FittingAlgo::Linear)},
+            {(int)FittingAlgo::Poly, toText(FittingAlgo::Poly)},
+            {(int)FittingAlgo::SplineCubic, toText(FittingAlgo::SplineCubic)},
+            {(int)FittingAlgo::Logist4P, toText(FittingAlgo::Logist4P)},
+            {(int)FittingAlgo::Logist5P, toText(FittingAlgo::Logist5P)},
+            {(int)FittingAlgo::Exp5P, toText(FittingAlgo::Exp5P)},
+            {(int)FittingAlgo::MultiLine, toText(FittingAlgo::MultiLine)},
+            {(int)FittingAlgo::Logist3P, toText(FittingAlgo::Logist3P)},
+            {(int)FittingAlgo::MMF, toText(FittingAlgo::MMF)},
+            {(int)FittingAlgo::Log, toText(FittingAlgo::Log)},
+            {(int)FittingAlgo::Power, toText(FittingAlgo::Power)},
+            {(int)FittingAlgo::Exp, toText(FittingAlgo::Exp)},
+            {(int)FittingAlgo::Hill, toText(FittingAlgo::Hill)}};
   }
 };

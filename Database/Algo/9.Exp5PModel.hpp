@@ -1,20 +1,21 @@
 // ==== Exp5PModel.hpp ====
 #pragma once
 #include "Alg/Scale.h" // 声明: GetReferParasVal_Exponential5p / exp5p / calcons_exp5p_WithLinit
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 需要 GenericPbAdapter
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 // 若全局尚未定义，启用这一行别名：
 // using Exp5PPbAdapter = GenericPbAdapter<fluor::ParamsExp5P>;
 
 class Exp5PModel final
-    : public ModelCRTP<Exp5PModel, calib::FiitingAlgo::Exp5P, Exp5PPbAdapter> {
+    : public ModelCRTP<Exp5PModel, calibfit::FittingAlgo::Exp5P,
+                       Exp5PPbAdapter> {
 public:
   // 拟合：直接使用你现成的 GetReferParasVal_Exponential5p（无需动态内存）
   // 旧公式： y = e + a · exp( b·ln x + c·(ln x)^2 + d·(ln x)^3 )
@@ -54,7 +55,7 @@ public:
     p.set_e(static_cast<float>(abcde[4]));
 
     // if (xmin <= xmax)
-      // set_linear_domain(xmin, xmax);
+    // set_linear_domain(xmin, xmax);
     return true;
   }
 
@@ -124,4 +125,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

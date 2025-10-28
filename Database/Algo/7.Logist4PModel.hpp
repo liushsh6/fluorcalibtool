@@ -1,18 +1,18 @@
 // ==== Logist4PModel.hpp ====
 #pragma once
 #include "Alg/Scale.h" // 声明: bool mainlinefit(...); void calcons_l4p_WithLinit(...);
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 需要 GenericPbAdapter + Logist4PPbAdapter 别名
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // 需要 GenericPbAdapter + Logist4PPbAdapter 别名
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 // 7. 逻辑斯蒂4参数  y = (a-d)/(1+(x/c)^b)+d
 class Logist4PModel final
-    : public ModelCRTP<Logist4PModel, calib::FiitingAlgo::Logist4P,
+    : public ModelCRTP<Logist4PModel, calibfit::FittingAlgo::Logist4P,
                        Logist4PPbAdapter> {
 public:
   explicit Logist4PModel(bool forceR0 = false) : m_forceR0(forceR0) {}
@@ -51,7 +51,7 @@ public:
       return false;
 
     // if (xmin <= xmax)
-      // set_linear_domain(xmin, xmax);
+    // set_linear_domain(xmin, xmax);
     return true;
   }
 
@@ -143,4 +143,4 @@ private:
   bool m_forceR0;
 };
 
-} // namespace fitting
+} // namespace calibfit

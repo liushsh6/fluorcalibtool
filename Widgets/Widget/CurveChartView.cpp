@@ -11,7 +11,7 @@
 #include <cstring>
 #include <limits>
 
-#include "Database/Algo/Iface/FitModelAdapter.hpp"
+#include "Database/Algo/IFace/FitModelAdapter.hpp"
 #include "Database/Po/FittingPo.h"
 #include "ui_CurveChartView.h"
 
@@ -19,8 +19,8 @@ QT_CHARTS_USE_NAMESPACE
 
 namespace {
 
-bool loadModel(calib::FitModel &model, const QByteArray &payload) {
-  calib::ProtoBuffer buf;
+bool loadModel(calibfit::FitModel &model, const QByteArray &payload) {
+  calibfit::ProtoBuffer buf;
   if (payload.isEmpty())
     return false;
   if (static_cast<std::size_t>(payload.size()) > buf.data.size())
@@ -190,7 +190,7 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   }
 
   // 模型
-  auto fitModel = calib::create(ptr->m_calibMethon);
+  auto fitModel = calibfit::create(ptr->m_calibMethon);
   if (!fitModel || !loadModel(*fitModel, ptr->m_calibPara)) {
     ensureHoverHelpers(axisX, axisY);
     hideHover();

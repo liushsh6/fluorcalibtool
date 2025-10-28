@@ -69,7 +69,7 @@ MainWindow::MainWindow(QWidget *parent)
   // subItemPtr->m_fittingPtrVect << fittingPtr;
   // sampTypePtr->m_fittingPtrVect << fittingPtr;
 
-  fitting::LinearModel m;
+  calibfit::LinearModel m;
   const double x[5] = {0, 1, 2, 3, 4};
   const double y[5] = {1, 3, 5, 7, 9}; // 2x + 1
 
@@ -88,7 +88,7 @@ MainWindow::MainWindow(QWidget *parent)
     return;
   }
 
-  fitting::LinearModel m2;
+  calibfit::LinearModel m2;
   if (!m2.deserialize(buf, n)) {
     std::puts("de-ser failed");
     return;

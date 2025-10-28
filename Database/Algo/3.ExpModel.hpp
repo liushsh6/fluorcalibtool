@@ -1,19 +1,19 @@
 #pragma once
-#include "Iface/ModelCRTP.hpp"
-#include "Iface/PbAdapters.hpp" // 若其中还未提供 ExpPbAdapter，可用下方内联版本
+#include "IFace/ModelCRTP.hpp"
+#include "IFace/PbAdapters.hpp" // 若其中还未提供 ExpPbAdapter，可用下方内联版本
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
 
-namespace fitting {
+namespace calibfit {
 
 // 3. 指数拟合  y = a * exp(b * x)
 // 拟合方法：仅使用 y>0 的样本，令 L = ln(y) = ln(a) + b*x ，对 (x, L)
 // 做线性回归。 为保持与你旧版一致，这里使用**手写最小二乘**（不是
 // linefit），并做奇异/数值检查。
 class ExpModel final
-    : public ModelCRTP<ExpModel, calib::FiitingAlgo::Exp, ExpPbAdapter> {
+    : public ModelCRTP<ExpModel, calibfit::FittingAlgo::Exp, ExpPbAdapter> {
 public:
   // 拟合：对 y>0 的样本做对数线性化 L=ln(y)，再最小二乘求 ln(a), b
   bool do_fit(const double *x, const double *y, size_t n) {
@@ -64,7 +64,7 @@ public:
 
     // 给兜底反算策略一个合理的搜索区间
     // if (xmin <= xmax)
-      // set_linear_domain(xmin, xmax);
+    // set_linear_domain(xmin, xmax);
 
     return true;
   }
@@ -108,4 +108,4 @@ public:
   }
 };
 
-} // namespace fitting
+} // namespace calibfit

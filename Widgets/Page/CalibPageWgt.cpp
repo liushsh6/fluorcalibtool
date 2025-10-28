@@ -12,7 +12,7 @@
 #include <array>
 #include <cstring>
 
-#include "Database/Algo/Iface/FitModelAdapter.hpp"
+#include "Database/Algo/IFace/FitModelAdapter.hpp"
 #include "Database/Po/FittPointPo.h"
 #include "Database/Po/PoCleanup.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
@@ -23,38 +23,38 @@ namespace {
 struct AlgoMeta {
   const char *label;
   const char *icon;
-  calib::FiitingAlgo algo;
+  calibfit::FittingAlgo algo;
   bool enablePower;
   bool requireFluor;
 };
 
 static const AlgoMeta kAlgoMeta[] = {
-    {QT_TR_NOOP("1.直线拟合"), "1.line.svg", calib::FiitingAlgo::Linear, false,
-     false},
-    {QT_TR_NOOP("2.对数拟合"), "11.logarithm.svg", calib::FiitingAlgo::Log,
+    {QT_TR_NOOP("1.直线拟合"), "1.line.svg", calibfit::FittingAlgo::Linear,
+     false, false},
+    {QT_TR_NOOP("2.对数拟合"), "11.logarithm.svg", calibfit::FittingAlgo::Log,
      false, true},
-    {QT_TR_NOOP("3.指数拟合"), "13.exponentail.svg", calib::FiitingAlgo::Exp,
+    {QT_TR_NOOP("3.指数拟合"), "13.exponentail.svg", calibfit::FittingAlgo::Exp,
      false, true},
-    {QT_TR_NOOP("4.幂函数拟合"), "12.power.svg", calib::FiitingAlgo::Power,
+    {QT_TR_NOOP("4.幂函数拟合"), "12.power.svg", calibfit::FittingAlgo::Power,
      false, true},
-    {QT_TR_NOOP("5.希尔曲线拟合"), "14.hill.svg", calib::FiitingAlgo::Hill,
+    {QT_TR_NOOP("5.希尔曲线拟合"), "14.hill.svg", calibfit::FittingAlgo::Hill,
      false, true},
     {QT_TR_NOOP("6.逻辑斯蒂3参数"), "9.logistic.svg",
-     calib::FiitingAlgo::Logist3P, false, true},
-    {QT_TR_NOOP("7.逻辑斯蒂4参数"), "4.log4p.svg", calib::FiitingAlgo::Logist4P,
+     calibfit::FittingAlgo::Logist3P, false, true},
+    {QT_TR_NOOP("7.逻辑斯蒂4参数"), "4.log4p.svg",
+     calibfit::FittingAlgo::Logist4P, false, false},
+    {QT_TR_NOOP("8.逻辑斯蒂5参数"), "5.log5p.svg",
+     calibfit::FittingAlgo::Logist5P, false, false},
+    {QT_TR_NOOP("9.指数5参数"), "6.exp5p.svg", calibfit::FittingAlgo::Exp5P,
      false, false},
-    {QT_TR_NOOP("8.逻辑斯蒂5参数"), "5.log5p.svg", calib::FiitingAlgo::Logist5P,
-     false, false},
-    {QT_TR_NOOP("9.指数5参数"), "6.exp5p.svg", calib::FiitingAlgo::Exp5P, false,
-     false},
     {QT_TR_NOOP("10.四参数增长模型"), "10.MMFModel.svg",
-     calib::FiitingAlgo::MMF, false, true},
-    {QT_TR_NOOP("11.多项式"), "2.poly.svg", calib::FiitingAlgo::Poly, true,
+     calibfit::FittingAlgo::MMF, false, true},
+    {QT_TR_NOOP("11.多项式"), "2.poly.svg", calibfit::FittingAlgo::Poly, true,
      false},
     {QT_TR_NOOP("12.分段线性"), "7.multiline.svg",
-     calib::FiitingAlgo::MultiLine, false, false},
-    {QT_TR_NOOP("13.三次样条"), "3.spline.svg", calib::FiitingAlgo::SplineCubic,
-     false, false},
+     calibfit::FittingAlgo::MultiLine, false, false},
+    {QT_TR_NOOP("13.三次样条"), "3.spline.svg",
+     calibfit::FittingAlgo::SplineCubic, false, false},
 };
 
 void bindPointsToFitting(const FittingPtr &fitting) {
@@ -271,8 +271,6 @@ void CalibPageWgt::onSwitchFitting() {
     fitting = fittingMap[idx];
     bindPointsToFitting(fitting);
 
-
-
     ui->wgtGraphics->setFitting(fitting);
     std::vector<double> xVect, yVect;
     fitting->getCalibData(xVect, yVect);
@@ -296,7 +294,7 @@ void CalibPageWgt::onSwitchFitting() {
     }
 
   } else {
-    calib::FiitingAlgo algo = calib::FiitingAlgo::Linear;
+    calibfit::FittingAlgo algo = calibfit::FittingAlgo::Linear;
     int algoIdx = ui->cbbFittingAlgo->currentIndex();
     if (algoIdx >= 0 && algoIdx < m_algoOptions.size())
       algo = m_algoOptions[algoIdx].algo;
@@ -580,7 +578,7 @@ QString CalibPageWgt::fittingIndex(int siId, int stId) {
   return QString("%1-%2").arg(siId).arg(stId);
 }
 
-int CalibPageWgt::findAlgoIndex(calib::FiitingAlgo algo) const {
+int CalibPageWgt::findAlgoIndex(calibfit::FittingAlgo algo) const {
   for (int i = 0; i < m_algoOptions.size(); ++i) {
     if (m_algoOptions[i].algo == algo)
       return i;
@@ -679,7 +677,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
     return;
 
   auto algo = m_algoOptions[comboIdx].algo;
-  auto fitModel = calib::create(algo, ui->sbxPower->value());
+  auto fitModel = calibfit::create(algo, ui->sbxPower->value());
   if (fitModel == nullptr)
     return;
 
