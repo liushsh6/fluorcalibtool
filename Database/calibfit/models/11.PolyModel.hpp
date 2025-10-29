@@ -14,27 +14,29 @@ namespace calibfit {
 class PolyModel final
     : public ModelCRTP<PolyModel, calibfit::FittingAlgo::Poly, PolyPbAdapter> {
 public:
-  explicit PolyModel(int degree = 3) : m_degree(degree < 0 ? 0 : degree) {
-    if (m_degree > int(Limits::max_poly_degree))
-      m_degree = int(Limits::max_poly_degree);
-  }
+  PolyModel() = default;
 
-  // 覆写最少样本：degree + 1
+  // 覆写最少样本：至少两个点
   size_t min_points() const override {
-    return static_cast<size_t>(m_degree + 1);
+    return 2; // 至少两点确定一次多项式
   }
 
   // 拟合：调用旧函数 GetReferParasVal_Poly（无堆），将结果写入 ParamsPoly
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y)
       return false;
-    if (m_degree < 0)
-      return false;
-    const size_t need = static_cast<size_t>(m_degree + 1);
-    if (n < need)
-      return false;
     if (n > Limits::max_points)
       return false;
+    if (n < 2)
+      return false;
+
+    int degree = static_cast<int>(n) - 1;
+    if (degree < 0)
+      degree = 0;
+    const int max_deg = static_cast<int>(Limits::max_poly_degree);
+    if (degree > max_deg)
+      degree = max_deg;
+    const int m = degree + 1;
 
     // 复制输入到固定容量缓冲（避免对 const_cast 源数组）
     std::array<double, Limits::max_points> xb{}, yb{};
@@ -45,7 +47,6 @@ public:
 
     // 系数输出缓冲（a0..ad），固定上限
     std::array<double, Limits::max_poly_degree + 1> a{};
-    const int m = m_degree + 1;
 
     // 调用旧拟合例程
     if (!GetReferParasVal_Poly(a.data(), m, xb.data(), yb.data(),
@@ -55,7 +56,7 @@ public:
 
     // 写入 proto（degree, a[]）
     auto &p = params();
-    p.set_degree(m_degree);
+    p.set_degree(degree);
     p.clear_a();
     for (int i = 0; i < m; ++i)
       p.add_a(static_cast<float>(a[static_cast<size_t>(i)]));
@@ -113,9 +114,6 @@ public:
     calcons_poly_WithLinit(P, &x, y, domain_low(), domain_high());
     return x; // 旧函数内部已处理收敛/夹取
   }
-
-private:
-  int m_degree;
 
 public:
   bool format_params(char *out, size_t cap) const {

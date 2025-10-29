@@ -20,7 +20,7 @@ struct ProtoBuffer {
 
 class FitModel {
 public:
-  FitModel(calibfit::FittingAlgo algo, int polyDegree = 3);
+  explicit FitModel(calibfit::FittingAlgo algo);
   bool fit(const std::vector<double> &x, const std::vector<double> &y);
   double predict(double x) const;
   double inverse(double y) const;
@@ -36,16 +36,13 @@ public:
   std::string toString() const;
 
   calibfit::FittingAlgo algo() const { return m_algo; }
-  int polyDegree() const { return m_polyDegree; }
 
 private:
   calibfit::FittingAlgo m_algo;
   calibfit::ModelHolder m_holder;
-
-  int m_polyDegree;
 };
 
-std::shared_ptr<FitModel> create(calibfit::FittingAlgo algo, int power = 3);
+std::shared_ptr<FitModel> create(calibfit::FittingAlgo algo);
 
 } // namespace calibfit
 

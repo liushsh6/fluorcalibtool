@@ -35,8 +35,8 @@ public:
   void getCalibData(std::vector<double> &xVect, std::vector<double> &yVect);
 
   bool saveModelParams(const calibfit::FitModel &model);
-  FitModelPtr loadModelParams(int powerOnlyForPoly = 0) const;
-  std::string modelDebugString(int powerOnlyForPoly = 0) const;
+  FitModelPtr loadModelParams() const;
+  std::string modelDebugString() const;
 };
 
 QX_REGISTER_HPP_PO(FittingPo, APo, 0)

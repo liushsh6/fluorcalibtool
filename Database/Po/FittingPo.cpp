@@ -88,9 +88,9 @@ bool FittingPo::saveModelParams(const calibfit::FitModel &model) {
   return true;
 }
 
-FitModelPtr FittingPo::loadModelParams(int powerOnlyForPoly) const {
+FitModelPtr FittingPo::loadModelParams() const {
   // 依据当前记录的算法类型创建对应模型
-  auto fm = calibfit::create(m_calibMethon, powerOnlyForPoly);
+  auto fm = calibfit::create(m_calibMethon);
   if (!fm)
     return nullptr;
   if (!deserializeFromBytes(*fm, m_calibPara))
@@ -98,7 +98,7 @@ FitModelPtr FittingPo::loadModelParams(int powerOnlyForPoly) const {
   return fm;
 }
 
-std::string FittingPo::modelDebugString(int powerOnlyForPoly) const {
-  auto fm = loadModelParams(powerOnlyForPoly);
+std::string FittingPo::modelDebugString() const {
+  auto fm = loadModelParams();
   return fm ? fm->toString() : std::string{};
 }

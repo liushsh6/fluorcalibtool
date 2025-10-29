@@ -57,6 +57,15 @@
     "complex": "cpp",
     "cfloat": "cpp",
     "bitset": "cpp",
-    "fft": "cpp"
+    "fft": "cpp",
+    "condition_variable": "cpp",
+    "map": "cpp",
+    "set": "cpp",
+    "unordered_set": "cpp",
+    "fstream": "cpp",
+    "mutex": "cpp",
+    "thread": "cpp",
+    "semaphore": "cpp",
+    "stop_token": "cpp"
   }
 }

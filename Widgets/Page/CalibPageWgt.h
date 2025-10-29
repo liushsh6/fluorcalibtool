@@ -76,7 +76,6 @@ private:
 private:
   struct AlgoOption {
     calibfit::FittingAlgo algo;
-    bool enablePower = false;
     QString iconName;
   };
 

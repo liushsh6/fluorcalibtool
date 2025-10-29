@@ -3,6 +3,7 @@
 #include <QtCore>
 #include <QtGui>
 #include <cstring>
+#include <string>
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/ItemPo.h"
@@ -345,11 +346,16 @@ public:
           std::memcpy(buf.data.data(), fitPtr->m_calibPara.constData(),
                       buf.size);
           if (calibPtr->deserialise(buf)) {
-            paramsStr = QString::fromStdString(calibPtr->toString());
+            const std::string doc = calibPtr->toString();
+            paramsStr =
+                QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size()));
           }
         }
 
-        r += kv(tr("参数"), paramsStr, 10, 30);
+        const QString paramRendered =
+            paramsStr.isEmpty() ? esc(tr("无参数")) : paramsStr;
+        r += QString("<td width=\"%1\"><b>%2</b></td><td width=\"%3\">%4</td>")
+                 .arg(pct(10), esc(tr("参数")), pct(30), paramRendered);
         h += trrow(r);
         h += "</table>\n\n";
 

@@ -84,7 +84,10 @@ struct Entry {
 };
 
 // 为每个模型生成构造/析构包装
-template <typename T> static void placement_ctor(void *p) { ::new (p) T(); }
+template <typename T> static void placement_ctor(void *p) {
+  ::new (p) T();
+}
+
 template <typename T> static void placement_dtor(void *p) {
   reinterpret_cast<T *>(p)->~T();
 }

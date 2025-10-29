@@ -57,10 +57,27 @@
         <string>拟合点</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_4">
-        <item row="3" column="2">
+        <item row="2" column="2">
          <widget class="QPushButton" name="btnFitting">
           <property name="text">
            <string>拟合曲线</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0" colspan="3">
+         <widget class="QTableView" name="tableViewCalib"/>
+        </item>
+        <item row="2" column="1">
+         <widget class="QPushButton" name="btnAutoSort">
+          <property name="text">
+           <string>自动排序</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QPushButton" name="btnClearFP">
+          <property name="text">
+           <string>清空</string>
           </property>
          </widget>
         </item>
@@ -84,57 +101,6 @@
            </widget>
           </item>
          </layout>
-        </item>
-        <item row="3" column="0">
-         <widget class="QPushButton" name="btnClearFP">
-          <property name="text">
-           <string>清空</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="0" colspan="3">
-         <widget class="QTableView" name="tableViewCalib"/>
-        </item>
-        <item row="1" column="0" colspan="3">
-         <layout class="QHBoxLayout" name="horizontalLayout_2">
-          <item>
-           <widget class="QLabel" name="label_6">
-            <property name="text">
-             <string>幂数：</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QSpinBox" name="sbxPower">
-            <property name="minimum">
-             <number>3</number>
-            </property>
-            <property name="maximum">
-             <number>10</number>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="horizontalSpacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-         </layout>
-        </item>
-        <item row="3" column="1">
-         <widget class="QPushButton" name="btnAutoSort">
-          <property name="text">
-           <string>自动排序</string>
-          </property>
-         </widget>
         </item>
        </layout>
       </widget>
