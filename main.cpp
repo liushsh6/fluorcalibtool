@@ -5,8 +5,10 @@
 #include "Settings/LogCfg.h"
 #include "Settings/SysCfg.h"
 
-static QTranslator* installStartupTranslator(QApplication& app) {
-  auto* translator = new QTranslator(&app);  // 保持全程有效
+#include "Public/Widgets/AppWideDelegateInstaller.hpp"
+
+static QTranslator *installStartupTranslator(QApplication &app) {
+  auto *translator = new QTranslator(&app); // 保持全程有效
 
   auto lang = cfg::App::instance().read<SysCfg>().m_language;
 
@@ -27,7 +29,7 @@ static QTranslator* installStartupTranslator(QApplication& app) {
   return translator;
 }
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[]) {
   QApplication app(argc, argv);
 
   cfg::App::instance().setFileName("config.ini");
@@ -35,8 +37,10 @@ int main(int argc, char* argv[]) {
   cfg::App::instance().createSettings<DbgCfg>("Debug");
   cfg::App::instance().createSettings<LogCfg>("Logger");
 
-  QTranslator* bootTranslator = installStartupTranslator(app);
+  QTranslator *bootTranslator = installStartupTranslator(app);
   Q_UNUSED(bootTranslator);
+
+  static AppWideDelegateInstaller _roundedInstaller(nullptr, 4, 2, 25);
 
   MainWindow w;
   w.show();

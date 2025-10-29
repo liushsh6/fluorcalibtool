@@ -463,6 +463,9 @@
       </item>
       <item row="2" column="0" colspan="2">
        <widget class="QListView" name="listViewSamp">
+        <property name="mouseTracking">
+         <bool>true</bool>
+        </property>
         <property name="focusPolicy">
          <enum>Qt::StrongFocus</enum>
         </property>

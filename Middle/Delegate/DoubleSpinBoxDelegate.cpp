@@ -21,6 +21,7 @@ QWidget *DoubleSpinBoxDelegate::createEditor(QWidget *parent,
   QDoubleSpinBox *editor = new QDoubleSpinBox(parent);
   editor->setMaximum(2550);
   editor->setRange(m_min, m_max);
+  editor->setButtonSymbols(QAbstractSpinBox::NoButtons);
   return editor;
 }
 

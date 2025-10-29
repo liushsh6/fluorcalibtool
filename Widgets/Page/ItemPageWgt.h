@@ -42,6 +42,7 @@ class ItemPageWgt : public IPageWidget {
   void on_btnDelSt_clicked();
 
  private:
+ void initUi();
   void initTable();
 
   void bindUiToItem();

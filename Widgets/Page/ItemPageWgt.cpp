@@ -416,11 +416,11 @@ void ItemPageWgt::initTable() {
       {(int)SampType::Cat, tr("猫")},
       {(int)SampType::Dog, tr("狗")},
   };
-  auto *listDeleg = new ComboBoxDelegate(sampleItems);
+  auto *listDeleg =
+      new ComboBoxDelegate(sampleItems, ui->listViewSamp, /*minRowHeight=*/25);
   ui->listViewSamp->setItemDelegateForColumn(0, listDeleg);
   ui->listViewSamp->setModel(m_sampTypeModel);
 
-  ui->listViewSamp->setStyleSheet("QListView::item { border: none; }");
 }
 
 void ItemPageWgt::adjustSubItemCount(int newCount) {

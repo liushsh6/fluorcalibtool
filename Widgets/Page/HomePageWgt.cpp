@@ -39,6 +39,8 @@ void HomePageWgt::initTable() {
 
   ui->tableView->setItemDelegateForColumn(0, delegateDevType);
   ui->tableView->setItemDelegateForColumn(1, new LineEditDelegate());
+  ui->tableView->setItemDelegateForColumn(2, new LineEditDelegate());
+  ui->tableView->setItemDelegateForColumn(3, new LineEditDelegate());
   ui->tableView->setItemDelegateForColumn(4, new LineEditDelegate());
   ui->tableView->setItemDelegateForColumn(5, new LineEditDelegate());
 

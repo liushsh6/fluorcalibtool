@@ -10,6 +10,7 @@ QWidget *SpinBoxDelegate::createEditor(QWidget *parent,
                                        const QModelIndex &index) const {
   QSpinBox *editor = new QSpinBox(parent);
   editor->setMaximum(600);
+  editor->setButtonSymbols(QAbstractSpinBox::NoButtons);
   return editor;
 }
 

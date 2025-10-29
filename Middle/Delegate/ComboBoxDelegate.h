@@ -5,14 +5,16 @@
 #include <QComboBox>
 #include <QStyle>
 #include <QStyledItemDelegate>
+#include <QSizePolicy>
 
 class ComboBoxDelegate : public QStyledItemDelegate {
   Q_OBJECT
  public:
   // 使用 QList<QPair<显示文本, 用户数据>> 初始化
   explicit ComboBoxDelegate(const QMap<QVariant, QString>& items,
-                            QObject* parent = nullptr)
-      : QStyledItemDelegate(parent), m_valueToText(items) {}
+                            QObject* parent = nullptr, int minRowHeight = 25)
+      : QStyledItemDelegate(parent), m_valueToText(items),
+        m_minRowHeight(minRowHeight) {}
 
   QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option,
                         const QModelIndex& index) const override {
@@ -20,6 +22,10 @@ class ComboBoxDelegate : public QStyledItemDelegate {
     for (const auto& key : m_valueToText.keys()) {
       editor->addItem(m_valueToText[key], key);
     }
+
+    editor->setMinimumHeight(m_minRowHeight);
+    editor->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    editor->setProperty("embeddedViewCombo", true);
 
     auto* self = const_cast<ComboBoxDelegate*>(this);
 
@@ -66,9 +72,38 @@ class ComboBoxDelegate : public QStyledItemDelegate {
     style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, widget);
   }
 
+  QSize sizeHint(const QStyleOptionViewItem& option,
+                 const QModelIndex& index) const override {
+    QStyleOptionViewItem opt(option);
+    initStyleOption(&opt, index);
+    QSize size = QStyledItemDelegate::sizeHint(opt, index);
+    if (size.height() < m_minRowHeight) {
+      size.setHeight(m_minRowHeight);
+    }
+    return size;
+  }
+
+  void updateEditorGeometry(QWidget* editor,
+                            const QStyleOptionViewItem& option,
+                            const QModelIndex& index) const override {
+    QStyleOptionViewItem opt(option);
+    initStyleOption(&opt, index);
+    const QWidget* widget = opt.widget;
+    const QStyle* style = widget ? widget->style() : QApplication::style();
+    QRect rect = style->subElementRect(QStyle::SE_ItemViewItemText, &opt, widget);
+    if (!rect.isValid())
+      rect = opt.rect;
+    int height = rect.height();
+    if (height < m_minRowHeight) {
+      height = m_minRowHeight;
+      rect.setHeight(height);
+    }
+    editor->setGeometry(rect);
+    editor->setFixedHeight(height);
+  }
+
   // 动态更新选项
   void updateItems(const QList<QPair<QString, QVariant>>& newItems) {
-    ComboBoxDelegate::updateItems(newItems);
     m_valueToText.clear();
     for (const auto& item : newItems) {
       m_valueToText[item.second] = item.first;
@@ -77,6 +112,7 @@ class ComboBoxDelegate : public QStyledItemDelegate {
 
  private:
   QMap<QVariant, QString> m_valueToText;
+  int m_minRowHeight;
 };
 
 #endif  // COMBOBOXDELEGATE_H

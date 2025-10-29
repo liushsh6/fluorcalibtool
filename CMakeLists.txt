@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.20)
-project(FluorCalibTool VERSION 1.7 LANGUAGES C CXX)
+project(FluorCalibTool VERSION 2.0 LANGUAGES C CXX)
 
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/version.hpp.in
@@ -215,6 +215,10 @@ set(HDRS
     Public/Widgets/ClickableLabel.h
     Public/Widgets/NetWorkEdit.h
     Public/Widgets/ToggleButton.h
+    Public/Widgets/RoundedItemDelegate.hpp
+    Public/Widgets/AppWideDelegateInstaller.hpp
+
+
     Widgets/Dialog/InstrConnDlg.h
     Widgets/Dialog/LoginDlg.h
     Widgets/Dialog/NewItemDlg.h
