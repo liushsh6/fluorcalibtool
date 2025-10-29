@@ -3,6 +3,7 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QStyle>
 #include <QStyledItemDelegate>
 
 class ComboBoxDelegate : public QStyledItemDelegate {
@@ -60,8 +61,9 @@ class ComboBoxDelegate : public QStyledItemDelegate {
     initStyleOption(&opt, index);
     opt.text = displayText;
 
-    QApplication::style()->drawControl(QStyle::CE_ItemViewItem, &opt, painter,
-                                       nullptr);
+    const QWidget* widget = opt.widget;
+    const QStyle* style = widget ? widget->style() : QApplication::style();
+    style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, widget);
   }
 
   // 动态更新选项

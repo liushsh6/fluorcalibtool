@@ -12,6 +12,19 @@
         <file>Res/theme/light/other/down.svg</file>
         <file>Res/theme/light/other/down_disable.svg</file>
 
+
+        <file>Res/theme/dark/nav/calib.svg</file>
+        <file>Res/theme/dark/nav/card.svg</file>
+        <file>Res/theme/dark/nav/edit.svg</file>
+        <file>Res/theme/dark/nav/home.svg</file>
+        <file>Res/theme/dark/nav/measure.svg</file>
+        <file>Res/theme/dark/nav/debug.svg</file>
+        <file>Res/theme/dark/nav/test.svg</file>
+
+        <file>Res/theme/dark/other/refresh.svg</file>
+        <file>Res/theme/dark/other/down.svg</file>
+        <file>Res/theme/dark/other/down_disable.svg</file>
+
         <file>Res/calibfit/1.line.svg</file>
         <file>Res/calibfit/2.poly.svg</file>
         <file>Res/calibfit/3.spline.svg</file>
@@ -31,7 +44,7 @@
         <file>Res/theme/vs2017_light.qss</file>
 
         <file>Res/csszxsw.png</file>
-        
+
         <file>Res/html/itemInfo.html</file>
 
         <file>Res/lan/en_US.qm</file>

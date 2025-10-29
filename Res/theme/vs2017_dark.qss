@@ -1,24 +1,64 @@
-/* Visual Studio 2017 Dark inspired palette */
+/******************************************************
+ * Visual Studio 2017 Dark inspired palette (for maintenance)
+ * —— 仅为维护方便的注释，不改变含义，实际值仍然写在规则里 ——
+ * Primary / Accent
+ *   ACCENT                 = #007acc
+ *   ACCENT_SELECT          = #094771
+ * Base Text & Surfaces
+ *   FG                     = #d4d4d4
+ *   BG_APP                 = #1e1e1e
+ *   BG_MENUBAR             = #2d2d30
+ *   BG_MENU/TOOLTIP        = #252526
+ * Neutrals / Lines
+ *   LINE                   = #3f3f46
+ *   LINE_DISABLED          = #2f2f33
+ * Buttons
+ *   BTN_BG                 = #2d2d30
+ *   BTN_HOVER_BG           = #3f3f46
+ * Disabled / Readonly
+ *   DISABLED_FG            = #5c6670
+ *   DISABLED_BG            = #141414
+ *   READONLY_BG            = #1d1d1e
+ * Nav Panel (Qt Creator-like)
+ *   NAV_BG                 = #31363b
+ *   NAV_BORDER             = #232629
+ *   NAV_HOVER_BG           = #3d434a
+ *   NAV_LEFT_ACCENT        = #3daee9
+ *   NAV_TEXT               = #eff0f1
+ ******************************************************/
+
+/* ========== 0. 基础 / Base ==========
+   全局文字颜色与选择态、禁用态
+-------------------------------------------------- */
 QWidget {
     background-color: #1e1e1e;
+    /* BG_APP */
     color: #d4d4d4;
+    /* FG */
     selection-background-color: #007acc;
+    /* ACCENT */
     selection-color: #ffffff;
 }
 
 QWidget:disabled {
     color: #5c6670;
+    /* DISABLED_FG */
 }
 
 QMainWindow,
 QDialog {
     background-color: #1e1e1e;
+    /* BG_APP */
 }
 
+/* ========== 1. 菜单栏 / MenuBar & Menu ========== */
 QMenuBar {
     background-color: #2d2d30;
+    /* BG_MENUBAR */
     color: #d4d4d4;
     border: 0px;
+    border-bottom: 1px solid #3f3f46;
+    /* LINE */
 }
 
 QMenuBar::item {
@@ -28,13 +68,16 @@ QMenuBar::item {
 }
 
 QMenuBar::item:selected {
-    background: #3f3f46;
+    background: #094771;
+    /* ACCENT_SELECT */
 }
 
 QMenu {
     background-color: #252526;
+    /* BG_MENU/TOOLTIP */
     color: #d4d4d4;
     border: 1px solid #3f3f46;
+    /* LINE */
     padding: 4px;
 }
 
@@ -45,66 +88,166 @@ QMenu::item {
 
 QMenu::item:selected {
     background-color: #094771;
-    color: #ffffff;
+    /* ACCENT_SELECT */
 }
 
+/* ========== 2. 提示 & 状态栏 / Tooltip & StatusBar ========== */
 QToolTip {
     background-color: #252526;
+    /* BG_MENU/TOOLTIP */
     color: #d4d4d4;
     border: 1px solid #007acc;
+    /* ACCENT */
 }
 
 QStatusBar {
     background-color: #1e1e1e;
+    /* BG_APP */
     border-top: 1px solid #3f3f46;
+    /* LINE */
     color: #d4d4d4;
 }
 
+/* ========== 3. 按钮 / PushButton & ToolButton ========== */
 QPushButton,
 QToolButton {
     background-color: #2d2d30;
+    /* BTN_BG */
     color: #d4d4d4;
     border: 1px solid #3f3f46;
+    /* LINE */
     border-radius: 4px;
-    padding: 4px 12px;
-    min-height: 31px;
+    min-width: 70px;
+    min-height: 26px;
+
+    padding:0;
 }
 
 QPushButton:hover,
 QToolButton:hover {
     background-color: #3f3f46;
+    /* BTN_HOVER_BG */
 }
 
 QPushButton:pressed,
 QToolButton:pressed,
 QToolButton:checked {
     background-color: #007acc;
-    color: #ffffff;
+    /* ACCENT */
     border: 1px solid #007acc;
+    /* ACCENT */
+    color: #ffffff;
 }
 
-QToolButton {
-    padding: 6px 12px;
+QPushButton:disabled,
+QToolButton:disabled {
+    background-color: #1d1d1f;
+    border: 1px solid #2f2f33;
+    /* LINE_DISABLED */
+    color: #5c6670;
+    /* DISABLED_FG */
 }
 
+/* ========== 4. 输入控件与通用视图 / Inputs & Views ========== */
 QLineEdit,
 QTextEdit,
 QPlainTextEdit,
 QSpinBox,
 QDoubleSpinBox,
 QComboBox,
+QDateEdit,
 QListView,
 QTreeView,
 QTableView,
 QTableWidget {
     background-color: #1e1e1e;
+    /* BG_APP */
     color: #d4d4d4;
     border: 1px solid #3f3f46;
-    selection-background-color: #094771;
+    /* LINE */
+    border-radius: 4px;
+    selection-background-color: #007acc;
+    /* ACCENT */
     selection-color: #ffffff;
-    min-height: 31px;
+    min-height: 25px;
+    padding-left: 4px;
+    padding-right: 4px;
 }
 
+/* 视图内边距 */
+QListView,
+QTreeView,
+QTableView {
+    padding: 2px 4px;
+}
+
+/* 行项基础形态 */
+QListView::item,
+QTreeView::item,
+QTableView::item {
+    border-radius: 4px;
+    min-height: 25px;
+    border: 1px solid transparent;
+}
+
+/* 行项间距（仅 ListView 明确） */
+QListView::item {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+/* 行项状态：选中/悬停/焦点 */
+QListView::item:selected,
+QTreeView::item:selected,
+QTableView::item:selected {
+    color: #ffffff;
+    background-color: #007acc;
+    /* ACCENT */
+}
+
+QListView::item:hover,
+QTreeView::item:hover,
+QTableView::item:hover {
+    background-color: #3f3f46;
+    /* BTN_HOVER_BG */
+}
+
+QListView::item:focus,
+QTreeView::item:focus,
+QTableView::item:focus {
+    color: #ffffff;
+    background-color: #007acc;
+    /* ACCENT */
+}
+
+/* 输入类：hover / focus 边框高亮 */
+QLineEdit:hover,
+QTextEdit:hover,
+QPlainTextEdit:hover,
+QSpinBox:hover,
+QDoubleSpinBox:hover,
+QComboBox:hover,
+QDateEdit:hover {
+    border: 1px solid #007acc;
+    /* ACCENT */
+    background-color: #1e1e1e;
+    /* BG_APP */
+}
+
+QLineEdit:focus,
+QTextEdit:focus,
+QPlainTextEdit:focus,
+QSpinBox:focus,
+QDoubleSpinBox:focus,
+QComboBox:focus,
+QDateEdit:focus {
+    border: 1px solid #007acc;
+    /* ACCENT */
+    background-color: #1e1e1e;
+    /* BG_APP */
+}
+
+/* 输入类禁用态 */
 QLineEdit:disabled,
 QTextEdit:disabled,
 QPlainTextEdit:disabled,
@@ -114,37 +257,94 @@ QComboBox:disabled,
 QListView:disabled,
 QTreeView:disabled,
 QTableView:disabled,
+QDateEdit:disabled,
 QTableWidget:disabled {
     background-color: #141414;
+    /* DISABLED_BG */
     color: #5c6670;
+    /* DISABLED_FG */
     border: 1px solid #2f2f33;
+    /* LINE_DISABLED */
 }
 
+/* 只读态 */
 QLineEdit[readonly="true"],
 QTextEdit[readonly="true"],
 QPlainTextEdit[readonly="true"],
 QSpinBox[readOnly="true"],
-QDoubleSpinBox[readOnly="true"] {
+QDoubleSpinBox[readOnly="true"],
+QDateEdit[readOnly="true"] {
     background-color: #1d1d1e;
+    /* READONLY_BG */
 }
 
+/* 下拉弹出视图 */
 QComboBox QAbstractItemView {
     background-color: #252526;
-    color: #d4d4d4;
-    selection-background-color: #094771;
+    /* BG_MENU/TOOLTIP */
+    border: 1px solid #3f3f46;
+    /* LINE */
+    selection-background-color: #007acc;
+    /* ACCENT */
 }
 
+/* 嵌入式下拉（属性 embeddedViewCombo） */
+QComboBox[embeddedViewCombo="true"] {
+    border: none;
+    background-color: transparent;
+    padding-left: 4px;
+    padding-right: 24px;
+}
+
+QComboBox[embeddedViewCombo="true"]::drop-down {
+    border: none;
+    width: 24px;
+    background: transparent;
+}
+
+QComboBox[embeddedViewCombo="true"]::down-arrow {
+    image: url(:/Res/theme/dark/other/down.svg);
+}
+
+QComboBox[embeddedViewCombo="true"]::down-arrow:pressed,
+QComboBox[embeddedViewCombo="true"]::down-arrow:disabled {
+    image: url(:/Res/theme/dark/other/down_disable.svg);
+}
+
+/* ========== 5. 表头与表角 / Header & Corner ========== */
 QHeaderView::section {
-    background-color: #2d2d30;
+    background-color: #1e1e1e;
+    /* BG_APP */
     color: #d4d4d4;
     padding: 4px;
     border: 0px;
+    border-bottom: 1px solid #3f3f46;
+    /* LINE */
+    border-right: 1px solid #3f3f46;
+    /* LINE */
 }
 
+QTableCornerButton::section {
+    background-color: #1e1e1e;
+    /* BG_APP */
+    border-top-left-radius: 4px;
+    border-bottom: 1px solid #3f3f46;
+    /* LINE */
+    border-right: 1px solid #3f3f46;
+    /* LINE */
+}
+
+QTableCornerButton::section:pressed {
+    background-color: #094771;
+    /* ACCENT_SELECT */
+}
+
+/* ========== 6. 分组框 / GroupBox ========== */
 QGroupBox {
     border: 1px solid #3f3f46;
+    /* LINE */
     border-radius: 4px;
-    margin-top: 8px;
+    margin-top: 15px;
 }
 
 QGroupBox::title {
@@ -153,34 +353,56 @@ QGroupBox::title {
     padding: 0 8px;
 }
 
+/* ========== 7. 标签页 / Tabs ========== */
 QTabWidget::pane {
     border: 1px solid #3f3f46;
+    /* LINE */
+    background: #1e1e1e;
+    /* BG_APP */
 }
 
 QTabBar::tab {
     background: #2d2d30;
+    /* BG_MENUBAR */
     color: #d4d4d4;
     border: 1px solid #3f3f46;
+    /* LINE */
     padding: 6px 12px;
     border-bottom: 0px;
     min-width: 90px;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    margin-right: 2px;
+}
+
+QTabBar::tab:hover {
+    background: #3f3f46;
+    /* BTN_HOVER_BG */
 }
 
 QTabBar::tab:selected {
     background: #1e1e1e;
+    /* BG_APP */
+    color: #d4d4d4;
+    border-color: #3f3f46;
+    /* LINE */
     border-bottom: 1px solid #1e1e1e;
+    /* 与 pane 融合 (BG_APP) */
 }
 
+/* ========== 8. 滚动条 / ScrollBars ========== */
 QScrollBar:vertical {
     background: #1e1e1e;
+    /* BG_APP */
     width: 12px;
     margin: 0px;
 }
 
 QScrollBar::handle:vertical {
     background: #3f3f46;
+    /* LINE */
     min-height: 20px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 
 QScrollBar::add-line:vertical,
@@ -191,6 +413,7 @@ QScrollBar::sub-line:vertical {
 
 QScrollBar:horizontal {
     background: #1e1e1e;
+    /* BG_APP */
     height: 12px;
     margin: 0px;
 }
@@ -198,7 +421,7 @@ QScrollBar:horizontal {
 QScrollBar::handle:horizontal {
     background: #3f3f46;
     min-width: 20px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 
 QScrollBar::add-line:horizontal,
@@ -207,20 +430,7 @@ QScrollBar::sub-line:horizontal {
     width: 0px;
 }
 
-QProgressBar {
-    background: #2d2d30;
-    border: 1px solid #3f3f46;
-    border-radius: 3px;
-    text-align: center;
-    color: #d4d4d4;
-}
-
-QProgressBar::chunk {
-    background-color: #007acc;
-    border-radius: 3px;
-}
-
-/* Navigation panel styled like Qt Creator */
+/* ========== 9. 左侧导航面板 / Navigation Panel (Qt Creator-like) ========== */
 QWidget#navPanel {
     background-color: #31363b;
     border-right: 1px solid #232629;
@@ -228,17 +438,17 @@ QWidget#navPanel {
 
 QWidget#navPanel QToolButton {
     background: transparent;
-    color: #eff0f1;
+    color: #ffffff;
     border: none;
     border-left: 4px solid transparent;
-    padding: 12px 6px 10px 6px;
+    padding: 6px 0 4px 0;
     margin: 0;
+    margin-bottom: 1px;
     text-align: center;
 }
 
 QWidget#navPanel QToolButton:hover {
     background-color: #3d434a;
-    border-left-color: #3daee9;
 }
 
 QWidget#navPanel QToolButton:checked,
@@ -249,9 +459,12 @@ QWidget#navPanel QToolButton:pressed {
 }
 
 QWidget#navPanel QToolButton:disabled {
-    color: #50575f;
+    color: #5c6670;
+    /* DISABLED_FG */
     border-left-color: transparent;
 }
+
+/* ========== 10. 通用下拉框箭头 / Generic ComboBox Arrow ========== */
 QComboBox {
     padding-right: 28px;
 }
@@ -264,18 +477,47 @@ QComboBox::drop-down {
 }
 
 QComboBox::down-arrow {
-    image: url(:/Res/other/combobox.svg);
     width: 12px;
     height: 12px;
+    subcontrol-position: center;
+    image: url(:/Res/theme/dark/other/down.svg);
 }
 
-QComboBox:disabled::down-arrow {
-    image: url(:/Res/other/combobox.svg);
+QComboBox::down-arrow:pressed {
+    image: url(:/Res/theme/dark/other/down_disable.svg);
 }
 
-QPushButton:disabled,
-QToolButton:disabled {
-    background-color: #1d1d1f;
-    border: 1px solid #2f2f33;
-    color: #5c6670;
+QComboBox::down-arrow:disabled {
+    image: url(:/Res/theme/dark/other/down_disable.svg);
+}
+
+/* ========== 11. 图标绑定 / Icons ========== */
+/* 导航栏图标 */
+QToolButton#tbtnHome {
+    qproperty-icon: url(:/Res/theme/dark/nav/home.svg);
+}
+
+QToolButton#tbtnItem {
+    qproperty-icon: url(:/Res/theme/dark/nav/edit.svg);
+}
+
+QToolButton#tbtnTest {
+    qproperty-icon: url(:/Res/theme/dark/nav/measure.svg);
+}
+
+QToolButton#tbtnFitting {
+    qproperty-icon: url(:/Res/theme/dark/nav/calib.svg);
+}
+
+QToolButton#tbtnGenerate {
+    qproperty-icon: url(:/Res/theme/dark/nav/card.svg);
+}
+
+QToolButton#tbtnDebug {
+    qproperty-icon: url(:/Res/theme/dark/nav/debug.svg);
+}
+
+/* 其他图标 */
+QToolButton#tbtnRefreshPort {
+    qproperty-icon: url(:/Res/theme/dark/other/refresh.svg);
 }

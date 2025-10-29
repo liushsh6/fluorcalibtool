@@ -14,32 +14,13 @@
 #include "Widgets/Widget/SubItemWgt.h"
 #include "ui_ItemPageWgt.h"
 
+#include "Public/Widgets/RoundedItemDelegate.hpp"
+
 ItemPageWgt::ItemPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::ItemPageWgt) {
   ui->setupUi(this);
 
-  QRegularExpression re(QStringLiteral("^[A-Za-z0-9_-]+$"),
-                        QRegularExpression::UseUnicodePropertiesOption);
-  QRegularExpression re_with_cn(QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
-                                QRegularExpression::UseUnicodePropertiesOption);
-  ui->letBatch->setValidator(new QRegularExpressionValidator(re, this));
-  ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
-  ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
-
-  m_subItemWgtVect.append(new SubItemWgt());
-  m_subItemWgtVect.append(new SubItemWgt());
-  m_subItemWgtVect.append(new SubItemWgt());
-  connect(m_subItemWgtVect[0], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::setValueChange);
-  connect(m_subItemWgtVect[1], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::setValueChange);
-  connect(m_subItemWgtVect[2], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::setValueChange);
-
-  // ui->tabWidget->addTab(m_subItemWgtVect[0], tr("T1"));
-  // ui->tabWidget->addTab(m_subItemWgtVect[1], tr("T2"));
-  // ui->tabWidget->addTab(m_subItemWgtVect[2], tr("T3"));
-
+  this->initUi();
   this->initTable();
   this->bindUiToItem();
 }
@@ -88,7 +69,8 @@ void ItemPageWgt::onEnter(EPageModel) {
 }
 
 bool ItemPageWgt::onLeave(EPageModel next) {
-  if (!ensureValidOrWarn()) return false;
+  if (!ensureValidOrWarn())
+    return false;
 
   // 3.没有修改数据可直接退出
   if (!isChangeData()) {
@@ -111,18 +93,19 @@ bool ItemPageWgt::onLeave(EPageModel next) {
   msgBox.exec();
 
   if (msgBox.clickedButton() == btnSave) {
-    this->doSave();  // 执行保存逻辑
+    this->doSave(); // 执行保存逻辑
   } else if (msgBox.clickedButton() == btnExit) {
-    this->giveUp();  // 退出而不保存
+    this->giveUp(); // 退出而不保存
   } else if (msgBox.clickedButton() == btnEdit) {
-    return false;  // 不退出
+    return false; // 不退出
   }
 
   return true;
 }
 
 void ItemPageWgt::save() {
-  if (!ensureValidOrWarn()) return;
+  if (!ensureValidOrWarn())
+    return;
   this->doSave();
 }
 
@@ -132,41 +115,46 @@ void ItemPageWgt::giveUp() {
   m_delPeakVect.clear();
   m_delSubItemVect.clear();
   m_delSampTypeVect.clear();
-  for (auto subWgt : m_subItemWgtVect) subWgt->clearDelRangeVect();
+  for (auto subWgt : m_subItemWgtVect)
+    subWgt->clearDelRangeVect();
 
   IPageWidget::giveUp();
 }
 
 void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (!item || !ptr) return;
+  if (!item || !ptr)
+    return;
 
   int row = item->row();
-  if (row >= ptr->m_peakPtrVect.size()) return;
+  if (row >= ptr->m_peakPtrVect.size())
+    return;
 
   auto rp = ptr->m_peakPtrVect[row];
   switch (item->column()) {
-    case 0:
-      rp->m_startPos = item->data(Qt::DisplayRole).toInt();
-      break;
-    case 1:
-      rp->m_endPos = item->data(Qt::DisplayRole).toInt();
-      break;
-    case 2:
-      rp->m_number = item->data(Qt::DisplayRole).toInt();
-      break;
-    default:
-      break;
+  case 0:
+    rp->m_startPos = item->data(Qt::DisplayRole).toInt();
+    break;
+  case 1:
+    rp->m_endPos = item->data(Qt::DisplayRole).toInt();
+    break;
+  case 2:
+    rp->m_number = item->data(Qt::DisplayRole).toInt();
+    break;
+  default:
+    break;
   }
   this->setValueChange();
 }
 
 void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (!item || !ptr) return;
+  if (!item || !ptr)
+    return;
 
   int row = item->row();
-  if (row >= ptr->sampTypeCount()) return;
+  if (row >= ptr->sampTypeCount())
+    return;
 
   auto rp = ptr->sampTypeAt(row);
 
@@ -183,7 +171,8 @@ void ItemPageWgt::bindUiToItem() {
     connect(
         le, &QLineEdit::textChanged, this,
         [ptrGetter, member, this](const QString &v) {
-          if (auto p = ptrGetter()) p.data()->*member = v;
+          if (auto p = ptrGetter())
+            p.data()->*member = v;
           this->setValueChange();
         },
         Qt::UniqueConnection);
@@ -193,7 +182,8 @@ void ItemPageWgt::bindUiToItem() {
     connect(
         sb, qOverload<int>(&QSpinBox::valueChanged), this,
         [ptrGetter, member, this](int v) {
-          if (auto p = ptrGetter()) p.data()->*member = static_cast<quint32>(v);
+          if (auto p = ptrGetter())
+            p.data()->*member = static_cast<quint32>(v);
 
           this->setValueChange();
         },
@@ -204,7 +194,8 @@ void ItemPageWgt::bindUiToItem() {
     connect(
         ck, &QCheckBox::toggled, this,
         [ptrGetter, member, this](bool b) {
-          if (auto p = ptrGetter()) p.data()->*member = b;
+          if (auto p = ptrGetter())
+            p.data()->*member = b;
 
           this->setValueChange();
         },
@@ -215,7 +206,8 @@ void ItemPageWgt::bindUiToItem() {
     connect(
         de, &QDateEdit::dateChanged, this,
         [ptrGetter, member, this](const QDate &d) {
-          if (auto p = ptrGetter()) p.data()->*member = d;
+          if (auto p = ptrGetter())
+            p.data()->*member = d;
 
           this->setValueChange();
         },
@@ -241,7 +233,8 @@ void ItemPageWgt::bindUiToItem() {
   connect(
       ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
       [ptrGetter, this](int idx) {
-        if (auto p = ptrGetter()) p->m_peakAlgor = static_cast<PeakAlgor>(idx);
+        if (auto p = ptrGetter())
+          p->m_peakAlgor = static_cast<PeakAlgor>(idx);
 
         this->setValueChange();
       },
@@ -256,7 +249,8 @@ void ItemPageWgt::bindUiToItem() {
   connect(
       ui->cbbTopType, qOverload<int>(&QComboBox::currentIndexChanged), this,
       [ptrGetter, this](int idx) {
-        if (auto p = ptrGetter()) p->m_topPeakType = static_cast<PeakType>(idx);
+        if (auto p = ptrGetter())
+          p->m_topPeakType = static_cast<PeakType>(idx);
 
         this->setValueChange();
       },
@@ -347,6 +341,35 @@ void ItemPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
   emit valueChange();
 }
 
+void ItemPageWgt::initUi() {
+  // 圆角子项目
+  // ui->listViewSamp->setItemDelegate(new RoundedItemDelegate());
+  ui->listViewSamp->viewport()->setMouseTracking(true);
+
+  // 限制输入
+  QRegularExpression re(QStringLiteral("^[A-Za-z0-9_-]+$"),
+                        QRegularExpression::UseUnicodePropertiesOption);
+  QRegularExpression re_with_cn(QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
+                                QRegularExpression::UseUnicodePropertiesOption);
+  ui->letBatch->setValidator(new QRegularExpressionValidator(re, this));
+  ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
+  ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
+
+  m_subItemWgtVect.append(new SubItemWgt());
+  m_subItemWgtVect.append(new SubItemWgt());
+  m_subItemWgtVect.append(new SubItemWgt());
+  connect(m_subItemWgtVect[0], &SubItemWgt::valueChange, this,
+          &ItemPageWgt::setValueChange);
+  connect(m_subItemWgtVect[1], &SubItemWgt::valueChange, this,
+          &ItemPageWgt::setValueChange);
+  connect(m_subItemWgtVect[2], &SubItemWgt::valueChange, this,
+          &ItemPageWgt::setValueChange);
+
+  // ui->tabWidget->addTab(m_subItemWgtVect[0], tr("T1"));
+  // ui->tabWidget->addTab(m_subItemWgtVect[1], tr("T2"));
+  // ui->tabWidget->addTab(m_subItemWgtVect[2], tr("T3"));
+}
+
 void ItemPageWgt::initTable() {
   m_peakModel = new QStandardItemModel(m_peakMax, 3, this);
   m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
@@ -402,11 +425,12 @@ void ItemPageWgt::initTable() {
 
 void ItemPageWgt::adjustSubItemCount(int newCount) {
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
-  if (!itemPtr) return;
+  if (!itemPtr)
+    return;
 
   int oldCount = itemPtr->m_subItemPtrVect.size();
 
-  if (newCount > oldCount) {  // 追加
+  if (newCount > oldCount) { // 追加
     for (int i = oldCount; i < newCount; ++i) {
       SubItemPtr subPtr;
       if (!m_delSubItemVect.isEmpty()) {
@@ -433,7 +457,7 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
 
       m_subItemWgtVect[i]->setSubItemPtr(subPtr);
     }
-  } else if (newCount < oldCount) {  // 删除多余
+  } else if (newCount < oldCount) { // 删除多余
     for (int i = oldCount - 1; i >= newCount; --i) {
       SubItemPtr subPtr = itemPtr->m_subItemPtrVect.takeLast();
       m_delSubItemVect.append(subPtr);
@@ -455,27 +479,33 @@ void ItemPageWgt::doSave() {
 
   for (auto subWgt : m_subItemWgtVect) {
     for (auto range : subWgt->delRangeVect()) {
-      if (range->m_id != -1) delRangeVect.append(range);
+      if (range->m_id != -1)
+        delRangeVect.append(range);
     }
     subWgt->clearDelRangeVect();
   }
 
   for (auto peak : m_delPeakVect) {
-    if (peak->m_id != -1) delPeakVect.append(peak);
+    if (peak->m_id != -1)
+      delPeakVect.append(peak);
   }
 
   for (auto subItem : m_delSubItemVect) {
-    if (subItem->m_id != -1) delSubItemVect.append(subItem);
+    if (subItem->m_id != -1)
+      delSubItemVect.append(subItem);
   }
 
   for (auto sampType : m_delSampTypeVect) {
-    if (sampType->m_id != -1) delSampTypeVect.append(sampType);
+    if (sampType->m_id != -1)
+      delSampTypeVect.append(sampType);
   }
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
   qx::QxSession session;
-  if (!delPeakVect.isEmpty()) session += qx::dao::destroy_by_id(delPeakVect);
-  if (!delRangeVect.isEmpty()) session += qx::dao::destroy_by_id(delRangeVect);
+  if (!delPeakVect.isEmpty())
+    session += qx::dao::destroy_by_id(delPeakVect);
+  if (!delRangeVect.isEmpty())
+    session += qx::dao::destroy_by_id(delRangeVect);
   if (!delSubItemVect.isEmpty())
     session += qx::dao::destroy_by_id(delSubItemVect);
   if (!delSampTypeVect.isEmpty())
@@ -523,10 +553,12 @@ bool ItemPageWgt::ensureValidOrWarn() {
 bool ItemPageWgt::hasDuplicateSampType() const {
   QSet<int> seen;
   for (int row = 0; row < m_sampTypeModel->rowCount(); ++row) {
-    if (ui->listViewSamp->isRowHidden(row)) continue;
+    if (ui->listViewSamp->isRowHidden(row))
+      continue;
     int v = m_sampTypeModel->data(m_sampTypeModel->index(row, 0), Qt::EditRole)
                 .toInt();
-    if (seen.contains(v)) return true;
+    if (seen.contains(v))
+      return true;
     seen.insert(v);
   }
   return false;
@@ -534,7 +566,8 @@ bool ItemPageWgt::hasDuplicateSampType() const {
 
 bool ItemPageWgt::hasInvalidPeakRange() const {
   for (int i = 0; i < m_peakModel->rowCount(); ++i) {
-    if (ui->tableView->isRowHidden(i)) break;  // 你隐藏的是尾部，break OK
+    if (ui->tableView->isRowHidden(i))
+      break; // 你隐藏的是尾部，break OK
     if (m_peakModel->data(m_peakModel->index(i, 0)).toInt() >=
         m_peakModel->data(m_peakModel->index(i, 1)).toInt())
       return true;
@@ -559,11 +592,12 @@ bool ItemPageWgt::hasSampItemName() const {
 
 void ItemPageWgt::adjustPeakCount(int newCount) {
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
-  if (!itemPtr) return;
+  if (!itemPtr)
+    return;
 
   int oldCount = itemPtr->m_peakPtrVect.size();
 
-  if (newCount > oldCount) {  // 追加
+  if (newCount > oldCount) { // 追加
     for (int i = oldCount; i < newCount; ++i) {
       PeakPtr peakPtr;
       if (!m_delPeakVect.isEmpty()) {
@@ -584,7 +618,7 @@ void ItemPageWgt::adjustPeakCount(int newCount) {
       m_peakModel->setData(m_peakModel->index(i, 2), peakPtr->m_number);
       itemPtr->m_peakPtrVect.append(peakPtr);
     }
-  } else if (newCount < oldCount) {  // 删除多余
+  } else if (newCount < oldCount) { // 删除多余
     for (int i = oldCount - 1; i >= newCount; --i) {
       PeakPtr subPtr = itemPtr->m_peakPtrVect.takeLast();
       m_delPeakVect.append(subPtr);
@@ -610,9 +644,11 @@ void ItemPageWgt::on_cbxIsBootom_clicked(bool checked) {
 
 void ItemPageWgt::on_btnAddSt_clicked() {
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
-  if (!itemPtr) return;
+  if (!itemPtr)
+    return;
 
-  if (itemPtr->sampTypeCount() >= 6) return;
+  if (itemPtr->sampTypeCount() >= 6)
+    return;
 
   SampTypePtr stPtr;
   if (!m_delSampTypeVect.isEmpty()) {
@@ -625,9 +661,8 @@ void ItemPageWgt::on_btnAddSt_clicked() {
   }
 
   ui->listViewSamp->setRowHidden(itemPtr->sampTypeCount(), false);
-  m_sampTypeModel->setData(
-      m_sampTypeModel->index(itemPtr->sampTypeCount(), 0),
-      (int)stPtr->m_sampType);
+  m_sampTypeModel->setData(m_sampTypeModel->index(itemPtr->sampTypeCount(), 0),
+                           (int)stPtr->m_sampType);
   // m_sampTypeModel->setData(
   //     m_sampTypeModel->index(itemPtr->sampTypeCount(), 0),
   //     (int)stPtr->m_sampType, Qt::UserRole);
@@ -637,9 +672,11 @@ void ItemPageWgt::on_btnAddSt_clicked() {
 
 void ItemPageWgt::on_btnDelSt_clicked() {
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
-  if (!itemPtr) return;
+  if (!itemPtr)
+    return;
 
-  if (itemPtr->sampTypeCount() <= 1) return;
+  if (itemPtr->sampTypeCount() <= 1)
+    return;
 
   auto stPtr = itemPtr->takeLastSampType();
   m_delSampTypeVect.append(stPtr);
