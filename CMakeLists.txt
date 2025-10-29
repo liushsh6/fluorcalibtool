@@ -27,7 +27,7 @@ endif()
 
 
 # Qt包
-find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets Charts Network SerialPort Sql)
+find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets Charts Network SerialPort Sql Svg)
 
 if(WIN32)
     set(ZLIB_ROOT "${CMAKE_SOURCE_DIR}/ThirdParty/zlib/win")
@@ -333,6 +333,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     Qt5::Network
     Qt5::SerialPort
     Qt5::Sql
+    Qt5::Svg
 
     ZLIB::ZLIB
 

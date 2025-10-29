@@ -31,7 +31,7 @@
      <number>0</number>
     </property>
     <item row="0" column="0">
-     <widget class="QWidget" name="widget" native="true">
+     <widget class="QWidget" name="navPanel" native="true">
       <property name="minimumSize">
        <size>
         <width>80</width>
@@ -39,9 +39,7 @@
        </size>
       </property>
       <property name="styleSheet">
-       <string notr="true">QWidget#widget{
-	border-right:1px solid gray;
-}</string>
+       <string/>
       </property>
       <layout class="QGridLayout" name="gridLayout">
        <property name="leftMargin">
@@ -66,10 +64,6 @@
          </property>
          <property name="text">
           <string>实验</string>
-         </property>
-         <property name="icon">
-          <iconset resource="res.qrc">
-           <normaloff>:/Res/main/test.svg</normaloff>:/Res/main/test.svg</iconset>
          </property>
          <property name="iconSize">
           <size>
@@ -99,10 +93,6 @@
          <property name="text">
           <string>拟合</string>
          </property>
-         <property name="icon">
-          <iconset resource="res.qrc">
-           <normaloff>:/Res/main/fitting.svg</normaloff>:/Res/main/fitting.svg</iconset>
-         </property>
          <property name="iconSize">
           <size>
            <width>30</width>
@@ -128,10 +118,6 @@
          <property name="text">
           <string>调试</string>
          </property>
-         <property name="icon">
-          <iconset resource="res.qrc">
-           <normaloff>:/Res/main/debug.svg</normaloff>:/Res/main/debug.svg</iconset>
-         </property>
          <property name="iconSize">
           <size>
            <width>30</width>
@@ -156,10 +142,6 @@
          </property>
          <property name="text">
           <string>主页</string>
-         </property>
-         <property name="icon">
-          <iconset resource="res.qrc">
-           <normaloff>:/Res/main/home.svg</normaloff>:/Res/main/home.svg</iconset>
          </property>
          <property name="iconSize">
           <size>
@@ -192,10 +174,6 @@
          <property name="text">
           <string>项目</string>
          </property>
-         <property name="icon">
-          <iconset resource="res.qrc">
-           <normaloff>:/Res/main/edit.svg</normaloff>:/Res/main/edit.svg</iconset>
-         </property>
          <property name="iconSize">
           <size>
            <width>30</width>
@@ -223,10 +201,6 @@
          </property>
          <property name="text">
           <string>生成</string>
-         </property>
-         <property name="icon">
-          <iconset resource="res.qrc">
-           <normaloff>:/Res/main/card.svg</normaloff>:/Res/main/card.svg</iconset>
          </property>
          <property name="iconSize">
           <size>
@@ -269,7 +243,7 @@
      <x>0</x>
      <y>0</y>
      <width>853</width>
-     <height>27</height>
+     <height>28</height>
     </rect>
    </property>
    <widget class="QMenu" name="menu">
@@ -284,8 +258,16 @@
      <addaction name="actionEn"/>
      <addaction name="actionSp"/>
     </widget>
+    <widget class="QMenu" name="menuTheme">
+     <property name="title">
+      <string>界面主题</string>
+     </property>
+     <addaction name="actionThemeDark"/>
+     <addaction name="actionThemeLight"/>
+    </widget>
     <addaction name="separator"/>
     <addaction name="menu_2"/>
+    <addaction name="menuTheme"/>
     <addaction name="actionNet"/>
     <addaction name="separator"/>
     <addaction name="actionSave"/>
@@ -335,6 +317,22 @@
    </property>
    <property name="menuRole">
     <enum>QAction::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionThemeDark">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>荧光暗色</string>
+   </property>
+  </action>
+  <action name="actionThemeLight">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>荧光亮色</string>
    </property>
   </action>
   <action name="actionCn">

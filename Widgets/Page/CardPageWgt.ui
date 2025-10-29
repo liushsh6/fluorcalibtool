@@ -236,6 +236,9 @@
         <property name="readOnly">
          <bool>true</bool>
         </property>
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
        </widget>
       </item>
       <item row="0" column="4">
@@ -262,6 +265,9 @@
         </property>
         <property name="readOnly">
          <bool>true</bool>
+        </property>
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
         </property>
         <property name="minimum">
          <number>1</number>

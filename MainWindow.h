@@ -3,8 +3,13 @@
 
 #include <QActionGroup>
 #include <QButtonGroup>
+#include <QColor>
 #include <QMainWindow>
+#include <QPixmap>
+#include <QSize>
+#include <QString>
 #include <QTranslator>
+#include <vector>
 
 #include "Utils/Logger.h"
 #include "Widgets/ClickableLabel.h"
@@ -17,10 +22,12 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
+class QToolButton;
+
 class MainWindow : public QMainWindow {
   Q_OBJECT
 
- public:
+public:
   MainWindow(QWidget *parent = nullptr);
   ~MainWindow();
   void closeEvent(QCloseEvent *e) override;
@@ -28,23 +35,27 @@ class MainWindow : public QMainWindow {
   static void logFunc(QtMsgType type, const QMessageLogContext &context,
                       const QString &msg);
 
- private:
+  enum class ThemeId { VsDark, VsLight };
+
+private:
   void createTs();
   void createUi();
   void createSet();
   void createDb();
   void createPages();
   void initStatusBar();
+  void setupThemeMenu();
+  void applyTheme(ThemeId theme, bool initial = false);
 
- private slots:
+private slots:
   void switchPage(int pageId, QVariant var = QVariant());
 
- private slots:
+private slots:
   void on_actionSave_triggered();
 
   void on_actionNet_triggered();
 
- private:
+private:
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;
   ClickableLabel *m_netLed;
@@ -55,5 +66,13 @@ class MainWindow : public QMainWindow {
   /** @brief:   翻译多语言 **/
   QTranslator m_translator;
   QActionGroup *m_langGroup = nullptr;
+  QActionGroup *m_themeGroup = nullptr;
+  ThemeId m_currentTheme = ThemeId::VsDark;
+
+  struct NavEntry {
+    QToolButton *button = nullptr;
+    QString iconPath;
+  };
+  std::vector<NavEntry> m_navButtons;
 };
-#endif  // MAINWINDOW_H
+#endif // MAINWINDOW_H

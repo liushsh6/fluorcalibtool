@@ -86,6 +86,9 @@
         <property name="enabled">
          <bool>false</bool>
         </property>
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
         <property name="maximum">
          <number>2500</number>
         </property>
@@ -103,6 +106,9 @@
       </item>
       <item row="5" column="1">
        <widget class="QSpinBox" name="sbxSerial">
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
         <property name="minimum">
          <number>1</number>
         </property>
@@ -146,7 +152,11 @@
        </widget>
       </item>
       <item row="4" column="1">
-       <widget class="QDateEdit" name="detExpire"/>
+       <widget class="QDateEdit" name="detExpire">
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
+       </widget>
       </item>
      </layout>
     </widget>
@@ -206,6 +216,9 @@
       </item>
       <item row="1" column="1">
        <widget class="QSpinBox" name="sbxHatch">
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
         <property name="maximum">
          <number>65535</number>
         </property>
@@ -277,6 +290,9 @@
         <property name="enabled">
          <bool>false</bool>
         </property>
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
         <property name="minimum">
          <number>1</number>
         </property>
@@ -344,6 +360,9 @@
        <widget class="QSpinBox" name="sbxBottomThreshold">
         <property name="enabled">
          <bool>false</bool>
+        </property>
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
         </property>
         <property name="minimum">
          <number>1</number>

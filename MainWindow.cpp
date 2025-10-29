@@ -2,8 +2,15 @@
 
 #include <QxModelView/QxModel.h>
 
+#include <QApplication>
 #include <QCloseEvent>
+#include <QFile>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPalette>
+#include <QSignalBlocker>
+#include <QSvgRenderer>
+#include <QToolButton>
 
 // PAGE
 #include "Public/NetWork/TcpSocket.h"
@@ -39,6 +46,26 @@
 #include "Database/calibfit/models/1.LinearModel.hpp"
 
 Logger *MainWindow::g_log = new Logger();
+
+namespace {
+
+QString themeStylesheetPath(MainWindow::ThemeId theme) {
+  return theme == MainWindow::ThemeId::VsLight
+             ? QStringLiteral(":/Res/theme/vs2017_light.qss")
+             : QStringLiteral(":/Res/theme/vs2017_dark.qss");
+}
+
+ThemeMode toThemeMode(MainWindow::ThemeId theme) {
+  return theme == MainWindow::ThemeId::VsLight ? ThemeMode::VsLight
+                                               : ThemeMode::VsDark;
+}
+
+MainWindow::ThemeId themeFromMode(ThemeMode mode) {
+  return mode == ThemeMode::VsLight ? MainWindow::ThemeId::VsLight
+                                    : MainWindow::ThemeId::VsDark;
+}
+
+} // namespace
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
@@ -107,6 +134,8 @@ void MainWindow::createUi() {
   //   qApp->setStyleSheet(QString::fromUtf8(file.readAll()));
   // }
   // file.close();
+
+  setupThemeMenu();
 }
 
 void MainWindow::createSet() {
@@ -224,6 +253,59 @@ void MainWindow::createPages() {
   m_navBtnGroup->addButton(ui->tbtnDebug, EDebug);
   connect(m_navBtnGroup, &QButtonGroup::idClicked, this,
           [=](int id) { this->switchPage(id); });
+}
+
+void MainWindow::setupThemeMenu() {
+  if (!m_themeGroup) {
+    m_themeGroup = new QActionGroup(this);
+    m_themeGroup->setExclusive(true);
+    ui->actionThemeDark->setCheckable(true);
+    ui->actionThemeLight->setCheckable(true);
+    m_themeGroup->addAction(ui->actionThemeDark);
+    m_themeGroup->addAction(ui->actionThemeLight);
+    connect(m_themeGroup, &QActionGroup::triggered, this,
+            [this](QAction *action) {
+              applyTheme(action == ui->actionThemeLight ? ThemeId::VsLight
+                                                        : ThemeId::VsDark);
+            });
+  }
+
+  ThemeMode savedMode = ThemeMode::VsDark;
+  {
+    const SysCfg &cfg = cfg::App::instance().read<SysCfg>();
+    savedMode = cfg.m_theme;
+  }
+  applyTheme(themeFromMode(savedMode), true);
+}
+
+void MainWindow::applyTheme(ThemeId theme, bool initial) {
+  if (m_currentTheme == theme && !initial)
+    return;
+
+  m_currentTheme = theme;
+
+  QFile file(themeStylesheetPath(theme));
+  if (file.open(QIODevice::ReadOnly)) {
+    const QString css = QString::fromUtf8(file.readAll());
+    qApp->setStyleSheet(css);
+  }
+
+  if (m_themeGroup) {
+    QSignalBlocker blocker(m_themeGroup);
+    if (theme == ThemeId::VsLight)
+      ui->actionThemeLight->setChecked(true);
+    else
+      ui->actionThemeDark->setChecked(true);
+  }
+
+  if (!initial) {
+    SysCfg cfg = cfg::App::instance().read<SysCfg>();
+    ThemeMode desired = toThemeMode(theme);
+    if (cfg.m_theme != desired) {
+      cfg.m_theme = desired;
+      cfg::App::instance().write(cfg);
+    }
+  }
 }
 
 void MainWindow::initStatusBar() {

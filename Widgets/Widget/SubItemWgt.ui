@@ -124,6 +124,9 @@
     <layout class="QHBoxLayout" name="horizontalLayout">
      <item>
       <widget class="QDoubleSpinBox" name="dsbxLineMin">
+       <property name="buttonSymbols">
+        <enum>QAbstractSpinBox::NoButtons</enum>
+       </property>
        <property name="decimals">
         <number>5</number>
        </property>
@@ -147,6 +150,9 @@
      </item>
      <item>
       <widget class="QDoubleSpinBox" name="dsbxLineMax">
+       <property name="buttonSymbols">
+        <enum>QAbstractSpinBox::NoButtons</enum>
+       </property>
        <property name="decimals">
         <number>5</number>
        </property>

@@ -137,6 +137,9 @@
         </item>
         <item row="0" column="2" colspan="3">
          <widget class="QSpinBox" name="sbxCount">
+          <property name="buttonSymbols">
+           <enum>QAbstractSpinBox::NoButtons</enum>
+          </property>
           <property name="minimum">
            <number>1</number>
           </property>
@@ -146,6 +149,9 @@
          <widget class="QSpinBox" name="sbxInterval">
           <property name="readOnly">
            <bool>false</bool>
+          </property>
+          <property name="buttonSymbols">
+           <enum>QAbstractSpinBox::NoButtons</enum>
           </property>
           <property name="maximum">
            <number>600</number>

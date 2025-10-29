@@ -29,7 +29,7 @@ void InstrConnDlg::showEvent(QShowEvent *e) {
 }
 
 void InstrConnDlg::hideEvent(QHideEvent *) {
-  SysCfg cfg;
+  SysCfg cfg = cfg::App::instance().read<SysCfg>();
   cfg.m_ipAddress = ui->ip->text();
   cfg::App::instance().write(cfg);
 }
