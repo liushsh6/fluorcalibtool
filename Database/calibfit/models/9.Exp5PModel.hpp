@@ -17,6 +17,9 @@ class Exp5PModel final
     : public ModelCRTP<Exp5PModel, calibfit::FittingAlgo::Exp5P,
                        Exp5PPbAdapter> {
 public:
+  size_t min_points() const override { return 5; }
+  size_t max_points() const override { return Limits::max_points; }
+
   // 拟合：直接使用你现成的 GetReferParasVal_Exponential5p（无需动态内存）
   // 旧公式： y = e + a · exp( b·ln x + c·(ln x)^2 + d·(ln x)^3 )
   bool do_fit(const double *x, const double *y, size_t n) {

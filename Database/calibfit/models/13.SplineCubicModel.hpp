@@ -17,6 +17,11 @@ class SplineCubicModel final
     : public ModelCRTP<SplineCubicModel, calibfit::FittingAlgo::SplineCubic,
                        SplinePbAdapter> {
 public:
+  size_t min_points() const override { return 4; }
+  size_t max_points() const override {
+    return Limits::max_spline_segments + 1;
+  }
+
   // 拟合流程：排序 + 去重 → 旧求参 → 写入 proto 段（无堆内存）
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)
@@ -66,12 +71,21 @@ public:
     p.clear_segs();
     p.mutable_segs()->Reserve(SEG);
     for (int i = 0; i < SEG; ++i) {
+      const double x0 = xc[size_t(i)];
+      const double ai = A[size_t(i)];
+      const double bi = B[size_t(i)];
+      const double ci = C[size_t(i)];
+      const double di = R[size_t(i)];
+      if (!(std::isfinite(x0) && std::isfinite(ai) && std::isfinite(bi) &&
+            std::isfinite(ci) && std::isfinite(di)))
+        return false;
+
       fluor::ParamsSplineCubic::Segment seg;
-      seg.set_x0(static_cast<float>(xc[size_t(i)]));
-      seg.set_a(static_cast<float>(A[size_t(i)])); // 二次项系数 a_i
-      seg.set_b(static_cast<float>(B[size_t(i)])); // 一次项系数 b_i
-      seg.set_c(static_cast<float>(C[size_t(i)])); // 常数项   c_i
-      seg.set_d(static_cast<float>(R[size_t(i)])); // 三次项系数 R_i
+      seg.set_x0(static_cast<float>(x0));
+      seg.set_a(static_cast<float>(ai)); // 二次项系数 a_i
+      seg.set_b(static_cast<float>(bi)); // 一次项系数 b_i
+      seg.set_c(static_cast<float>(ci)); // 常数项   c_i
+      seg.set_d(static_cast<float>(di)); // 三次项系数 R_i
       *p.add_segs() = seg;
     }
 

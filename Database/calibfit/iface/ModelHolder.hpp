@@ -190,9 +190,12 @@ public:
     hi = iface_->domain_high();
   }
 
-  size_t min_points() const { return iface_ ? iface_->min_points() : 2; }
+  size_t min_points() const { return iface_ ? iface_->min_points() : 0; }
   calibfit::FittingAlgo algo_from_model() const {
     return iface_ ? iface_->algo() : algo_;
+  }
+  size_t max_points() const {
+    return iface_ ? iface_->max_points() : Limits::max_points;
   }
 
   // 公开的统一“模型接口指针”获取

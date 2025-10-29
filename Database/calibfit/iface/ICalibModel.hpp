@@ -40,6 +40,7 @@ public:
 
   // 7 最少样本点数
   virtual size_t min_points() const { return 2; }
+  virtual size_t max_points() const { return Limits::max_points; }
 
   // 8 线性范围（域）
   virtual void set_linear_domain(double lo, double hi) = 0;

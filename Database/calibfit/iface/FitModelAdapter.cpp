@@ -310,18 +310,44 @@ FitModel::FitModel(calibfit::FittingAlgo algo) : m_algo(algo) {
 }
 
 bool FitModel::fit(const std::vector<double> &x, const std::vector<double> &y) {
+  m_lastError.clear();
   if (x.size() != y.size()) {
+    m_lastError = u8"输入的 X/Y 数据数量不一致";
     return false;
   }
-  if (m_algo == calibfit::FittingAlgo::Poly && x.size() < 2) {
+
+  const size_t count = x.size();
+  const size_t minPts = minPoints();
+  const size_t maxPts = maxPoints();
+  if (count < minPts) {
+    std::ostringstream oss;
+    oss << u8"当前样本点数量为 " << count << u8"，至少需要 "
+        << minPts << u8" 个";
+    m_lastError = oss.str();
     return false;
   }
-  return m_holder.fit(x.data(), y.data(), x.size());
+  if (count > maxPts) {
+    std::ostringstream oss;
+    oss << u8"当前样本点数量为 " << count << u8"，最多支持 "
+        << maxPts << u8" 个";
+    m_lastError = oss.str();
+    return false;
+  }
+
+  if (!m_holder.fit(x.data(), y.data(), count)) {
+    m_lastError = u8"拟合失败，数据可能不满足该模型的要求";
+    return false;
+  }
+  return true;
 }
 
 double FitModel::predict(double x) const { return m_holder.forward(x); }
 
 double FitModel::inverse(double y) const { return m_holder.inverse(y); }
+
+size_t FitModel::minPoints() const { return m_holder.min_points(); }
+
+size_t FitModel::maxPoints() const { return m_holder.max_points(); }
 
 void FitModel::setSearchRange(double lo, double hi) {
   if (lo >= hi) {

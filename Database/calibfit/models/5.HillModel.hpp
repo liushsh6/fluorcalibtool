@@ -13,6 +13,9 @@ namespace calibfit {
 class HillModel final
     : public ModelCRTP<HillModel, calibfit::FittingAlgo::Hill, HillPbAdapter> {
 public:
+  size_t min_points() const override { return 3; }
+  size_t max_points() const override { return Limits::max_points; }
+
   // 拟合：无堆实现（使用固定容量数组），步骤见上方说明
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)

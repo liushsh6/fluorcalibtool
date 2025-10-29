@@ -15,6 +15,9 @@ namespace calibfit {
 class ExpModel final
     : public ModelCRTP<ExpModel, calibfit::FittingAlgo::Exp, ExpPbAdapter> {
 public:
+  size_t min_points() const override { return 2; }
+  size_t max_points() const override { return Limits::max_points; }
+
   // 拟合：对 y>0 的样本做对数线性化 L=ln(y)，再最小二乘求 ln(a), b
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 2 || n > Limits::max_points)

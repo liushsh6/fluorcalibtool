@@ -21,6 +21,8 @@ public:
     return 2; // 至少两点确定一次多项式
   }
 
+  size_t max_points() const override { return Limits::max_points; }
+
   // 拟合：调用旧函数 GetReferParasVal_Poly（无堆），将结果写入 ParamsPoly
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y)

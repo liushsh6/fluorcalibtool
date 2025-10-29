@@ -14,6 +14,9 @@ class Logist3PModel final
     : public ModelCRTP<Logist3PModel, calibfit::FittingAlgo::Logist3P,
                        Logist3PPbAdapter> {
 public:
+  size_t min_points() const override { return 3; }
+  size_t max_points() const override { return Limits::max_points; }
+
   // 两轮线性化 + 闭式 a（无堆）
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)

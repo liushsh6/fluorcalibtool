@@ -12,6 +12,9 @@ namespace calibfit {
 class LogModel final
     : public ModelCRTP<LogModel, calibfit::FittingAlgo::Log, LogPbAdapter> {
 public:
+  size_t min_points() const override { return 2; }
+  size_t max_points() const override { return Limits::max_points; }
+
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 2 || n > Limits::max_points)
       return false;

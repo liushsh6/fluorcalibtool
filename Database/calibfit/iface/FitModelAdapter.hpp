@@ -36,10 +36,14 @@ public:
   std::string toString() const;
 
   calibfit::FittingAlgo algo() const { return m_algo; }
+  size_t minPoints() const;
+  size_t maxPoints() const;
+  const std::string &lastError() const { return m_lastError; }
 
 private:
   calibfit::FittingAlgo m_algo;
   calibfit::ModelHolder m_holder;
+  std::string m_lastError;
 };
 
 std::shared_ptr<FitModel> create(calibfit::FittingAlgo algo);

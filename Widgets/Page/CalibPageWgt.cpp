@@ -806,7 +806,13 @@ void CalibPageWgt::on_btnFitting_clicked() {
 
   // 拟合
   if (!fitModel->fit(xVect, yVect)) {
-    QMessageBox::warning(this, tr("提示"), tr("拟合失败！"));
+    QString errText;
+    const std::string &msg = fitModel->lastError();
+    if (!msg.empty())
+      errText = QString::fromUtf8(msg.c_str(), static_cast<int>(msg.size()));
+    if (errText.isEmpty())
+      errText = tr("拟合失败！");
+    QMessageBox::warning(this, tr("提示"), errText);
     return;
   }
   double deviationR = 0.0;

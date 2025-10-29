@@ -32,9 +32,10 @@ public:
   bool fit(const double *x, const double *y, size_t n) override {
     if (!x || !y)
       return false;
-    if (n < static_cast<const Self *>(this)->min_points())
-      return false;
-    if (n > Limits::max_points)
+    const auto *self = static_cast<const Self *>(this);
+    const size_t minPts = self->min_points();
+    const size_t maxPts = self->max_points();
+    if (n < minPts || n > maxPts)
       return false;
     return static_cast<Self *>(this)->do_fit(x, y, n);
   }

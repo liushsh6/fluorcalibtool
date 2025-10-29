@@ -15,6 +15,9 @@ class Logist4PModel final
     : public ModelCRTP<Logist4PModel, calibfit::FittingAlgo::Logist4P,
                        Logist4PPbAdapter> {
 public:
+  size_t min_points() const override { return 4; }
+  size_t max_points() const override { return Limits::max_points; }
+
   explicit Logist4PModel() : m_forceR0(false) {}
 
   // —— 拟合：直接调用 Scale 的 mainlinefit4p（LM + 经过验证的初值）——

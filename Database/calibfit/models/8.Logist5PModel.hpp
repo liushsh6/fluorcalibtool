@@ -21,6 +21,9 @@ class Logist5PModel final
     : public ModelCRTP<Logist5PModel, calibfit::FittingAlgo::Logist5P,
                        Logist5PPbAdapter> {
 public:
+  size_t min_points() const override { return 5; }
+  size_t max_points() const override { return Limits::max_points; }
+
   // 直接用你现成的 mainlinefit5p 做拟合；不分配动态内存
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 5 || n > Limits::max_points)

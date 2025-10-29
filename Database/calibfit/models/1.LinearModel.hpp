@@ -12,6 +12,9 @@ class LinearModel final
     : public ModelCRTP<LinearModel, calibfit::FittingAlgo::Linear,
                        LinearPbAdapter> {
 public:
+  size_t min_points() const override { return 2; }
+  size_t max_points() const override { return Limits::max_points; }
+
   bool do_fit(const double *x, const double *y, size_t n) {
     if (n > Limits::max_points)
       return false;

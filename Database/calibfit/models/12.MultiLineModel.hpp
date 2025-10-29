@@ -17,6 +17,11 @@ class MultiLineModel final
     : public ModelCRTP<MultiLineModel, calibfit::FittingAlgo::MultiLine,
                        MultiLinePbAdapter> {
 public:
+  size_t min_points() const override { return 3; }
+  size_t max_points() const override {
+    return Limits::max_multiline_segments + 1;
+  }
+
   // 拟合：排序→去重→逐段拟合→参数落地到 ParamsMultiLine::segs[]
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)

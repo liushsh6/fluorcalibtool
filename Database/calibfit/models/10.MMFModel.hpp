@@ -13,6 +13,9 @@ namespace calibfit {
 class MMFModel final
     : public ModelCRTP<MMFModel, calibfit::FittingAlgo::MMF, MMFPbAdapter> {
 public:
+  size_t min_points() const override { return 3; }
+  size_t max_points() const override { return Limits::max_points; }
+
   // ---------- 拟合：Gauss–Newton + LM（4x4，无堆） ----------
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)
@@ -385,7 +388,6 @@ public:
                                  domain_low(), domain_high());
   }
 
-  size_t min_points() const override { return 3; }
 };
 
 } // namespace calibfit
