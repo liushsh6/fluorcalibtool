@@ -17,7 +17,7 @@ public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }
 
-  // 两轮线性化 + 闭式 a（无堆）
+  // 两轮线性化 + 闭式 a
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
@@ -196,7 +196,7 @@ public:
     return a / (1.0 + std::exp(u));
   }
 
-  // 解析反算：x = (ln b − ln(a/y − 1)) / c，要求 0<y<a
+  // 反算：x = (ln b − ln(a/y − 1)) / c，要求 0<y<a
   double eval_inverse(double y) const {
     const auto &p = params();
     const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c();
@@ -217,7 +217,7 @@ public:
     if (!std::isfinite(x))
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 仅当越界时才截到域内（B 软策略）
+    // 仅当越界时截到域内
     if (std::isfinite(domain_low()) && x < domain_low())
       return domain_low();
     if (std::isfinite(domain_high()) && x > domain_high())

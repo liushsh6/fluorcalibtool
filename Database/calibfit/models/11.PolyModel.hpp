@@ -1,8 +1,7 @@
 // ==== PolyModel.hpp ====
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp" // 需要: using PolyPbAdapter = GenericPbAdapter<fluor::ParamsPoly>;
-#include "../legacy/Scale.h" // 声明: GetReferParasVal_Poly / calcons_poly_WithLinit / PARA
+#include "../iface/PbAdapters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -16,14 +15,10 @@ class PolyModel final
 public:
   PolyModel() = default;
 
-  // 覆写最少样本：至少两个点
-  size_t min_points() const override {
-    return 2; // 至少两点确定一次多项式
-  }
-
+  size_t min_points() const override { return 2; }
   size_t max_points() const override { return Limits::max_points; }
 
-  // 拟合：调用旧函数 GetReferParasVal_Poly（无堆），将结果写入 ParamsPoly
+  // 拟合：调用旧函数 GetReferParasVal_Poly
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y)
       return false;
@@ -40,37 +35,29 @@ public:
       degree = max_deg;
     const int m = degree + 1;
 
-    // 复制输入到固定容量缓冲（避免对 const_cast 源数组）
     std::array<double, Limits::max_points> xb{}, yb{};
     for (size_t i = 0; i < n; ++i) {
       xb[i] = x[i];
       yb[i] = y[i];
     }
 
-    // 系数输出缓冲（a0..ad），固定上限
     std::array<double, Limits::max_poly_degree + 1> a{};
-
-    // 调用旧拟合例程
     if (!GetReferParasVal_Poly(a.data(), m, xb.data(), yb.data(),
                                static_cast<int>(n))) {
       return false;
     }
 
-    // 写入 proto（degree, a[]）
     auto &p = params();
     p.set_degree(degree);
     p.clear_a();
     for (int i = 0; i < m; ++i)
       p.add_a(static_cast<float>(a[static_cast<size_t>(i)]));
 
-    // 记录 x 区间（给兜底反算策略）
     double xmin = DBL_MAX, xmax = -DBL_MAX;
     for (size_t i = 0; i < n; ++i) {
       xmin = std::min(xmin, x[i]);
       xmax = std::max(xmax, x[i]);
     }
-    // if (xmin <= xmax)
-    //   set_linear_domain(xmin, xmax);
 
     return true;
   }
@@ -82,12 +69,10 @@ public:
     if (d < 0)
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 读取系数到局部（避免反复访问 repeated）
     const int m = d + 1;
     if (p.a_size() < m)
       return std::numeric_limits<double>::quiet_NaN();
 
-    // Horner：从最高次到常数项
     double y = 0.0;
     for (int i = d; i >= 0; --i) {
       y = y * x + static_cast<double>(p.a(i));
@@ -105,7 +90,6 @@ public:
     if (p.a_size() < m)
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 准备 PARA 结构（旧接口），将系数复制到栈数组
     std::array<double, Limits::max_poly_degree + 1> a{};
     for (int i = 0; i < m; ++i)
       a[static_cast<size_t>(i)] = static_cast<double>(p.a(i));

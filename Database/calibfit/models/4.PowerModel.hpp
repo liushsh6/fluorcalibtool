@@ -7,16 +7,9 @@
 #include <cfloat>
 #include <cmath>
 
-// 你的 linefit 声明头（与旧工程一致）
-#include "../legacy/Scale.h" // bool linefit(double* ab, const double* x, const double* y, int n);
-
 namespace calibfit {
 
-// 如果 PbAdapters.hpp 中尚未定义 PowerPbAdapter，可启用这行别名：
-
 // 4. 幂函数拟合  y = a * x^b
-// 拟合方法：仅使用 x>0 & y>0 的样本；令 U=ln(x), V=ln(y) → V = (b)*U +
-// ln(a)，对 (U,V) 用 linefit。
 class PowerModel final
     : public ModelCRTP<PowerModel, calibfit::FittingAlgo::Power,
                        PowerPbAdapter> {
@@ -64,15 +57,12 @@ public:
     p.set_a(static_cast<float>(a));
     p.set_b(static_cast<float>(b));
 
-    // if (xmin <= xmax)
-    // set_linear_domain(xmin, xmax);
     return true;
   }
 
   // 正算：y = a * x^b
   double eval_forward(double x) const {
     const auto &p = params();
-    // 与旧实现一致：x<=0 时根据 b 进行最基本保护
     if (x <= 0.0) {
       if (static_cast<double>(p.b()) > 0.0)
         return 0.0;
@@ -81,7 +71,7 @@ public:
     return static_cast<double>(p.a()) * std::pow(x, static_cast<double>(p.b()));
   }
 
-  // 解析反算：x = (y/a)^(1/b)
+  // 反算：x = (y/a)^(1/b)
   double eval_inverse(double y) const {
     const auto &p = params();
     const double a = static_cast<double>(p.a());

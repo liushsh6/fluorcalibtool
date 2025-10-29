@@ -1,7 +1,7 @@
 // ==== MMFModel.hpp ====
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp" // 需要 GenericPbAdapter；若未定义别名，请添加 using MMFPbAdapter = GenericPbAdapter<fluor::ParamsMMF>;
+#include "../iface/PbAdapters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -16,7 +16,7 @@ public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }
 
-  // ---------- 拟合：Gauss–Newton + LM（4x4，无堆） ----------
+  // 拟合：Gauss–Newton + LM（4x4，无堆）
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
@@ -294,7 +294,6 @@ public:
     return true;
   }
 
-  // ---------- 正算 ----------
   double eval_forward(double x) const {
     const auto &p = params();
     const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c(),
@@ -317,8 +316,7 @@ public:
     return (a * b + c * t) / den;
   }
 
-  // ---------- 反算（解析 + 仅越界时软截断） ----------
-  // 从 y = (ab + c x^d)/(b + x^d) 得到 x = ( b * (y - a) / (c - y) )^{1/d}
+  // 反算： y = (ab + c x^d)/(b + x^d) 得到 x = ( b * (y - a) / (c - y) )^{1/d}
   double eval_inverse(double y) const {
     const auto &p = params();
     const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c(),
@@ -354,7 +352,6 @@ public:
     return x;
   }
 
-  // ---------- 友好打印（附带与 4PL 形态的等价参数） ----------
   bool format_params(char *out, size_t cap) const {
     char *ptr = out;
     std::size_t remain = cap;
@@ -375,19 +372,10 @@ public:
                                "a=%.6g, b=%.6g, c=%.6g, d=%.6g",
                                a, b, c, d))
       return false;
-#if 0
-    if (!detail::append_format(
-            ptr, remain,
-            "\nEq.4PL: y = (D + A*(B^C * x^C))/(1 + B^C * x^C)"
-            "\nEq.Params: A=%.6g, B=%.6g, C=%.6g, D=%.6g",
-            A, B, C, D))
-      return false;
-#endif
 
     return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
                                  domain_low(), domain_high());
   }
-
 };
 
 } // namespace calibfit

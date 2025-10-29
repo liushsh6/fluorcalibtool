@@ -20,12 +20,10 @@ public:
 
   explicit Logist4PModel() : m_forceR0(false) {}
 
-  // —— 拟合：直接调用 Scale 的 mainlinefit4p（LM + 经过验证的初值）——
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 4 || n > Limits::max_points)
       return false;
 
-    // 拷贝到可写缓冲（Scale 接口是非 const）
     std::array<double, Limits::max_points> X{};
     std::array<double, Limits::max_points> Y{};
     for (size_t i = 0; i < n; ++i) {
@@ -48,7 +46,7 @@ public:
     p.set_c(static_cast<float>(para[2])); // b
     p.set_d(static_cast<float>(para[3])); // d
 
-    // 设定线性域（用于反算二分的初始区间；B策略仅越界时软截断）
+    // 设定线性域
     double xmin = X[0], xmax = X[0];
     for (size_t i = 1; i < n; ++i) {
       xmin = std::min(xmin, X[i]);
@@ -58,9 +56,7 @@ public:
     return true;
   }
 
-  // —— 正算：与 Scale 的 log4p 完全一致 ——
   double eval_forward(double x) const {
-    // 软截断：仅当越界才夹域（B策略）
     if (std::isfinite(domain_low()) && x < domain_low())
       x = domain_low();
     if (std::isfinite(domain_high()) && x > domain_high())
@@ -78,7 +74,6 @@ public:
     return l4p(para, 4, x);
   }
 
-  // —— 反算：优先解析解；失败再用 Scale 风格的二分兜底 ——
   double eval_inverse(double y) const {
     const auto &p = params();
     const double a = (double)p.a(); // 上平台
@@ -89,7 +84,6 @@ public:
           std::isfinite(d)))
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 若强制R=0（或确实 d==0），走解析解： x = c * ( (a/y) - 1 )^{1/b}
     if (m_forceR0 || std::fabs(d) < 1e-18) {
       if (!(b != 0.0 && c > 0.0 && a > 0.0))
         return std::numeric_limits<double>::quiet_NaN();
@@ -101,7 +95,6 @@ public:
       const double x = c * std::pow(t, 1.0 / b);
       if (!std::isfinite(x) || !(x > 0.0))
         return std::numeric_limits<double>::quiet_NaN();
-      // 仅越界时软截断
       if (std::isfinite(domain_low()) && x < domain_low())
         return domain_low();
       if (std::isfinite(domain_high()) && x > domain_high())
@@ -109,11 +102,9 @@ public:
       return x;
     }
 
-    // 一般情形：用老版数值反算（带线性域初始化）
     double para[4] = {a, c, b, d};
     double x = 0.0;
     calcons_l4p_WithLinit(para, &x, y, domain_low(), domain_high());
-    // 老接口本身就会在域内求解；这里再做一层保护
     if (std::isfinite(domain_low()) && x < domain_low())
       x = domain_low();
     if (std::isfinite(domain_high()) && x > domain_high())

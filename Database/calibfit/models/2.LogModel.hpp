@@ -36,11 +36,10 @@ public:
     if (!linefit(ab.data(), z.data(), y, n))
       return false;
 
-    auto &p = params(); // CRTP提供
+    auto &p = params();
     p.set_a(static_cast<float>(ab[1]));
     p.set_b(static_cast<float>(ab[0]));
 
-    // set_linear_domain(xmin, xmax);
     return std::isfinite(static_cast<double>(p.a())) &&
            std::isfinite(static_cast<double>(p.b()));
   }
@@ -54,7 +53,7 @@ public:
            static_cast<double>(p.b()) * std::log(x);
   }
 
-  // 解析反算：x = exp((y - a)/b)
+  // 反算：x = exp((y - a)/b)
   double eval_inverse(double y) const {
     const auto &p = params();
     const double a = static_cast<double>(p.a());

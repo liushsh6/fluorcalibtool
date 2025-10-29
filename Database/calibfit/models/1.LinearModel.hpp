@@ -33,7 +33,6 @@ public:
       xmin = std::min(xmin, x[i]);
       xmax = std::max(xmax, x[i]);
     }
-    // set_linear_domain(xmin, xmax);
 
     return std::isfinite(p.k()) && std::isfinite(p.b());
   }

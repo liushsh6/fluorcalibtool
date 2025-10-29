@@ -1,16 +1,12 @@
 // ==== MultiLineModel.hpp ====
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp" // 需要 GenericPbAdapter；若未定义别名，请添加：using MultiLinePbAdapter = GenericPbAdapter<fluor::ParamsMultiLine>;
-#include <algorithm>
+#include "../iface/PbAdapters.hpp"
 #include <array>
 #include <cfloat>
 #include <cmath>
 
 namespace calibfit {
-
-// 若项目公共处尚未定义，可放一行别名：
-// using MultiLinePbAdapter = GenericPbAdapter<fluor::ParamsMultiLine>;
 
 // 12. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
 class MultiLineModel final
@@ -22,7 +18,7 @@ public:
     return Limits::max_multiline_segments + 1;
   }
 
-  // 拟合：排序→去重→逐段拟合→参数落地到 ParamsMultiLine::segs[]
+  // 拟合：排序 → 去重 → 逐段拟合
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
@@ -38,11 +34,11 @@ public:
       pts[i].y = y[i];
     }
 
-    // 2) 按 x 升序排序（仅排序前 n 个元素）
+    // 2) 按 x 升序排序
     std::sort(pts.begin(), pts.begin() + n,
               [](const XY &a, const XY &b) { return a.x < b.x; });
 
-    // 3) 去重（与旧版一致：同 x 值保留首个）
+    // 3) 去重
     size_t m = 0;
     const double eps = 1e-12;
     for (size_t i = 0; i < n; ++i) {
@@ -53,15 +49,14 @@ public:
     if (m < 3)
       return false;
 
-    // 4) 逐段计算 k,b，并写入 proto（段数 = m-1）
+    // 4) 逐段计算 k,b
     const size_t segCnt = m - 1;
     if (segCnt > Limits::max_multiline_segments)
       return false;
 
     auto &p = params();
     p.clear_segs();
-    p.mutable_segs()->Reserve(
-        static_cast<int>(segCnt)); // protobuf-lite 可能忽略，但无妨
+    p.mutable_segs()->Reserve(static_cast<int>(segCnt));
 
     for (size_t i = 0; i < segCnt; ++i) {
       const double x0 = pts[i].x, y0 = pts[i].y;
@@ -69,10 +64,10 @@ public:
 
       const double dx = x1 - x0;
       if (std::fabs(dx) < eps)
-        return false; // 零长度段
+        return false;
       const double k = (y1 - y0) / dx;
       if (std::fabs(k) < eps)
-        return false; // 与旧版一致：禁止零斜率段
+        return false;
       const double b = y0 - k * x0;
 
       fluor::ParamsMultiLine::Segment seg;
@@ -87,13 +82,11 @@ public:
     const double xmax = pts[m - 1].x;
     if (!(xmin < xmax))
       return false;
-    // set_linear_domain(xmin, xmax);
 
     return true;
   }
 
-  // 正算：定位段（找最大的 i 使得 x ≥ x0[i]；超界则夹到两端），然后 y = k_i x +
-  // b_i
+  // 正算：定位段，然后 y = k_i x + b_i
   double eval_forward(double x) const {
     const auto &p = params();
     const int segCnt = p.segs_size();
@@ -101,7 +94,6 @@ public:
       return std::numeric_limits<double>::quiet_NaN();
 
     int idx = 0;
-    // 在已排序的 x0 上做线性扫描（段数很小）；若你希望可改为二分
     for (int i = 0; i < segCnt; ++i) {
       if (x >= static_cast<double>(p.segs(i).x0()))
         idx = i;
@@ -118,16 +110,14 @@ public:
     return k * x + b;
   }
 
-  // 反算：按旧版做法：
-  // 1) 根据第一段斜率判断整体单调方向（仅用于选段）；
-  // 2) 用段端点的 y 值区间定位段；找不到则按越界外推；最后在段上用 x=(y-b)/k。
+  // 反算：段上用 x=(y-b)/k。
   double eval_inverse(double y) const {
     const auto &p = params();
     const int segCnt = p.segs_size();
     if (segCnt <= 0)
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 单调方向（用首段斜率）
+    // 单调方向
     const bool inc = (static_cast<double>(p.segs(0).k()) > 0.0);
 
     // 遍历段，使用端点 y 区间定位
@@ -136,7 +126,7 @@ public:
       const double xL = static_cast<double>(p.segs(i).x0());
       const double xR = (i + 1 < segCnt)
                             ? static_cast<double>(p.segs(i + 1).x0())
-                            : domain_high(); // 最后一段的右端用拟合上界
+                            : domain_high();
       const double k = static_cast<double>(p.segs(i).k());
       const double b = static_cast<double>(p.segs(i).b());
       const double y0 = k * xL + b;

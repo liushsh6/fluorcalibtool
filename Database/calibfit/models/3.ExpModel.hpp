@@ -9,9 +9,6 @@
 namespace calibfit {
 
 // 3. 指数拟合  y = a * exp(b * x)
-// 拟合方法：仅使用 y>0 的样本，令 L = ln(y) = ln(a) + b*x ，对 (x, L)
-// 做线性回归。 为保持与你旧版一致，这里使用**手写最小二乘**（不是
-// linefit），并做奇异/数值检查。
 class ExpModel final
     : public ModelCRTP<ExpModel, calibfit::FittingAlgo::Exp, ExpPbAdapter> {
 public:
@@ -26,7 +23,6 @@ public:
     double Sx = 0.0, SL = 0.0, Sxx = 0.0, SxL = 0.0;
     std::size_t m = 0;
 
-    // 统计用于拟合的样本的 x 范围（只统计 y>0 的样本，保持与旧实现一致）
     double xmin = DBL_MAX, xmax = -DBL_MAX;
 
     for (size_t i = 0; i < n; ++i) {
@@ -54,8 +50,8 @@ public:
     if (std::fabs(D) < 1e-15)
       return false; // 奇异
 
-    const double b = (M * SxL - Sx * SL) / D; // 斜率
-    const double ln_a = (SL - b * Sx) / M;    // 截距
+    const double b = (M * SxL - Sx * SL) / D;
+    const double ln_a = (SL - b * Sx) / M;
     const double a = std::exp(ln_a);
 
     if (!(std::isfinite(a) && std::isfinite(b)) || a <= 0.0)
@@ -64,10 +60,6 @@ public:
     auto &p = params();
     p.set_a(static_cast<float>(a));
     p.set_b(static_cast<float>(b));
-
-    // 给兜底反算策略一个合理的搜索区间
-    // if (xmin <= xmax)
-    // set_linear_domain(xmin, xmax);
 
     return true;
   }
@@ -79,7 +71,7 @@ public:
            std::exp(static_cast<double>(p.b()) * x);
   }
 
-  // 解析反算：x = (ln(y/a)) / b
+  // 反算：x = (ln(y/a)) / b
   double eval_inverse(double y) const {
     const auto &p = params();
     const double a = static_cast<double>(p.a());

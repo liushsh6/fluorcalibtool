@@ -1,8 +1,7 @@
 // ==== SplineCubicModel.hpp ====
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp" // using SplinePbAdapter = GenericPbAdapter<fluor::ParamsSplineCubic>;
-#include "../legacy/Scale.h" // GetReferParasVal_Spline(...), calcons_spline_WithLinit(...), PARA
+#include "../iface/PbAdapters.hpp"
 
 #include <algorithm>
 #include <array>
@@ -18,11 +17,9 @@ class SplineCubicModel final
                        SplinePbAdapter> {
 public:
   size_t min_points() const override { return 4; }
-  size_t max_points() const override {
-    return Limits::max_spline_segments + 1;
-  }
+  size_t max_points() const override { return Limits::max_spline_segments + 1; }
 
-  // 拟合流程：排序 + 去重 → 旧求参 → 写入 proto 段（无堆内存）
+  // 拟合流程：排序 + 去重 → 旧求参
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
@@ -39,7 +36,7 @@ public:
     std::sort(pts.begin(), pts.begin() + n,
               [](const XY &a, const XY &b) { return a.x < b.x; });
 
-    const double eps = 1e-10; // 略放宽，增强鲁棒性
+    const double eps = 1e-10;
     size_t m = 0;
     for (size_t i = 0; i < n; ++i) {
       if (m == 0 || std::fabs(pts[i].x - pts[m - 1].x) >= eps)
@@ -53,15 +50,13 @@ public:
     if (SEG <= 0 || SEG > static_cast<int>(Limits::max_spline_segments))
       return false;
 
-    // 2) 旧接口所需数组：节点 x,y 以及各段 R,a,b,c
+    // 2) 节点 x,y 以及各段 R,a,b,c
     std::array<double, Limits::max_points> xc{}, yc{};
     for (int i = 0; i < N; ++i) {
       xc[size_t(i)] = pts[size_t(i)].x;
       yc[size_t(i)] = pts[size_t(i)].y;
     }
     std::array<double, Limits::max_spline_segments> R{}, A{}, B{}, C{};
-    // 备注：旧函数签名为 GetReferParasVal_Spline(n, y[], x[], R[], a[], b[],
-    // c[])
     if (!GetReferParasVal_Spline(N, yc.data(), xc.data(), R.data(), A.data(),
                                  B.data(), C.data()))
       return false;
@@ -89,8 +84,6 @@ public:
       *p.add_segs() = seg;
     }
 
-    // 4) 反算兜底区间（按节点首尾）
-    // set_linear_domain(xc.front(), xc[size_t(N - 1)]);
     return true;
   }
 
@@ -200,8 +193,6 @@ private:
     return segs;
   }
 
-  // 复刻旧 SplineModel 的反算：将 proto 段拼成旧式 PARA 与节点数组，调用
-  // calcons_spline_WithLinit
   bool inverse_oldstyle(double y, double *out_x) const {
     LegacyBuffers buf{};
     const int segs = prepare_legacy_buffers(buf);

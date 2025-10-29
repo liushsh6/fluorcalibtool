@@ -16,7 +16,6 @@ public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }
 
-  // 拟合：无堆实现（使用固定容量数组），步骤见上方说明
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
@@ -245,7 +244,7 @@ public:
     return a * s;
   }
 
-  // 解析反算：x = c * ( y / (a - y) )^{1/b}
+  // 反算：x = c * ( y / (a - y) )^{1/b}
   double eval_inverse(double y) const {
     const auto &p = params();
     double a = (double)p.a(), b = (double)p.b(), c = (double)p.c();
@@ -265,7 +264,7 @@ public:
     if (!std::isfinite(x))
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 仅当越界时才截断（B 策略）
+    // 仅当越界时才截断
     if (std::isfinite(domain_low()) && x < domain_low())
       return domain_low();
     if (std::isfinite(domain_high()) && x > domain_high())

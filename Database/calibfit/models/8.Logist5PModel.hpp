@@ -10,13 +10,7 @@
 
 namespace calibfit {
 
-// 若未在公共位置定义过，启用这一行别名：
-using Logist5PPbAdapter = GenericPbAdapter<fluor::ParamsLogist5P>;
-
-// 8. 逻辑斯蒂5参数
-// y = R + K / ( 1 + exp( -(A + B*ln(x) + C*x) ) )
-// 旧工程里参数内部顺序为 {K, A, B, C, R}（见你贴的 Logist5PModel.h），proto
-// 则是 {k, a, b, c, r}。
+// 8. 逻辑斯蒂5参数 y = R + K / ( 1 + exp( -(A + B*ln(x) + C*x) ) )
 class Logist5PModel final
     : public ModelCRTP<Logist5PModel, calibfit::FittingAlgo::Logist5P,
                        Logist5PPbAdapter> {
@@ -24,12 +18,10 @@ public:
   size_t min_points() const override { return 5; }
   size_t max_points() const override { return Limits::max_points; }
 
-  // 直接用你现成的 mainlinefit5p 做拟合；不分配动态内存
   bool do_fit(const double *x, const double *y, size_t n) {
     if (!x || !y || n < 5 || n > Limits::max_points)
       return false;
 
-    // 域记录（供兜底反算范围）
     double xmin = DBL_MAX, xmax = -DBL_MAX;
     for (size_t i = 0; i < n; ++i) {
       xmin = std::min(xmin, x[i]);
@@ -48,7 +40,6 @@ public:
         return false;
     }
 
-    // 写入 proto：ParamsLogist5P { k, a, b, c, r }
     auto &p = params();
     p.set_k(static_cast<float>(KABCR[0]));
     p.set_a(static_cast<float>(KABCR[1]));
@@ -56,8 +47,6 @@ public:
     p.set_c(static_cast<float>(KABCR[3]));
     p.set_r(static_cast<float>(KABCR[4]));
 
-    // if (xmin <= xmax)
-    // set_linear_domain(xmin, xmax);
     return true;
   }
 
@@ -83,12 +72,9 @@ public:
     const double e = std::exp(-s); // e = exp(-s)
     const double y = R + K / (1.0 + e);
     return y;
-    // 若你更想完全复用旧函数，可替换为：
-    // std::array<double,5> kabcr{{K,A,B,C,R}};
-    // return log5p(kabcr.data(), 5, x);
   }
 
-  // 反算：调用你现有的 calcons_log5p_WithLinit（与旧工程一致）
+  // 反算：调用现有的 calcons_log5p_WithLinit
   double eval_inverse(double y) const {
     const auto &p = params();
     std::array<double, 5> KABCR{
