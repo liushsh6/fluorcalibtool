@@ -108,6 +108,11 @@ QStatusBar {
     color: #d4d4d4;
 }
 
+QStatusBar::item {
+    border: none;
+    background: transparent;
+}
+
 /* ========== 3. 按钮 / PushButton & ToolButton ========== */
 QPushButton,
 QToolButton {
@@ -222,6 +227,13 @@ QTableView::item:focus {
     /* ACCENT */
 }
 
+/* 表格背景 + 字体 */
+QTableView,
+QTableWidget {
+    border: 1px solid #3f3f46;
+}
+
+
 /* 输入类：hover / focus 边框高亮 */
 QLineEdit:hover,
 QTextEdit:hover,
@@ -324,6 +336,7 @@ QHeaderView::section {
     /* LINE */
     border-right: 1px solid #3f3f46;
     /* LINE */
+    font-weight: bold;
 }
 
 QTableCornerButton::section {

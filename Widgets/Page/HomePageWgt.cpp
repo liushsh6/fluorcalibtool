@@ -25,6 +25,7 @@ void HomePageWgt::showEvent(QShowEvent *e) {
 }
 
 void HomePageWgt::initTable() {
+
   auto model = DataSrv::instance().model();
   ui->tableView->setModel(model);
 

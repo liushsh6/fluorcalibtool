@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.20)
-project(FluorCalibTool VERSION 2.1 LANGUAGES C CXX)
+project(FluorCalibTool VERSION 2.1.1 LANGUAGES C CXX)
 
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/version.hpp.in
@@ -41,6 +41,10 @@ list(APPEND CMAKE_PREFIX_PATH ${PROTOBUF_ROOT})
 
 
 #压缩库zlib
+if (WIN32)
+    set(ZLIB_INCLUDE_DIR "${ZLIB_ROOT}/include")
+    set(ZLIB_LIBRARY     "${ZLIB_ROOT}/lib/zs.lib")
+endif()
 find_package(ZLIB REQUIRED)
 
 #protobuf库
@@ -282,6 +286,13 @@ add_executable(${TARGET_NAME}
     ${PROTO_SRCS}
     ${PROTO_HDRS}
 )
+
+# 只有在 Windows 上才把它变成 GUI 程序
+if (WIN32)
+    set_target_properties(${TARGET_NAME} PROPERTIES
+        WIN32_EXECUTABLE TRUE
+    )
+endif()
 
 add_dependencies(${TARGET_NAME} translations)
 

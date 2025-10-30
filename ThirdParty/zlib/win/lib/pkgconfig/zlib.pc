@@ -1,5 +1,5 @@
-prefix=D:/Code/github/zlib-develop/zlib-develop/build/install
-exec_prefix=D:/Code/github/zlib-develop/zlib-develop/build/install
+prefix=D:/Code/fluorcalibtool/ThirdParty/zlib/win
+exec_prefix=D:/Code/fluorcalibtool/ThirdParty/zlib/win
 libdir=${exec_prefix}/lib
 sharedlibdir=${exec_prefix}/lib
 includedir=${exec_prefix}/include
