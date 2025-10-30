@@ -97,7 +97,6 @@ public:
                          Buffer &protoBuf);
   static std::string itemToQrPayload(const ItemPtr &item,
                                      const QVector<FittingPtr> &fittings);
-  static ItemPtr qrPayloadToItem(const std::string &base45Payload);
   static bool qrPayloadToItem(const std::string &base45Payload, ItemPtr &item,
                               QVector<FittingPtr> &fittings);
 #endif // QT_CORE_LIB

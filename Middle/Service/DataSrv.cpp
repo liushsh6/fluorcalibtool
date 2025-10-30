@@ -246,6 +246,7 @@ void DataSrv::loadFittings(const QVector<FittingPtr> &fittings) {
     const QString key = QStringLiteral("%1-%2")
                             .arg(fit->m_subItemPtr->m_id)
                             .arg(fit->m_sampTypePtr->m_id);
+    LOG_DEBUG << "LOAD FITTING" << key;
     m_fittingMap.insert(key, fit);
   }
 }

@@ -855,13 +855,7 @@ ItemPackageCodec::itemToQrPayload(const ItemPtr &item,
   return protoToQr(proto);
 }
 
-ItemPtr ItemPackageCodec::qrPayloadToItem(const std::string &base45Payload) {
-  ItemPtr item;
-  QVector<FittingPtr> fittings;
-  if (!qrPayloadToItem(base45Payload, item, fittings))
-    throw std::runtime_error("qrPayloadToItem failed");
-  return item;
-}
+
 
 bool ItemPackageCodec::qrPayloadToItem(const std::string &base45Payload,
                                        ItemPtr &item,
