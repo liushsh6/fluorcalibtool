@@ -689,6 +689,8 @@ void MeasPageWgt::on_btnExport_clicked() {
 
   QString tableStr;
   QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
+  const bool exportAllSolub = ui->cbxSlobShowAll->isChecked();
+  const int selectedSolub = ui->cbbSolNo->currentIndex();
   for (auto siPtr : ptr->m_subItemPtrVect) {
     resultLabelList[0] = s_calStrHash[siPtr->m_calcType];
 
@@ -698,48 +700,67 @@ void MeasPageWgt::on_btnExport_clicked() {
       if (!rawDataCacheConst().contains(key))
         continue;
 
-      tableStr += QString("%1-%2\n%3\n,")
-                      .arg(siPtr->m_name)
-                      .arg(enumToUiString(stPtr->m_sampType))
-                      .arg(tr("原始数据"));
+      const auto rawVectAll = rawDataCacheConst().value(key);
+      if (rawVectAll.isEmpty())
+        continue;
 
-      // 原始数据
-      QVector<std::vector<double>> resultVectVect;
-      auto rawVect = rawDataCacheConst().value(key);
-      for (auto rdPtr : rawVect) {
-        auto samples = decodeRawSignal(rdPtr->m_rawData);
-        auto peakView = analyzer.findPeaks(samples.data(), samples.size(),
-                                           ptr->m_isRemoveBase);
-        auto resultView = analyzer.calcPeakResult(ptr->m_peakAlgor);
-        std::vector<double> resultVect(resultView.data,
-                                       resultView.data + resultView.size);
-        resultVect.insert(resultVect.begin(),
-                          analyzer.calcFinalResult(siPtr->m_calcType));
-        QStringList parts;
-        auto analyzerRaw = analyzer.rawSignalView();
-        parts.reserve(static_cast<int>(analyzerRaw.size));
-        for (std::size_t i = 0; i < analyzerRaw.size; ++i)
-          parts << QString::number(analyzerRaw.data[i]);
-        tableStr += parts.join(",");
-        tableStr += "\n,";
-        resultVectVect.append(std::move(resultVect));
+      QMap<int, QVector<RawDataPtr>> groupedBySolub;
+      for (auto rdPtr : rawVectAll) {
+        groupedBySolub[rdPtr->m_solubIdx].append(rdPtr);
       }
-      tableStr.chop(1);
 
-      // 计算结果
-      tableStr += tr("计算结果\n,");
-      tableStr += resultLabelList.join(",");
-      tableStr += "\n,";
-      for (auto resultVect : resultVectVect) {
-        for (auto result : resultVect) {
-          tableStr += QString::number(result);
-          tableStr += ",";
+      for (auto it = groupedBySolub.cbegin(); it != groupedBySolub.cend();
+           ++it) {
+        const int solubIdx = it.key();
+        if (!exportAllSolub && solubIdx != selectedSolub)
+          continue;
+
+        const auto &rawVect = it.value();
+        if (rawVect.isEmpty())
+          continue;
+
+        tableStr += QString("%1-%2 (%3)\n%4\n,")
+                        .arg(siPtr->m_name)
+                        .arg(enumToUiString(stPtr->m_sampType))
+                        .arg(tr("溶液%1").arg(solubIdx + 1))
+                        .arg(tr("原始数据"));
+
+        // 原始数据
+        QVector<std::vector<double>> resultVectVect;
+        for (auto rdPtr : rawVect) {
+          auto samples = decodeRawSignal(rdPtr->m_rawData);
+          auto peakView = analyzer.findPeaks(samples.data(), samples.size(),
+                                             ptr->m_isRemoveBase);
+          auto resultView = analyzer.calcPeakResult(ptr->m_peakAlgor);
+          std::vector<double> resultVect(resultView.data,
+                                         resultView.data + resultView.size);
+          resultVect.insert(resultVect.begin(),
+                            analyzer.calcFinalResult(siPtr->m_calcType));
+          QStringList parts;
+          auto analyzerRaw = analyzer.rawSignalView();
+          parts.reserve(static_cast<int>(analyzerRaw.size));
+          for (std::size_t i = 0; i < analyzerRaw.size; ++i)
+            parts << QString::number(analyzerRaw.data[i]);
+          tableStr += parts.join(",");
+          tableStr += "\n,";
+          resultVectVect.append(std::move(resultVect));
         }
         tableStr.chop(1);
+
+        // 计算结果
+        tableStr += tr("计算结果\n,");
+        tableStr += resultLabelList.join(",");
         tableStr += "\n,";
+        for (auto resultVect : resultVectVect) {
+          for (auto result : resultVect) {
+            tableStr += QString::number(result);
+            tableStr += ",";
+          }
+          tableStr.chop(1);
+          tableStr += "\n,";
+        }
+        tableStr += "\n";
       }
-      // tableStr.chop(1);
-      tableStr += "\n";
     }
   }
 

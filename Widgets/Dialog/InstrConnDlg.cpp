@@ -11,7 +11,7 @@ InstrConnDlg::InstrConnDlg(QWidget *parent)
   ui->setupUi(this);
 
   ui->ip->setText("192.168.3.240");
-  ui->lblNetSta->setStyleSheet("background-color:red");
+  ui->lblNetSta->setStyleSheet("background-color:red;border-radius:4px;");
 
   connect(&TcpSocket::instance(),
           SIGNAL(stateChanged(QAbstractSocket::SocketState)), this,

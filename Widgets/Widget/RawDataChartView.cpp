@@ -84,7 +84,8 @@ void RawDataChartView::setPeakVect(PeakPtrVect peakVect) {
 void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
                                      const std::vector<uint16_t> &peakPos,
                                      int maxVal) {
-  if (peakPos.size() == 0) return;
+  if (peakPos.size() == 0)
+    return;
 
   auto chart = m_chartView->chart();
   auto axisX = qobject_cast<QValueAxis *>(chart->axes(Qt::Horizontal).first());
@@ -109,14 +110,15 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
 
   int i = 0;
   for (const auto &peak : m_peakMap) {
-    if (i >= peakPos.size()) break;
+    if (i >= peakPos.size())
+      break;
 
     QLineSeries *peakLine = new QLineSeries(chart);
-    peakLine->append(peakPos[i], 0);                      // 底部
-    peakLine->append(peakPos[i], rawSignal[peakPos[i]]);  // 顶部
+    peakLine->append(peakPos[i], 0);                     // 底部
+    peakLine->append(peakPos[i], rawSignal[peakPos[i]]); // 顶部
     i++;
 
-    QPen pen(Qt::green);
+    QPen pen(QColor("#00cc00"));
     pen.setStyle(Qt::SolidLine);
     pen.setWidth(1);
     peakLine->setPen(pen);
@@ -208,7 +210,7 @@ void RawDataChartView::removeOneRawData(int row) {
     auto seriesList = m_seriesDatVect[row].m_allSeries;
     for (auto series : seriesList) {
       chart->removeSeries(series);
-      delete series;  // 确保释放内存
+      delete series; // 确保释放内存
     }
     m_seriesDatVect.erase(m_seriesDatVect.begin() + row);
   }
@@ -216,7 +218,8 @@ void RawDataChartView::removeOneRawData(int row) {
 
 void RawDataChartView::handleMarkerClicked() {
   auto *marker = qobject_cast<QLegendMarker *>(sender());
-  if (!marker) return;
+  if (!marker)
+    return;
 
   const QList<QAbstractSeries *> group = m_seriesGroup.value(marker);
   const bool willBeVisible = !marker->series()->isVisible();
@@ -266,19 +269,21 @@ void RawDataChartView::drawPeakRanges() {
   }
   m_rangeSeries.clear();
 
-  if (!axisX || !axisY) return;
+  if (!axisX || !axisY)
+    return;
 
   const qreal yMin = 0;
   const qreal yMax = 65535;
 
-  QPen pen(Qt::red);
+  QPen pen(QColor("#cc0000"));
   pen.setWidth(1);
   pen.setStyle(Qt::DashLine);
 
   // 2) 为每个 peak 画起止垂直线
   for (const auto &pair : std::as_const(m_peakMap)) {
     const PeakPtr &peak = pair;
-    if (!peak) continue;
+    if (!peak)
+      continue;
 
     // 起点
     auto *left = new QLineSeries();
