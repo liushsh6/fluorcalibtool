@@ -1,14 +1,21 @@
 ﻿#include "CardPageWgt.h"
 
 #include <QBuffer>
+#include <QDir>
 #include <QFileDialog>
 #include <QImage>
 #include <QMessageBox>
 #include <QPalette>
 #include <QSerialPortInfo>
+#include <QVector>
 #include <cstring>
 #include <exception>
 #include <string>
+
+#include "BarcodeFormat.h"
+#include "DecodeHints.h"
+#include "ImageView.h"
+#include "ReadBarcode.h"
 
 #include "Database/Codec/ItemPackageCodec.h"
 #include "Database/Po/PeakPo.h"
@@ -46,6 +53,7 @@ ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
   }
   return opt;
 }
+
 } // namespace
 
 CardPageWgt::CardPageWgt(QWidget *parent)
@@ -84,9 +92,8 @@ void CardPageWgt::updateQrDisplay() {
     return;
   }
 
-  QPixmap display = m_qrCode;
   ui->lblCode->setPixmap(
-      display.scaled(300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+      m_qrCode.scaled(300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 }
 
 void CardPageWgt::applyPreviewPalette() {
@@ -149,6 +156,29 @@ void CardPageWgt::refreshPreviewHtml() {
   }
 
   applyPreviewPalette();
+}
+
+void CardPageWgt::applyLoadedItem(const ItemPtr &item,
+                                  const QVector<FittingPtr> &fittings) {
+  if (item.isNull())
+    return;
+
+  ui->letName->setText(item->m_name);
+  ui->letBatch->setText(item->m_batchNumber);
+  ui->letCode->setText(item->m_code);
+  ui->sbxSerial->setValue(item->m_serialNumber);
+  ui->detExpire->setDate(item->m_expiration);
+
+  PoCleanup::detachAndFree(m_tempItemPtr);
+  m_tempItemPtr = item;
+
+  DataSrv::instance().loadFittings(fittings);
+
+  m_previewSource = PreviewSource::LastRead;
+  refreshPreviewHtml();
+
+  ui->btnReview_2->setEnabled(true);
+  ui->btnSaveReagent->setEnabled(true);
 }
 
 void CardPageWgt::onEnter(EPageModel) {
@@ -218,10 +248,8 @@ void CardPageWgt::testCard() { CardReader::instance().readUid(); }
 void CardPageWgt::readData(QByteArray buf) {
   buf.remove(0, 3);
   buf.remove(buf.size() - 2, 2);
-  LOG_DEBUG << buf.size() << buf.toHex();
 
   m_dataBuffer = buf;
-  LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
 
   QBuffer buffer1(&m_dataBuffer);
   buffer1.open(QIODevice::ReadOnly);
@@ -257,10 +285,12 @@ void CardPageWgt::readData(QByteArray buf) {
   in >> compressed;
 
   ItemPtr ptr;
+  QVector<FittingPtr> fittings;
   try {
     auto proto = item_io::ItemPackageCodec::cardToProto(
         rawSize, std::string(compressed.constData(), compressed.size()));
-    ptr = item_io::ItemPackageCodec::protoToItem(proto);
+    if (!item_io::ItemPackageCodec::protoToItem(proto, ptr, fittings))
+      throw std::runtime_error("protoToItem failed");
   } catch (const std::exception &ex) {
     const QString err =
         tr("解析卡数据失败: %1").arg(QString::fromUtf8(ex.what()));
@@ -277,21 +307,7 @@ void CardPageWgt::readData(QByteArray buf) {
                       .arg(ptr->m_code)
                       .arg(ptr->m_expiration.toString()));
 
-  // 2.可视化数据
-  ui->letName->setText(ptr->m_name);
-  ui->letBatch->setText(ptr->m_batchNumber);
-  ui->letCode->setText(ptr->m_code);
-  ui->sbxSerial->setValue(ptr->m_serialNumber);
-  ui->detExpire->setDate(ptr->m_expiration);
-
-  PoCleanup::detachAndFree(m_tempItemPtr);
-  m_tempItemPtr = ptr;
-
-  m_previewSource = PreviewSource::LastRead;
-  refreshPreviewHtml();
-
-  ui->btnReview_2->setEnabled(true);
-  ui->btnSaveReagent->setEnabled(true);
+  applyLoadedItem(ptr, fittings);
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -582,14 +598,19 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
   std::string stdStrBuf;
+  // 项目信息
   if (ui->cbbDevice->currentData().toInt() == 0) {
     QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
     stdStrBuf = strBuf.toStdString();
     this->appendMsg(
         QString("生成二维码(%1byte)：%2").arg(stdStrBuf.size()).arg(strBuf));
-  } else if (ui->cbbDevice->currentData().toInt() == 1) {
+  }
+  // 全信息
+  else if (ui->cbbDevice->currentData().toInt() == 1) {
     try {
-      stdStrBuf = item_io::ItemPackageCodec::itemToQrPayload(ptr);
+      QVector<FittingPtr> fittings = DataSrv::fetchCalibrations(ptr);
+      stdStrBuf = item_io::ItemPackageCodec::itemToQrPayload(ptr, fittings);
+
     } catch (const std::exception &ex) {
       LOG_WARN << "encodeItemToBase45 failed:" << ex.what();
       QMessageBox::warning(
@@ -598,9 +619,9 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
       return;
     }
 
-    if (stdStrBuf.size() > 2463) {
+    if (stdStrBuf.size() > 2048) {
       QMessageBox::warning(this, tr("警告"),
-                           tr("生成二维码不允许超过2460个字符！"));
+                           tr("生成二维码不允许超过2048个字符！"));
       return;
     }
 
@@ -627,6 +648,55 @@ void CardPageWgt::on_btnSaveQRcode_clicked() {
   auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""), "*.png");
   // auto qrCode = ui->lblCode->pixmap(Qt::ReturnByValue);
   m_qrCode.save(fileName);
+}
+
+void CardPageWgt::on_btnLoadQRcode_clicked() {
+  const QString fileName =
+      QFileDialog::getOpenFileName(this, tr("选择二维码"), QDir::homePath(),
+                                   tr("Images (*.png *.jpg *.jpeg *.bmp)"));
+  if (fileName.isEmpty())
+    return;
+
+  QImage image(fileName);
+  if (image.isNull()) {
+    QMessageBox::warning(this, tr("提示"), tr("无法加载所选图片"));
+    return;
+  }
+
+  QImage converted = image.convertToFormat(QImage::Format_RGBA8888);
+  ZXing::ImageView view(converted.bits(), converted.width(), converted.height(),
+                        ZXing::ImageFormat::RGBX, converted.bytesPerLine());
+  ZXing::DecodeHints hints;
+  hints.setTryHarder(true);
+  hints.setFormats(ZXing::BarcodeFormat::QRCode);
+  ZXing::Result result = ZXing::ReadBarcode(view, hints);
+  if (!result.isValid()) {
+    QMessageBox::warning(this, tr("提示"), tr("未识别到有效二维码"));
+    return;
+  }
+
+  const std::string payload = result.text();
+  if (payload.empty()) {
+    QMessageBox::warning(this, tr("提示"), tr("二维码内容为空"));
+    return;
+  }
+
+  ItemPtr item;
+  QVector<FittingPtr> fittings;
+  try {
+    if (!item_io::ItemPackageCodec::qrPayloadToItem(payload, item, fittings))
+      throw std::runtime_error("qrPayloadToItem failed");
+  } catch (const std::exception &ex) {
+    const QString err =
+        tr("解析二维码失败: %1").arg(QString::fromUtf8(ex.what()));
+    QMessageBox::warning(this, tr("提示"), err);
+    appendMsg(err);
+    return;
+  }
+
+  setQrCodePixmap(QPixmap::fromImage(image));
+  appendMsg(tr("已导入二维码: %1").arg(fileName));
+  applyLoadedItem(item, fittings);
 }
 
 void CardPageWgt::on_btnReview_clicked() {

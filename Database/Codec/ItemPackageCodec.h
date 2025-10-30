@@ -8,7 +8,9 @@
 #include "package.pb.h"
 
 #ifdef QT_CORE_LIB
+#include "../Po/FittingPo.h"
 #include "../Po/ItemPo.h"
+#include <QVector>
 #endif // QT_CORE_LIB
 
 namespace item_io {
@@ -56,6 +58,8 @@ public:
     virtual bool decode(ConstBuffer in, Buffer &out) = 0;
 #ifdef QT_CORE_LIB
     virtual bool itemToProto(const ItemPtr &item, ProtoMessage &proto) = 0;
+    virtual bool attachFittings(ProtoMessage &proto,
+                                const QVector<FittingPtr> &fittings) = 0;
     virtual bool protoToItem(const ProtoMessage &proto, ItemPtr &item) = 0;
 #endif // QT_CORE_LIB
   };
@@ -84,13 +88,18 @@ public:
 #ifdef QT_CORE_LIB
   static ProtoMessage itemToProto(const ItemPtr &item);
   static ItemPtr protoToItem(const ProtoMessage &proto);
+  static bool protoToItem(const ProtoMessage &proto, ItemPtr &item,
+                          QVector<FittingPtr> &fittings);
   static bool itemToCard(const ItemPtr &item, Buffer &cardOut,
                          uint32_t &rawSize, Buffer &protoBuf,
                          Buffer &compressedBuf);
   static bool cardToItem(uint32_t rawSize, ConstBuffer cardData, ItemPtr &item,
                          Buffer &protoBuf);
-  static std::string itemToQrPayload(const ItemPtr &item);
+  static std::string itemToQrPayload(const ItemPtr &item,
+                                     const QVector<FittingPtr> &fittings);
   static ItemPtr qrPayloadToItem(const std::string &base45Payload);
+  static bool qrPayloadToItem(const std::string &base45Payload, ItemPtr &item,
+                              QVector<FittingPtr> &fittings);
 #endif // QT_CORE_LIB
 };
 

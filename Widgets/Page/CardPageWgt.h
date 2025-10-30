@@ -2,8 +2,10 @@
 #define CARDPAGEWGT_H
 
 #include <QTimer>
+#include <QVector>
 
 #include "CardReader/CardReader.h"
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Widgets/Widget/IPageWidget.h"
 
@@ -14,7 +16,7 @@ class CardPageWgt;
 class CardPageWgt : public IPageWidget {
   Q_OBJECT
 
- public:
+public:
   explicit CardPageWgt(QWidget *parent = nullptr);
   ~CardPageWgt();
 
@@ -22,7 +24,7 @@ class CardPageWgt : public IPageWidget {
   bool onLeave(EPageModel next) override;
   void applyTheme(ThemeMode theme) override;
 
- private slots:
+private slots:
   void on_tbtnRefreshPort_clicked();
 
   void on_btnOpenSerial_clicked();
@@ -31,7 +33,7 @@ class CardPageWgt : public IPageWidget {
 
   void on_btnReadCard_clicked();
 
- private slots:
+private slots:
   void testCard();
   void readData(QByteArray buf);
   void onReaderCardSta(HXW523::CardStatus sta);
@@ -41,12 +43,13 @@ class CardPageWgt : public IPageWidget {
   void on_btnSaveQRcode_clicked();
 
   void on_btnReview_clicked();
+  void on_btnLoadQRcode_clicked();
 
   void on_btnSaveReagent_clicked();
 
   void on_btnReview_2_clicked();
 
- private:
+private:
   void initCardReader();
 
   void serialOpen();
@@ -65,8 +68,10 @@ class CardPageWgt : public IPageWidget {
   void updateQrDisplay();
   void applyPreviewPalette();
   void refreshPreviewHtml();
+  void applyLoadedItem(const ItemPtr &item,
+                       const QVector<FittingPtr> &fittings);
 
- private:
+private:
   Ui::CardPageWgt *ui;
 
   enum {
@@ -90,4 +95,4 @@ class CardPageWgt : public IPageWidget {
   ThemeMode m_themeMode{ThemeMode::VsDark};
 };
 
-#endif  // CARDPAGEWGT_H
+#endif // CARDPAGEWGT_H

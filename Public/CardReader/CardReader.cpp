@@ -56,8 +56,8 @@ bool CardReader::writeData(QByteArray buf) {
 
   QDataStream out(&dataBuf, QIODevice::WriteOnly);
   out.setVersion(QDataStream::Qt_4_8);
-  out << head << dataSize /*<< data1 << dataSize*/;  // 写入数据大小
-  out.writeRawData(buf.constData(), buf.size());     // 写入实际数据
+  out << head << dataSize /*<< data1 << dataSize*/; // 写入数据大小
+  out.writeRawData(buf.constData(), buf.size());    // 写入实际数据
 
   quint64 sum = 0;
   for (int i = 3; i < dataBuf.size(); i++) {
@@ -309,7 +309,7 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
           quint32 blockCnt = (m_readSize / 16) + ((m_readSize % 16) > 0);
           for (quint32 i = 1; i < blockCnt; i++) {
             // int secTemp = m_canUseBlockVect.at(i) / 4;
-            int secTemp = blockToSector(m_canUseBlockVect.at(i));  // 待验证...
+            int secTemp = blockToSector(m_canUseBlockVect.at(i)); // 待验证...
 
             QByteArray data;
             /* 只有后面一定还会再读块时才鉴权 */
@@ -417,18 +417,18 @@ uchar CardReader::cardType(QByteArray cardUid) {
   uchar type = 0xff;
   if (cardUid.size() == 7) {
     switch ((cardUid[4] | (cardUid[5] << 8)) | cardUid[6]) {
-      case 0x0C:      // atqa ：0x0004 sak 0x08
-        type = 0x00;  // S50
-        break;
-      case 0x1A:      // atqa ：0x0002 sak 0x18
-        type = 0x01;  // s70
-        break;
-      case 0x44:
-        type = 0x02;
-        break;
-      default:
-        type = 0xff;
-        break;
+    case 0x0C:     // atqa ：0x0004 sak 0x08
+      type = 0x00; // S50
+      break;
+    case 0x1A:     // atqa ：0x0002 sak 0x18
+      type = 0x01; // s70
+      break;
+    case 0x44:
+      type = 0x02;
+      break;
+    default:
+      type = 0xff;
+      break;
     }
   }
 

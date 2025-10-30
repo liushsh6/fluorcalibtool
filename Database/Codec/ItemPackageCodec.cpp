@@ -17,6 +17,7 @@ extern "C" {
 #include <QDate>
 #include <QSharedPointer>
 #include <QString>
+#include <QVector>
 
 #include "../Po/FittPointPo.h"
 #include "../Po/FittingPo.h"
@@ -34,6 +35,13 @@ namespace {
 using ProtoMessage = ItemPackageCodec::ProtoMessage;
 using Buffer = ItemPackageCodec::Buffer;
 using ConstBuffer = ItemPackageCodec::ConstBuffer;
+
+#ifdef QT_CORE_LIB
+struct DecodedPackage {
+  ItemPtr item;
+  QVector<FittingPtr> fittings;
+};
+#endif
 
 bool copyToBuffer(ItemPackageCodec::ConstBuffer src,
                   ItemPackageCodec::Buffer &dest) {
@@ -177,6 +185,8 @@ public:
 
 #ifdef QT_CORE_LIB
   bool itemToProto(const ItemPtr &item, ProtoMessage &proto) override;
+  bool attachFittings(ProtoMessage &proto,
+                      const QVector<FittingPtr> &fittings) override;
   bool protoToItem(const ProtoMessage &proto, ItemPtr &item) override;
 #endif // QT_CORE_LIB
 };
@@ -296,9 +306,9 @@ void fillPoints(const FittPointPtrVect &points,
   }
 }
 
-void appendFittings(const ItemPtr &item, fluor::ItemPackage *package) {
-  const auto fits = DataSrv::fetchCalibrations(item);
-  for (const auto &fitPtr : fits) {
+void appendFittings(const QVector<FittingPtr> &fittings,
+                    fluor::ItemPackage *package) {
+  for (const auto &fitPtr : fittings) {
     if (fitPtr.isNull())
       continue;
     auto *payload = package->add_fittings();
@@ -468,44 +478,40 @@ QVector<FittingPtr> hydrateFittings(const fluor::ItemPackage &package,
   return list;
 }
 
-fluor::ItemPackage buildPackage(const ItemPtr &item) {
+fluor::ItemPackage buildPackage(const ItemPtr &item,
+                                const QVector<FittingPtr> &fittings) {
   fluor::ItemPackage package;
   fillItemMessage(item, package.mutable_item());
-  appendFittings(item, &package);
+  appendFittings(fittings, &package);
   return package;
 }
 
-ItemPtr makeItemFromPackage(const fluor::ItemPackage &package) {
+DecodedPackage makeItemFromPackage(const fluor::ItemPackage &package) {
   if (!package.has_item()) {
     throw std::runtime_error("ItemPackage missing item payload");
   }
-  auto item = QSharedPointer<ItemPo>::create();
-  hydrateItem(package.item(), item);
-#ifdef QT_CORE_LIB
-  auto fittings = hydrateFittings(package, item);
-  auto &srv = DataSrv::instance();
-  srv.clearFittingMap();
-  for (const auto &fit : fittings) {
-    if (fit && fit->m_subItemPtr && fit->m_sampTypePtr) {
-      const QString key = QStringLiteral("%1-%2")
-                              .arg(fit->m_subItemPtr->m_id)
-                              .arg(fit->m_sampTypePtr->m_id);
-      srv.fittingMap()[key] = fit;
-    }
-  }
-#else
-  Q_UNUSED(package);
-#endif
-  return item;
+  DecodedPackage decoded;
+  decoded.item = QSharedPointer<ItemPo>::create();
+  hydrateItem(package.item(), decoded.item);
+  decoded.fittings = hydrateFittings(package, decoded.item);
+  return decoded;
 }
 
 bool DefaultBackend::itemToProto(const ItemPtr &item, ProtoMessage &proto) {
-  proto = buildPackage(item);
+  proto = buildPackage(item, {});
+  return true;
+}
+
+bool DefaultBackend::attachFittings(ProtoMessage &proto,
+                                    const QVector<FittingPtr> &fittings) {
+  proto.clear_fittings();
+  appendFittings(fittings, &proto);
   return true;
 }
 
 bool DefaultBackend::protoToItem(const ProtoMessage &proto, ItemPtr &item) {
-  item = makeItemFromPackage(proto);
+  const DecodedPackage decoded = makeItemFromPackage(proto);
+  item = decoded.item;
   return true;
 }
 
@@ -798,17 +804,30 @@ ItemPackageCodec::itemToProto(const ItemPtr &item) {
 
 ItemPtr ItemPackageCodec::protoToItem(const ProtoMessage &proto) {
   ItemPtr item;
-  if (!backend().protoToItem(proto, item)) {
+  QVector<FittingPtr> fittings;
+  if (!protoToItem(proto, item, fittings)) {
     throw std::runtime_error("protoToItem backend failed");
   }
   return item;
+}
+
+bool ItemPackageCodec::protoToItem(const ProtoMessage &proto, ItemPtr &item,
+                                   QVector<FittingPtr> &fittings) {
+  const DecodedPackage decoded = makeItemFromPackage(proto);
+  item = decoded.item;
+  fittings = decoded.fittings;
+  return true;
 }
 
 bool ItemPackageCodec::itemToCard(const ItemPtr &item, Buffer &cardOut,
                                   uint32_t &rawSize, Buffer &protoBuf,
                                   Buffer &compressedBuf) {
   ProtoMessage proto;
-  if (!backend().itemToProto(item, proto))
+  auto &b = backend();
+  if (!b.itemToProto(item, proto))
+    return false;
+  const auto fits = DataSrv::fetchCalibrations(item);
+  if (!b.attachFittings(proto, fits))
     return false;
   return protoToCard(proto, cardOut, rawSize, protoBuf, compressedBuf);
 }
@@ -818,17 +837,37 @@ bool ItemPackageCodec::cardToItem(uint32_t rawSize, ConstBuffer cardData,
   ProtoMessage proto;
   if (!cardToProto(rawSize, cardData, proto, protoBuf))
     return false;
-  return backend().protoToItem(proto, item);
+  QVector<FittingPtr> dummy;
+  return protoToItem(proto, item, dummy);
 }
 
-std::string ItemPackageCodec::itemToQrPayload(const ItemPtr &item) {
-  ProtoMessage proto = itemToProto(item);
+std::string
+ItemPackageCodec::itemToQrPayload(const ItemPtr &item,
+                                  const QVector<FittingPtr> &fittings) {
+  auto &b = backend();
+  ProtoMessage proto;
+  if (!b.itemToProto(item, proto)) {
+    throw std::runtime_error("itemToProto backend failed");
+  }
+  if (!b.attachFittings(proto, fittings)) {
+    throw std::runtime_error("attachFittings backend failed");
+  }
   return protoToQr(proto);
 }
 
 ItemPtr ItemPackageCodec::qrPayloadToItem(const std::string &base45Payload) {
+  ItemPtr item;
+  QVector<FittingPtr> fittings;
+  if (!qrPayloadToItem(base45Payload, item, fittings))
+    throw std::runtime_error("qrPayloadToItem failed");
+  return item;
+}
+
+bool ItemPackageCodec::qrPayloadToItem(const std::string &base45Payload,
+                                       ItemPtr &item,
+                                       QVector<FittingPtr> &fittings) {
   ProtoMessage proto = qrToProto(base45Payload);
-  return protoToItem(proto);
+  return protoToItem(proto, item, fittings);
 }
 
 #endif // QT_CORE_LIB

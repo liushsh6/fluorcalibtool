@@ -118,7 +118,7 @@ QToolButton {
     /* LINE */
     border-radius: 4px;
     min-width: 70px;
-    min-height: 26px;
+    min-height: 25px;
 
     padding: 0;
     padding-left: 4px;
@@ -473,7 +473,7 @@ QComboBox {
 
 QComboBox::drop-down {
     subcontrol-origin: padding;
-    subcontrol-position: center right;
+    subcontrol-position: top right;
     width: 24px;
     border: none;
 }

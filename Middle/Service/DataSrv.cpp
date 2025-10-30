@@ -237,6 +237,19 @@ QVector<FittingPtr> DataSrv::fetchCalibrations(const ItemPtr &item) {
 
 void DataSrv::clearFittingMap() { m_fittingMap.clear(); }
 
+void DataSrv::loadFittings(const QVector<FittingPtr> &fittings) {
+  m_fittingMap.clear();
+  for (const auto &fit : fittings) {
+    if (fit.isNull() || fit->m_subItemPtr.isNull() ||
+        fit->m_sampTypePtr.isNull())
+      continue;
+    const QString key = QStringLiteral("%1-%2")
+                            .arg(fit->m_subItemPtr->m_id)
+                            .arg(fit->m_sampTypePtr->m_id);
+    m_fittingMap.insert(key, fit);
+  }
+}
+
 QMap<QString, QVector<RawDataPtr>> &DataSrv::rawDataMap() {
   return m_rawDataMap;
 }

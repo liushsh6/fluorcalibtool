@@ -31,6 +31,7 @@ class DataSrv : public QObject, public Singleton<DataSrv> {
   QVector<FittingPtr> allFittings() const;
   static QVector<FittingPtr> fetchCalibrations(const ItemPtr &item);
   void clearFittingMap();
+  void loadFittings(const QVector<FittingPtr> &fittings);
 
   QMap<QString, QVector<RawDataPtr>> &rawDataMap();
   const QMap<QString, QVector<RawDataPtr>> &rawDataMap() const;
