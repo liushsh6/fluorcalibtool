@@ -89,6 +89,12 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
 
 MeasPageWgt::~MeasPageWgt() { delete ui; }
 
+void MeasPageWgt::applyTheme(ThemeMode theme) {
+  IPageWidget::applyTheme(theme);
+  if (ui && ui->chartWgt)
+    ui->chartWgt->applyTheme(theme);
+}
+
 void MeasPageWgt::onEnter(EPageModel) {
   connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
           &MeasPageWgt::frameReady);

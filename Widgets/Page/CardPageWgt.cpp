@@ -2,18 +2,20 @@
 
 #include <QBuffer>
 #include <QFileDialog>
+#include <QImage>
 #include <QMessageBox>
+#include <QPalette>
 #include <QSerialPortInfo>
 #include <cstring>
 #include <exception>
 #include <string>
 
-#include "Database/Show/ItemInfoHtmlRenderer.h"
 #include "Database/Codec/ItemPackageCodec.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SubItemPo.h"
+#include "Database/Show/ItemInfoHtmlRenderer.h"
 
 #include "Middle/Service/DataSrv.h"
 #include "QrCode/QrCodeItem.h"
@@ -22,6 +24,29 @@
 
 const quint8 cg_cardVersion = 0x01;
 const quint8 cg_scanVersion = 0x01;
+
+namespace {
+
+ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
+  ItemInfoHtmlRenderer::HtmlOptions opt;
+  if (theme == ThemeMode::VsDark) {
+    opt.sectionBg = QStringLiteral("#2d2d30");
+    opt.sectionTextColor = QStringLiteral("#d4d4d4");
+    opt.bodyBg = QStringLiteral("#1e1e1e");
+    opt.bodyTextColor = QStringLiteral("#d4d4d4");
+    opt.tableBorderColor = QStringLiteral("#3f3f46");
+    opt.linkColor = QStringLiteral("#3daee9");
+  } else {
+    opt.sectionBg = QStringLiteral("#eef3ff");
+    opt.sectionTextColor = QStringLiteral("#1e1e1e");
+    opt.bodyBg = QStringLiteral("#ffffff");
+    opt.bodyTextColor = QStringLiteral("#1e1e1e");
+    opt.tableBorderColor = QStringLiteral("#d0d0d0");
+    opt.linkColor = QStringLiteral("#2677c0");
+  }
+  return opt;
+}
+} // namespace
 
 CardPageWgt::CardPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CardPageWgt) {
@@ -37,6 +62,94 @@ CardPageWgt::CardPageWgt(QWidget *parent)
 }
 
 CardPageWgt::~CardPageWgt() { delete ui; }
+
+void CardPageWgt::applyTheme(ThemeMode theme) {
+  IPageWidget::applyTheme(theme);
+  m_themeMode = theme;
+  applyPreviewPalette();
+  updateQrDisplay();
+  refreshPreviewHtml();
+}
+
+void CardPageWgt::setQrCodePixmap(const QPixmap &pixmap) {
+  m_qrCode = pixmap;
+  updateQrDisplay();
+}
+
+void CardPageWgt::updateQrDisplay() {
+  if (!ui)
+    return;
+  if (m_qrCode.isNull()) {
+    ui->lblCode->clear();
+    return;
+  }
+
+  QPixmap display = m_qrCode;
+  ui->lblCode->setPixmap(
+      display.scaled(300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+}
+
+void CardPageWgt::applyPreviewPalette() {
+  if (!ui || !ui->textBrowser_2)
+    return;
+
+  QPalette pal = ui->textBrowser_2->palette();
+  if (m_themeMode == ThemeMode::VsDark) {
+    pal.setColor(QPalette::Base, QColor("#1e1e1e"));
+    pal.setColor(QPalette::Text, QColor("#d4d4d4"));
+    pal.setColor(QPalette::Link, QColor("#3daee9"));
+    pal.setColor(QPalette::Highlight, QColor("#007acc"));
+    pal.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    ui->textBrowser_2->setStyleSheet(
+        "QTextBrowser { background-color: #1e1e1e; color: #d4d4d4; "
+        "border: 1px solid #3f3f46; }");
+  } else {
+    pal.setColor(QPalette::Base, QColor("#ffffff"));
+    pal.setColor(QPalette::Text, QColor("#1e1e1e"));
+    pal.setColor(QPalette::Link, QColor("#2677c0"));
+    pal.setColor(QPalette::Highlight, QColor("#3399ff"));
+    pal.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    ui->textBrowser_2->setStyleSheet(
+        "QTextBrowser { background-color: #ffffff; color: #1e1e1e; "
+        "border: 1px solid #d0d0d0; }");
+  }
+  ui->textBrowser_2->setPalette(pal);
+  ui->textBrowser_2->viewport()->setPalette(pal);
+}
+
+void CardPageWgt::refreshPreviewHtml() {
+  if (!ui || !ui->textBrowser_2)
+    return;
+
+  ui->textBrowser_2->setOpenExternalLinks(true);
+
+  const auto options = htmlOptionsForTheme(m_themeMode);
+  switch (m_previewSource) {
+  case PreviewSource::CurrentItem: {
+    ItemPtr ptr = DataSrv::instance().itemPtr();
+    if (!ptr.isNull()) {
+      ui->textBrowser_2->setHtml(ItemInfoHtmlRenderer::buildHtml(ptr, options));
+    } else {
+      ui->textBrowser_2->clear();
+    }
+    break;
+  }
+  case PreviewSource::LastRead:
+    if (!m_tempItemPtr.isNull()) {
+      ui->textBrowser_2->setHtml(
+          ItemInfoHtmlRenderer::buildHtml(m_tempItemPtr, options));
+    } else {
+      ui->textBrowser_2->clear();
+    }
+    break;
+  case PreviewSource::None:
+  default:
+    ui->textBrowser_2->clear();
+    break;
+  }
+
+  applyPreviewPalette();
+}
 
 void CardPageWgt::onEnter(EPageModel) {
   if (ui->btnOpenSerial->text() == tr("打开")) {
@@ -54,8 +167,7 @@ void CardPageWgt::onEnter(EPageModel) {
 
   // ui->cbbDevice->setCurrentIndex(0);
   // this->on_btnGenerateQRcode_clicked();
-  m_qrCode = QPixmap(":/Res/csszxsw.png");
-  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
+  setQrCodePixmap(QPixmap(":/Res/csszxsw.png"));
 
   this->on_btnReview_clicked();
 }
@@ -98,8 +210,7 @@ void CardPageWgt::initCardReader() {
             }
           });
 
-  m_qrCode = QPixmap(":/Res/csszxsw.png");
-  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
+  setQrCodePixmap(QPixmap(":/Res/csszxsw.png"));
 }
 
 void CardPageWgt::testCard() { CardReader::instance().readUid(); }
@@ -176,9 +287,8 @@ void CardPageWgt::readData(QByteArray buf) {
   PoCleanup::detachAndFree(m_tempItemPtr);
   m_tempItemPtr = ptr;
 
-  QString html = ItemInfoHtmlRenderer::buildHtml(m_tempItemPtr);
-  ui->textBrowser_2->setOpenExternalLinks(true); // 若有链接
-  ui->textBrowser_2->setHtml(html);
+  m_previewSource = PreviewSource::LastRead;
+  refreshPreviewHtml();
 
   ui->btnReview_2->setEnabled(true);
   ui->btnSaveReagent->setEnabled(true);
@@ -510,9 +620,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     return;
   }
 
-  m_qrCode = QPixmap(QString::fromStdString(filePath));
-  // m_qrCode.save("a.png");
-  ui->lblCode->setPixmap(m_qrCode.scaled(300, 300));
+  setQrCodePixmap(QPixmap(QString::fromStdString(filePath)));
 }
 
 void CardPageWgt::on_btnSaveQRcode_clicked() {
@@ -523,9 +631,11 @@ void CardPageWgt::on_btnSaveQRcode_clicked() {
 
 void CardPageWgt::on_btnReview_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
-  QString html = ItemInfoHtmlRenderer::buildHtml(ptr);
-  ui->textBrowser_2->setOpenExternalLinks(true); // 若有链接
-  ui->textBrowser_2->setHtml(html);
+  if (ptr.isNull())
+    m_previewSource = PreviewSource::None;
+  else
+    m_previewSource = PreviewSource::CurrentItem;
+  refreshPreviewHtml();
 }
 
 void CardPageWgt::on_btnSaveReagent_clicked() {
@@ -618,7 +728,6 @@ void CardPageWgt::on_btnReview_2_clicked() {
     return;
   }
 
-  QString html = ItemInfoHtmlRenderer::buildHtml(m_tempItemPtr);
-  ui->textBrowser_2->setOpenExternalLinks(true); // 若有链接
-  ui->textBrowser_2->setHtml(html);
+  m_previewSource = PreviewSource::LastRead;
+  refreshPreviewHtml();
 }

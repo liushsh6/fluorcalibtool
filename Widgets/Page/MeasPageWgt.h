@@ -32,6 +32,7 @@ public:
 
   void save() override;
   void giveUp() override;
+  void applyTheme(ThemeMode theme) override;
 
 private slots:
   void onSwitchRawData();

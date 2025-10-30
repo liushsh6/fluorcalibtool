@@ -9,6 +9,7 @@
 #include <QWidget>
 
 #include "Database/Po/SubItemPo.h"  // FittingPtr
+#include "Settings/SysCfg.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -25,6 +26,7 @@ class CurveChartView : public QWidget {
 
   void setFitting(FittingPtr ptr);
   void clearAll();
+  void applyTheme(ThemeMode theme);
 
  protected:
   bool eventFilter(QObject* obj, QEvent* ev) override;
@@ -38,6 +40,8 @@ class CurveChartView : public QWidget {
                        QPointF& pickedDataPt);       // 选择最近点
   QPointF dataToView(const QPointF& data) const;     // 数据→view 坐标
   QPointF viewToChart(const QPoint& viewPos) const;  // view→chart 坐标
+  void applyChartPalette();
+  void updateTooltipStyle();
 
  private:
   Ui::CurveChartView* ui{nullptr};
@@ -54,6 +58,7 @@ class CurveChartView : public QWidget {
   int m_pickRadiusPx{12};  // 拾取半径
   int m_labelPadding{6};
   int m_labelRadius{6};
+  ThemeMode m_themeMode{ThemeMode::VsDark};
 };
 
 #endif  // CURVECHARTVIEW_H

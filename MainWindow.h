@@ -16,6 +16,11 @@
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/ItemPageWgt.h"
 
+#include "Settings/AppConfig.h"
+#include "Settings/DbgCfg.h"
+#include "Settings/LogCfg.h"
+#include "Settings/SysCfg.h"
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -35,8 +40,6 @@ public:
   static void logFunc(QtMsgType type, const QMessageLogContext &context,
                       const QString &msg);
 
-  enum class ThemeId { VsDark, VsLight };
-
 private:
   void createTs();
   void createUi();
@@ -45,7 +48,8 @@ private:
   void createPages();
   void initStatusBar();
   void setupThemeMenu();
-  void applyTheme(ThemeId theme, bool initial = false);
+  void applyTheme(ThemeMode theme, bool initial = false);
+  void notifyThemeChanged(ThemeMode theme);
 
 private slots:
   void switchPage(int pageId, QVariant var = QVariant());
@@ -67,7 +71,7 @@ private:
   QTranslator m_translator;
   QActionGroup *m_langGroup = nullptr;
   QActionGroup *m_themeGroup = nullptr;
-  ThemeId m_currentTheme = ThemeId::VsDark;
+  ThemeMode m_currentTheme = ThemeMode::VsDark;
 
   struct NavEntry {
     QToolButton *button = nullptr;

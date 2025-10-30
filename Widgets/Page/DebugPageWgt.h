@@ -29,6 +29,7 @@ public:
   bool onLeave(EPageModel) override;
 
   void save() override;
+  void applyTheme(ThemeMode theme) override;
 
 private:
   void loadConfig();

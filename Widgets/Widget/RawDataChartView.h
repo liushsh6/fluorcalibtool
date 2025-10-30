@@ -7,6 +7,7 @@
 #include <QWidget>
 
 #include "Database/Po/ItemPo.h"
+#include "Settings/SysCfg.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -19,12 +20,14 @@ class RawDataChartView : public QWidget {
   void setPeakVect(PeakPtrVect peakVect);
   void appendRawData(const std::vector<uint16_t> &rawSignal,
                      const std::vector<uint16_t> &peakPos, int maxVal);
+  void applyTheme(ThemeMode theme);
 
   void removeAllRawData();
   void removeOneRawData(int row);
 
   // private:
   void drawPeakRanges();
+  void applyChartPalette();
 
  private slots:
   void handleMarkerClicked();
@@ -41,6 +44,7 @@ class RawDataChartView : public QWidget {
   };
   QVector<SerialDat> m_seriesDatVect;
   QMap<QLegendMarker *, QList<QAbstractSeries *>> m_seriesGroup;
+  ThemeMode m_themeMode = ThemeMode::VsDark;
 };
 
 #endif  // RAWDATACHARTVIEW_H

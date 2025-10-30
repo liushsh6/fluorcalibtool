@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>853</width>
-    <height>446</height>
+    <width>684</width>
+    <height>384</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -65,6 +65,11 @@
          <property name="text">
           <string>实验</string>
          </property>
+         <property name="icon">
+          <iconset>
+           <disabledoff>:/Res/theme/dark/nav/test_disabled.svg</disabledoff>
+          </iconset>
+         </property>
          <property name="iconSize">
           <size>
            <width>30</width>
@@ -93,6 +98,11 @@
          <property name="text">
           <string>拟合</string>
          </property>
+         <property name="icon">
+          <iconset>
+           <disabledoff>:/Res/theme/dark/nav/calib_disabled.svg</disabledoff>
+          </iconset>
+         </property>
          <property name="iconSize">
           <size>
            <width>30</width>
@@ -118,6 +128,11 @@
          <property name="text">
           <string>调试</string>
          </property>
+         <property name="icon">
+          <iconset>
+           <disabledoff>:/Res/theme/dark/nav/debug_disabled.svg</disabledoff>
+          </iconset>
+         </property>
          <property name="iconSize">
           <size>
            <width>30</width>
@@ -142,6 +157,11 @@
          </property>
          <property name="text">
           <string>主页</string>
+         </property>
+         <property name="icon">
+          <iconset>
+           <disabledoff>:/Res/theme/dark/nav/home_disabled.svg</disabledoff>
+          </iconset>
          </property>
          <property name="iconSize">
           <size>
@@ -174,6 +194,12 @@
          <property name="text">
           <string>项目</string>
          </property>
+         <property name="icon">
+          <iconset resource="res.qrc">
+           <normaloff>:/Res/theme/dark/nav/edit.svg</normaloff>
+           <disabledoff>:/Res/theme/dark/nav/edit_disabled.svg</disabledoff>
+           <disabledon>:/Res/theme/dark/nav/edit_disabled.svg</disabledon>:/Res/theme/dark/nav/edit.svg</iconset>
+         </property>
          <property name="iconSize">
           <size>
            <width>30</width>
@@ -201,6 +227,11 @@
          </property>
          <property name="text">
           <string>生成</string>
+         </property>
+         <property name="icon">
+          <iconset>
+           <disabledoff>:/Res/theme/dark/nav/card_disabled.svg</disabledoff>
+          </iconset>
          </property>
          <property name="iconSize">
           <size>
@@ -242,7 +273,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>853</width>
+     <width>684</width>
      <height>28</height>
     </rect>
    </property>

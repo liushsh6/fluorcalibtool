@@ -1,8 +1,11 @@
 #include "CurveChartView.h"
 
+#include <QAbstractAxis>
 #include <QChart>
 #include <QChartView>
+#include <QColor>
 #include <QEvent>
+#include <QLegend>
 #include <QLineSeries>
 #include <QMouseEvent>
 #include <QPen>
@@ -18,6 +21,41 @@
 QT_CHARTS_USE_NAMESPACE
 
 namespace {
+
+struct ChartPalette {
+  QColor viewBg;
+  QColor plotArea;
+  QColor axisLabel;
+  QColor axisLine;
+  QColor grid;
+  QColor minorGrid;
+  QColor tooltipBg;
+  QColor tooltipBorder;
+  QColor tooltipText;
+};
+
+inline QString colorToCss(const QColor &color, bool withAlpha = false) {
+  if (withAlpha) {
+    return QStringLiteral("rgba(%1,%2,%3,%4)")
+        .arg(color.red())
+        .arg(color.green())
+        .arg(color.blue())
+        .arg(QString::number(color.alphaF(), 'f', 3));
+  }
+  return color.name(QColor::HexRgb);
+}
+
+ChartPalette paletteForTheme(ThemeMode theme) {
+  const QColor tooltipBorder = QColor(255, 80, 80, 180);
+  if (theme == ThemeMode::VsDark) {
+    return {QColor("#1e1e1e"), QColor("#252526"), QColor("#d4d4d4"),
+            QColor("#d4d4d4"), QColor("#3f3f46"), QColor("#2f2f33"),
+            QColor(37, 37, 38, 230), tooltipBorder, QColor("#d4d4d4")};
+  }
+  return {QColor("#ffffff"), QColor("#ffffff"), QColor("#1e1e1e"),
+          QColor("#6b6b6b"), QColor("#d0d0d0"), QColor("#e4e4e4"),
+          QColor(255, 255, 255, 230), tooltipBorder, QColor("#222222")};
+}
 
 bool loadModel(calibfit::FitModel &model, const QByteArray &payload) {
   calibfit::ProtoBuffer buf;
@@ -68,6 +106,7 @@ CurveChartView::CurveChartView(QWidget *parent)
   axisY->setTickCount(9);
 
   ui->chartView->setChart(chart);
+  applyChartPalette();
 
   // 覆盖层标签（挂在 viewport 上）
   m_tipLabel = new QLabel(ui->chartView->viewport());
@@ -76,22 +115,71 @@ CurveChartView::CurveChartView(QWidget *parent)
   m_tipLabel->setTextFormat(Qt::RichText);
   m_tipLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
   m_tipLabel->setMargin(m_labelPadding);
-  m_tipLabel->setStyleSheet(QString("QLabel {"
-                                    " background: rgba(255,255,255,230);"
-                                    " border: 1px solid rgba(255,80,80,180);"
-                                    " border-radius: %1px;"
-                                    " color: #222;"
-                                    " font-size: 12px;"
-                                    " padding: %2px;"
-                                    "}")
-                                .arg(m_labelRadius)
-                                .arg(m_labelPadding));
+  updateTooltipStyle();
 
   ensureHoverHelpers(axisX, axisY);
   hideHover();
 }
 
 CurveChartView::~CurveChartView() { delete ui; }
+
+void CurveChartView::applyTheme(ThemeMode theme) {
+  m_themeMode = theme;
+  applyChartPalette();
+  updateTooltipStyle();
+}
+
+void CurveChartView::applyChartPalette() {
+  if (!ui || !ui->chartView)
+    return;
+  QChart *chart = ui->chartView->chart();
+  if (!chart)
+    return;
+
+  const ChartPalette palette = paletteForTheme(m_themeMode);
+  ui->chartView->setBackgroundBrush(palette.viewBg);
+  chart->setBackgroundBrush(palette.viewBg);
+  chart->setBackgroundRoundness(0);
+  chart->setPlotAreaBackgroundBrush(palette.plotArea);
+  chart->setPlotAreaBackgroundVisible(true);
+  chart->setTitleBrush(palette.axisLabel);
+
+  auto applyAxis = [&](const QList<QAbstractAxis *> &axes) {
+    for (QAbstractAxis *axis : axes) {
+      if (auto *value = qobject_cast<QValueAxis *>(axis)) {
+        value->setLinePenColor(palette.axisLine);
+        value->setLabelsColor(palette.axisLabel);
+        value->setGridLineColor(palette.grid);
+        value->setMinorGridLineColor(palette.minorGrid);
+        value->setTitleBrush(palette.axisLabel);
+      }
+    }
+  };
+
+  applyAxis(chart->axes(Qt::Horizontal));
+  applyAxis(chart->axes(Qt::Vertical));
+
+  if (QLegend *legend = chart->legend()) {
+    legend->setBackgroundVisible(false);
+    legend->setLabelColor(palette.axisLabel);
+    legend->setPen(QPen(palette.grid));
+  }
+}
+
+void CurveChartView::updateTooltipStyle() {
+  if (!m_tipLabel)
+    return;
+  const ChartPalette palette = paletteForTheme(m_themeMode);
+  const QString css = QStringLiteral(
+      "QLabel { background-color: %1; border: 1px solid %2; border-radius: %3px;"
+      " color: %4; font-size: 12px; padding: %5px; }")
+                          .arg(colorToCss(palette.tooltipBg, true),
+                               colorToCss(palette.tooltipBorder, true))
+                          .arg(m_labelRadius)
+                          .arg(colorToCss(palette.tooltipText))
+                          .arg(m_labelPadding);
+  m_tipLabel->setStyleSheet(css);
+}
 
 void CurveChartView::ensureHoverHelpers(QValueAxis *axisX, QValueAxis *axisY) {
   QChart *chart = ui->chartView->chart();
@@ -182,6 +270,8 @@ void CurveChartView::setFitting(FittingPtr ptr) {
     axisY = new QValueAxis();
     chart->addAxis(axisY, Qt::AlignLeft);
   }
+
+  applyChartPalette();
 
   if (!ptr) {
     ensureHoverHelpers(axisX, axisY);

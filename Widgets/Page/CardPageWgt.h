@@ -20,6 +20,7 @@ class CardPageWgt : public IPageWidget {
 
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel next) override;
+  void applyTheme(ThemeMode theme) override;
 
  private slots:
   void on_tbtnRefreshPort_clicked();
@@ -60,6 +61,10 @@ class CardPageWgt : public IPageWidget {
 
   void setSerialControlsEnabled(bool enabled);
   QString getStatusMessage(HXW523::CardStatus status) const;
+  void setQrCodePixmap(const QPixmap &pixmap);
+  void updateQrDisplay();
+  void applyPreviewPalette();
+  void refreshPreviewHtml();
 
  private:
   Ui::CardPageWgt *ui;
@@ -79,6 +84,10 @@ class CardPageWgt : public IPageWidget {
   QPixmap m_qrCode;
 
   ItemPtr m_tempItemPtr;
+
+  enum class PreviewSource { None, CurrentItem, LastRead };
+  PreviewSource m_previewSource{PreviewSource::None};
+  ThemeMode m_themeMode{ThemeMode::VsDark};
 };
 
 #endif  // CARDPAGEWGT_H

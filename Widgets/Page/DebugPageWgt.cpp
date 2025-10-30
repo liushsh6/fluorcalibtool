@@ -68,6 +68,12 @@ DebugPageWgt::DebugPageWgt(QWidget *parent)
 
 DebugPageWgt::~DebugPageWgt() { delete ui; }
 
+void DebugPageWgt::applyTheme(ThemeMode theme) {
+  IPageWidget::applyTheme(theme);
+  if (ui && ui->chartWgt)
+    ui->chartWgt->applyTheme(theme);
+}
+
 void DebugPageWgt::onEnter(EPageModel) {
   connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
           &DebugPageWgt::frameReady);

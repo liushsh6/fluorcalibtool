@@ -14,10 +14,7 @@
 
 // PAGE
 #include "Public/NetWork/TcpSocket.h"
-#include "Settings/AppConfig.h"
-#include "Settings/DbgCfg.h"
-#include "Settings/LogCfg.h"
-#include "Settings/SysCfg.h"
+
 #include "Widgets/Dialog/InstrConnDlg.h"
 #include "Widgets/Dialog/LoginDlg.h"
 #include "Widgets/Page/CalibPageWgt.h"
@@ -46,26 +43,6 @@
 #include "Database/calibfit/models/1.LinearModel.hpp"
 
 Logger *MainWindow::g_log = new Logger();
-
-namespace {
-
-QString themeStylesheetPath(MainWindow::ThemeId theme) {
-  return theme == MainWindow::ThemeId::VsLight
-             ? QStringLiteral(":/Res/theme/vs2017_light.qss")
-             : QStringLiteral(":/Res/theme/vs2017_dark.qss");
-}
-
-ThemeMode toThemeMode(MainWindow::ThemeId theme) {
-  return theme == MainWindow::ThemeId::VsLight ? ThemeMode::VsLight
-                                               : ThemeMode::VsDark;
-}
-
-MainWindow::ThemeId themeFromMode(ThemeMode mode) {
-  return mode == ThemeMode::VsLight ? MainWindow::ThemeId::VsLight
-                                    : MainWindow::ThemeId::VsDark;
-}
-
-} // namespace
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
@@ -253,6 +230,8 @@ void MainWindow::createPages() {
   m_navBtnGroup->addButton(ui->tbtnDebug, EDebug);
   connect(m_navBtnGroup, &QButtonGroup::idClicked, this,
           [=](int id) { this->switchPage(id); });
+
+  notifyThemeChanged(m_currentTheme);
 }
 
 void MainWindow::setupThemeMenu() {
@@ -265,8 +244,8 @@ void MainWindow::setupThemeMenu() {
     m_themeGroup->addAction(ui->actionThemeLight);
     connect(m_themeGroup, &QActionGroup::triggered, this,
             [this](QAction *action) {
-              applyTheme(action == ui->actionThemeLight ? ThemeId::VsLight
-                                                        : ThemeId::VsDark);
+              applyTheme(action == ui->actionThemeLight ? ThemeMode::VsLight
+                                                        : ThemeMode::VsDark);
             });
   }
 
@@ -275,35 +254,88 @@ void MainWindow::setupThemeMenu() {
     const SysCfg &cfg = cfg::App::instance().read<SysCfg>();
     savedMode = cfg.m_theme;
   }
-  applyTheme(themeFromMode(savedMode), true);
+  applyTheme(savedMode, true);
 }
 
-void MainWindow::applyTheme(ThemeId theme, bool initial) {
+void MainWindow::applyTheme(ThemeMode theme, bool initial) {
   if (m_currentTheme == theme && !initial)
     return;
 
   m_currentTheme = theme;
+  QString themeStylesheetPath;
+  QString iconStylesheetBase;
+  if (theme == ThemeMode::VsLight) {
+    themeStylesheetPath = QStringLiteral(":/Res/theme/vs2017_light.qss");
+    iconStylesheetBase = QStringLiteral(":/Res/theme/light/");
+  } else {
+    themeStylesheetPath = QStringLiteral(":/Res/theme/vs2017_dark.qss");
+    iconStylesheetBase = QStringLiteral(":/Res/theme/dark/");
+  }
 
-  QFile file(themeStylesheetPath(theme));
+  qApp->setProperty("app.themeMode", theme == ThemeMode::VsDark
+                                         ? QStringLiteral("dark")
+                                         : QStringLiteral("light"));
+
+  // 1.设置样式
+  QFile file(themeStylesheetPath);
   if (file.open(QIODevice::ReadOnly)) {
     const QString css = QString::fromUtf8(file.readAll());
     qApp->setStyleSheet(css);
   }
 
+  // 2.设置选择
   if (m_themeGroup) {
     QSignalBlocker blocker(m_themeGroup);
-    if (theme == ThemeId::VsLight)
+    if (theme == ThemeMode::VsLight)
       ui->actionThemeLight->setChecked(true);
     else
       ui->actionThemeDark->setChecked(true);
   }
 
+  // 3.设置图标
+  auto navIcon = [&](const QString &name) -> QIcon {
+    QIcon ico(iconStylesheetBase + "nav/" + name + ".svg");
+    const QString disabledPath =
+        iconStylesheetBase + "nav/" + name + "_disabled.svg";
+    if (QFile::exists(disabledPath)) {
+      ico.addFile(disabledPath, QSize(), QIcon::Disabled, QIcon::Off);
+    } else {
+      ico.addFile(iconStylesheetBase + "nav/" + name + ".svg", QSize(),
+                  QIcon::Disabled, QIcon::Off);
+    }
+    return ico;
+  };
+  if (ui->tbtnHome)
+    ui->tbtnHome->setIcon(navIcon("home"));
+  if (ui->tbtnItem)
+    ui->tbtnItem->setIcon(navIcon("edit"));
+  if (ui->tbtnTest)
+    ui->tbtnTest->setIcon(navIcon("measure"));
+  if (ui->tbtnFitting)
+    ui->tbtnFitting->setIcon(navIcon("test"));
+  if (ui->tbtnGenerate)
+    ui->tbtnGenerate->setIcon(navIcon("card"));
+  if (ui->tbtnDebug)
+    ui->tbtnDebug->setIcon(navIcon("debug"));
+
+  notifyThemeChanged(theme);
+
+  // 4.保存
   if (!initial) {
     SysCfg cfg = cfg::App::instance().read<SysCfg>();
-    ThemeMode desired = toThemeMode(theme);
-    if (cfg.m_theme != desired) {
-      cfg.m_theme = desired;
+    if (cfg.m_theme != theme) {
+      cfg.m_theme = theme;
       cfg::App::instance().write(cfg);
+    }
+  }
+}
+
+void MainWindow::notifyThemeChanged(ThemeMode theme) {
+  if (!ui || !ui->stackedWidget)
+    return;
+  for (int i = 0; i < ui->stackedWidget->count(); ++i) {
+    if (auto page = qobject_cast<IPageWidget *>(ui->stackedWidget->widget(i))) {
+      page->applyTheme(theme);
     }
   }
 }

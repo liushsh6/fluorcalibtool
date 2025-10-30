@@ -120,7 +120,9 @@ QToolButton {
     min-width: 70px;
     min-height: 26px;
 
-    padding:0;
+    padding: 0;
+    padding-left: 4px;
+    padding-right: 4px;
 }
 
 QPushButton:hover,
@@ -492,31 +494,6 @@ QComboBox::down-arrow:disabled {
 }
 
 /* ========== 11. 图标绑定 / Icons ========== */
-/* 导航栏图标 */
-QToolButton#tbtnHome {
-    qproperty-icon: url(:/Res/theme/dark/nav/home.svg);
-}
-
-QToolButton#tbtnItem {
-    qproperty-icon: url(:/Res/theme/dark/nav/edit.svg);
-}
-
-QToolButton#tbtnTest {
-    qproperty-icon: url(:/Res/theme/dark/nav/measure.svg);
-}
-
-QToolButton#tbtnFitting {
-    qproperty-icon: url(:/Res/theme/dark/nav/calib.svg);
-}
-
-QToolButton#tbtnGenerate {
-    qproperty-icon: url(:/Res/theme/dark/nav/card.svg);
-}
-
-QToolButton#tbtnDebug {
-    qproperty-icon: url(:/Res/theme/dark/nav/debug.svg);
-}
-
 /* 其他图标 */
 QToolButton#tbtnRefreshPort {
     qproperty-icon: url(:/Res/theme/dark/other/refresh.svg);

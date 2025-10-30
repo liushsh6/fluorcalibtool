@@ -4,6 +4,8 @@
 #include <QToolButton>
 #include <QWidget>
 
+#include "Settings/SysCfg.h"
+
 enum EPageModel {
   EHome = 0,
   EItem,
@@ -33,6 +35,7 @@ class IPageWidget : public QWidget {
   virtual bool onLeave(EPageModel) { return true; }
   virtual void save() { m_bindBtn->setText(m_text); }
   virtual void giveUp() { m_bindBtn->setText(m_text); }
+  virtual void applyTheme(ThemeMode) {}
 
  signals:
   void valueChange();

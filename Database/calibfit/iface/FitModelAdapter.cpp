@@ -321,15 +321,15 @@ bool FitModel::fit(const std::vector<double> &x, const std::vector<double> &y) {
   const size_t maxPts = maxPoints();
   if (count < minPts) {
     std::ostringstream oss;
-    oss << u8"当前样本点数量为 " << count << u8"，至少需要 "
-        << minPts << u8" 个";
+    oss << u8"当前样本点数量为 " << count << u8"，至少需要 " << minPts
+        << u8" 个";
     m_lastError = oss.str();
     return false;
   }
   if (count > maxPts) {
     std::ostringstream oss;
-    oss << u8"当前样本点数量为 " << count << u8"，最多支持 "
-        << maxPts << u8" 个";
+    oss << u8"当前样本点数量为 " << count << u8"，最多支持 " << maxPts
+        << u8" 个";
     m_lastError = oss.str();
     return false;
   }
@@ -604,26 +604,15 @@ std::string FitModel::toString() const {
     return false;
   };
 
-  // 6) 拼装极简 HTML（16px，不加粗）
-  std::ostringstream html;
-  html <<
-      R"(<div style="
-  font: 16px/1.45 Segoe UI, -apple-system, Arial, sans-serif;
-  color:#111;
-  background:#fff;
-  border:1px solid #e5e7eb;
-  border-radius:10px;
-  padding:10px 14px;
-  box-sizing:border-box;
-  white-space:nowrap;
-">)";
+  // 6) 拼装纯文本描述
+  std::ostringstream text;
+  text << english_algo_name(m_algo);
+  if (hasDomain)
+    text << " [" << format_double(domainLow) << ", "
+         << format_double(domainHigh) << "]";
+  text << '\n';
 
-  // 第一行：Algorithm [low,high]（英文、不加粗）
-  html << "<div style='margin-bottom:6px;'>" << english_algo_name(m_algo) << " "
-       << (hasDomain ? ("[" + format_double(domainLow) + ", " +
-                        format_double(domainHigh) + "]")
-                     : "[Not set]")
-       << "</div>\n";
+  bool emitted = false;
 
   // ========== Poly：degree + a0..aN ==========
   if (ends_with(fullName, "ParamsPoly")) {
@@ -656,11 +645,11 @@ std::string FitModel::toString() const {
       have = !items.empty();
     }
 
-    html << "<div>degree=" << static_cast<int>(coeffs.size()) << "</div>\n";
+    text << "degree=" << static_cast<int>(coeffs.size()) << '\n';
     for (size_t i = 0; i < coeffs.size(); ++i) {
-      html << "<div>a" << i << "=" << html_escape(format_double(coeffs[i]))
-           << "</div>\n";
+      text << "a" << i << "=" << format_double(coeffs[i]) << '\n';
     }
+    emitted = true;
   }
   // ========== MultiLine / SplineCubic：segments + segi[l,r]:a=,b= ==========
   else if (ends_with(fullName, "ParamsMultiLine") ||
@@ -669,7 +658,7 @@ std::string FitModel::toString() const {
     const auto *segField = get_repeated_message_field(*paramsMessage);
     const int segN =
         segField ? reflection->FieldSize(*paramsMessage, segField) : 0;
-    html << "<div>segments=" << segN << "</div>\n";
+    // html << "<div>segments=" << segN << "</div>\n";
 
     struct SegView {
       bool okL = false, okR = false, okDX = false, okA = false, okB = false;
@@ -726,68 +715,72 @@ std::string FitModel::toString() const {
       segs.back().okR = std::isfinite(segs.back().R);
     }
 
-    // 输出
+    text << "segments=" << segN << '\n';
     for (int i = 0; i < segN; ++i) {
       const std::string sL = segs[i].okL ? format_double(segs[i].L) : "?";
       const std::string sR = segs[i].okR ? format_double(segs[i].R) : "?";
       const std::string sA = segs[i].okA ? format_double(segs[i].A) : "?";
       const std::string sB = segs[i].okB ? format_double(segs[i].B) : "?";
-      html << "<div>seg" << i << "[" << sL << "," << sR
-           << "]:a=" << html_escape(sA) << ",b=" << html_escape(sB)
-           << "</div>\n";
+      text << "seg" << i << "[" << sL << "," << sR << "]:a=" << sA
+           << ",b=" << sB << '\n';
     }
+    emitted = true;
   }
   // ========== 其它：按字段顺序 name=value ==========
   else {
     for (int i = 0; i < descriptor->field_count(); ++i) {
       const auto *f = descriptor->field(i);
-      if (!f || f->is_repeated())
+      if (!f)
         continue;
 
-      std::string val;
-      switch (f->cpp_type()) {
-      case google::protobuf::FieldDescriptor::CPPTYPE_DOUBLE:
-        val = format_double(reflection->GetDouble(*paramsMessage, f));
-        break;
-      case google::protobuf::FieldDescriptor::CPPTYPE_FLOAT:
-        val = format_double(
-            static_cast<double>(reflection->GetFloat(*paramsMessage, f)));
-        break;
-      case google::protobuf::FieldDescriptor::CPPTYPE_INT32:
-        val = std::to_string(reflection->GetInt32(*paramsMessage, f));
-        break;
-      case google::protobuf::FieldDescriptor::CPPTYPE_INT64:
-        val = std::to_string(
-            static_cast<long long>(reflection->GetInt64(*paramsMessage, f)));
-        break;
-      case google::protobuf::FieldDescriptor::CPPTYPE_UINT32:
-        val = std::to_string(reflection->GetUInt32(*paramsMessage, f));
-        break;
-      case google::protobuf::FieldDescriptor::CPPTYPE_UINT64:
-        val = std::to_string(static_cast<unsigned long long>(
-            reflection->GetUInt64(*paramsMessage, f)));
-        break;
-      case google::protobuf::FieldDescriptor::CPPTYPE_BOOL:
-        val = reflection->GetBool(*paramsMessage, f) ? "true" : "false";
-        break;
-      case google::protobuf::FieldDescriptor::CPPTYPE_STRING:
-        val = html_escape(reflection->GetString(*paramsMessage, f));
-        break;
-      case google::protobuf::FieldDescriptor::CPPTYPE_ENUM: {
-        const auto *ev = f->enum_type()->FindValueByNumber(
-            reflection->GetEnumValue(*paramsMessage, f));
-        val = ev ? ev->name() : std::string();
-        break;
-      }
-      default:
+      if (f->cpp_type() ==
+          google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE) {
+        if (f->is_repeated()) {
+          const int size = reflection->FieldSize(*paramsMessage, f);
+          for (int idx = 0; idx < size; ++idx) {
+            const Message &child =
+                reflection->GetRepeatedMessage(*paramsMessage, f, idx);
+            text << f->name() << "[" << idx
+                 << "]=" << child.ShortDebugString() << '\n';
+          }
+          if (size > 0)
+            emitted = true;
+        } else if (reflection->HasField(*paramsMessage, f)) {
+          const Message &child = reflection->GetMessage(*paramsMessage, f);
+          text << f->name() << "=" << child.ShortDebugString() << '\n';
+          emitted = true;
+        }
         continue;
       }
-      html << "<div>" << f->name() << "=" << html_escape(val) << "</div>\n";
+
+      if (f->is_repeated()) {
+        text << f->name() << "="
+             << repeated_scalar_to_string(*paramsMessage, f, reflection)
+             << '\n';
+        emitted = true;
+        continue;
+      }
+
+      std::string val =
+          scalar_to_string(*paramsMessage, f, reflection, /*index=*/0);
+      if (!val.empty()) {
+        text << f->name() << "=" << val << '\n';
+        emitted = true;
+      }
     }
   }
 
-  html << "</div>";
-  return html.str();
+  std::string plain = text.str();
+  if (!emitted)
+    plain += "(no parameters)";
+
+  while (!plain.empty() &&
+         (plain.back() == '\n' || plain.back() == '\r'))
+    plain.pop_back();
+
+  if (plain.empty())
+    return fallback_text();
+  return plain;
 }
 
 std::shared_ptr<FitModel> create(calibfit::FittingAlgo algo) {

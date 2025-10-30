@@ -2,8 +2,11 @@
 
 #include <QApplication>
 #include <QBuffer>
+#include <QColor>
 #include <QDataStream>
 #include <QClipboard>
+#include <QImage>
+#include <QPalette>
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
@@ -61,6 +64,29 @@ static const AlgoMeta kAlgoMeta[] = {
     {QT_TR_NOOP("13.三次样条"), "3.spline.svg",
      calibfit::FittingAlgo::SplineCubic, false},
 };
+
+QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme) {
+  if (iconName.isEmpty())
+    return QPixmap();
+  QPixmap pixmap(QStringLiteral(":/Res/calibfit/%1").arg(iconName));
+  if (pixmap.isNull() || theme != ThemeMode::VsDark)
+    return pixmap;
+
+  QImage image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
+  for (int y = 0; y < image.height(); ++y) {
+    QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+    for (int x = 0; x < image.width(); ++x) {
+      QColor c = QColor::fromRgba(line[x]);
+      if (c.alpha() == 0)
+        continue;
+      c.setRed(255);
+      c.setGreen(255);
+      c.setBlue(255);
+      line[x] = c.rgba();
+    }
+  }
+  return QPixmap::fromImage(image);
+}
 
 void bindPointsToFitting(const FittingPtr &fitting) {
   if (!fitting)
@@ -168,6 +194,72 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
 }
 
 CalibPageWgt::~CalibPageWgt() { delete ui; }
+
+void CalibPageWgt::applyTheme(ThemeMode theme) {
+  IPageWidget::applyTheme(theme);
+  m_themeMode = theme;
+  if (ui && ui->wgtGraphics)
+    ui->wgtGraphics->applyTheme(theme);
+  updateParameterPalette();
+  updateFormulaPixmap();
+  setParameterText(m_currentParameterText);
+}
+
+void CalibPageWgt::updateFormulaPixmap() {
+  if (!ui)
+    return;
+  if (m_currentFormulaIcon.isEmpty()) {
+    ui->lblFunc->clear();
+    return;
+  }
+  const QPixmap pixmap = themedFormulaPixmap(m_currentFormulaIcon, m_themeMode);
+  if (pixmap.isNull()) {
+    ui->lblFunc->clear();
+  } else {
+    ui->lblFunc->setPixmap(pixmap);
+  }
+}
+
+void CalibPageWgt::updateParameterPalette() {
+  if (!ui || !ui->textBrowser)
+    return;
+
+  QPalette pal = ui->textBrowser->palette();
+  if (m_themeMode == ThemeMode::VsDark) {
+    pal.setColor(QPalette::Base, QColor("#1e1e1e"));
+    pal.setColor(QPalette::Text, QColor("#ffffff"));
+    pal.setColor(QPalette::Link, QColor("#3daee9"));
+    pal.setColor(QPalette::Highlight, QColor("#007acc"));
+    pal.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    ui->textBrowser->setStyleSheet(
+        "QTextBrowser { background-color: #1e1e1e; color: #ffffff; "
+        "border: 1px solid #3f3f46; }");
+  } else {
+    pal.setColor(QPalette::Base, QColor("#ffffff"));
+    pal.setColor(QPalette::Text, QColor("#000000"));
+    pal.setColor(QPalette::Link, QColor("#2677c0"));
+    pal.setColor(QPalette::Highlight, QColor("#3399ff"));
+    pal.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    ui->textBrowser->setStyleSheet(
+        "QTextBrowser { background-color: #ffffff; color: #000000; "
+        "border: 1px solid #d0d0d0; }");
+  }
+  ui->textBrowser->setPalette(pal);
+  ui->textBrowser->viewport()->setPalette(pal);
+}
+
+void CalibPageWgt::setParameterText(const QString &text) {
+  if (!ui || !ui->textBrowser)
+    return;
+
+  m_currentParameterText = text;
+  if (text.trimmed().isEmpty()) {
+    ui->textBrowser->clear();
+  } else {
+    ui->textBrowser->setPlainText(text);
+  }
+  updateParameterPalette();
+}
 
 void CalibPageWgt::onEnter(EPageModel) {
   m_activeFittingKey.clear();
@@ -362,7 +454,7 @@ void CalibPageWgt::onSwitchFitting() {
     if (fitModel) {
       fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
       const std::string doc = fitModel->toString();
-      ui->textBrowser->setHtml(
+      setParameterText(
           QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
       this->calcDeviation(fitModel);
       double deviationR = 0.0;
@@ -396,7 +488,7 @@ void CalibPageWgt::onSwitchFitting() {
     // emit valueChange();
 
     ui->wgtGraphics->clearAll();
-    ui->textBrowser->clear();
+    setParameterText(QString());
     this->on_btnClearFP_clicked();
     displayDeviationR(false, 0.0);
   }
@@ -446,21 +538,17 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
     if (fitModel) {
       fitModel->setSearchRange(subItem->m_lineMin, subItem->m_lineMax);
       const std::string doc = fitModel->toString();
-      ui->textBrowser->setHtml(
+      setParameterText(
           QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
       ui->wgtGraphics->setFitting(fitting);
     }
   } else {
     ui->wgtGraphics->clearAll();
-    ui->textBrowser->clear();
+    setParameterText(QString());
   }
 
-  if (!opt.iconName.isEmpty()) {
-    QPixmap pixmap(QString(":/Res/calibfit/%1").arg(opt.iconName));
-    ui->lblFunc->setPixmap(pixmap);
-  } else {
-    ui->lblFunc->clear();
-  }
+  m_currentFormulaIcon = opt.iconName;
+  updateFormulaPixmap();
 }
 
 void CalibPageWgt::initUi() {
@@ -863,7 +951,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
   }
   ui->wgtGraphics->setFitting(fitting);
   const std::string doc = fitModel->toString();
-  ui->textBrowser->setHtml(
+  setParameterText(
       QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
 
   emit valueChange();

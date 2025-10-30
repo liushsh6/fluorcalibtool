@@ -8,6 +8,15 @@
         <file>Res/theme/light/nav/debug.svg</file>
         <file>Res/theme/light/nav/test.svg</file>
 
+        <file>Res/theme/light/nav/calib_disabled.svg</file>
+        <file>Res/theme/light/nav/card_disabled.svg</file>
+        <file>Res/theme/light/nav/edit_disabled.svg</file>
+        <file>Res/theme/light/nav/home_disabled.svg</file>
+        <file>Res/theme/light/nav/measure_disabled.svg</file>
+        <file>Res/theme/light/nav/debug_disabled.svg</file>
+        <file>Res/theme/light/nav/test_disabled.svg</file>
+        <file>Res/theme/light/nav/fitting_disabled.svg</file>
+
         <file>Res/theme/light/other/refresh.svg</file>
         <file>Res/theme/light/other/down.svg</file>
         <file>Res/theme/light/other/down_disable.svg</file>
@@ -20,6 +29,15 @@
         <file>Res/theme/dark/nav/measure.svg</file>
         <file>Res/theme/dark/nav/debug.svg</file>
         <file>Res/theme/dark/nav/test.svg</file>
+
+
+        <file>Res/theme/dark/nav/calib_disabled.svg</file>
+        <file>Res/theme/dark/nav/card_disabled.svg</file>
+        <file>Res/theme/dark/nav/edit_disabled.svg</file>
+        <file>Res/theme/dark/nav/home_disabled.svg</file>
+        <file>Res/theme/dark/nav/measure_disabled.svg</file>
+        <file>Res/theme/dark/nav/debug_disabled.svg</file>
+        <file>Res/theme/dark/nav/test_disabled.svg</file>
 
         <file>Res/theme/dark/other/refresh.svg</file>
         <file>Res/theme/dark/other/down.svg</file>

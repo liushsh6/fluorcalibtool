@@ -69,11 +69,21 @@ public:
     QString dateFmt;
     int tableCellPadding;
     QString sectionBg;
+    QString sectionTextColor;
+    QString bodyBg;
+    QString bodyTextColor;
+    QString tableBorderColor;
+    QString linkColor;
     int maxColsSubitemDir;
 
     HtmlOptions()
         : title(tr("试剂配置信息")), dateFmt(QStringLiteral("yyyy-MM-dd")),
           tableCellPadding(6), sectionBg(QStringLiteral("#eef3ff")),
+          sectionTextColor(QStringLiteral("#1e1e1e")),
+          bodyBg(QStringLiteral("#ffffff")),
+          bodyTextColor(QStringLiteral("#1e1e1e")),
+          tableBorderColor(QStringLiteral("#d0d0d0")),
+          linkColor(QStringLiteral("#2677c0")),
           maxColsSubitemDir(3) {}
   };
 
@@ -96,9 +106,15 @@ public:
     };
 
     h += "<!DOCTYPE html><html><head><meta charset=\"utf-8\">";
-    h += "<title>" + esc(opt.title) + "</title></head>\n";
-    h += "<body style=\"font-family:Arial,Helvetica,'Microsoft "
-         "YaHei',sans-serif; font-size:12pt;\">\n";
+    h += "<title>" + esc(opt.title) + "</title>";
+    h += "<style>table { border-collapse: collapse; }"
+         "table[border=\"1\"] { border:1px solid " + opt.tableBorderColor + "; }"
+         "table[border=\"1\"] td, table[border=\"1\"] th { border:1px solid " + opt.tableBorderColor + "; }"
+         "a { color: " + opt.linkColor + "; }"
+         "</style></head>\n";
+    h += QString("<body style=\"font-family:Arial,Helvetica,'Microsoft "
+                 "YaHei',sans-serif; font-size:12pt; background-color:%1; color:%2;\">\n")
+             .arg(opt.bodyBg, opt.bodyTextColor);
 
     // 顶部标题/时间
     h += "<table border=\"0\" width=\"100%\" cellspacing=\"0\" " + pad(4) +
@@ -112,8 +128,9 @@ public:
     // 一、基本参数
     h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
              .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td colspan=\"8\" bgcolor=\"%1\"><b>%2</b></td>")
-                   .arg(opt.sectionBg, esc(tr("一、基本参数"))));
+    h += trrow(QString("<td colspan=\"8\" bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
+                   .arg(opt.sectionBg, opt.sectionTextColor,
+                        esc(tr("一、基本参数"))));
     {
       QString r1;
       r1 += kv(tr("适用机型"), EnumMappings::toText(itPtr->m_deviceType));
@@ -134,8 +151,9 @@ public:
     // 二、测试参数
     h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
              .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td colspan=\"8\" bgcolor=\"%1\"><b>%2</b></td>")
-                   .arg(opt.sectionBg, esc(tr("二、测试参数"))));
+      h += trrow(QString("<td colspan=\"8\" bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
+                     .arg(opt.sectionBg, opt.sectionTextColor,
+                          esc(tr("二、测试参数"))));
     {
       QString r;
       r += kv(tr("峰值算法"), EnumMappings::toText(itPtr->m_peakAlgor));
@@ -161,9 +179,10 @@ public:
       h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
       h += trrow(
-          QString("<td colspan=\"4\" bgcolor=\"%1\"><b>%2</b></td>")
-              .arg(opt.sectionBg, esc(tr("三、峰值区间（峰个数：%1）")
-                                          .arg(itPtr->m_peakPtrVect.size()))));
+          QString("<td colspan=\"4\" bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
+              .arg(opt.sectionBg, opt.sectionTextColor,
+                   esc(tr("三、峰值区间（峰个数：%1）")
+                           .arg(itPtr->m_peakPtrVect.size()))));
       h += "<tr><th width=\"15%\">" + esc(tr("峰")) + "</th><th>" +
            esc(tr("起点")) + "</th><th>" + esc(tr("终点")) + "</th><th>" +
            esc(tr("取值")) + "</th></tr>\n";
@@ -182,8 +201,9 @@ public:
     if (!itPtr->sampTypesEmpty()) {
       h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
-      h += trrow(QString("<td bgcolor=\"%1\"><b>%2</b></td>")
-                     .arg(opt.sectionBg, esc(tr("四、样本类型"))));
+      h += trrow(QString("<td bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
+                     .arg(opt.sectionBg, opt.sectionTextColor,
+                          esc(tr("四、样本类型"))));
 
       QStringList sampList;
       const auto &sampTypeVect = itPtr->sampTypePtrs();
@@ -200,9 +220,10 @@ public:
     if (!itPtr->m_subItemPtrVect.isEmpty()) {
       h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
-      h += trrow(QString("<td colspan=\"%1\" bgcolor=\"%2\"><b>%3</b></td>")
+      h += trrow(QString("<td colspan=\"%1\" bgcolor=\"%2\" style=\"color:%3;\"><b>%4</b></td>")
                      .arg(opt.maxColsSubitemDir)
                      .arg(opt.sectionBg)
+                     .arg(opt.sectionTextColor)
                      .arg(esc(tr("五、子项目（共 %1 个）")
                                   .arg(itPtr->m_subItemPtrVect.size()))));
       int col = 0;
@@ -284,10 +305,11 @@ public:
 
       h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
-      h += trrow(QString("<td colspan=\"1\" bgcolor=\"%2\"><b>%3</b></td>")
-                     .arg(opt.sectionBg)
-                     .arg(esc(tr("六、拟合组合目录（共 %1 个）")
-                                  .arg(allFittingVect.size()))));
+      h += trrow(
+          QString("<td colspan=\"1\" bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
+              .arg(opt.sectionBg, opt.sectionTextColor,
+                   esc(tr("六、拟合组合目录（共 %1 个）")
+                           .arg(allFittingVect.size()))));
 
       {
         QStringList links;
@@ -319,8 +341,8 @@ public:
                  "<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                  .arg(pad(opt.tableCellPadding));
         h += trrow(
-            QString("<td colspan=\"6\" bgcolor=\"%1\"><b>%2</b></td>")
-                .arg(opt.sectionBg,
+            QString("<td colspan=\"6\" bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
+                .arg(opt.sectionBg, opt.sectionTextColor,
                      esc(tr("组合%1：%2 · %3")
                              .arg(i + 1)
                              .arg(fitPtr && fitPtr->m_subItemPtr
@@ -352,8 +374,9 @@ public:
           }
         }
 
-        const QString paramRendered =
-            paramsStr.isEmpty() ? esc(tr("无参数")) : paramsStr;
+        const QString paramRendered = paramsStr.isEmpty()
+                                         ? esc(tr("无参数"))
+                                         : esc(paramsStr).replace("\n", "<br/>");
         r += QString("<td width=\"%1\"><b>%2</b></td><td width=\"%3\">%4</td>")
                  .arg(pct(10), esc(tr("参数")), pct(30), paramRendered);
         h += trrow(r);

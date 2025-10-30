@@ -1,13 +1,40 @@
 ﻿#include "RawDataChartView.h"
 
+#include <QAbstractAxis>
 #include <QChart>
+#include <QColor>
 #include <QHBoxLayout>
+#include <QLegend>
 #include <QLegendMarker>
 #include <QLineSeries>
+#include <QPen>
 #include <QValueAxis>
 
 #include "Database/Po/PeakPo.h"
 #include "MacrosLog.h"
+
+namespace {
+struct ChartPalette {
+  QColor viewBg;
+  QColor plotArea;
+  QColor axisLabel;
+  QColor axisLine;
+  QColor grid;
+  QColor minorGrid;
+  QColor legendText;
+};
+
+ChartPalette paletteForTheme(ThemeMode theme) {
+  if (theme == ThemeMode::VsDark) {
+    return {QColor("#1e1e1e"), QColor("#252526"), QColor("#d4d4d4"),
+            QColor("#d4d4d4"), QColor("#3f3f46"), QColor("#2f2f33"),
+            QColor("#d4d4d4")};
+  }
+  return {QColor("#f5f5f5"), QColor("#ffffff"), QColor("#1e1e1e"),
+          QColor("#6b6b6b"), QColor("#d0d0d0"), QColor("#e4e4e4"),
+          QColor("#1e1e1e")};
+}
+} // namespace
 
 RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
   m_chartView = new QChartView();
@@ -33,6 +60,13 @@ RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
   axisX->setTickCount(9);
   axisY->setTickCount(9);
   m_chartView->setChart(chart);
+
+  applyChartPalette();
+}
+
+void RawDataChartView::applyTheme(ThemeMode theme) {
+  m_themeMode = theme;
+  applyChartPalette();
 }
 
 void RawDataChartView::setPeakVect(PeakPtrVect peakVect) {
@@ -103,6 +137,58 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
 
   QString showText = QString("%1").arg(m_seriesGroup.size());
   marker->setLabel(showText);
+
+  const ChartPalette palette = paletteForTheme(m_themeMode);
+  QBrush labelBrush = marker->labelBrush();
+  QColor labelColor = palette.legendText;
+  labelColor.setAlphaF(labelBrush.color().alphaF());
+  labelBrush.setColor(labelColor);
+  marker->setLabelBrush(labelBrush);
+}
+
+void RawDataChartView::applyChartPalette() {
+  if (!m_chartView)
+    return;
+  QChart *chart = m_chartView->chart();
+  if (!chart)
+    return;
+
+  const ChartPalette palette = paletteForTheme(m_themeMode);
+  m_chartView->setBackgroundBrush(palette.viewBg);
+  chart->setBackgroundBrush(palette.viewBg);
+  chart->setBackgroundRoundness(0);
+  chart->setPlotAreaBackgroundBrush(palette.plotArea);
+  chart->setPlotAreaBackgroundVisible(true);
+  chart->setTitleBrush(palette.axisLabel);
+
+  auto applyAxis = [&](const QList<QAbstractAxis *> &axes) {
+    for (QAbstractAxis *axis : axes) {
+      if (auto *value = qobject_cast<QValueAxis *>(axis)) {
+        value->setLinePenColor(palette.axisLine);
+        value->setLabelsColor(palette.axisLabel);
+        value->setGridLineColor(palette.grid);
+        value->setMinorGridLineColor(palette.minorGrid);
+        value->setTitleBrush(palette.axisLabel);
+      }
+    }
+  };
+  applyAxis(chart->axes(Qt::Horizontal));
+  applyAxis(chart->axes(Qt::Vertical));
+
+  if (QLegend *legend = chart->legend()) {
+    legend->setBackgroundVisible(false);
+    legend->setLabelColor(palette.legendText);
+    legend->setPen(QPen(palette.grid));
+    for (QLegendMarker *marker : legend->markers()) {
+      if (!marker)
+        continue;
+      QBrush labelBrush = marker->labelBrush();
+      QColor labelColor = palette.legendText;
+      labelColor.setAlphaF(labelBrush.color().alphaF());
+      labelBrush.setColor(labelColor);
+      marker->setLabelBrush(labelBrush);
+    }
+  }
 }
 
 void RawDataChartView::removeAllRawData() {

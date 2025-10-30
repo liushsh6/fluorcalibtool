@@ -37,6 +37,7 @@ public:
 
   void save() override;
   void giveUp() override;
+  void applyTheme(ThemeMode theme) override;
 
 private slots:
   void onSwitchFitting();
@@ -72,6 +73,9 @@ private:
   // 新增：公共方法减少代码重复
   void populateSubItemList(const ItemPtr &ptr, int defaultRow = 0);
   void populateSampTypeList(const ItemPtr &ptr, int defaultRow = 0);
+  void updateFormulaPixmap();
+  void updateParameterPalette();
+  void setParameterText(const QString &text);
 
 private:
   struct AlgoOption {
@@ -90,6 +94,9 @@ private:
   QString m_activeFittingKey;
   QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
+  ThemeMode m_themeMode{ThemeMode::VsDark};
+  QString m_currentFormulaIcon;
+  QString m_currentParameterText;
 };
 
 #endif // CALIBPAGEWGT_H
