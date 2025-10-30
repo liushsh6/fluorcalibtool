@@ -61,7 +61,7 @@
         }
       },
       "windows": {
-        "command": "${workspaceFolder}\\build\\win-msvc-debug\\Debug\\FluorCalibTool",
+        "command": "${workspaceFolder}\\build\\win-msvc-debug\\Debug\\FluorCalibTool.exe",
         "options": {
           "cwd": "${workspaceFolder}\\build",
           "env": {
@@ -138,7 +138,7 @@
         "options": {
           "cwd": "${workspaceFolder}\\build",
           "env": {
-            "PATH": "D:\\Qt\\5.15.2\\msvc2019_64\\bin;${workspaceFolder}\\ThirdParty\\QxOrm\\lib\\win64;${env:PATH}",
+            "PATH": "D:\\Qt\\5.15.2\\msvc2019_64\\bin;${workspaceFolder}\\ThirdParty\\QxOrm\\lib\\win64;${workspaceFolder}\\ThirdParty\\zlib\\win64\\bin;${env:PATH}",
             "QT_QPA_PLATFORM_PLUGIN_PATH": "D:\\Qt\\5.15.2\\msvc2019_64\\plugins\\platforms",
             "QT_QPA_PLATFORM": "windows"
           }
@@ -155,10 +155,11 @@
         "rm -rf '${workspaceFolder}/build/*-*'"
       ],
       "windows": {
-        "command": "cmd",
+        "command": "powershell",
         "args": [
-          "/C",
-          "rmdir /S /Q \"${workspaceFolder}\\build\""
+          "-NoProfile",
+          "-Command",
+          "Get-ChildItem -Path \"${workspaceFolder}\\build\" -Directory -Filter '*-*' | Remove-Item -Recurse -Force"
         ]
       }
     }

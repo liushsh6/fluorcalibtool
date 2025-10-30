@@ -44,6 +44,76 @@
 
 Logger *MainWindow::g_log = new Logger();
 
+#ifdef Q_OS_WIN
+#include <dwmapi.h>
+#include <windows.h>
+
+#pragma comment(lib, "dwmapi.lib")
+
+// 最简单：暗色就开深色标题栏，Win11 会额外吃到颜色
+static void applyWindowsTitlebar(QWidget *w, bool dark) {
+  if (!w)
+    return;
+  HWND hwnd = (HWND)w->winId();
+
+  // 1) Win10 能吃到的：开/关沉浸式暗标题栏
+  const BOOL useDark = dark ? TRUE : FALSE;
+  DwmSetWindowAttribute(hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &useDark,
+                        sizeof(useDark));
+
+  // 2) Win11 能吃到的：真正的标题栏颜色 + 字色
+  if (dark) {
+    // 你给的颜色 #1C2220 → BGR 顺序
+    const DWORD caption = 0x0020221C;
+    DwmSetWindowAttribute(hwnd, 35 /*DWMWA_CAPTION_COLOR*/, &caption,
+                          sizeof(caption));
+    const DWORD text = 0x00FFFFFF;
+    DwmSetWindowAttribute(hwnd, 36 /*DWMWA_TEXT_COLOR*/, &text, sizeof(text));
+  } else {
+    const DWORD autoColor = 0xFFFFFFFF;
+    DwmSetWindowAttribute(hwnd, 35 /*DWMWA_CAPTION_COLOR*/, &autoColor,
+                          sizeof(autoColor));
+    DwmSetWindowAttribute(hwnd, 36 /*DWMWA_TEXT_COLOR*/, &autoColor,
+                          sizeof(autoColor));
+  }
+}
+
+// —— 全局事件过滤器：任何新顶层窗口一 show 就给它涂上 ——
+class WinTitlebarFilter : public QObject {
+public:
+  explicit WinTitlebarFilter(QObject *parent = nullptr) : QObject(parent) {}
+
+  void setDark(bool dark) {
+    if (m_dark == dark)
+      return;
+    m_dark = dark;
+    // 当前已经存在的所有顶层窗口也刷一遍
+    for (QWidget *w : qApp->topLevelWidgets()) {
+      if (w && w->isWindow())
+        applyWindowsTitlebar(w, m_dark);
+    }
+  }
+
+protected:
+  bool eventFilter(QObject *obj, QEvent *ev) override {
+    // 只要有窗口 show 出来/拿到 winId，就给它刷一下
+    if (ev->type() == QEvent::Show || ev->type() == QEvent::WinIdChange) {
+      QWidget *w = qobject_cast<QWidget *>(obj);
+      if (w && w->isWindow())
+        applyWindowsTitlebar(w, m_dark);
+    }
+    return QObject::eventFilter(obj, ev);
+  }
+
+private:
+  bool m_dark = false;
+};
+
+// 全局一个即可
+static WinTitlebarFilter *g_titlebarFilter = nullptr;
+
+#endif
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
@@ -106,11 +176,12 @@ void MainWindow::createUi() {
   resize(1480, 870);
   setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg(APP_VERSION_STR));
 
-  // QFile file(":/Res/app.qss");  // 或磁盘路径
-  // if (file.open(QIODevice::ReadOnly)) {
-  //   qApp->setStyleSheet(QString::fromUtf8(file.readAll()));
-  // }
-  // file.close();
+#ifdef Q_OS_WIN
+  if (!g_titlebarFilter) {
+    g_titlebarFilter = new WinTitlebarFilter(qApp);
+    qApp->installEventFilter(g_titlebarFilter);
+  }
+#endif
 
   setupThemeMenu();
 }
@@ -282,6 +353,13 @@ void MainWindow::applyTheme(ThemeMode theme, bool initial) {
     const QString css = QString::fromUtf8(file.readAll());
     qApp->setStyleSheet(css);
   }
+
+#ifdef Q_OS_WIN
+  if (g_titlebarFilter) {
+    const bool dark = (theme == ThemeMode::VsDark);
+    g_titlebarFilter->setDark(dark);
+  }
+#endif
 
   // 2.设置选择
   if (m_themeGroup) {

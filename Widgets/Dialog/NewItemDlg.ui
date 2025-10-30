@@ -102,7 +102,11 @@
       </widget>
      </item>
      <item row="4" column="1">
-      <widget class="QDateEdit" name="detExpire"/>
+      <widget class="QDateEdit" name="detExpire">
+       <property name="buttonSymbols">
+        <enum>QAbstractSpinBox::NoButtons</enum>
+       </property>
+      </widget>
      </item>
      <item row="5" column="0">
       <widget class="QLabel" name="label_3">
@@ -115,6 +119,9 @@
       <widget class="QSpinBox" name="sbxColle">
        <property name="enabled">
         <bool>false</bool>
+       </property>
+       <property name="buttonSymbols">
+        <enum>QAbstractSpinBox::NoButtons</enum>
        </property>
        <property name="maximum">
         <number>2500</number>

@@ -26,9 +26,9 @@ endmacro()
 
 set(_ZLIB_supported_components "")
 
-if(ON)
+if(OFF)
     list(APPEND _ZLIB_supported_components shared)
-endif(ON)
+endif(OFF)
 
 if(ON)
     list(APPEND _ZLIB_supported_components static)

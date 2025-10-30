@@ -106,6 +106,11 @@ QStatusBar {
     color: #1e1e1e;
 }
 
+QStatusBar::item {
+    border: none;
+    background: transparent;
+}
+
 /* ========== 3. 按钮 / PushButton & ToolButton ========== */
 QPushButton,
 QToolButton {

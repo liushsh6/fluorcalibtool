@@ -1,4 +1,5 @@
 build
+.vscode/launch.json
 Doc
 FluorCalibTool.pro.user
 FluorCalibTool.pro.user*
