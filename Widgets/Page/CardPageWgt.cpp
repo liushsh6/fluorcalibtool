@@ -12,11 +12,6 @@
 #include <exception>
 #include <string>
 
-#include "BarcodeFormat.h"
-#include "DecodeHints.h"
-#include "ImageView.h"
-#include "ReadBarcode.h"
-
 #include "Database/Codec/ItemPackageCodec.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/PoCleanup.h"
@@ -545,8 +540,8 @@ void CardPageWgt::initDevice(DeviceType dev) {
 
   ui->cbbDevice->clear();
   // if (dev == DeviceType::DT_Fluor) {
-  ui->cbbDevice->addItem(tr("荧光项目"), 0);
-  ui->cbbDevice->addItem(tr("荧光信息"), 1);
+  ui->cbbDevice->addItem(tr("荧光信息"), 0);
+  ui->cbbDevice->addItem(tr("荧光项目"), 1);
 }
 
 void CardPageWgt::appendMsg(QString msg) {
@@ -608,8 +603,9 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   if (ui->cbbDevice->currentData().toInt() == 0) {
     QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
     stdStrBuf = strBuf.toStdString();
-    this->appendMsg(
-        QString("生成二维码(%1byte)：%2").arg(stdStrBuf.size()).arg(strBuf));
+    this->appendMsg(QString("生成信息二维码：%1byte | %2")
+                        .arg(stdStrBuf.size())
+                        .arg(strBuf));
   }
   // 全信息
   else if (ui->cbbDevice->currentData().toInt() == 1) {
@@ -631,13 +627,15 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
       return;
     }
 
-    this->appendMsg(QString(tr("准备二维码(%1byte)：%2"))
+    QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+    this->appendMsg(QString(tr("生成项目二维码：%1byte | %2"))
                         .arg(stdStrBuf.size())
-                        .arg(QString::fromStdString(stdStrBuf)));
+                        .arg(strBuf));
   } else
     return;
 
-  LOG_INFO << "generate qr code" << stdStrBuf.size();
+  ui->lblByteShow->setText(QString::number(stdStrBuf.size()) + " byte");
+
   std::string filePath = "out.png";
   std::string errStr;
   if (QrCodeSrv::writeQrCode(stdStrBuf, filePath, errStr)) {
@@ -663,29 +661,23 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
   if (fileName.isEmpty())
     return;
 
-  QImage image(fileName);
-  if (image.isNull()) {
-    QMessageBox::warning(this, tr("提示"), tr("无法加载所选图片"));
+#if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
+  QImage decodedImage;
+  QString error;
+  auto payloadOpt = QrCodeSrv::decodeQrImageFile(
+      fileName, &error,
+      [&decodedImage](const QImage &img) { decodedImage = img; });
+  if (!payloadOpt) {
+    QMessageBox::warning(this, tr("提示"),
+                         error.isEmpty() ? tr("二维码识别失败") : error);
     return;
   }
-
-  QImage converted = image.convertToFormat(QImage::Format_RGBA8888);
-  ZXing::ImageView view(converted.bits(), converted.width(), converted.height(),
-                        ZXing::ImageFormat::RGBX, converted.bytesPerLine());
-  ZXing::DecodeHints hints;
-  hints.setTryHarder(true);
-  hints.setFormats(ZXing::BarcodeFormat::QRCode);
-  ZXing::Result result = ZXing::ReadBarcode(view, hints);
-  if (!result.isValid()) {
-    QMessageBox::warning(this, tr("提示"), tr("未识别到有效二维码"));
-    return;
-  }
-
-  const std::string payload = result.text();
-  if (payload.empty()) {
-    QMessageBox::warning(this, tr("提示"), tr("二维码内容为空"));
-    return;
-  }
+  const std::string &payload = *payloadOpt;
+#else
+  Q_UNUSED(fileName);
+  QMessageBox::warning(this, tr("提示"), tr("当前平台不支持二维码识别"));
+  return;
+#endif
 
   ItemPtr item;
   QVector<FittingPtr> fittings;
@@ -700,8 +692,12 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
     return;
   }
 
-  setQrCodePixmap(QPixmap::fromImage(image));
-  appendMsg(tr("已导入二维码: %1").arg(fileName));
+  ui->lblByteShow->setText(QString::number(payload.size()) + " byte");
+
+#if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
+  setQrCodePixmap(QPixmap::fromImage(decodedImage));
+#endif
+  appendMsg(tr("已导入二维码(%1): %2").arg(payload.size()).arg(fileName));
   applyLoadedItem(item, fittings);
 }
 

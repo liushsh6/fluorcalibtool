@@ -1,5 +1,7 @@
 ﻿#include "QrCodeSrv.h"
 
+#include <QImage>
+#include <QObject>
 #include <QStringList>
 #include <algorithm>
 #include <cctype>
@@ -15,7 +17,10 @@
 #include "BitMatrix.h"
 #include "BitMatrixIO.h"
 #include "CharacterSet.h"
+#include "DecodeHints.h"
+#include "ImageView.h"
 #include "MultiFormatWriter.h"
+#include "ReadBarcode.h"
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb-src/stb_image_write.h"
@@ -325,6 +330,48 @@ int QrCodeSrv::writeQrCode(std::string input, std::string filePath,
   }
 
   return 0;
+}
+
+std::optional<std::string> QrCodeSrv::decodeQrImageFile(
+    const QString &filePath, QString *error,
+    std::function<void(const QImage &)> rawImageCallback) {
+  if (filePath.isEmpty()) {
+    if (error)
+      *error = QObject::tr("未选择文件");
+    return std::nullopt;
+  }
+
+  QImage image(filePath);
+  if (image.isNull()) {
+    if (error)
+      *error = QObject::tr("无法加载所选图片");
+    return std::nullopt;
+  }
+
+  if (rawImageCallback)
+    rawImageCallback(image);
+
+  QImage converted = image.convertToFormat(QImage::Format_RGBA8888);
+  ZXing::ImageView view(converted.bits(), converted.width(), converted.height(),
+                        ZXing::ImageFormat::RGBX, converted.bytesPerLine());
+  ZXing::DecodeHints hints;
+  hints.setTryHarder(true);
+  hints.setFormats(ZXing::BarcodeFormat::QRCode);
+  ZXing::Result result = ZXing::ReadBarcode(view, hints);
+  if (!result.isValid()) {
+    if (error)
+      *error = QObject::tr("未识别到有效二维码");
+    return std::nullopt;
+  }
+
+  const std::string payload = result.text();
+  if (payload.empty()) {
+    if (error)
+      *error = QObject::tr("二维码内容为空");
+    return std::nullopt;
+  }
+
+  return payload;
 }
 
 #endif

@@ -1,7 +1,10 @@
 #ifndef QRCODESRV_H
 #define QRCODESRV_H
 
+#include <QImage>
 #include <QString>
+#include <functional>
+#include <optional>
 
 #include "QrCodeCombo.h"
 #include "QrCodeItem.h"
@@ -35,6 +38,10 @@ class QrCodeSrv {
   /** writeQrCode **/
   static int writeQrCode(std::string text, std::string filePath,
                          std::string& errStr);
+
+  static std::optional<std::string> decodeQrImageFile(
+      const QString &filePath, QString *error = nullptr,
+      std::function<void(const QImage &)> rawImageCallback = {});
 #endif
 };
 
