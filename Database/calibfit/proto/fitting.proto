@@ -124,28 +124,25 @@ message FittPoint{
 
 // ===== 单个 Fitting 实体 =====
 message Fitting {
-    uint32 id      = 1;
-
-    int32 methon              = 2;    /** 定标方法 **/
-    repeated FittPoint point  = 3;    /** {浓度,反应度}列表 **/
+    int32 methon              = 1;    /** 定标方法 **/
+    repeated FittPoint points = 2;    /** {浓度,反应度}列表 **/
+    int32 sub_item_index      = 3;    /** 对应 Item.subItems 的索引 **/
+    int32 samp_type_index     = 4;    /** 对应 Item.sampTypes 的索引 **/
 
     oneof params {
-        ParamsLinear    liner     = 4;
-        ParamsLog       log       = 5;
-        ParamsExp       exp       = 6;
-        ParamsPower     power     = 7;
-        ParamsHill      hill      = 8;
-        ParamsLogist3P  logist3p  = 9;
-        ParamsLogist4P  logist4p  = 10;
-        ParamsLogist5P  logist5p  = 11;
-        ParamsExp5P     exp5p     = 12;
-        ParamsMMF       mmf       = 13;
-        ParamsPoly      poly      = 14;
-        ParamsMultiLine multiline = 15;
-        ParamsSplineCubic spline  = 16;
+        ParamsLinear    liner     = 5;
+        ParamsLog       log       = 6;
+        ParamsExp       exp       = 7;
+        ParamsPower     power     = 8;
+        ParamsHill      hill      = 9;
+        ParamsLogist3P  logist3p  = 10;
+        ParamsLogist4P  logist4p  = 11;
+        ParamsLogist5P  logist5p  = 12;
+        ParamsExp5P     exp5p     = 13;
+        ParamsMMF       mmf       = 14;
+        ParamsPoly      poly      = 15;
+        ParamsMultiLine multiline = 16;
+        ParamsSplineCubic spline  = 17;
     }
 }
-
-
-
 

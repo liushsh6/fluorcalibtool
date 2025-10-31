@@ -170,9 +170,15 @@ void CardPageWgt::applyLoadedItem(const ItemPtr &item,
   ui->detExpire->setDate(item->m_expiration);
 
   PoCleanup::detachAndFree(m_tempItemPtr);
-  m_tempItemPtr = item;
+  for (auto &fit : m_tempFittings) {
+    PoCleanup::detachAndFree(fit);
+  }
+  m_tempFittings.clear();
 
-  DataSrv::instance().loadFittings(fittings);
+  m_tempItemPtr = item;
+  m_tempFittings = fittings;
+
+  DataSrv::instance().loadFittings(fittings, item);
 
   m_previewSource = PreviewSource::LastRead;
   refreshPreviewHtml();
@@ -741,8 +747,7 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
         QVector<FittingPtr> fits;
         for (auto it = fitMap.cbegin(); it != fitMap.cend(); ++it) {
           const auto &fit = it.value();
-          if (fit && fit->m_subItemPtr &&
-              fit->m_subItemPtr->m_id == sitPtr->m_id) {
+          if (fit && fit->m_subItemPtr == sitPtr) {
             fits.append(fit);
           }
         }
@@ -787,6 +792,10 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
       this->appendMsg(tr("已经写入数据库"));
 
       PoCleanup::detachAndFree(m_tempItemPtr);
+      for (auto &fit : m_tempFittings) {
+        PoCleanup::detachAndFree(fit);
+      }
+      m_tempFittings.clear();
       ui->btnReview_2->setEnabled(false);
     }
   }

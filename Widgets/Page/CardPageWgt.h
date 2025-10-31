@@ -41,12 +41,11 @@ private slots:
   void on_btnClear_clicked();
   void on_btnGenerateQRcode_clicked();
   void on_btnSaveQRcode_clicked();
-
-  void on_btnReview_clicked();
   void on_btnLoadQRcode_clicked();
 
   void on_btnSaveReagent_clicked();
 
+  void on_btnReview_clicked();
   void on_btnReview_2_clicked();
 
 private:
@@ -89,6 +88,7 @@ private:
   QPixmap m_qrCode;
 
   ItemPtr m_tempItemPtr;
+  QVector<FittingPtr> m_tempFittings;
 
   enum class PreviewSource { None, CurrentItem, LastRead };
   PreviewSource m_previewSource{PreviewSource::None};

@@ -687,7 +687,7 @@ void ItemPageWgt::on_btnDelSt_clicked() {
     const auto &fit = fitMap.value(key);
     if (!fit || fit->m_sampTypePtr.isNull())
       continue;
-    if (fit->m_sampTypePtr->m_id == stPtr->m_id) {
+    if (fit->m_sampTypePtr == stPtr) {
       DataSrv::instance().fittingMap().remove(key);
     }
   }

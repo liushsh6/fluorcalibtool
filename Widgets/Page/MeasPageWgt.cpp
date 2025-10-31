@@ -77,6 +77,40 @@ inline const QMap<QString, QVector<RawDataPtr>> &rawDataCacheConst() {
   return DataSrv::instance().rawDataMap();
 }
 
+QString makeIndexKey(int subIndex, int sampIndex) {
+  return QStringLiteral("%1-%2").arg(subIndex).arg(sampIndex);
+}
+
+int findSubItemIndex(const ItemPtr &item, const SubItemPtr &subItem) {
+  if (item.isNull() || subItem.isNull())
+    return -1;
+
+  const auto &subs = item->m_subItemPtrVect;
+  for (int idx = 0; idx < subs.size(); ++idx) {
+    const auto &ptr = subs.at(idx);
+    if (ptr.isNull())
+      continue;
+    if (ptr == subItem || ptr->m_id == subItem->m_id)
+      return idx;
+  }
+  return -1;
+}
+
+int findSampTypeIndex(const ItemPtr &item, const SampTypePtr &sampType) {
+  if (item.isNull() || sampType.isNull())
+    return -1;
+
+  const auto &sampTypes = item->sampTypePtrs();
+  for (int idx = 0; idx < sampTypes.size(); ++idx) {
+    const auto &ptr = sampTypes.at(idx);
+    if (ptr.isNull())
+      continue;
+    if (ptr == sampType || ptr->m_id == sampType->m_id)
+      return idx;
+  }
+  return -1;
+}
+
 } // namespace
 
 MeasPageWgt::MeasPageWgt(QWidget *parent)
@@ -102,22 +136,8 @@ void MeasPageWgt::onEnter(EPageModel) {
   // 1.初始化界面选择
   ItemPtr ptr = DataSrv::instance().itemPtr();
   rawDataCache().clear();
-  ui->listSubItem->blockSignals(true);
-  ui->listSubItem->clear();
-  for (auto siPtr : ptr->m_subItemPtrVect) {
-    ui->listSubItem->addItem(siPtr->m_name);
-  }
-  ui->listSubItem->setCurrentRow(0);
-  ui->listSubItem->blockSignals(false);
-
-  ui->listSampType->blockSignals(true);
-  ui->listSampType->clear();
-  const auto &sampTypes = ptr->sampTypePtrs();
-  for (const auto &stPtr : sampTypes) {
-    ui->listSampType->addItem(enumToUiString(stPtr->m_sampType));
-  }
-  ui->listSampType->setCurrentRow(0);
-  ui->listSampType->blockSignals(false);
+  populateSubItemList(ptr, 0);
+  populateSampTypeList(ptr, 0);
 
   // 2.初始化数据
   qx_query query;
@@ -125,9 +145,15 @@ void MeasPageWgt::onEnter(EPageModel) {
   QVector<RawDataPtr> rawDataVect;
   qx::dao::fetch_by_query(query, rawDataVect);
   auto &rawDataMap = rawDataCache();
-  for (auto rdPtr : rawDataVect) {
-    auto idx =
-        rawDataIndex(rdPtr->m_subItemPtr->m_id, rdPtr->m_sampTypePtr->m_id);
+  for (const auto &rdPtr : rawDataVect) {
+    if (rdPtr.isNull() || rdPtr->m_subItemPtr.isNull() ||
+        rdPtr->m_sampTypePtr.isNull())
+      continue;
+    const int subIndex = findSubItemIndex(ptr, rdPtr->m_subItemPtr);
+    const int sampIndex = findSampTypeIndex(ptr, rdPtr->m_sampTypePtr);
+    if (subIndex < 0 || sampIndex < 0)
+      continue;
+    const QString idx = rawDataIndex(subIndex, sampIndex);
     if (rawDataMap.contains(idx)) {
       rawDataMap[idx].append(rdPtr);
     } else {
@@ -239,7 +265,7 @@ void MeasPageWgt::onSwitchRawData() {
   ui->chartWgt->removeAllRawData();
 
   // 设置新的数据
-  const QString key = rawDataIndex(subItem->m_id, sampType->m_id);
+  const QString key = rawDataIndex(subItemRow, sampTypeRow);
   const auto rawDataVect = rawDataCacheConst().value(key);
   for (int i = 0; i < rawDataVect.size(); i++) {
     auto rdPtr = rawDataVect[i];
@@ -290,7 +316,7 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
     return;
 
   if (instruction == Instruction::ContinuousMeasure) {
-    const QString key = rawDataIndex(subItem->m_id, sampType->m_id);
+    const QString key = rawDataIndex(subItemRow, sampTypeRow);
     auto &rawDataVect = rawDataCache()[key];
 
     ContiMeasRpy rpy;
@@ -431,28 +457,46 @@ void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType,
   ui->chartWgt->appendRawData(rawVec, peakVec, m_signalAnalyzer.maxSignal());
 }
 
-QString MeasPageWgt::rawDataIndex(int si, int st) {
-  if (si == -1 || st == -1) {
-    ItemPtr ptr = DataSrv::instance().itemPtr();
-    int subItemRow = ui->listSubItem->currentRow();
-    int sampTypeRow = ui->listSampType->currentRow();
+QString MeasPageWgt::rawDataIndex(int subIndex, int sampIndex) {
+  if (subIndex == -1)
+    subIndex = ui->listSubItem->currentRow();
+  if (sampIndex == -1)
+    sampIndex = ui->listSampType->currentRow();
 
-    if (subItemRow == -1 || sampTypeRow == -1) {
-      si = 0;
-      st = 0;
-      // sb = 0;
-    } else {
-      auto subItem = ptr->m_subItemPtrVect[subItemRow];
-      auto sampType = ptr->sampTypeAt(sampTypeRow);
-      // int solubIdx = ui->cbbSolNo->currentIndex();
+  if (subIndex < 0)
+    subIndex = 0;
+  if (sampIndex < 0)
+    sampIndex = 0;
 
-      si = subItem->m_id;
-      st = sampType->m_id;
-      // sb = solubIdx;
-    }
+  return makeIndexKey(subIndex, sampIndex);
+}
+
+void MeasPageWgt::populateSubItemList(const ItemPtr &ptr, int defaultRow) {
+  ui->listSubItem->blockSignals(true);
+  ui->listSubItem->clear();
+  for (const auto &siPtr : ptr->m_subItemPtrVect) {
+    const QString name = siPtr.isNull() ? QString() : siPtr->m_name;
+    ui->listSubItem->addItem(name);
   }
+  if (defaultRow < 0 || defaultRow >= ui->listSubItem->count())
+    defaultRow = ui->listSubItem->count() > 0 ? 0 : -1;
+  ui->listSubItem->setCurrentRow(defaultRow);
+  ui->listSubItem->blockSignals(false);
+}
 
-  return QString("%1-%2").arg(si).arg(st);
+void MeasPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
+  ui->listSampType->blockSignals(true);
+  ui->listSampType->clear();
+  const auto &sampTypes = ptr->sampTypePtrs();
+  for (const auto &stPtr : sampTypes) {
+    const QString label =
+        stPtr.isNull() ? QString() : enumToUiString(stPtr->m_sampType);
+    ui->listSampType->addItem(label);
+  }
+  if (defaultRow < 0 || defaultRow >= ui->listSampType->count())
+    defaultRow = ui->listSampType->count() > 0 ? 0 : -1;
+  ui->listSampType->setCurrentRow(defaultRow);
+  ui->listSampType->blockSignals(false);
 }
 
 void MeasPageWgt::on_btnMeasure_clicked() {
@@ -691,12 +735,18 @@ void MeasPageWgt::on_btnExport_clicked() {
   QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
   const bool exportAllSolub = ui->cbxSlobShowAll->isChecked();
   const int selectedSolub = ui->cbbSolNo->currentIndex();
-  for (auto siPtr : ptr->m_subItemPtrVect) {
+  for (int siIdx = 0; siIdx < ptr->m_subItemPtrVect.size(); ++siIdx) {
+    const auto &siPtr = ptr->m_subItemPtrVect[siIdx];
+    if (siPtr.isNull())
+      continue;
     resultLabelList[0] = s_calStrHash[siPtr->m_calcType];
 
     const auto &sampTypesIter = ptr->sampTypePtrs();
-    for (const auto &stPtr : sampTypesIter) {
-      const QString key = rawDataIndex(siPtr->m_id, stPtr->m_id);
+    for (int stIdx = 0; stIdx < sampTypesIter.size(); ++stIdx) {
+      const auto &stPtr = sampTypesIter[stIdx];
+      if (stPtr.isNull())
+        continue;
+      const QString key = rawDataIndex(siIdx, stIdx);
       if (!rawDataCacheConst().contains(key))
         continue;
 

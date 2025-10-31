@@ -2,18 +2,18 @@
 
 #include <QApplication>
 #include <QBuffer>
+#include <QClipboard>
 #include <QColor>
 #include <QDataStream>
-#include <QClipboard>
 #include <QImage>
-#include <QPalette>
+#include <QKeySequence>
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
+#include <QPalette>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QSortFilterProxyModel>
-#include <QShortcut>
-#include <QKeySequence>
 #include <QValueAxis>
 #include <algorithm>
 #include <array>
@@ -57,8 +57,7 @@ static const AlgoMeta kAlgoMeta[] = {
      false},
     {QT_TR_NOOP("10.四参数增长模型"), "10.MMFModel.svg",
      calibfit::FittingAlgo::MMF, true},
-    {QT_TR_NOOP("11.多项式"), "2.poly.svg", calibfit::FittingAlgo::Poly,
-     false},
+    {QT_TR_NOOP("11.多项式"), "2.poly.svg", calibfit::FittingAlgo::Poly, false},
     {QT_TR_NOOP("12.分段线性"), "7.multiline.svg",
      calibfit::FittingAlgo::MultiLine, false},
     {QT_TR_NOOP("13.三次样条"), "3.spline.svg",
@@ -98,6 +97,40 @@ void bindPointsToFitting(const FittingPtr &fitting) {
   }
 }
 
+QString makeIndexKey(int subIndex, int sampIndex) {
+  return QStringLiteral("%1-%2").arg(subIndex).arg(sampIndex);
+}
+
+int findSubItemIndex(const ItemPtr &item, const SubItemPtr &subItem) {
+  if (item.isNull() || subItem.isNull())
+    return -1;
+
+  const auto &subs = item->m_subItemPtrVect;
+  for (int idx = 0; idx < subs.size(); ++idx) {
+    const auto &ptr = subs.at(idx);
+    if (ptr.isNull())
+      continue;
+    if (ptr == subItem || ptr->m_id == subItem->m_id)
+      return idx;
+  }
+  return -1;
+}
+
+int findSampTypeIndex(const ItemPtr &item, const SampTypePtr &sampType) {
+  if (item.isNull() || sampType.isNull())
+    return -1;
+
+  const auto &sampTypes = item->sampTypePtrs();
+  for (int idx = 0; idx < sampTypes.size(); ++idx) {
+    const auto &ptr = sampTypes.at(idx);
+    if (ptr.isNull())
+      continue;
+    if (ptr == sampType || ptr->m_id == sampType->m_id)
+      return idx;
+  }
+  return -1;
+}
+
 void ensureFittingCache(const ItemPtr &item) {
   auto &srv = DataSrv::instance();
   auto &cache = srv.fittingMap();
@@ -109,9 +142,11 @@ void ensureFittingCache(const ItemPtr &item) {
     if (!fit || fit->m_subItemPtr.isNull() || fit->m_sampTypePtr.isNull())
       continue;
     bindPointsToFitting(fit);
-    const QString key = QStringLiteral("%1-%2")
-                            .arg(fit->m_subItemPtr->m_id)
-                            .arg(fit->m_sampTypePtr->m_id);
+    const int subIndex = findSubItemIndex(item, fit->m_subItemPtr);
+    const int sampIndex = findSampTypeIndex(item, fit->m_sampTypePtr);
+    if (subIndex < 0 || sampIndex < 0)
+      continue;
+    const QString key = makeIndexKey(subIndex, sampIndex);
     cache.insert(key, fit);
   }
 }
@@ -413,7 +448,8 @@ void CalibPageWgt::onSwitchFitting() {
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   if (subItemRow == -1 || sampTypeRow == -1) {
-    QMessageBox::critical(this, tr("错误"), "数据库错误！");
+    QMessageBox::critical(this, tr("错误"),
+                          "数据库错误！无样本数据或子项目数据");
     this->setEnabled(false);
     return;
   }
@@ -421,7 +457,7 @@ void CalibPageWgt::onSwitchFitting() {
   // 验证索引有效性
   if (subItemRow >= ptr->m_subItemPtrVect.size() ||
       sampTypeRow >= ptr->sampTypeCount()) {
-    QMessageBox::critical(this, tr("错误"), "索引超出范围！");
+    QMessageBox::critical(this, tr("错误"), "数据库错误！索引超出范围！");
     this->setEnabled(false);
     return;
   }
@@ -430,7 +466,7 @@ void CalibPageWgt::onSwitchFitting() {
 
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->sampTypeAt(sampTypeRow);
-  auto idx = fittingIndex(subItem->m_id, sampType->m_id);
+  auto idx = fittingIndex(subItemRow, sampTypeRow);
   FittingPtr fitting;
   if (fittingMap.contains(idx)) {
     fitting = fittingMap[idx];
@@ -626,8 +662,7 @@ void CalibPageWgt::initAlgo(DeviceType dev) {
     if (meta.requireFluor && !isFluor)
       continue;
     ui->cbbFittingAlgo->addItem(tr(meta.label));
-    m_algoOptions.append(
-        AlgoOption{meta.algo, QString::fromLatin1(meta.icon)});
+    m_algoOptions.append(AlgoOption{meta.algo, QString::fromLatin1(meta.icon)});
   }
   ui->cbbFittingAlgo->blockSignals(false);
 
@@ -728,7 +763,7 @@ FitModelPtr CalibPageWgt::currentFitModel() {
 
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->sampTypeAt(sampTypeRow);
-  auto key = fittingIndex(subItem->m_id, sampType->m_id);
+  auto key = fittingIndex(subItemRow, sampTypeRow);
   auto &fittingMap = DataSrv::instance().fittingMap();
   if (!fittingMap.contains(key))
     return nullptr;
@@ -748,24 +783,18 @@ FitModelPtr CalibPageWgt::currentFitModel() {
   return fitModel;
 }
 
-QString CalibPageWgt::fittingIndex(int siId, int stId) {
-  if (siId == -1 || stId == -1) {
-    ItemPtr ptr = DataSrv::instance().itemPtr();
-    int subItemRow = ui->listSubItem->currentRow();
-    int sampTypeRow = ui->listSampType->currentRow();
+QString CalibPageWgt::fittingIndex(int subIndex, int sampIndex) {
+  if (subIndex == -1)
+    subIndex = ui->listSubItem->currentRow();
+  if (sampIndex == -1)
+    sampIndex = ui->listSampType->currentRow();
 
-    if (subItemRow == -1 || sampTypeRow == -1) {
-      siId = 0;
-      stId = 0;
-    } else {
-      auto subItem = ptr->m_subItemPtrVect[subItemRow];
-      auto sampType = ptr->sampTypeAt(sampTypeRow);
-      siId = subItem->m_id;
-      stId = sampType->m_id;
-    }
-  }
+  if (subIndex < 0)
+    subIndex = 0;
+  if (sampIndex < 0)
+    sampIndex = 0;
 
-  return QString("%1-%2").arg(siId).arg(stId);
+  return QStringLiteral("%1-%2").arg(subIndex).arg(sampIndex);
 }
 
 int CalibPageWgt::findAlgoIndex(calibfit::FittingAlgo algo) const {
@@ -920,7 +949,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
 
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
   auto sampType = ptr->sampTypeAt(sampTypeRow);
-  auto fitKey = fittingIndex(subItem->m_id, sampType->m_id);
+  auto fitKey = fittingIndex(subItemRow, sampTypeRow);
 
   auto &fittingMap = DataSrv::instance().fittingMap();
   if (!fittingMap.contains(fitKey))

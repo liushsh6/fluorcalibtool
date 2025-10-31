@@ -185,7 +185,7 @@ public:
 
 #ifdef QT_CORE_LIB
   bool itemToProto(const ItemPtr &item, ProtoMessage &proto) override;
-  bool attachFittings(ProtoMessage &proto,
+  bool attachFittings(const ItemPtr &item, ProtoMessage &proto,
                       const QVector<FittingPtr> &fittings) override;
   bool protoToItem(const ProtoMessage &proto, ItemPtr &item) override;
 #endif // QT_CORE_LIB
@@ -226,7 +226,6 @@ void fillRanges(const RangePtrVect &ranges, fluor::SubItem *sub_msg) {
     if (rangePtr.isNull())
       continue;
     auto *range_msg = sub_msg->add_ranges();
-    range_msg->set_id(static_cast<int32_t>(rangePtr->m_id));
     range_msg->set_minvalue(static_cast<float>(rangePtr->m_minValue));
     range_msg->set_maxvalue(static_cast<float>(rangePtr->m_maxValue));
     range_msg->set_label(toStdString(rangePtr->m_label));
@@ -238,7 +237,6 @@ void fillSubItems(const ItemPtr &item, fluor::Item *item_msg) {
     if (subPtr.isNull())
       continue;
     auto *sub_msg = item_msg->add_subitems();
-    sub_msg->set_id(static_cast<int32_t>(subPtr->m_id));
     sub_msg->set_name(toStdString(subPtr->m_name));
     sub_msg->set_unit(toStdString(subPtr->m_unit));
     sub_msg->set_decimal(static_cast<int32_t>(subPtr->m_decimal));
@@ -254,7 +252,6 @@ void fillPeaks(const PeakPtrVect &peaks, fluor::Item *item_msg) {
     if (peakPtr.isNull())
       continue;
     auto *peak_msg = item_msg->add_peaks();
-    peak_msg->set_id(static_cast<int32_t>(peakPtr->m_id));
     peak_msg->set_peaktype(static_cast<int32_t>(peakPtr->m_peakType));
     peak_msg->set_startpos(peakPtr->m_startPos);
     peak_msg->set_endpos(peakPtr->m_endPos);
@@ -272,7 +269,6 @@ void fillSampleTypes(const ItemPtr &item, fluor::Item *item_msg) {
 }
 
 void fillItemMessage(const ItemPtr &item, fluor::Item *item_msg) {
-  item_msg->set_id(static_cast<int32_t>(item->m_id));
   item_msg->set_devicetype(static_cast<int32_t>(item->m_deviceType));
   item_msg->set_name(toStdString(item->m_name));
   item_msg->set_code(toStdString(item->m_code));
@@ -295,8 +291,7 @@ void fillItemMessage(const ItemPtr &item, fluor::Item *item_msg) {
   fillSubItems(item, item_msg);
 }
 
-void fillPoints(const FittPointPtrVect &points,
-                fluor::FittingPayload *payload) {
+void fillPoints(const FittPointPtrVect &points, fluor::Fitting *payload) {
   for (const auto &pt : points) {
     if (pt.isNull())
       continue;
@@ -306,50 +301,256 @@ void fillPoints(const FittPointPtrVect &points,
   }
 }
 
-void appendFittings(const QVector<FittingPtr> &fittings,
+int subItemIndex(const ItemPtr &item, const SubItemPtr &subItem) {
+  if (subItem.isNull())
+    return -1;
+  ItemPtr owner = item;
+  if (owner.isNull())
+    owner = subItem->m_itemPtr;
+  if (owner.isNull())
+    return -1;
+
+  const auto &subs = owner->m_subItemPtrVect;
+  for (int idx = 0; idx < subs.size(); ++idx) {
+    const auto &ptr = subs.at(idx);
+    if (ptr == subItem)
+      return idx;
+    if (!ptr.isNull() && ptr->m_id != 0 && ptr->m_id == subItem->m_id)
+      return idx;
+  }
+  return -1;
+}
+
+int sampTypeIndex(const ItemPtr &item, const SampTypePtr &sampType) {
+  if (sampType.isNull())
+    return -1;
+  ItemPtr owner = item;
+  if (owner.isNull())
+    owner = sampType->m_itemPtr;
+  if (owner.isNull())
+    return -1;
+
+  const auto &types = owner->sampTypePtrs();
+  for (int idx = 0; idx < types.size(); ++idx) {
+    const auto &ptr = types.at(idx);
+    if (ptr == sampType)
+      return idx;
+    if (!ptr.isNull() && ptr->m_id != 0 && ptr->m_id == sampType->m_id)
+      return idx;
+  }
+  return -1;
+}
+
+template <typename ParamsPb>
+bool parseParamsBlob(const QByteArray &blob, ParamsPb &pb) {
+  if (blob.isEmpty())
+    return false;
+  return pb.ParseFromArray(blob.constData(), blob.size());
+}
+
+template <typename ParamsPb>
+bool serializeParamsBlob(const ParamsPb &pb, QByteArray &blob) {
+  const int size = pb.ByteSizeLong();
+  if (size <= 0) {
+    blob.clear();
+    return true;
+  }
+  blob.resize(size);
+  if (!pb.SerializeToArray(blob.data(), size)) {
+    blob.clear();
+    return false;
+  }
+  return true;
+}
+
+bool populateParamsFromBlob(const FittingPtr &fit, fluor::Fitting &dst) {
+  using Algo = calibfit::FittingAlgo;
+  const QByteArray &blob = fit->m_calibPara;
+  if (blob.isEmpty())
+    return false;
+
+  switch (fit->m_calibMethon) {
+  case Algo::Linear: {
+    fluor::ParamsLinear params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_liner() = params;
+    return true;
+  }
+  case Algo::Log: {
+    fluor::ParamsLog params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_log() = params;
+    return true;
+  }
+  case Algo::Exp: {
+    fluor::ParamsExp params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_exp() = params;
+    return true;
+  }
+  case Algo::Power: {
+    fluor::ParamsPower params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_power() = params;
+    return true;
+  }
+  case Algo::Hill: {
+    fluor::ParamsHill params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_hill() = params;
+    return true;
+  }
+  case Algo::Logist3P: {
+    fluor::ParamsLogist3P params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_logist3p() = params;
+    return true;
+  }
+  case Algo::Logist4P: {
+    fluor::ParamsLogist4P params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_logist4p() = params;
+    return true;
+  }
+  case Algo::Logist5P: {
+    fluor::ParamsLogist5P params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_logist5p() = params;
+    return true;
+  }
+  case Algo::Exp5P: {
+    fluor::ParamsExp5P params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_exp5p() = params;
+    return true;
+  }
+  case Algo::MMF: {
+    fluor::ParamsMMF params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_mmf() = params;
+    return true;
+  }
+  case Algo::Poly: {
+    fluor::ParamsPoly params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_poly() = params;
+    return true;
+  }
+  case Algo::MultiLine: {
+    fluor::ParamsMultiLine params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_multiline() = params;
+    return true;
+  }
+  case Algo::SplineCubic: {
+    fluor::ParamsSplineCubic params;
+    if (!parseParamsBlob(blob, params))
+      return false;
+    *dst.mutable_spline() = params;
+    return true;
+  }
+  default:
+    break;
+  }
+  return false;
+}
+
+bool extractParamsToBlob(const fluor::Fitting &src,
+                         calibfit::FittingAlgo algo, QByteArray &blob) {
+  using Algo = calibfit::FittingAlgo;
+  switch (algo) {
+  case Algo::Linear:
+    if (src.has_liner())
+      return serializeParamsBlob(src.liner(), blob);
+    break;
+  case Algo::Log:
+    if (src.has_log())
+      return serializeParamsBlob(src.log(), blob);
+    break;
+  case Algo::Exp:
+    if (src.has_exp())
+      return serializeParamsBlob(src.exp(), blob);
+    break;
+  case Algo::Power:
+    if (src.has_power())
+      return serializeParamsBlob(src.power(), blob);
+    break;
+  case Algo::Hill:
+    if (src.has_hill())
+      return serializeParamsBlob(src.hill(), blob);
+    break;
+  case Algo::Logist3P:
+    if (src.has_logist3p())
+      return serializeParamsBlob(src.logist3p(), blob);
+    break;
+  case Algo::Logist4P:
+    if (src.has_logist4p())
+      return serializeParamsBlob(src.logist4p(), blob);
+    break;
+  case Algo::Logist5P:
+    if (src.has_logist5p())
+      return serializeParamsBlob(src.logist5p(), blob);
+    break;
+  case Algo::Exp5P:
+    if (src.has_exp5p())
+      return serializeParamsBlob(src.exp5p(), blob);
+    break;
+  case Algo::MMF:
+    if (src.has_mmf())
+      return serializeParamsBlob(src.mmf(), blob);
+    break;
+  case Algo::Poly:
+    if (src.has_poly())
+      return serializeParamsBlob(src.poly(), blob);
+    break;
+  case Algo::MultiLine:
+    if (src.has_multiline())
+      return serializeParamsBlob(src.multiline(), blob);
+    break;
+  case Algo::SplineCubic:
+    if (src.has_spline())
+      return serializeParamsBlob(src.spline(), blob);
+    break;
+  default:
+    break;
+  }
+  blob.clear();
+  return false;
+}
+
+void appendFittings(const ItemPtr &item, const QVector<FittingPtr> &fittings,
                     fluor::ItemPackage *package) {
   for (const auto &fitPtr : fittings) {
     if (fitPtr.isNull())
       continue;
     auto *payload = package->add_fittings();
-    payload->set_id(static_cast<uint64_t>(fitPtr->m_id));
     payload->set_methon(static_cast<int32_t>(fitPtr->m_calibMethon));
 
-    if (!fitPtr->m_subItemPtr.isNull() && fitPtr->m_subItemPtr->m_id > 0) {
-      payload->set_sub_item_id(
-          static_cast<uint64_t>(fitPtr->m_subItemPtr->m_id));
-    }
+    const int subIndex = subItemIndex(item, fitPtr->m_subItemPtr);
+    payload->set_sub_item_index(subIndex);
 
-    if (!fitPtr->m_calibPara.isEmpty()) {
-      payload->set_calib_para(fitPtr->m_calibPara.constData(),
-                              fitPtr->m_calibPara.size());
-    }
-
-    if (!fitPtr->m_sampTypePtr.isNull()) {
-      payload->set_sample_type(
-          static_cast<uint32_t>(fitPtr->m_sampTypePtr->m_sampType));
-    }
+    const int sampIndex = sampTypeIndex(item, fitPtr->m_sampTypePtr);
+    payload->set_samp_type_index(sampIndex);
 
     fillPoints(fitPtr->m_fittingPointVect, payload);
-  }
-}
 
-SubItemPtr findSubItemById(const ItemPtr &item, qint64 id) {
-  for (const auto &sub : item->m_subItemPtrVect) {
-    if (sub && sub->m_id == id) {
-      return sub;
+    if (!populateParamsFromBlob(fitPtr, *payload)) {
+      LOG_WARN << "appendFittings: missing params for algo"
+               << static_cast<int>(fitPtr->m_calibMethon);
     }
   }
-  return {};
-}
-
-SampTypePtr findSampTypeByType(const ItemPtr &item, SampType type) {
-  for (const auto &samp : item->sampTypePtrs()) {
-    if (samp && samp->m_sampType == type) {
-      return samp;
-    }
-  }
-  return {};
 }
 
 void hydrateRanges(const fluor::SubItem &sub_msg, const SubItemPtr &sub) {
@@ -357,7 +558,7 @@ void hydrateRanges(const fluor::SubItem &sub_msg, const SubItemPtr &sub) {
   sub->m_rangePtrVect.reserve(sub_msg.ranges_size());
   for (const auto &range_msg : sub_msg.ranges()) {
     auto range = QSharedPointer<RangePo>::create();
-    range->m_id = range_msg.id();
+    range->m_id = -1;
     range->m_minValue = range_msg.minvalue();
     range->m_maxValue = range_msg.maxvalue();
     range->m_label = toQString(range_msg.label());
@@ -368,7 +569,7 @@ void hydrateRanges(const fluor::SubItem &sub_msg, const SubItemPtr &sub) {
 
 SubItemPtr makeSubItem(const ItemPtr &owner, const fluor::SubItem &sub_msg) {
   auto sub = QSharedPointer<SubItemPo>::create();
-  sub->m_id = sub_msg.id();
+  sub->m_id = -1;
   sub->m_name = toQString(sub_msg.name());
   sub->m_unit = toQString(sub_msg.unit());
   sub->m_decimal = static_cast<quint32>(sub_msg.decimal());
@@ -390,7 +591,7 @@ void hydrateSubItems(const ItemPtr &item, const fluor::Item &item_msg) {
 
 PeakPtr makePeak(const ItemPtr &owner, const fluor::Peak &peak_msg) {
   auto peak = QSharedPointer<PeakPo>::create();
-  peak->m_id = peak_msg.id();
+  peak->m_id = -1;
   peak->m_peakType = static_cast<PeakType>(peak_msg.peaktype());
   peak->m_startPos = peak_msg.startpos();
   peak->m_endPos = peak_msg.endpos();
@@ -420,7 +621,7 @@ void hydrateSampleTypes(const ItemPtr &item, const fluor::Item &item_msg) {
 }
 
 void hydrateItem(const fluor::Item &item_msg, const ItemPtr &item) {
-  item->m_id = item_msg.id();
+  item->m_id = -1;
   item->m_deviceType = static_cast<DeviceType>(item_msg.devicetype());
   item->m_name = toQString(item_msg.name());
   item->m_code = toQString(item_msg.code());
@@ -447,26 +648,30 @@ QVector<FittingPtr> hydrateFittings(const fluor::ItemPackage &package,
                                     const ItemPtr &item) {
   QVector<FittingPtr> list;
   list.reserve(package.fittings_size());
+
   for (const auto &payload : package.fittings()) {
     auto fit = QSharedPointer<FittingPo>::create();
-    fit->m_id = static_cast<qint64>(payload.id());
+    fit->m_id = -1;
     fit->m_calibMethon = static_cast<calibfit::FittingAlgo>(payload.methon());
-    fit->m_calibPara =
-        QByteArray(payload.calib_para().data(),
-                   static_cast<int>(payload.calib_para().size()));
-
-    if (payload.sub_item_id() != 0) {
-      fit->m_subItemPtr =
-          findSubItemById(item, static_cast<qint64>(payload.sub_item_id()));
+    if (!extractParamsToBlob(payload, fit->m_calibMethon, fit->m_calibPara)) {
+      LOG_WARN << "hydrateFittings: missing params for algo"
+               << static_cast<int>(fit->m_calibMethon);
     }
 
-    fit->m_sampTypePtr =
-        findSampTypeByType(item, static_cast<SampType>(payload.sample_type()));
+    const int subIdx = payload.sub_item_index();
+    if (subIdx >= 0 && subIdx < item->m_subItemPtrVect.size())
+      fit->m_subItemPtr = item->m_subItemPtrVect.at(subIdx);
+
+    const int sampIdx = payload.samp_type_index();
+    const auto &sampTypes = item->sampTypePtrs();
+    if (sampIdx >= 0 && sampIdx < sampTypes.size())
+      fit->m_sampTypePtr = sampTypes.at(sampIdx);
 
     fit->m_fittingPointVect.clear();
     fit->m_fittingPointVect.reserve(payload.points_size());
     for (const auto &point_msg : payload.points()) {
       auto point = QSharedPointer<FittPointPo>::create();
+      point->m_id = -1;
       point->m_solubility = point_msg.solubility();
       point->m_reactivity = point_msg.reactivity();
       point->m_fittingPtr = fit;
@@ -482,7 +687,7 @@ fluor::ItemPackage buildPackage(const ItemPtr &item,
                                 const QVector<FittingPtr> &fittings) {
   fluor::ItemPackage package;
   fillItemMessage(item, package.mutable_item());
-  appendFittings(fittings, &package);
+  appendFittings(item, fittings, &package);
   return package;
 }
 
@@ -502,10 +707,10 @@ bool DefaultBackend::itemToProto(const ItemPtr &item, ProtoMessage &proto) {
   return true;
 }
 
-bool DefaultBackend::attachFittings(ProtoMessage &proto,
+bool DefaultBackend::attachFittings(const ItemPtr &item, ProtoMessage &proto,
                                     const QVector<FittingPtr> &fittings) {
   proto.clear_fittings();
-  appendFittings(fittings, &proto);
+  appendFittings(item, fittings, &proto);
   return true;
 }
 
@@ -827,7 +1032,7 @@ bool ItemPackageCodec::itemToCard(const ItemPtr &item, Buffer &cardOut,
   if (!b.itemToProto(item, proto))
     return false;
   const auto fits = DataSrv::fetchCalibrations(item);
-  if (!b.attachFittings(proto, fits))
+  if (!b.attachFittings(item, proto, fits))
     return false;
   return protoToCard(proto, cardOut, rawSize, protoBuf, compressedBuf);
 }
@@ -849,13 +1054,11 @@ ItemPackageCodec::itemToQrPayload(const ItemPtr &item,
   if (!b.itemToProto(item, proto)) {
     throw std::runtime_error("itemToProto backend failed");
   }
-  if (!b.attachFittings(proto, fittings)) {
+  if (!b.attachFittings(item, proto, fittings)) {
     throw std::runtime_error("attachFittings backend failed");
   }
   return protoToQr(proto);
 }
-
-
 
 bool ItemPackageCodec::qrPayloadToItem(const std::string &base45Payload,
                                        ItemPtr &item,

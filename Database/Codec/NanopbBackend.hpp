@@ -112,7 +112,8 @@ public:
   bool itemToProto(const ItemPtr &item, ProtoMessage &proto) override {
     return false;
   }
-  bool attachFittings(ProtoMessage &, const QVector<FittingPtr> &) override {
+  bool attachFittings(const ItemPtr &, ProtoMessage &,
+                      const QVector<FittingPtr> &) override {
     return false;
   }
   bool protoToItem(const ProtoMessage &proto, ItemPtr &item) override {
