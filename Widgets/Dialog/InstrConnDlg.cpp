@@ -37,10 +37,10 @@ void InstrConnDlg::hideEvent(QHideEvent *) {
 void InstrConnDlg::stateChanged(QAbstractSocket::SocketState sta) {
   // LOG_DEBUG << sta;
   if (QAbstractSocket::ConnectedState == sta) {
-    ui->lblNetSta->setStyleSheet("background-color:green");
+    ui->lblNetSta->setStyleSheet("background-color:green;border-radius:4px;");
     ui->lblNetSta->setText(tr("仪器已连接"));
   } else if (QAbstractSocket::UnconnectedState == sta) {
-    ui->lblNetSta->setStyleSheet("background-color:red");
+    ui->lblNetSta->setStyleSheet("background-color:red;border-radius:4px;");
     ui->lblNetSta->setText(tr("仪器未连接"));
   }
 }

@@ -302,6 +302,12 @@ QComboBox QAbstractItemView {
     /* ACCENT */
 }
 
+QComboBox QAbstractItemView::item {
+    min-height: 25px;
+    /* 与控件高度一致，避免在 Windows 下行高过小 */
+    padding: 0 4px;
+}
+
 /* 嵌入式下拉（属性 embeddedViewCombo） */
 QComboBox[embeddedViewCombo="true"] {
     border: none;
