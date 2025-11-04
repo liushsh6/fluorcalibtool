@@ -64,7 +64,7 @@ private:
   double convolve(std::size_t center, std::size_t radius) const;
 
 private:
-  static constexpr std::size_t kMaxSamples = 4096;
+  static constexpr std::size_t kMaxSamples = 800;
   PeakWindowArray m_windows{};
   double m_baseLine = 0.0;
   uint16_t m_maxSignal = 0;

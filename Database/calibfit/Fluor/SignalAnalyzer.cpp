@@ -52,10 +52,13 @@ SignalAnalyzer::findPeaks(const uint16_t *samples, std::size_t count,
 
   if (removeBaseline) {
     m_baseLine = baselineFromFlat(m_rawSignal.data(), m_rawSize);
+    uint16_t correctedMax = 0;
     for (std::size_t i = 0; i < m_rawSize; ++i) {
       uint16_t &value = m_rawSignal[i];
       value = (value > m_baseLine) ? (value - m_baseLine) : 0;
+      correctedMax = std::max<uint16_t>(correctedMax, value);
     }
+    m_maxSignal = correctedMax;
   } else {
     m_baseLine = 0.0;
   }
@@ -101,10 +104,13 @@ SignalAnalyzer::findPeaksBytes(const uint8_t *rawBytes, std::size_t byteCount,
 
   if (removeBaseline) {
     m_baseLine = baselineFromFlat(m_rawSignal.data(), m_rawSize);
+    uint16_t correctedMax = 0;
     for (std::size_t i = 0; i < m_rawSize; ++i) {
       uint16_t &value = m_rawSignal[i];
       value = (value > m_baseLine) ? (value - m_baseLine) : 0;
+      correctedMax = std::max<uint16_t>(correctedMax, value);
     }
+    m_maxSignal = correctedMax;
   } else {
     m_baseLine = 0.0;
   }
@@ -233,7 +239,9 @@ double SignalAnalyzer::halfAreaMethod(PeakType peakType,
     return 0.0;
 
   const std::size_t radius = win.width / 2;
-  return convolve(pos, radius);
+  const std::size_t center =
+      std::min<std::size_t>(pos, m_rawSize ? (m_rawSize - 1) : 0);
+  return convolve(center, radius);
 }
 
 double SignalAnalyzer::calcResult(CalculateType ct, double x1, double x2,
@@ -284,16 +292,20 @@ uint16_t SignalAnalyzer::baselineFromFlat(const uint16_t *data,
   std::size_t flatCount = 0;
 
   const std::size_t stride = 5;
-  for (std::size_t i = 0; i + stride < size; i += stride) {
-    bool monotonic = true;
+  constexpr uint16_t tolerance = 3;
+  for (std::size_t i = 0; i + stride <= size; i += stride) {
+    uint16_t minVal = data[i];
+    uint16_t maxVal = data[i];
     for (std::size_t j = 1; j < stride; ++j) {
-      if (data[i + j] != data[i + j - 1]) {
-        monotonic = false;
-        break;
-      }
+      const uint16_t value = data[i + j];
+      minVal = std::min(minVal, value);
+      maxVal = std::max(maxVal, value);
     }
-    if (monotonic && flatCount < flats.size())
-      flats[flatCount++] = data[i];
+    if (static_cast<uint16_t>(maxVal - minVal) <= tolerance &&
+        flatCount < flats.size()) {
+      const std::size_t mid = i + stride / 2;
+      flats[flatCount++] = data[mid];
+    }
   }
 
   if (flatCount == 0)
@@ -306,7 +318,11 @@ uint16_t SignalAnalyzer::baselineFromFlat(const uint16_t *data,
 
 std::size_t SignalAnalyzer::findHighestPeak(std::size_t l,
                                             std::size_t r) const {
-  l = clamp_index(l, 0, m_rawSize);
+  if (m_rawSize == 0)
+    return 0;
+
+  const std::size_t maxIndex = m_rawSize - 1;
+  l = clamp_index(l, 0, maxIndex);
   r = clamp_index(r, l, m_rawSize);
   if (l >= r)
     return l;
@@ -326,16 +342,36 @@ double SignalAnalyzer::convolve(std::size_t center, std::size_t radius) const {
   if (m_rawSize == 0)
     return 0.0;
 
+  if (center >= m_rawSize)
+    center = m_rawSize - 1;
+
+  const std::size_t kernelRadius = sm_kernel.size() / 2;
+
+  if (radius == 0)
+    return static_cast<double>(m_rawSignal[center]);
+
+  if (radius > kernelRadius) {
+    const std::size_t left = (center >= radius) ? center - radius : 0;
+    const std::size_t right = std::min(center + radius, m_rawSize - 1);
+    double sum = 0.0;
+    std::size_t count = 0;
+    for (std::size_t idx = left; idx <= right; ++idx) {
+      sum += static_cast<double>(m_rawSignal[idx]);
+      ++count;
+    }
+    return count > 0 ? (sum / static_cast<double>(count)) : 0.0;
+  }
+
+  const std::size_t centerIndex = sm_kernel.size() / 2;
   double sum = 0.0;
   double weight = 0.0;
-  const std::size_t kernelSize = sm_kernel.size();
-  const std::size_t radiusClamped = std::min<std::size_t>(radius, kernelSize / 2);
-
-  for (std::size_t offset = 0; offset <= radiusClamped; ++offset) {
+  for (std::size_t offset = 0; offset <= radius; ++offset) {
     const std::size_t leftIndex = (center >= offset) ? center - offset : 0;
     const std::size_t rightIndex =
         std::min(center + offset, m_rawSize - 1);
-    const double k = sm_kernel[offset];
+    const std::size_t kernelIndex =
+        (centerIndex >= offset) ? (centerIndex - offset) : 0;
+    const double k = sm_kernel[kernelIndex];
     sum += k * static_cast<double>(m_rawSignal[leftIndex]);
     weight += k;
     if (offset != 0) {
@@ -346,4 +382,3 @@ double SignalAnalyzer::convolve(std::size_t center, std::size_t radius) const {
 
   return weight > 0.0 ? (sum / weight) : 0.0;
 }
-
