@@ -29,6 +29,32 @@ inline bool copyToBuffer(ConstBuffer src, Buffer &dest) {
   return true;
 }
 
+template <typename AttemptFn>
+inline void runWithDynamicBuffer(Buffer &buf, std::vector<uint8_t> &scratch,
+                                 AttemptFn &&attempt, const char *errMsg) {
+  while (!attempt()) {
+    if (buf.size == 0)
+      ITEM_CODEC_THROW(errMsg);
+    scratch.resize(buf.size);
+    buf.data = scratch.data();
+    buf.capacity = scratch.size();
+  }
+  scratch.resize(buf.size);
+  buf.data = scratch.data();
+  buf.capacity = scratch.size();
+}
+
+inline ConstBuffer asConst(const Buffer &buf) {
+  return {buf.data, buf.size};
+}
+
+inline std::string toString(const Buffer &buf) {
+  std::string out(buf.size, '\0');
+  if (buf.size)
+    std::memcpy(out.data(), buf.data, buf.size);
+  return out;
+}
+
 // ===== 核心管线：均以 Backend& 为唯一依赖 =====
 
 inline bool protoToCardImpl(Backend &b, const ProtoMessage &proto,
@@ -102,30 +128,20 @@ inline std::string protoToQrImpl(Backend &b, const ProtoMessage &proto) {
   // serialize
   std::vector<uint8_t> protoStorage;
   Buffer protoBuf{nullptr, 0, 0};
-  while (!b.serializeProto(proto, protoBuf)) {
-    if (protoBuf.size == 0)
-      ITEM_CODEC_THROW("serializeProto failed");
-    protoStorage.resize(protoBuf.size);
-    protoBuf.data = protoStorage.data();
-    protoBuf.capacity = protoStorage.size();
-  }
-  protoStorage.resize(protoBuf.size);
-  protoBuf.data = protoStorage.data();
+  runWithDynamicBuffer(
+      protoBuf, protoStorage,
+      [&]() { return b.serializeProto(proto, protoBuf); },
+      "serializeProto failed");
 
   // compress
   std::vector<uint8_t> cmpStorage;
   Buffer cmp{nullptr, 0, 0};
-  while (!b.compress({protoBuf.data, protoBuf.size}, cmp)) {
-    if (cmp.size == 0)
-      ITEM_CODEC_THROW("compress failed");
-    cmpStorage.resize(cmp.size);
-    cmp.data = cmpStorage.data();
-    cmp.capacity = cmpStorage.size();
-  }
-  cmpStorage.resize(cmp.size);
+  runWithDynamicBuffer(cmp, cmpStorage,
+                       [&]() { return b.compress(asConst(protoBuf), cmp); },
+                       "compress failed");
 
   // frame (opt)
-  ConstBuffer toEncode{cmpStorage.data(), cmp.size};
+  ConstBuffer toEncode = asConst(cmp);
   std::vector<uint8_t> framedStorage;
   if (protoBuf.size <= 0xFFFF) {
     framedStorage.resize(cmp.size + 3);
@@ -138,17 +154,10 @@ inline std::string protoToQrImpl(Backend &b, const ProtoMessage &proto) {
   // base45 encode
   std::vector<uint8_t> encStorage;
   Buffer enc{nullptr, 0, 0};
-  while (!b.encode(toEncode, enc)) {
-    if (enc.size == 0)
-      ITEM_CODEC_THROW("encode failed");
-    encStorage.resize(enc.size);
-    enc.data = encStorage.data();
-    enc.capacity = encStorage.size();
-  }
-  std::string out(enc.size, '\0');
-  if (enc.size)
-    std::memcpy(out.data(), enc.data, enc.size);
-  return out;
+  runWithDynamicBuffer(enc, encStorage,
+                       [&]() { return b.encode(toEncode, enc); },
+                       "encode failed");
+  return toString(enc);
 }
 
 inline ProtoMessage qrToProtoImpl(Backend &b,
@@ -158,17 +167,12 @@ inline ProtoMessage qrToProtoImpl(Backend &b,
   Buffer cmp{nullptr, 0, 0};
   ConstBuffer encoded{reinterpret_cast<const uint8_t *>(base45Payload.data()),
                       base45Payload.size()};
-  while (!b.decode(encoded, cmp)) {
-    if (cmp.size == 0)
-      ITEM_CODEC_THROW("decode failed");
-    cmpStorage.resize(cmp.size);
-    cmp.data = cmpStorage.data();
-    cmp.capacity = cmpStorage.size();
-  }
-  cmpStorage.resize(cmp.size);
+  runWithDynamicBuffer(
+      cmp, cmpStorage, [&]() { return b.decode(encoded, cmp); },
+      "decode failed");
 
   // check frame header
-  ConstBuffer decoded{cmpStorage.data(), cmpStorage.size()};
+  ConstBuffer decoded = asConst(cmp);
   size_t offset = 0;
   uint32_t rawLen = 0;
   if (decoded.size >= 3 && decoded.data[0] == kQrHdrMagic) {
@@ -179,27 +183,20 @@ inline ProtoMessage qrToProtoImpl(Backend &b,
   // decompress -> proto
   std::vector<uint8_t> protoStorage;
   Buffer protoBuf{nullptr, 0, 0};
-  if (offset == 3 && rawLen > 0) {
+  if (rawLen > 0) {
     protoStorage.resize(rawLen);
     protoBuf.data = protoStorage.data();
     protoBuf.capacity = protoStorage.size();
-    protoBuf.size = rawLen;
-    if (!b.decompress({decoded.data + offset, decoded.size - offset}, protoBuf))
-      ITEM_CODEC_THROW("decompress failed");
-  } else {
-    while (!b.decompress(decoded, protoBuf)) {
-      if (protoBuf.size == 0)
-        ITEM_CODEC_THROW("decompress failed");
-      protoStorage.resize(protoBuf.size);
-      protoBuf.data = protoStorage.data();
-      protoBuf.capacity = protoStorage.size();
-    }
-    protoStorage.resize(protoBuf.size);
-    protoBuf.data = protoStorage.data();
   }
+  ConstBuffer compressedBody{decoded.data + offset, decoded.size - offset};
+  runWithDynamicBuffer(protoBuf, protoStorage,
+                       [&]() { return b.decompress(compressedBody, protoBuf); },
+                       "decompress failed");
+  if (rawLen > 0 && protoBuf.size != rawLen)
+    ITEM_CODEC_THROW("decompress length mismatch");
 
   ProtoMessage proto{};
-  if (!b.deserializeProto({protoBuf.data, protoBuf.size}, proto))
+  if (!b.deserializeProto(asConst(protoBuf), proto))
     ITEM_CODEC_THROW("parse protobuf failed");
   return proto;
 }
@@ -208,31 +205,21 @@ inline CardPayload protoToCardImpl(Backend &b, const ProtoMessage &proto) {
   // serialize
   std::vector<uint8_t> protoStorage;
   Buffer protoBuf{nullptr, 0, 0};
-  while (!b.serializeProto(proto, protoBuf)) {
-    if (protoBuf.size == 0)
-      ITEM_CODEC_THROW("serializeProto failed");
-    protoStorage.resize(protoBuf.size);
-    protoBuf.data = protoStorage.data();
-    protoBuf.capacity = protoStorage.size();
-  }
-  protoStorage.resize(protoBuf.size);
+  runWithDynamicBuffer(
+      protoBuf, protoStorage,
+      [&]() { return b.serializeProto(proto, protoBuf); },
+      "serializeProto failed");
 
   // compress
   std::vector<uint8_t> cmpStorage;
   Buffer cmp{nullptr, 0, 0};
-  while (!b.compress({protoBuf.data, protoBuf.size}, cmp)) {
-    if (cmp.size == 0)
-      ITEM_CODEC_THROW("compress failed");
-    cmpStorage.resize(cmp.size);
-    cmp.data = cmpStorage.data();
-    cmp.capacity = cmpStorage.size();
-  }
-  cmpStorage.resize(cmp.size);
+  runWithDynamicBuffer(cmp, cmpStorage,
+                       [&]() { return b.compress(asConst(protoBuf), cmp); },
+                       "compress failed");
 
   CardPayload payload;
   payload.rawSize = static_cast<uint32_t>(protoBuf.size);
-  payload.compressed.assign(reinterpret_cast<const char *>(cmpStorage.data()),
-                            cmp.size);
+  payload.compressed = toString(cmp);
   return payload;
 }
 
@@ -242,16 +229,11 @@ inline ProtoMessage cardToProtoImpl(Backend &b, uint32_t rawSize,
   Buffer protoBuf{protoStorage.data(), 0, protoStorage.size()};
   ConstBuffer card{reinterpret_cast<const uint8_t *>(compressed.data()),
                    compressed.size()};
-  while (!b.decompress(card, protoBuf)) {
-    if (protoBuf.size == 0)
-      ITEM_CODEC_THROW("decompress failed");
-    protoStorage.resize(protoBuf.size);
-    protoBuf.data = protoStorage.data();
-    protoBuf.capacity = protoStorage.size();
-  }
-  protoStorage.resize(protoBuf.size);
+  runWithDynamicBuffer(
+      protoBuf, protoStorage, [&]() { return b.decompress(card, protoBuf); },
+      "decompress failed");
   ProtoMessage proto{};
-  if (!b.deserializeProto({protoBuf.data, protoBuf.size}, proto))
+  if (!b.deserializeProto(asConst(protoBuf), proto))
     ITEM_CODEC_THROW("parse protobuf failed");
   return proto;
 }

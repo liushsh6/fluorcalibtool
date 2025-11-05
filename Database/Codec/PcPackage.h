@@ -14,12 +14,13 @@ public:
 #if !defined(PB_PROTO_HEADER_VERSION)
       : m_backend(custom ? *custom : m_default)
 #else
-      : m_backend(*custom) // 理论上 PC 不会定义 PB_PROTO_HEADER_VERSION
+      : m_backend(requireBackend(custom))
 #endif
   {
   }
 
   Backend &backend() { return m_backend; }
+  const Backend &backend() const { return m_backend; }
 
   // proto <-> card
   bool protoToCard(const ProtoMessage &proto, Buffer &cardOut,
@@ -60,6 +61,13 @@ public:
   }
 
 private:
+#if defined(PB_PROTO_HEADER_VERSION)
+  static Backend &requireBackend(Backend *custom) {
+    if (!custom)
+      ITEM_CODEC_THROW("PcPackage requires an explicit backend when PB_PROTO_HEADER_VERSION is defined");
+    return *custom;
+  }
+#endif
 #if !defined(PB_PROTO_HEADER_VERSION)
   DefaultBackend m_default; // PC 端默认 Google Protobuf
 #endif

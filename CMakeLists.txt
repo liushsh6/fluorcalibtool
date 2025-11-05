@@ -106,7 +106,6 @@ set(SRCS
     Database/calibfit/iface/FitModel.cpp
     Database/calibfit/Fluor/SignalAnalyzer.cpp
     Database/Codec/DefaultBackend.cpp
-    Database/Codec/McuPackage.cpp
 
     Public/CardReader/CardReader.cpp
     Public/CardReader/HXW523.cpp

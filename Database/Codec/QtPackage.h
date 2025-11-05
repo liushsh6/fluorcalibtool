@@ -39,7 +39,7 @@ public:
     ProtoMessage proto;
     if (!m_backend.itemToProto(item, proto))
       return false;
-    const auto fits = DataSrv::fetchCalibrations(item); // 你原来就这样拼的
+    const auto fits = DataSrv::fetchCalibrations(item);
     if (!m_backend.attachFittings(item, proto, fits))
       return false;
     return pkg::protoToCardImpl(m_backend, proto, cardOut, rawSize, protoBuf,
@@ -64,9 +64,6 @@ public:
     ProtoMessage proto = pkg::qrToProtoImpl(m_backend, base45Payload);
     return pkg::protoToItemImpl(m_backend, proto, item, fittings);
   }
-
-  // 仍然暴露底层 proto <-> qr/card，方便调试
-  using Low = PcPackage; // 可选：直接复用 PcPackage 的接口风格
 
 private:
   DefaultBackend m_default; // Qt 侧仍走 PC 的默认后端

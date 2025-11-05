@@ -14,15 +14,12 @@ extern "C" {
 
 namespace item_io {
 
-// using ProtoMessage = Backend &bkProtoMessage;
-
 class NanopbBackend : public Backend {
 public:
   using PrepareDecodeFn = void (*)(ProtoMessage &, void *);
 
   // === Proto (nanopb) ===
-  bool serializeProto(const ProtoMessage &proto,
-                      Backend &bkBuffer &out) override {
+  bool serializeProto(const ProtoMessage &proto, Buffer &out) override {
     if (!out.data || out.capacity == 0) {
       out.size = 0;
       return false;
@@ -36,8 +33,7 @@ public:
     return true;
   }
 
-  bool deserializeProto(Backend &bkConstBuffer in,
-                        ProtoMessage &proto) override {
+  bool deserializeProto(ConstBuffer in, ProtoMessage &proto) override {
     std::memset(&proto, 0, sizeof(proto)); // nanopb 推荐初始化
     if (prepareDecode_) {
       prepareDecode_(proto, prepareCtx_);
@@ -55,7 +51,7 @@ public:
   }
 
   // === Compress (miniz) ===
-  bool compress(Backend &bkConstBuffer in, Backend &bkBuffer &out) override {
+  bool compress(ConstBuffer in, Buffer &out) override {
     if (!out.data || out.capacity == 0) {
       out.size = 0;
       return false;
@@ -71,7 +67,7 @@ public:
     return true;
   }
 
-  bool decompress(Backend &bkConstBuffer in, Backend &bkBuffer &out) override {
+  bool decompress(ConstBuffer in, Buffer &out) override {
 
     // 必须事先给足 out.capacity（可用 card.rawSize 或者你的估算）
     if (!out.data || out.capacity == 0) {
@@ -89,7 +85,7 @@ public:
   }
 
   // === Base45 ===
-  bool encode(Backend &bkConstBuffer in, Backend &bkBuffer &out) override {
+  bool encode(ConstBuffer in, Buffer &out) override {
     size_t outLen = out.capacity;
     if (!out.data || out.capacity == 0) {
       outLen = 0;
@@ -105,7 +101,7 @@ public:
     return true;
   }
 
-  bool decode(Backend &bkConstBuffer in, Backend &bkBuffer &out) override {
+  bool decode(ConstBuffer in, Buffer &out) override {
     size_t outLen = out.capacity;
     int res =
         base45_decode(reinterpret_cast<unsigned char *>(out.data), &outLen,
@@ -127,7 +123,8 @@ public:
                       const QVector<FittingPtr> &) override {
     return false;
   }
-  bool protoToItem(const ProtoMessage &proto, ItemPtr &item) override {
+  bool protoToItem(const ProtoMessage &proto, ItemPtr &item,
+                   QVector<FittingPtr> &) override {
     return false;
   }
 #endif
@@ -138,38 +135,3 @@ private:
 };
 
 } // namespace item_io
-
-/*
-
-#include "NanopbBackend.hpp"
-using namespace item_io;
-
-static NanopbBackend s_backend;
-
-void init_codec_backend() {
-  Backend &bksetBackend(&s_backend);
-}
-
-// 假设你已经构造了 nanopb 的 fluor_ItemPackage proto
-void make_qr_on_mcu(const ProtoMessage& proto) {
-  init_codec_backend();
-
-  // 预分配静态缓冲（栈/静态区均可）——容量请按你最大预期给足
-  static uint8_t protoBufMem[2048];
-  static uint8_t compBufMem[2048];
-  static uint8_t qrBufMem[4096];
-
-  Backend &bkBuffer protoBuf{protoBufMem, 0, sizeof(protoBufMem)};
-  Backend &bkBuffer compBuf{compBufMem, 0, sizeof(compBufMem)};
-  Backend &bkBuffer qrBuf{qrBufMem, 0, sizeof(qrBufMem)};
-
-  // 直接把压缩后的二维码 Base45 数据写入 qrBufMem
-  bool ok = Backend &bkprotoToQr(proto, qrBuf, protoBuf, compBuf); // <--
-MCU友好的无堆分配路径 if (!ok) {
-    // TODO: 错误处理
-  }
-
-  // qrBuf.data[0..qrBuf.size-1] 就是二维码内容（ASCII），可打印/显示
-}
-
-*/

@@ -1,5 +1,9 @@
 #include "DefaultBackend.hpp"
 
+#include <algorithm>
+#include <array>
+#include <limits>
+
 namespace item_io {
 
 #ifdef QT_CORE_LIB
@@ -10,6 +14,103 @@ struct DecodedPackage {
   ItemPtr item;
   QVector<FittingPtr> fittings;
 };
+
+template <typename Msg>
+bool serializeParamsFrom(const Msg &msg, calibfit::FittingAlgo algo,
+                         calibfit::ModelHolder &holder) {
+  if (!holder.set_algo_type(algo))
+    return false;
+  const auto need = static_cast<size_t>(msg.ByteSizeLong());
+  if (need > calibfit::Limits::max_proto_bytes)
+    return false;
+  std::array<uint8_t, calibfit::Limits::max_proto_bytes> buffer{};
+  if (!msg.SerializeToArray(buffer.data(), static_cast<int>(need)))
+    return false;
+  return holder.deserialize(buffer.data(), need);
+}
+
+struct ParamDispatch {
+  calibfit::FittingAlgo algo;
+  fluor::Fitting::ParamsCase paramsCase;
+  bool (*store)(fluor::Fitting &, const uint8_t *, int);
+  bool (*load)(const fluor::Fitting &, calibfit::ModelHolder &);
+};
+
+#define FITTING_PARAM_TABLE(X)                                                 \
+  X(Linear, kLiner, mutable_liner, liner)                                      \
+  X(Log, kLog, mutable_log, log)                                               \
+  X(Exp, kExp, mutable_exp, exp)                                               \
+  X(Power, kPower, mutable_power, power)                                       \
+  X(Hill, kHill, mutable_hill, hill)                                           \
+  X(Logist3P, kLogist3P, mutable_logist3p, logist3p)                           \
+  X(Logist4P, kLogist4P, mutable_logist4p, logist4p)                           \
+  X(Logist5P, kLogist5P, mutable_logist5p, logist5p)                           \
+  X(Exp5P, kExp5P, mutable_exp5p, exp5p)                                       \
+  X(MMF, kMmf, mutable_mmf, mmf)                                               \
+  X(Poly, kPoly, mutable_poly, poly)                                           \
+  X(MultiLine, kMultiline, mutable_multiline, multiline)                       \
+  X(SplineCubic, kSpline, mutable_spline, spline)
+
+constexpr ParamDispatch kParamDispatch[] = {
+#define MAKE_DISPATCH(ALGO, CASE, MUT, GET)                                    \
+  {                                                                            \
+      calibfit::FittingAlgo::ALGO,                                             \
+      fluor::Fitting::ParamsCase::CASE,                                        \
+      +[](fluor::Fitting &payload, const uint8_t *data, int len) -> bool {     \
+        auto *msg = payload.MUT();                                             \
+        return msg && msg->ParseFromArray(data, len);                          \
+      },                                                                       \
+      +[](const fluor::Fitting &payload,                                       \
+           calibfit::ModelHolder &holder) -> bool {                            \
+        return serializeParamsFrom(payload.GET(),                              \
+                                    calibfit::FittingAlgo::ALGO, holder);      \
+      }}                                                                       \
+  ,
+    FITTING_PARAM_TABLE(MAKE_DISPATCH)
+#undef MAKE_DISPATCH
+};
+#undef FITTING_PARAM_TABLE
+
+const ParamDispatch *findByAlgo(calibfit::FittingAlgo algo) {
+  auto it =
+      std::find_if(std::begin(kParamDispatch), std::end(kParamDispatch),
+                   [algo](const ParamDispatch &entry) { return entry.algo == algo; });
+  return it == std::end(kParamDispatch) ? nullptr : &(*it);
+}
+
+const ParamDispatch *findByCase(fluor::Fitting::ParamsCase paramsCase) {
+  auto it =
+      std::find_if(std::begin(kParamDispatch), std::end(kParamDispatch),
+                   [paramsCase](const ParamDispatch &entry) {
+                     return entry.paramsCase == paramsCase;
+                   });
+  return it == std::end(kParamDispatch) ? nullptr : &(*it);
+}
+
+bool storeModelToProto(const calibfit::ModelHolder &holder,
+                       fluor::Fitting &payload) {
+  const auto *dispatch = findByAlgo(holder.algo());
+  if (!dispatch)
+    return false;
+
+  std::array<uint8_t, calibfit::Limits::max_proto_bytes> buffer{};
+  const size_t written = holder.serialize(buffer.data(), buffer.size());
+  if (written == 0 || written > buffer.size())
+    return false;
+  if (written > static_cast<size_t>(std::numeric_limits<int>::max()))
+    return false;
+
+  payload.clear_params();
+  return dispatch->store(payload, buffer.data(), static_cast<int>(written));
+}
+
+bool loadModelFromProto(const fluor::Fitting &payload,
+                        calibfit::ModelHolder &holder) {
+  const auto *dispatch = findByCase(payload.params_case());
+  if (!dispatch)
+    return false;
+  return dispatch->load(payload, holder);
+}
 
 int toDateNumber(const QDate &date) {
   if (!date.isValid())
@@ -179,13 +280,12 @@ void appendFittings(const ItemPtr &item, const QVector<FittingPtr> &fittings,
       payload->set_methon(static_cast<int32_t>(fitPtr->m_calibMethon));
       continue;
     }
-    // TODO
-    if (1) {
-      // if (!calibfit::storeModelToProto(holder, *payload)) {
+    if (!storeModelToProto(holder, *payload)) {
       LOG_WARN << "appendFittings: storeModelToProto failed for algo"
                << static_cast<int>(holder.algo());
-      payload->set_methon(static_cast<int32_t>(holder.algo()));
+      payload->clear_params();
     }
+    payload->set_methon(static_cast<int32_t>(holder.algo()));
   }
 }
 
@@ -291,9 +391,7 @@ QVector<FittingPtr> hydrateFittings(const fluor::ItemPackage &package,
     fit->m_calibMethon = static_cast<calibfit::FittingAlgo>(payload.methon());
 
     calibfit::ModelHolder holder;
-    // TODO
-    //  if (calibfit::loadModelFromProto(payload, holder)) {
-    if (1) {
+    if (loadModelFromProto(payload, holder)) {
       if (!fit->saveModelHolder(holder)) {
         LOG_WARN << "hydrateFittings: saveModelHolder failed for algo"
                  << static_cast<int>(holder.algo());

@@ -14,12 +14,13 @@ public:
 #if defined(PB_PROTO_HEADER_VERSION)
       : m_backend(custom ? *custom : m_default)
 #else
-      : m_backend(*custom) // 非 MCU 环境需显式注入
+      : m_backend(requireBackend(custom))
 #endif
   {
   }
 
   Backend &backend() { return m_backend; }
+  const Backend &backend() const { return m_backend; }
 
   // 与 PcPackage 相同 API（MCU 也可能只做 QR / Card 双向）
   bool protoToCard(const ProtoMessage &proto, Buffer &cardOut,
@@ -57,6 +58,13 @@ public:
   }
 
 private:
+#if !defined(PB_PROTO_HEADER_VERSION)
+  static Backend &requireBackend(Backend *custom) {
+    if (!custom)
+      ITEM_CODEC_THROW("McuPackage requires an explicit backend when nanopb is disabled");
+    return *custom;
+  }
+#endif
 #if defined(PB_PROTO_HEADER_VERSION)
   NanopbBackend m_default; // MCU 端默认 nanopb
 #endif
