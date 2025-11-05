@@ -1,4 +1,4 @@
-#include "FitModelAdapter.hpp"
+#include "FitModel.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -733,15 +733,14 @@ std::string FitModel::toString() const {
       if (!f)
         continue;
 
-      if (f->cpp_type() ==
-          google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE) {
+      if (f->cpp_type() == google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE) {
         if (f->is_repeated()) {
           const int size = reflection->FieldSize(*paramsMessage, f);
           for (int idx = 0; idx < size; ++idx) {
             const Message &child =
                 reflection->GetRepeatedMessage(*paramsMessage, f, idx);
-            text << f->name() << "[" << idx
-                 << "]=" << child.ShortDebugString() << '\n';
+            text << f->name() << "[" << idx << "]=" << child.ShortDebugString()
+                 << '\n';
           }
           if (size > 0)
             emitted = true;
@@ -774,8 +773,7 @@ std::string FitModel::toString() const {
   if (!emitted)
     plain += "(no parameters)";
 
-  while (!plain.empty() &&
-         (plain.back() == '\n' || plain.back() == '\r'))
+  while (!plain.empty() && (plain.back() == '\n' || plain.back() == '\r'))
     plain.pop_back();
 
   if (plain.empty())

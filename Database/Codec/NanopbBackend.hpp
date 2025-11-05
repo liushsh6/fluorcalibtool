@@ -1,6 +1,8 @@
 // NanopbBackend.hpp
 #pragma once
-#include "ItemPackageCodec.h"
+
+#include "Backend.h"
+
 extern "C" {
 #include "base45.h"
 #include "miniz.h" // 或者包含 miniz.c，对应 mz_compress / mz_uncompress
@@ -12,11 +14,15 @@ extern "C" {
 
 namespace item_io {
 
-class NanopbBackend : public ItemPackageCodec::Backend {
+// using ProtoMessage = Backend &bkProtoMessage;
+
+class NanopbBackend : public Backend {
 public:
+  using PrepareDecodeFn = void (*)(ProtoMessage &, void *);
+
   // === Proto (nanopb) ===
   bool serializeProto(const ProtoMessage &proto,
-                      ItemPackageCodec::Buffer &out) override {
+                      Backend &bkBuffer &out) override {
     if (!out.data || out.capacity == 0) {
       out.size = 0;
       return false;
@@ -30,9 +36,12 @@ public:
     return true;
   }
 
-  bool deserializeProto(ItemPackageCodec::ConstBuffer in,
+  bool deserializeProto(Backend &bkConstBuffer in,
                         ProtoMessage &proto) override {
     std::memset(&proto, 0, sizeof(proto)); // nanopb 推荐初始化
+    if (prepareDecode_) {
+      prepareDecode_(proto, prepareCtx_);
+    }
     pb_istream_t stream = pb_istream_from_buffer(in.data, in.size);
     if (!pb_decode(&stream, fluor_ItemPackage_fields, &proto)) {
       return false;
@@ -40,9 +49,13 @@ public:
     return true;
   }
 
+  void setDecodePrepare(PrepareDecodeFn fn, void *ctx) {
+    prepareDecode_ = fn;
+    prepareCtx_ = ctx;
+  }
+
   // === Compress (miniz) ===
-  bool compress(ItemPackageCodec::ConstBuffer in,
-                ItemPackageCodec::Buffer &out) override {
+  bool compress(Backend &bkConstBuffer in, Backend &bkBuffer &out) override {
     if (!out.data || out.capacity == 0) {
       out.size = 0;
       return false;
@@ -58,8 +71,8 @@ public:
     return true;
   }
 
-  bool decompress(ItemPackageCodec::ConstBuffer in,
-                  ItemPackageCodec::Buffer &out) override {
+  bool decompress(Backend &bkConstBuffer in, Backend &bkBuffer &out) override {
+
     // 必须事先给足 out.capacity（可用 card.rawSize 或者你的估算）
     if (!out.data || out.capacity == 0) {
       out.size = 0;
@@ -76,8 +89,7 @@ public:
   }
 
   // === Base45 ===
-  bool encode(ItemPackageCodec::ConstBuffer in,
-              ItemPackageCodec::Buffer &out) override {
+  bool encode(Backend &bkConstBuffer in, Backend &bkBuffer &out) override {
     size_t outLen = out.capacity;
     if (!out.data || out.capacity == 0) {
       outLen = 0;
@@ -93,8 +105,7 @@ public:
     return true;
   }
 
-  bool decode(ItemPackageCodec::ConstBuffer in,
-              ItemPackageCodec::Buffer &out) override {
+  bool decode(Backend &bkConstBuffer in, Backend &bkBuffer &out) override {
     size_t outLen = out.capacity;
     int res =
         base45_decode(reinterpret_cast<unsigned char *>(out.data), &outLen,
@@ -120,6 +131,10 @@ public:
     return false;
   }
 #endif
+
+private:
+  PrepareDecodeFn prepareDecode_ = nullptr;
+  void *prepareCtx_ = nullptr;
 };
 
 } // namespace item_io
@@ -132,7 +147,7 @@ using namespace item_io;
 static NanopbBackend s_backend;
 
 void init_codec_backend() {
-  ItemPackageCodec::setBackend(&s_backend);
+  Backend &bksetBackend(&s_backend);
 }
 
 // 假设你已经构造了 nanopb 的 fluor_ItemPackage proto
@@ -144,12 +159,12 @@ void make_qr_on_mcu(const ProtoMessage& proto) {
   static uint8_t compBufMem[2048];
   static uint8_t qrBufMem[4096];
 
-  ItemPackageCodec::Buffer protoBuf{protoBufMem, 0, sizeof(protoBufMem)};
-  ItemPackageCodec::Buffer compBuf{compBufMem, 0, sizeof(compBufMem)};
-  ItemPackageCodec::Buffer qrBuf{qrBufMem, 0, sizeof(qrBufMem)};
+  Backend &bkBuffer protoBuf{protoBufMem, 0, sizeof(protoBufMem)};
+  Backend &bkBuffer compBuf{compBufMem, 0, sizeof(compBufMem)};
+  Backend &bkBuffer qrBuf{qrBufMem, 0, sizeof(qrBufMem)};
 
   // 直接把压缩后的二维码 Base45 数据写入 qrBufMem
-  bool ok = ItemPackageCodec::protoToQr(proto, qrBuf, protoBuf, compBuf); // <--
+  bool ok = Backend &bkprotoToQr(proto, qrBuf, protoBuf, compBuf); // <--
 MCU友好的无堆分配路径 if (!ok) {
     // TODO: 错误处理
   }

@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "Database/Base/PoDef.h"
+#include "PoDef.h"
 
 class SignalAnalyzer {
 public:

@@ -7,7 +7,7 @@
 #include <QVector>
 
 // ========== 你的原枚举（这里只 forward 声明，实际以你已有的头为准） ==========
-#include "Database/Base/PoDef.h"
+#include "Database/calibfit/Fluor/PoDef.h"
 #include "Database/calibfit/iface/FittingEnumDef.hpp"
 
 // ============================ 映射工具类 ============================

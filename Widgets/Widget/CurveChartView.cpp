@@ -15,7 +15,7 @@
 #include <limits>
 
 #include "Database/Po/FittingPo.h"
-#include "Database/calibfit/iface/FitModelAdapter.hpp"
+#include "Database/calibfit/iface/FitModel.hpp"
 #include "ui_CurveChartView.h"
 
 QT_CHARTS_USE_NAMESPACE
@@ -48,13 +48,13 @@ inline QString colorToCss(const QColor &color, bool withAlpha = false) {
 ChartPalette paletteForTheme(ThemeMode theme) {
   const QColor tooltipBorder = QColor(255, 80, 80, 180);
   if (theme == ThemeMode::VsDark) {
-    return {QColor("#1e1e1e"), QColor("#252526"), QColor("#d4d4d4"),
-            QColor("#d4d4d4"), QColor("#3f3f46"), QColor("#2f2f33"),
-            QColor(37, 37, 38, 230), tooltipBorder, QColor("#d4d4d4")};
+    return {QColor("#1e1e1e"),       QColor("#252526"), QColor("#d4d4d4"),
+            QColor("#d4d4d4"),       QColor("#3f3f46"), QColor("#2f2f33"),
+            QColor(37, 37, 38, 230), tooltipBorder,     QColor("#d4d4d4")};
   }
-  return {QColor("#ffffff"), QColor("#ffffff"), QColor("#1e1e1e"),
-          QColor("#6b6b6b"), QColor("#d0d0d0"), QColor("#e4e4e4"),
-          QColor(255, 255, 255, 230), tooltipBorder, QColor("#222222")};
+  return {QColor("#ffffff"),          QColor("#ffffff"), QColor("#1e1e1e"),
+          QColor("#6b6b6b"),          QColor("#d0d0d0"), QColor("#e4e4e4"),
+          QColor(255, 255, 255, 230), tooltipBorder,     QColor("#222222")};
 }
 
 bool loadModel(calibfit::FitModel &model, const QByteArray &payload) {
@@ -170,14 +170,15 @@ void CurveChartView::updateTooltipStyle() {
   if (!m_tipLabel)
     return;
   const ChartPalette palette = paletteForTheme(m_themeMode);
-  const QString css = QStringLiteral(
-      "QLabel { background-color: %1; border: 1px solid %2; border-radius: %3px;"
-      " color: %4; font-size: 12px; padding: %5px; }")
-                          .arg(colorToCss(palette.tooltipBg, true),
-                               colorToCss(palette.tooltipBorder, true))
-                          .arg(m_labelRadius)
-                          .arg(colorToCss(palette.tooltipText))
-                          .arg(m_labelPadding);
+  const QString css =
+      QStringLiteral("QLabel { background-color: %1; border: 1px solid %2; "
+                     "border-radius: %3px;"
+                     " color: %4; font-size: 12px; padding: %5px; }")
+          .arg(colorToCss(palette.tooltipBg, true),
+               colorToCss(palette.tooltipBorder, true))
+          .arg(m_labelRadius)
+          .arg(colorToCss(palette.tooltipText))
+          .arg(m_labelPadding);
   m_tipLabel->setStyleSheet(css);
 }
 

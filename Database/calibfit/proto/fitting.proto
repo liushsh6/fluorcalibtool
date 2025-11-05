@@ -145,4 +145,3 @@ message Fitting {
         ParamsSplineCubic spline  = 17;
     }
 }
-

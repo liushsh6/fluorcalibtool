@@ -2,6 +2,7 @@
 
 #include <QxOrm_Impl.h>
 
+#include <array>
 #include <algorithm>
 
 #include "../Base/precompiled.h"
@@ -59,41 +60,56 @@ void FittingPo::getCalibData(std::vector<double> &xVect,
   }
 }
 
-inline bool serializeToBytes(const calibfit::FitModel &model, QByteArray &out) {
-  calibfit::ProtoBuffer buf;
-  if (!model.serialize(buf))
+bool FittingPo::saveModelHolder(const calibfit::ModelHolder &holder) {
+  std::array<uint8_t, calibfit::Limits::max_proto_bytes> buffer{};
+  const size_t written = holder.serialize(buffer.data(), buffer.size());
+  if (written == 0)
     return false;
-  out = QByteArray(reinterpret_cast<const char *>(buf.data.data()),
-                   static_cast<int>(buf.size));
+  m_calibMethon = holder.algo();
+  m_calibPara = QByteArray(reinterpret_cast<const char *>(buffer.data()),
+                           static_cast<int>(written));
   return true;
 }
 
-inline bool deserializeFromBytes(calibfit::FitModel &model,
-                                 const QByteArray &in) {
-  if (in.isEmpty())
+bool FittingPo::loadModelHolder(calibfit::ModelHolder &holder) const {
+  if (!holder.set_algo_type(m_calibMethon))
     return false;
-  calibfit::ProtoBuffer buf;
-  if (static_cast<std::size_t>(in.size()) > buf.data.size())
+  if (m_calibPara.isEmpty())
     return false;
-  std::memcpy(buf.data.data(), in.constData(), in.size());
-  buf.size = static_cast<std::size_t>(in.size());
-  return model.deserialise(buf);
+  const size_t payloadSize = static_cast<size_t>(m_calibPara.size());
+  if (payloadSize > calibfit::Limits::max_proto_bytes)
+    return false;
+  return holder.deserialize(
+      reinterpret_cast<const uint8_t *>(m_calibPara.constData()), payloadSize);
 }
 
 bool FittingPo::saveModelParams(const calibfit::FitModel &model) {
-  QByteArray payload;
-  if (!serializeToBytes(model, payload))
+  calibfit::ProtoBuffer buf;
+  if (!model.serialize(buf))
     return false;
-  m_calibPara = payload;
-  return true;
+  calibfit::ModelHolder holder;
+  if (!holder.set_algo_type(model.algo()))
+    return false;
+  if (!holder.deserialize(buf.data.data(), buf.size))
+    return false;
+  return saveModelHolder(holder);
 }
 
 FitModelPtr FittingPo::loadModelParams() const {
-  // 依据当前记录的算法类型创建对应模型
-  auto fm = calibfit::create(m_calibMethon);
+  calibfit::ModelHolder holder;
+  if (!loadModelHolder(holder))
+    return nullptr;
+
+  auto fm = calibfit::create(holder.algo());
   if (!fm)
     return nullptr;
-  if (!deserializeFromBytes(*fm, m_calibPara))
+
+  calibfit::ProtoBuffer buf;
+  const size_t written = holder.serialize(buf.data.data(), buf.data.size());
+  if (written == 0)
+    return nullptr;
+  buf.size = written;
+  if (!fm->deserialise(buf))
     return nullptr;
   return fm;
 }

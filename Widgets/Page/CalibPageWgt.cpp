@@ -23,7 +23,7 @@
 
 #include "Database/Po/FittPointPo.h"
 #include "Database/Po/PoCleanup.h"
-#include "Database/calibfit/iface/FitModelAdapter.hpp"
+#include "Database/calibfit/iface/FitModel.hpp"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "ui_CalibPageWgt.h"

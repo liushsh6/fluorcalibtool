@@ -1,16 +1,16 @@
 // models/ ==== ModelHolder.hpp ====
 #pragma once
+
 #include "FittingEnumDef.hpp"
 #include "ICalibModel.hpp"
 #include <cstddef>
 #include <cstdint>
-#include <cstring> // for strnlen
+#include <cstring> 
 #include <limits>
 #include <new>
 #include <type_traits>
 
 // 你的模型头
-#include "../models/5.HillModel.hpp"
 #include "../models/1.LinearModel.hpp"
 #include "../models/10.MMFModel.hpp"
 #include "../models/11.PolyModel.hpp"
@@ -19,6 +19,7 @@
 #include "../models/2.LogModel.hpp"
 #include "../models/3.ExpModel.hpp"
 #include "../models/4.PowerModel.hpp"
+#include "../models/5.HillModel.hpp"
 #include "../models/6.Logist3PModel.hpp"
 #include "../models/7.Logist4PModel.hpp"
 #include "../models/8.Logist5PModel.hpp"
@@ -84,9 +85,7 @@ struct Entry {
 };
 
 // 为每个模型生成构造/析构包装
-template <typename T> static void placement_ctor(void *p) {
-  ::new (p) T();
-}
+template <typename T> static void placement_ctor(void *p) { ::new (p) T(); }
 
 template <typename T> static void placement_dtor(void *p) {
   reinterpret_cast<T *>(p)->~T();
@@ -166,7 +165,7 @@ public:
     if (!iface_ || !buf || sz == 0)
       return false;
     bool ok = iface_->deserialize(buf, sz);
-    status_ = ok ? Status::Initialized : Status::Error;
+    status_ = ok ? Status::Fitted : Status::Error;
     return ok;
   }
 

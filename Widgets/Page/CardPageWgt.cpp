@@ -12,7 +12,8 @@
 #include <exception>
 #include <string>
 
-#include "Database/Codec/ItemPackageCodec.h"
+#include "Database/Codec/PcPackage.h"
+#include "Database/Codec/QtPackage.h"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
@@ -47,6 +48,16 @@ ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
     opt.linkColor = QStringLiteral("#2677c0");
   }
   return opt;
+}
+
+item_io::QtPackage &qtCodec() {
+  static item_io::QtPackage codec;
+  return codec;
+}
+
+item_io::PcPackage &pcCodec() {
+  static item_io::PcPackage codec;
+  return codec;
 }
 
 } // namespace
@@ -288,9 +299,9 @@ void CardPageWgt::readData(QByteArray buf) {
   ItemPtr ptr;
   QVector<FittingPtr> fittings;
   try {
-    auto proto = item_io::ItemPackageCodec::cardToProto(
+    auto proto = pcCodec().cardToProto(
         rawSize, std::string(compressed.constData(), compressed.size()));
-    if (!item_io::ItemPackageCodec::protoToItem(proto, ptr, fittings))
+    if (!qtCodec().protoToItem(proto, ptr, fittings))
       throw std::runtime_error("protoToItem failed");
   } catch (const std::exception &ex) {
     const QString err =
@@ -342,8 +353,8 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         }
 
         try {
-          auto proto = item_io::ItemPackageCodec::itemToProto(ptr);
-          auto payload = item_io::ItemPackageCodec::protoToCard(proto);
+          auto proto = qtCodec().itemToProto(ptr);
+          auto payload = pcCodec().protoToCard(proto);
           out << static_cast<quint32>(payload.rawSize);
           QByteArray compressed(payload.compressed.data(),
                                 static_cast<int>(payload.compressed.size()));
@@ -611,7 +622,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   else if (ui->cbbDevice->currentData().toInt() == 1) {
     try {
       QVector<FittingPtr> fittings = DataSrv::fetchCalibrations(ptr);
-      stdStrBuf = item_io::ItemPackageCodec::itemToQrPayload(ptr, fittings);
+      stdStrBuf = qtCodec().itemToQrPayload(ptr, fittings);
 
     } catch (const std::exception &ex) {
       LOG_WARN << "encodeItemToBase45 failed:" << ex.what();
@@ -631,6 +642,8 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
     this->appendMsg(QString(tr("生成项目二维码：%1byte | %2"))
                         .arg(stdStrBuf.size())
                         .arg(strBuf));
+
+    LOG_DEBUG << "QR Payload:" << QString::fromStdString(stdStrBuf);
   } else
     return;
 
@@ -682,7 +695,7 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
   ItemPtr item;
   QVector<FittingPtr> fittings;
   try {
-    if (!item_io::ItemPackageCodec::qrPayloadToItem(payload, item, fittings))
+    if (!qtCodec().qrPayloadToItem(payload, item, fittings))
       throw std::runtime_error("qrPayloadToItem failed");
   } catch (const std::exception &ex) {
     const QString err =

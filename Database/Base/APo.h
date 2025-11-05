@@ -5,21 +5,21 @@
 
 #include <QSharedPointer>
 
-#include "PoDef.h"
+#include "Database/calibfit/Fluor/PoDef.h"
 #include "export.h"
 
 class APP_DLL_EXPORT APo : public qx::IxPersistable {
   QX_REGISTER_FRIEND_CLASS(APo)
- public:
+public:
   APo() : m_id(-1) {}
   APo(long id) : m_id{id} {}
   APo(long id, QDateTime createTime, QDateTime updateTime)
       : m_id{id}, m_createTime{createTime}, m_updateTime{updateTime} {}
   virtual ~APo() {}
-  void onBeforeInsert(qx::dao::detail::IxDao_Helper* dao);
-  void onBeforeUpdate(qx::dao::detail::IxDao_Helper* dao);
+  void onBeforeInsert(qx::dao::detail::IxDao_Helper *dao);
+  void onBeforeUpdate(qx::dao::detail::IxDao_Helper *dao);
 
- public:
+public:
   long m_id;
   QDateTime m_createTime;
   QDateTime m_updateTime;
@@ -36,49 +36,48 @@ namespace qx {
 namespace dao {
 namespace detail {
 
-template <>
-struct QxDao_Trigger<APo> {
-  static inline void onBeforeInsert(APo* t,
-                                    qx::dao::detail::IxDao_Helper* dao) {
+template <> struct QxDao_Trigger<APo> {
+  static inline void onBeforeInsert(APo *t,
+                                    qx::dao::detail::IxDao_Helper *dao) {
     if (t) {
       t->onBeforeInsert(dao);
     }
   }
-  static inline void onBeforeUpdate(APo* t,
-                                    qx::dao::detail::IxDao_Helper* dao) {
+  static inline void onBeforeUpdate(APo *t,
+                                    qx::dao::detail::IxDao_Helper *dao) {
     if (t) {
       t->onBeforeUpdate(dao);
     }
   }
-  static inline void onBeforeDelete(APo* t,
-                                    qx::dao::detail::IxDao_Helper* dao) {
+  static inline void onBeforeDelete(APo *t,
+                                    qx::dao::detail::IxDao_Helper *dao) {
     Q_UNUSED(t);
     Q_UNUSED(dao);
   }
-  static inline void onBeforeFetch(APo* t, qx::dao::detail::IxDao_Helper* dao) {
+  static inline void onBeforeFetch(APo *t, qx::dao::detail::IxDao_Helper *dao) {
     Q_UNUSED(t);
     Q_UNUSED(dao);
   }
-  static inline void onAfterInsert(APo* t, qx::dao::detail::IxDao_Helper* dao) {
+  static inline void onAfterInsert(APo *t, qx::dao::detail::IxDao_Helper *dao) {
     Q_UNUSED(t);
     Q_UNUSED(dao);
   }
-  static inline void onAfterUpdate(APo* t, qx::dao::detail::IxDao_Helper* dao) {
+  static inline void onAfterUpdate(APo *t, qx::dao::detail::IxDao_Helper *dao) {
     Q_UNUSED(t);
     Q_UNUSED(dao);
   }
-  static inline void onAfterDelete(APo* t, qx::dao::detail::IxDao_Helper* dao) {
+  static inline void onAfterDelete(APo *t, qx::dao::detail::IxDao_Helper *dao) {
     Q_UNUSED(t);
     Q_UNUSED(dao);
   }
-  static inline void onAfterFetch(APo* t, qx::dao::detail::IxDao_Helper* dao) {
+  static inline void onAfterFetch(APo *t, qx::dao::detail::IxDao_Helper *dao) {
     Q_UNUSED(t);
     Q_UNUSED(dao);
   }
 };
 
-}  // namespace detail
-}  // namespace dao
-}  // namespace qx
+} // namespace detail
+} // namespace dao
+} // namespace qx
 
-#endif  // APO_H
+#endif // APO_H

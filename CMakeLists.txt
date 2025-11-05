@@ -90,7 +90,6 @@ set(SRCS
     Database/Po/SampTypePo.cpp
     Database/Po/SubItemPo.cpp
     Database/Po/FittPointPo.cpp
-    Database/Codec/ItemPackageCodec.cpp
     Middle/Model/ItemModel.cpp
     Middle/Model/RangeModel.cpp
     Middle/Delegate/ButtonDelegate.cpp
@@ -104,8 +103,10 @@ set(SRCS
     Database/calibfit/legacy/CurveFitting.cpp
     Database/calibfit/legacy/Matrix.cpp
     Database/calibfit/legacy/Scale.cpp
-    Database/calibfit/iface/FitModelAdapter.cpp
+    Database/calibfit/iface/FitModel.cpp
     Database/calibfit/Fluor/SignalAnalyzer.cpp
+    Database/Codec/DefaultBackend.cpp
+    Database/Codec/McuPackage.cpp
 
     Public/CardReader/CardReader.cpp
     Public/CardReader/HXW523.cpp
@@ -144,7 +145,7 @@ set(SRCS
 set(HDRS
     Database/Base/APo.h
     Database/Base/DbUtil.h
-    Database/Base/PoDef.h
+    Database/calibfit/Fluor/PoDef.h
     Database/Base/export.h
     Database/Base/precompiled.h
     Database/Po/FittingPo.h
@@ -158,7 +159,11 @@ set(HDRS
     Database/Po/FittPointPo.h
     Database/Show/ItemInfoHtmlRenderer.h
     Database/Show/PoEnumMappings.h
-    Database/Codec/ItemPackageCodec.h
+    Database/Codec/Backend.h
+    Database/Codec/DefaultBackend.hpp
+    Database/Codec/McuPackage.h
+    Database/Codec/PcPackage.h
+    Database/Codec/QtPackage.h
 
     Middle/Delegate/ButtonDelegate.h
     Middle/Delegate/ComboBoxDelegate.h
@@ -176,7 +181,7 @@ set(HDRS
     Database/calibfit/legacy/CurveFitting.h
     Database/calibfit/legacy/Matrix.h
     Database/calibfit/legacy/Scale.h
-    Database/calibfit/iface/FitModelAdapter.hpp
+    Database/calibfit/iface/FitModel.hpp
     Database/calibfit/iface/FittingEnumDef.hpp
     Database/calibfit/Fluor/SignalAnalyzer.h
     Public/CardReader/CardReader.h
