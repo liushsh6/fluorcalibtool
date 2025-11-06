@@ -8,12 +8,13 @@
 #include <QPalette>
 #include <QSerialPortInfo>
 #include <QVector>
+#include <cstdint>
 #include <cstring>
 #include <exception>
 #include <string>
 
-#include "Database/Codec/PcPackage.h"
 #include "Database/Codec/QtPackage.h"
+#include "Database/Codec/PackageCommon.hpp"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
@@ -55,10 +56,10 @@ item_io::QtPackage &qtCodec() {
   return codec;
 }
 
-item_io::PcPackage &pcCodec() {
-  static item_io::PcPackage codec;
-  return codec;
-}
+// item_io::PcPackage &pcCodec() {
+//   static item_io::PcPackage codec;
+//   return codec;
+// }
 
 } // namespace
 
@@ -299,10 +300,17 @@ void CardPageWgt::readData(QByteArray buf) {
   ItemPtr ptr;
   QVector<FittingPtr> fittings;
   try {
-    auto proto = pcCodec().cardToProto(
-        rawSize, std::string(compressed.constData(), compressed.size()));
-    if (!qtCodec().protoToItem(proto, ptr, fittings))
-      throw std::runtime_error("protoToItem failed");
+    QByteArray cardBytes;
+    cardBytes.resize(int(4 + compressed.size()));
+    item_io::pkg::write_le32(
+        reinterpret_cast<uint8_t *>(cardBytes.data()),
+        static_cast<uint32_t>(rawSize));
+    if (!compressed.isEmpty()) {
+      std::memcpy(cardBytes.data() + 4, compressed.constData(),
+                  static_cast<size_t>(compressed.size()));
+    }
+    if (!qtCodec().fromCardBytes(cardBytes, ptr, fittings))
+      throw std::runtime_error("fromCardBytes failed");
   } catch (const std::exception &ex) {
     const QString err =
         tr("解析卡数据失败: %1").arg(QString::fromUtf8(ex.what()));
@@ -353,12 +361,22 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         }
 
         try {
-          auto proto = qtCodec().itemToProto(ptr);
-          auto payload = pcCodec().protoToCard(proto);
-          out << static_cast<quint32>(payload.rawSize);
-          QByteArray compressed(payload.compressed.data(),
-                                static_cast<int>(payload.compressed.size()));
-          out << compressed;
+          QVector<FittingPtr> fits = DataSrv::fetchCalibrations(ptr);
+          QByteArray cardBytes;
+          if (!qtCodec().toCardBytes(ptr, fits, cardBytes))
+            throw std::runtime_error("toCardBytes failed");
+          if (cardBytes.size() < 4)
+            throw std::runtime_error("card payload too small");
+          const uint32_t rawSize =
+              item_io::pkg::read_le32(reinterpret_cast<const uint8_t *>(
+                  cardBytes.constData()));
+          QByteArray compressedBytes;
+          if (cardBytes.size() > 4) {
+            compressedBytes =
+                QByteArray(cardBytes.constData() + 4, cardBytes.size() - 4);
+          }
+          out << static_cast<quint32>(rawSize);
+          out << compressedBytes;
         } catch (const std::exception &ex) {
           const QString err =
               tr("序列化卡数据失败: %1").arg(QString::fromUtf8(ex.what()));
@@ -622,7 +640,10 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   else if (ui->cbbDevice->currentData().toInt() == 1) {
     try {
       QVector<FittingPtr> fittings = DataSrv::fetchCalibrations(ptr);
-      stdStrBuf = qtCodec().itemToQrPayload(ptr, fittings);
+      QByteArray payloadBytes;
+      if (!qtCodec().toQrBytes(ptr, fittings, payloadBytes))
+        throw std::runtime_error("toQrBytes failed");
+      stdStrBuf = payloadBytes.toStdString();
 
     } catch (const std::exception &ex) {
       LOG_WARN << "encodeItemToBase45 failed:" << ex.what();
@@ -694,9 +715,11 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
 
   ItemPtr item;
   QVector<FittingPtr> fittings;
+  QByteArray payloadBytes;
   try {
-    if (!qtCodec().qrPayloadToItem(payload, item, fittings))
-      throw std::runtime_error("qrPayloadToItem failed");
+    payloadBytes = QByteArray::fromStdString(payload);
+    if (!qtCodec().fromQrBytes(payloadBytes, item, fittings))
+      throw std::runtime_error("fromQrBytes failed");
   } catch (const std::exception &ex) {
     const QString err =
         tr("解析二维码失败: %1").arg(QString::fromUtf8(ex.what()));
@@ -705,12 +728,14 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
     return;
   }
 
-  ui->lblByteShow->setText(QString::number(payload.size()) + " byte");
+  ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
 
 #if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
   setQrCodePixmap(QPixmap::fromImage(decodedImage));
 #endif
-  appendMsg(tr("已导入二维码(%1): %2").arg(payload.size()).arg(fileName));
+  appendMsg(tr("已导入二维码(%1): %2")
+                .arg(payloadBytes.size())
+                .arg(fileName));
   applyLoadedItem(item, fittings);
 }
 

@@ -130,7 +130,7 @@ message Fitting {
     int32 samp_type_index     = 4;    /** 对应 Item.sampTypes 的索引 **/
 
     oneof params {
-        ParamsLinear    liner     = 5;
+        ParamsLinear    linear     = 5;
         ParamsLog       log       = 6;
         ParamsExp       exp       = 7;
         ParamsPower     power     = 8;

@@ -2,71 +2,150 @@
 #pragma once
 #include "Backend.h"
 #include "PackageCommon.hpp"
+
 #ifdef QT_CORE_LIB
 #include "../Po/FittingPo.h"
 #include "../Po/ItemPo.h"
-#include "DefaultBackend.hpp"
+#include "DefaultBackend.hpp" // PC/Qt 默认后端（google::protobuf）
+#include <QByteArray>
 #include <QVector>
+#include <cstring>
+#include <vector>
 
 namespace item_io {
+
+namespace detail {
+inline ConstBuffer as_cbuf(const QByteArray &ba) {
+  return {reinterpret_cast<const uint8_t *>(ba.constData()), size_t(ba.size())};
+}
+inline Buffer as_buf(QByteArray &ba) {
+  return {reinterpret_cast<uint8_t *>(ba.data()), size_t(ba.size()),
+          size_t(ba.size())};
+}
+} // namespace detail
 
 class QtPackage {
 public:
   explicit QtPackage(Backend *custom = nullptr)
       : m_backend(custom ? *custom : m_default) {}
 
-  Backend &backend() { return m_backend; }
-
-  // Item <-> Proto
-  ProtoMessage itemToProto(const ItemPtr &item) {
-    return pkg::itemToProtoImpl(m_backend, item);
+  // ---------- 3) Item/Fits <-> Proto ----------
+  bool toProto(const ItemPtr &item, const QVector<FittingPtr> &fits,
+               ProtoMessage &proto) {
+    return m_backend.itemWithFittingsToProto(item, fits, proto);
   }
-  bool protoToItem(const ProtoMessage &proto, ItemPtr &item,
-                   QVector<FittingPtr> &fittings) {
-    return pkg::protoToItemImpl(m_backend, proto, item, fittings);
-  }
-  ItemPtr protoToItem(const ProtoMessage &proto) {
-    ItemPtr item;
-    QVector<FittingPtr> fits;
-    if (!protoToItem(proto, item, fits))
-      ITEM_CODEC_THROW("protoToItem backend failed");
-    return item;
+  bool fromProto(const ProtoMessage &proto, ItemPtr &item,
+                 QVector<FittingPtr> &fits) {
+    return m_backend.protoToItemWithFittings(proto, item, fits);
   }
 
-  // Item <-> Card/Qr
-  bool itemToCard(const ItemPtr &item, Buffer &cardOut, uint32_t &rawSize,
-                  Buffer &protoBuf, Buffer &compressedBuf) {
+  // ---------- 1) Item/Fits -> QByteArray (QR: base45) ----------
+  // out 为 base45 文本字节（可直接喂给二维码）
+  bool toQrBytes(const ItemPtr &item, const QVector<FittingPtr> &fits,
+                 QByteArray &out) {
     ProtoMessage proto;
-    if (!m_backend.itemToProto(item, proto))
+    if (!toProto(item, fits, proto))
       return false;
-    const auto fits = DataSrv::fetchCalibrations(item);
-    if (!m_backend.attachFittings(item, proto, fits))
+
+    // serialize -> compress -> encode(base45)
+    // 1) 序列化
+    Buffer tmp{nullptr, 0, 0};
+    if (!m_backend.serializeProto(proto, tmp) && tmp.size == 0)
       return false;
-    return pkg::protoToCardImpl(m_backend, proto, cardOut, rawSize, protoBuf,
-                                compressedBuf);
+    std::vector<uint8_t> raw(tmp.size);
+    Buffer rawBuf{raw.data(), 0, raw.size()};
+    if (!m_backend.serializeProto(proto, rawBuf))
+      return false;
+
+    // 2) 压缩（先探测长度，再实际写出）
+    Buffer compProbe{nullptr, 0, 0};
+    m_backend.compress({raw.data(), rawBuf.size}, compProbe);
+    QByteArray comp(int(compProbe.size), Qt::Uninitialized);
+    Buffer compBuf = detail::as_buf(comp);
+    if (!m_backend.compress({raw.data(), rawBuf.size}, compBuf))
+      return false;
+
+    // 3) base45 编码
+    Buffer encProbe{nullptr, 0, 0};
+    m_backend.encode(detail::as_cbuf(comp), encProbe);
+    out.resize(int(encProbe.size));
+    Buffer encBuf = detail::as_buf(out);
+    return m_backend.encode(detail::as_cbuf(comp), encBuf);
   }
 
-  bool cardToItem(uint32_t rawSize, ConstBuffer cardData, ItemPtr &item,
-                  Buffer &protoBuf) {
+  // ---------- 1) QByteArray (QR: base45) -> Item/Fits ----------
+  bool fromQrBytes(const QByteArray &inBase45, ItemPtr &item,
+                   QVector<FittingPtr> &fits) {
+    // decode -> decompress -> deserialize
+    Buffer decProbe{nullptr, 0, 0};
+    m_backend.decode(detail::as_cbuf(inBase45), decProbe);
+    QByteArray comp(int(decProbe.size), Qt::Uninitialized);
+    Buffer compBuf = detail::as_buf(comp);
+    if (!m_backend.decode(detail::as_cbuf(inBase45), compBuf))
+      return false;
+
+    Buffer decompProbe{nullptr, 0, 0};
+    m_backend.decompress(detail::as_cbuf(comp), decompProbe);
+    QByteArray raw(int(decompProbe.size), Qt::Uninitialized);
+    Buffer rawBuf = detail::as_buf(raw);
+    if (!m_backend.decompress(detail::as_cbuf(comp), rawBuf))
+      return false;
+
     ProtoMessage proto;
-    if (!pkg::cardToProtoImpl(m_backend, rawSize, cardData, proto, protoBuf))
+    if (!m_backend.deserializeProto(detail::as_cbuf(raw), proto))
       return false;
-    QVector<FittingPtr> dummy;
-    return pkg::protoToItemImpl(m_backend, proto, item, dummy);
+    return fromProto(proto, item, fits);
   }
 
-  std::string itemToQrPayload(const ItemPtr &item,
-                              const QVector<FittingPtr> &fittings) {
-    return pkg::itemToQrPayloadImpl(m_backend, item, fittings);
+  // ---------- 2) Item/Fits -> QByteArray（卡：不带 base45） ----------
+  // 格式：[uint32_le rawSize][compressed...]
+  bool toCardBytes(const ItemPtr &item, const QVector<FittingPtr> &fits,
+                   QByteArray &out) {
+    ProtoMessage proto;
+    if (!toProto(item, fits, proto))
+      return false;
+
+    // serialize
+    Buffer sProbe{nullptr, 0, 0};
+    m_backend.serializeProto(proto, sProbe);
+    std::vector<uint8_t> raw(sProbe.size);
+    Buffer rawBuf{raw.data(), 0, raw.size()};
+    if (!m_backend.serializeProto(proto, rawBuf))
+      return false;
+
+    // compress
+    Buffer cProbe{nullptr, 0, 0};
+    m_backend.compress({raw.data(), rawBuf.size}, cProbe);
+
+    out.resize(int(4 + cProbe.size));
+    uint8_t *p = reinterpret_cast<uint8_t *>(out.data());
+    pkg::write_le32(p, static_cast<uint32_t>(rawBuf.size));
+    Buffer compOut{p + 4, 0, size_t(out.size() - 4)};
+    return m_backend.compress({raw.data(), rawBuf.size}, compOut);
   }
-  bool qrPayloadToItem(const std::string &base45Payload, ItemPtr &item,
-                       QVector<FittingPtr> &fittings) {
-    ProtoMessage proto = pkg::qrToProtoImpl(m_backend, base45Payload);
-    return pkg::protoToItemImpl(m_backend, proto, item, fittings);
+
+  // ---------- 2) QByteArray（卡：不带 base45） -> Item/Fits ----------
+  bool fromCardBytes(const QByteArray &in, ItemPtr &item,
+                     QVector<FittingPtr> &fits) {
+    if (in.size() < 4)
+      return false;
+    const uint8_t *p = reinterpret_cast<const uint8_t *>(in.constData());
+    const uint32_t rawSize = pkg::read_le32(p);
+    ConstBuffer comp{p + 4, size_t(in.size() - 4)};
+
+    QByteArray raw(int(rawSize), Qt::Uninitialized);
+    Buffer rawBuf = detail::as_buf(raw);
+    if (!m_backend.decompress(comp, rawBuf))
+      return false;
+
+    ProtoMessage proto;
+    if (!m_backend.deserializeProto(detail::as_cbuf(raw), proto))
+      return false;
+    return fromProto(proto, item, fits);
   }
 
 private:
-  DefaultBackend m_default; // Qt 侧仍走 PC 的默认后端
+  DefaultBackend m_default; // Qt 侧默认 GPB 后端
   Backend &m_backend;
 };
 

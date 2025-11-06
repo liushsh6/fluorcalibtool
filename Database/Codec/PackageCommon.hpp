@@ -1,6 +1,7 @@
 // PackageCommon.hpp
 #pragma once
 #include "Backend.h"
+#include <cstdint>
 #include <cstring>
 #include <vector>
 
@@ -16,6 +17,18 @@ inline void write_be16(uint8_t *p, uint16_t v) {
 }
 inline uint16_t read_be16(const uint8_t *p) {
   return static_cast<uint16_t>((uint16_t(p[0]) << 8) | uint16_t(p[1]));
+}
+
+inline void write_le32(uint8_t *p, uint32_t v) {
+  p[0] = static_cast<uint8_t>(v & 0xFF);
+  p[1] = static_cast<uint8_t>((v >> 8) & 0xFF);
+  p[2] = static_cast<uint8_t>((v >> 16) & 0xFF);
+  p[3] = static_cast<uint8_t>((v >> 24) & 0xFF);
+}
+
+inline uint32_t read_le32(const uint8_t *p) {
+  return (uint32_t(p[0])) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) |
+         (uint32_t(p[3]) << 24);
 }
 
 inline bool copyToBuffer(ConstBuffer src, Buffer &dest) {
@@ -239,24 +252,26 @@ inline ProtoMessage cardToProtoImpl(Backend &b, uint32_t rawSize,
 }
 
 #ifdef QT_CORE_LIB
-// Qt 侧 item <-> proto 的拼装/拆解  —— 依赖 DefaultBackend 的实现
-inline ProtoMessage itemToProtoImpl(Backend &b, const ItemPtr &item) {
+// Qt 侧 item+fittings <-> proto 的拼装/拆解
+inline ProtoMessage itemWithFittingsToProtoImpl(Backend &b,
+                                                const ItemPtr &item,
+                                                const QVector<FittingPtr> &fits) {
   ProtoMessage proto;
-  if (!b.itemToProto(item, proto))
-    ITEM_CODEC_THROW("itemToProto backend failed");
+  if (!b.itemWithFittingsToProto(item, fits, proto))
+    ITEM_CODEC_THROW("itemWithFittingsToProto backend failed");
   return proto;
 }
-inline bool protoToItemImpl(Backend &b, const ProtoMessage &proto,
-                            ItemPtr &item, QVector<FittingPtr> &fittings) {
-  return b.protoToItem(proto, item, fittings);
+inline bool protoToItemWithFittingsImpl(Backend &b, const ProtoMessage &proto,
+                                        ItemPtr &item,
+                                        QVector<FittingPtr> &fittings) {
+  return b.protoToItemWithFittings(proto, item, fittings);
 }
-inline std::string itemToQrPayloadImpl(Backend &b, const ItemPtr &item,
-                                       const QVector<FittingPtr> &fits) {
+inline std::string itemWithFittingsToQrPayloadImpl(Backend &b,
+                                                   const ItemPtr &item,
+                                                   const QVector<FittingPtr> &fits) {
   ProtoMessage proto;
-  if (!b.itemToProto(item, proto))
-    ITEM_CODEC_THROW("itemToProto backend failed");
-  if (!b.attachFittings(item, proto, fits))
-    ITEM_CODEC_THROW("attachFittings backend failed");
+  if (!b.itemWithFittingsToProto(item, fits, proto))
+    ITEM_CODEC_THROW("itemWithFittingsToProto backend failed");
   return protoToQrImpl(b, proto);
 }
 #endif // QT_CORE_LIB

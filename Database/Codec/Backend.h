@@ -71,11 +71,12 @@ public:
   virtual bool encode(ConstBuffer in, Buffer &out) = 0;
   virtual bool decode(ConstBuffer in, Buffer &out) = 0;
 #ifdef QT_CORE_LIB
-  virtual bool itemToProto(const ItemPtr &item, ProtoMessage &proto) = 0;
-  virtual bool attachFittings(const ItemPtr &item, ProtoMessage &proto,
-                              const QVector<FittingPtr> &fittings) = 0;
-  virtual bool protoToItem(const ProtoMessage &proto, ItemPtr &item,
-                           QVector<FittingPtr> &fittings) = 0;
+  virtual bool itemWithFittingsToProto(const ItemPtr &item,
+                                       const QVector<FittingPtr> &fittings,
+                                       ProtoMessage &proto) = 0;
+  virtual bool protoToItemWithFittings(const ProtoMessage &proto,
+                                       ItemPtr &item,
+                                       QVector<FittingPtr> &fittings) = 0;
 
 #endif // QT_CORE_LIB
 };

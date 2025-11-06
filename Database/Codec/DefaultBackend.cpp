@@ -37,7 +37,7 @@ struct ParamDispatch {
 };
 
 #define FITTING_PARAM_TABLE(X)                                                 \
-  X(Linear, kLiner, mutable_liner, liner)                                      \
+  X(Linear, kLinear, mutable_linear, linear)                                   \
   X(Log, kLog, mutable_log, log)                                               \
   X(Exp, kExp, mutable_exp, exp)                                               \
   X(Power, kPower, mutable_power, power)                                       \
@@ -53,37 +53,32 @@ struct ParamDispatch {
 
 constexpr ParamDispatch kParamDispatch[] = {
 #define MAKE_DISPATCH(ALGO, CASE, MUT, GET)                                    \
-  {                                                                            \
-      calibfit::FittingAlgo::ALGO,                                             \
-      fluor::Fitting::ParamsCase::CASE,                                        \
-      +[](fluor::Fitting &payload, const uint8_t *data, int len) -> bool {     \
-        auto *msg = payload.MUT();                                             \
-        return msg && msg->ParseFromArray(data, len);                          \
-      },                                                                       \
-      +[](const fluor::Fitting &payload,                                       \
-           calibfit::ModelHolder &holder) -> bool {                            \
-        return serializeParamsFrom(payload.GET(),                              \
-                                    calibfit::FittingAlgo::ALGO, holder);      \
-      }}                                                                       \
-  ,
+  {calibfit::FittingAlgo::ALGO, fluor::Fitting::ParamsCase::CASE,              \
+   +[](fluor::Fitting &payload, const uint8_t *data, int len) -> bool {        \
+     auto *msg = payload.MUT();                                                \
+     return msg && msg->ParseFromArray(data, len);                             \
+   },                                                                          \
+   +[](const fluor::Fitting &payload, calibfit::ModelHolder &holder) -> bool { \
+     return serializeParamsFrom(payload.GET(), calibfit::FittingAlgo::ALGO,    \
+                                holder);                                       \
+   }},
     FITTING_PARAM_TABLE(MAKE_DISPATCH)
 #undef MAKE_DISPATCH
 };
 #undef FITTING_PARAM_TABLE
 
 const ParamDispatch *findByAlgo(calibfit::FittingAlgo algo) {
-  auto it =
-      std::find_if(std::begin(kParamDispatch), std::end(kParamDispatch),
-                   [algo](const ParamDispatch &entry) { return entry.algo == algo; });
+  auto it = std::find_if(
+      std::begin(kParamDispatch), std::end(kParamDispatch),
+      [algo](const ParamDispatch &entry) { return entry.algo == algo; });
   return it == std::end(kParamDispatch) ? nullptr : &(*it);
 }
 
 const ParamDispatch *findByCase(fluor::Fitting::ParamsCase paramsCase) {
-  auto it =
-      std::find_if(std::begin(kParamDispatch), std::end(kParamDispatch),
-                   [paramsCase](const ParamDispatch &entry) {
-                     return entry.paramsCase == paramsCase;
-                   });
+  auto it = std::find_if(std::begin(kParamDispatch), std::end(kParamDispatch),
+                         [paramsCase](const ParamDispatch &entry) {
+                           return entry.paramsCase == paramsCase;
+                         });
   return it == std::end(kParamDispatch) ? nullptr : &(*it);
 }
 
@@ -449,20 +444,16 @@ DecodedPackage makeItemFromPackage(const fluor::ItemPackage &package) {
 
 } // namespace
 
-bool DefaultBackend::itemToProto(const ItemPtr &item, ProtoMessage &proto) {
-  proto = buildPackage(item, {});
+bool DefaultBackend::itemWithFittingsToProto(
+    const ItemPtr &item, const QVector<FittingPtr> &fittings,
+    ProtoMessage &proto) {
+  proto = buildPackage(item, fittings);
   return true;
 }
 
-bool DefaultBackend::attachFittings(const ItemPtr &item, ProtoMessage &proto,
-                                    const QVector<FittingPtr> &fittings) {
-  proto.clear_fittings();
-  appendFittings(item, fittings, &proto);
-  return true;
-}
-
-bool DefaultBackend::protoToItem(const ProtoMessage &proto, ItemPtr &item,
-                                 QVector<FittingPtr> &fittings) {
+bool DefaultBackend::protoToItemWithFittings(const ProtoMessage &proto,
+                                             ItemPtr &item,
+                                             QVector<FittingPtr> &fittings) {
   const DecodedPackage decoded = makeItemFromPackage(proto);
   item = decoded.item;
   fittings = decoded.fittings;

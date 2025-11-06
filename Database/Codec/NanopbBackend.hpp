@@ -116,15 +116,13 @@ public:
 
 #ifdef QT_CORE_LIB
   // MCU 下通常不走 QT 对象互转；如需支持，按需实现
-  bool itemToProto(const ItemPtr &item, ProtoMessage &proto) override {
+  bool itemWithFittingsToProto(const ItemPtr &,
+                               const QVector<FittingPtr> &,
+                               ProtoMessage &) override {
     return false;
   }
-  bool attachFittings(const ItemPtr &, ProtoMessage &,
-                      const QVector<FittingPtr> &) override {
-    return false;
-  }
-  bool protoToItem(const ProtoMessage &proto, ItemPtr &item,
-                   QVector<FittingPtr> &) override {
+  bool protoToItemWithFittings(const ProtoMessage &, ItemPtr &,
+                               QVector<FittingPtr> &) override {
     return false;
   }
 #endif

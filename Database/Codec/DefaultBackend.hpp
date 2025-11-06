@@ -16,7 +16,6 @@
 #include "../Po/RangePo.h"
 #include "../Po/SampTypePo.h"
 #include "../Po/SubItemPo.h"
-#include "Middle/Service/DataSrv.h"
 
 #endif // QT_CORE_LIB
 
@@ -146,10 +145,11 @@ public:
   }
 
 #ifdef QT_CORE_LIB
-  bool itemToProto(const ItemPtr &item, ProtoMessage &proto) override;
-  bool attachFittings(const ItemPtr &item, ProtoMessage &proto,
-                      const QVector<FittingPtr> &fittings) override;
-  bool protoToItem(const ProtoMessage &proto, ItemPtr &item, QVector<FittingPtr> &fittings) override;
+  bool itemWithFittingsToProto(const ItemPtr &item,
+                               const QVector<FittingPtr> &fittings,
+                               ProtoMessage &proto) override;
+  bool protoToItemWithFittings(const ProtoMessage &proto, ItemPtr &item,
+                               QVector<FittingPtr> &fittings) override;
 #endif // QT_CORE_LIB
 };
 
