@@ -8,8 +8,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <limits>
+#include <vector>
 
 namespace calibfit {
+
+struct ModelFactory;
 
 struct ModelMetrics {
   double r2 = std::numeric_limits<double>::quiet_NaN();   // 决定系数
@@ -26,6 +29,7 @@ class ModelCRTP : public ICalibModel {
 public:
   using Self = Derived;
   using Pb = typename PbAdapter::Pb;
+  friend struct ModelFactory;
 
   calibfit::FittingAlgo algo() const override { return AlgoTag; }
 
@@ -69,6 +73,63 @@ public:
   }
 
   size_t min_points() const override { return 2; }
+
+  bool calculateDeviationR(const double *x, const double *y, size_t n,
+                           double &outR) const override {
+    if (!x || !y || n < 2)
+      return false;
+
+    struct Sample {
+      double observed;
+      double predicted;
+    };
+
+    std::vector<Sample> samples;
+    samples.reserve(n);
+
+    double sumY = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+      const double xi = x[i];
+      const double yi = y[i];
+      if (!std::isfinite(xi) || !std::isfinite(yi))
+        continue;
+      const double yHat = this->forward(xi);
+      if (!std::isfinite(yHat))
+        continue;
+      samples.push_back(Sample{yi, yHat});
+      sumY += yi;
+    }
+
+    if (samples.size() < 2)
+      return false;
+
+    const double meanY = sumY / static_cast<double>(samples.size());
+    double sse = 0.0;
+    double sst = 0.0;
+
+    for (const auto &sample : samples) {
+      const double resid = sample.observed - sample.predicted;
+      sse += resid * resid;
+
+      const double dy = sample.observed - meanY;
+      sst += dy * dy;
+    }
+
+    if (sst <= 0.0 || !std::isfinite(sse) || !std::isfinite(sst))
+      return false;
+
+    double r2 = 1.0 - (sse / sst);
+    if (!std::isfinite(r2))
+      return false;
+
+    if (r2 < 0.0)
+      r2 = 0.0;
+    if (r2 > 1.0)
+      r2 = 1.0;
+
+    outR = std::sqrt(r2);
+    return std::isfinite(outR);
+  }
 
   void set_linear_domain(double low, double high) {
     m_lowLin = low;

@@ -8,6 +8,7 @@
 #include <QVector>
 #include <algorithm>
 #include <array>
+#include <string>
 
 #include "../Po/FittingPo.h"
 #include "../Po/FittPointPo.h"
@@ -15,9 +16,9 @@
 #include "../Po/PeakPo.h"
 #include "../Po/RangePo.h"
 #include "../Po/SampTypePo.h"
-// ModelHolder etc.
+// Model meta
 #include "../calibfit/iface/FittingEnumDef.hpp"
-#include "../calibfit/iface/ModelHolder.hpp"
+#include "../calibfit/iface/ICalibModel.hpp"
 #endif
 
 namespace item_io {
@@ -175,27 +176,13 @@ private:
     }
   }
 
-  // ===== ModelHolder param oneof dispatch (from previous code) =====
+  // ===== 参数 oneof dispatch 映射 =====
   struct ParamDispatch {
     calibfit::FittingAlgo algo;
     fluor::Fitting::ParamsCase paramsCase;
     bool (*store)(fluor::Fitting &, const uint8_t *, int);
-    bool (*load)(const fluor::Fitting &, calibfit::ModelHolder &);
+    bool (*load)(const fluor::Fitting &, std::string &);
   };
-
-  template <typename Msg>
-  static bool serializeParamsFrom(const Msg &msg, calibfit::FittingAlgo algo,
-                                  calibfit::ModelHolder &holder) {
-    if (!holder.set_algo_type(algo))
-      return false;
-    const auto need = static_cast<size_t>(msg.ByteSizeLong());
-    if (need > calibfit::Limits::max_proto_bytes)
-      return false;
-    std::array<uint8_t, calibfit::Limits::max_proto_bytes> buffer{};
-    if (!msg.SerializeToArray(buffer.data(), static_cast<int>(need)))
-      return false;
-    return holder.deserialize(buffer.data(), need);
-  }
 
 #define FITTING_PARAM_TABLE(X)                                                 \
   X(Linear, kLinear, mutable_linear, linear)                                   \
@@ -220,9 +207,9 @@ private:
      auto *msg = payload.MUT();                                                \
      return msg && msg->ParseFromArray(data, len);                             \
    },                                                                          \
-   +[](const fluor::Fitting &payload, calibfit::ModelHolder &holder) -> bool { \
-     return serializeParamsFrom(payload.GET(), calibfit::FittingAlgo::ALGO,    \
-                                holder);                                       \
+   +[](const fluor::Fitting &payload, std::string &out) -> bool {              \
+     out.clear();                                                              \
+     return payload.GET().SerializeToString(&out);                             \
    }},
         FITTING_PARAM_TABLE(MAKE_DISPATCH)
 #undef MAKE_DISPATCH
@@ -242,9 +229,9 @@ private:
      auto *msg = payload.MUT();                                                \
      return msg && msg->ParseFromArray(data, len);                             \
    },                                                                          \
-   +[](const fluor::Fitting &payload, calibfit::ModelHolder &holder) -> bool { \
-     return serializeParamsFrom(payload.GET(), calibfit::FittingAlgo::ALGO,    \
-                                holder);                                       \
+   +[](const fluor::Fitting &payload, std::string &out) -> bool {              \
+     out.clear();                                                              \
+     return payload.GET().SerializeToString(&out);                             \
    }},
         FITTING_PARAM_TABLE(MAKE_DISPATCH)
 #undef MAKE_DISPATCH
@@ -256,26 +243,35 @@ private:
     return it == std::end(kParamDispatch) ? nullptr : &(*it);
   }
 
-  static bool storeModelToProto(const calibfit::ModelHolder &holder,
+  static bool storeModelToProto(calibfit::FittingAlgo algo,
+                                const QByteArray &blob,
                                 fluor::Fitting &payload) {
-    const auto *dispatch = findByAlgo(holder.algo());
+    if (blob.isEmpty())
+      return false;
+    if (blob.size() > calibfit::Limits::max_proto_bytes)
+      return false;
+    const auto *dispatch = findByAlgo(algo);
     if (!dispatch)
       return false;
-    std::array<uint8_t, calibfit::Limits::max_proto_bytes> buffer{};
-    const size_t written = holder.serialize(buffer.data(), buffer.size());
-    if (written == 0 || written > buffer.size())
-      return false;
-    if (written > static_cast<size_t>(std::numeric_limits<int>::max()))
-      return false;
     payload.clear_params();
-    return dispatch->store(payload, buffer.data(), static_cast<int>(written));
+    return dispatch->store(
+        payload, reinterpret_cast<const uint8_t *>(blob.constData()),
+        static_cast<int>(blob.size()));
   }
   static bool loadModelFromProto(const fluor::Fitting &payload,
-                                 calibfit::ModelHolder &holder) {
+                                 calibfit::FittingAlgo &algo,
+                                 QByteArray &out) {
     const auto *dispatch = findByCase(payload.params_case());
     if (!dispatch)
       return false;
-    return dispatch->load(payload, holder);
+    std::string buffer;
+    if (!dispatch->load(payload, buffer))
+      return false;
+    if (buffer.empty())
+      return false;
+    algo = dispatch->algo;
+    out = QByteArray(buffer.data(), static_cast<int>(buffer.size()));
+    return true;
   }
 
   static QVector<FittingPtr> hydrateFittings(const fluor::ItemPackage &package,
@@ -287,21 +283,17 @@ private:
       fit->m_id = -1;
       fit->m_calibMethon = static_cast<calibfit::FittingAlgo>(payload.methon());
 
-      calibfit::ModelHolder holder;
-      if (loadModelFromProto(payload, holder)) {
-        if (!fit->saveModelHolder(holder)) {
-#ifdef QT_CORE_LIB
-          qWarning() << "hydrateFittings: saveModelHolder failed for algo"
-                     << int(holder.algo());
-#endif
-        } else {
-          fit->m_calibMethon = holder.algo();
-        }
+      calibfit::FittingAlgo algo = fit->m_calibMethon;
+      QByteArray params;
+      if (loadModelFromProto(payload, algo, params)) {
+        fit->m_calibMethon = algo;
+        fit->m_calibPara = params;
       } else {
 #ifdef QT_CORE_LIB
         qWarning() << "hydrateFittings: loadModelFromProto failed for algo"
                    << int(fit->m_calibMethon);
 #endif
+        fit->m_calibPara.clear();
       }
 
       const int subIdx = payload.sub_item_index();
@@ -427,23 +419,19 @@ private:
       const int sampIndex = sampTypeIndex(item, fitPtr->m_sampTypePtr);
       payload->set_samp_type_index(sampIndex);
       fillPoints(fitPtr->m_fittingPointVect, payload);
-      calibfit::ModelHolder holder;
-      if (!fitPtr->loadModelHolder(holder)) {
+      if (!fitPtr->m_calibPara.isEmpty()) {
+        if (!storeModelToProto(fitPtr->m_calibMethon, fitPtr->m_calibPara,
+                               *payload)) {
 #ifdef QT_CORE_LIB
-        qWarning() << "appendFittings: unable to load holder for algo"
-                   << int(fitPtr->m_calibMethon);
+          qWarning() << "appendFittings: storeModelToProto failed for algo"
+                     << int(fitPtr->m_calibMethon);
 #endif
-        payload->set_methon(static_cast<int32_t>(fitPtr->m_calibMethon));
-        continue;
-      }
-      if (!storeModelToProto(holder, *payload)) {
-#ifdef QT_CORE_LIB
-        qWarning() << "appendFittings: storeModelToProto failed for algo"
-                   << int(holder.algo());
-#endif
+          payload->clear_params();
+        }
+      } else {
         payload->clear_params();
       }
-      payload->set_methon(static_cast<int32_t>(holder.algo()));
+      payload->set_methon(static_cast<int32_t>(fitPtr->m_calibMethon));
     }
   }
 

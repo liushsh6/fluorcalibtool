@@ -10,7 +10,7 @@ namespace calibfit {
 
 class LinearModel final
     : public ModelCRTP<LinearModel, calibfit::FittingAlgo::Linear,
-                       LinearPbAdapter> {
+                       LinearAdapter> {
 public:
   size_t min_points() const override { return 2; }
   size_t max_points() const override { return Limits::max_points; }

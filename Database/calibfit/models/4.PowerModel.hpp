@@ -12,7 +12,7 @@ namespace calibfit {
 // 4. 幂函数拟合  y = a * x^b
 class PowerModel final
     : public ModelCRTP<PowerModel, calibfit::FittingAlgo::Power,
-                       PowerPbAdapter> {
+                       PowerAdapter> {
 public:
   size_t min_points() const override { return 2; }
   size_t max_points() const override { return Limits::max_points; }

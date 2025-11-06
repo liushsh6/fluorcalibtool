@@ -11,7 +11,7 @@ namespace calibfit {
 
 // 11. 多项式  y = Σ a_i x^i
 class PolyModel final
-    : public ModelCRTP<PolyModel, calibfit::FittingAlgo::Poly, PolyPbAdapter> {
+    : public ModelCRTP<PolyModel, calibfit::FittingAlgo::Poly, PolyAdapter> {
 public:
   PolyModel() = default;
 

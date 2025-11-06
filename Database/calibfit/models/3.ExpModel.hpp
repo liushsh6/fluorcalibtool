@@ -1,6 +1,6 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp" // 若其中还未提供 ExpPbAdapter，可用下方内联版本
+#include "../iface/PbAdapters.hpp" // 若其中还未提供 ExpAdapter，可用下方内联版本
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -10,7 +10,7 @@ namespace calibfit {
 
 // 3. 指数拟合  y = a * exp(b * x)
 class ExpModel final
-    : public ModelCRTP<ExpModel, calibfit::FittingAlgo::Exp, ExpPbAdapter> {
+    : public ModelCRTP<ExpModel, calibfit::FittingAlgo::Exp, ExpAdapter> {
 public:
   size_t min_points() const override { return 2; }
   size_t max_points() const override { return Limits::max_points; }

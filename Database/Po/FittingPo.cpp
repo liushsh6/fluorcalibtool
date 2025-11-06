@@ -60,61 +60,31 @@ void FittingPo::getCalibData(std::vector<double> &xVect,
   }
 }
 
-bool FittingPo::saveModelHolder(const calibfit::ModelHolder &holder) {
-  std::array<uint8_t, calibfit::Limits::max_proto_bytes> buffer{};
-  const size_t written = holder.serialize(buffer.data(), buffer.size());
-  if (written == 0)
+bool FittingPo::saveModelParams(const calibfit::ICalibModel &model) {
+  calibfit::ProtoBuffer buffer;
+  if (!calibfit::serialize_model(model, buffer))
     return false;
-  m_calibMethon = holder.algo();
-  m_calibPara = QByteArray(reinterpret_cast<const char *>(buffer.data()),
-                           static_cast<int>(written));
+  m_calibMethon = model.algo();
+  if (buffer.size > calibfit::Limits::max_proto_bytes)
+    return false;
+  m_calibPara = QByteArray(
+      reinterpret_cast<const char *>(buffer.data.data()),
+      static_cast<int>(buffer.size));
   return true;
 }
 
-bool FittingPo::loadModelHolder(calibfit::ModelHolder &holder) const {
-  if (!holder.set_algo_type(m_calibMethon))
-    return false;
+calibfit::ModelSharedPtr FittingPo::loadModelParams() const {
   if (m_calibPara.isEmpty())
-    return false;
-  const size_t payloadSize = static_cast<size_t>(m_calibPara.size());
+    return {};
+  const std::size_t payloadSize = static_cast<std::size_t>(m_calibPara.size());
   if (payloadSize > calibfit::Limits::max_proto_bytes)
-    return false;
-  return holder.deserialize(
+    return {};
+  return calibfit::create_model_shared(
+      m_calibMethon,
       reinterpret_cast<const uint8_t *>(m_calibPara.constData()), payloadSize);
 }
 
-bool FittingPo::saveModelParams(const calibfit::FitModel &model) {
-  calibfit::ProtoBuffer buf;
-  if (!model.serialize(buf))
-    return false;
-  calibfit::ModelHolder holder;
-  if (!holder.set_algo_type(model.algo()))
-    return false;
-  if (!holder.deserialize(buf.data.data(), buf.size))
-    return false;
-  return saveModelHolder(holder);
-}
-
-FitModelPtr FittingPo::loadModelParams() const {
-  calibfit::ModelHolder holder;
-  if (!loadModelHolder(holder))
-    return nullptr;
-
-  auto fm = calibfit::create(holder.algo());
-  if (!fm)
-    return nullptr;
-
-  calibfit::ProtoBuffer buf;
-  const size_t written = holder.serialize(buf.data.data(), buf.data.size());
-  if (written == 0)
-    return nullptr;
-  buf.size = written;
-  if (!fm->deserialise(buf))
-    return nullptr;
-  return fm;
-}
-
 std::string FittingPo::modelDebugString() const {
-  auto fm = loadModelParams();
-  return fm ? fm->toString() : std::string{};
+  auto model = loadModelParams();
+  return model ? calibfit::format_model(*model) : std::string{};
 }

@@ -12,7 +12,7 @@ namespace calibfit {
 // 6. 逻辑斯蒂3参数  y = a / (1 + b * exp(-c x))
 class Logist3PModel final
     : public ModelCRTP<Logist3PModel, calibfit::FittingAlgo::Logist3P,
-                       Logist3PPbAdapter> {
+                       Logist3PAdapter> {
 public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }

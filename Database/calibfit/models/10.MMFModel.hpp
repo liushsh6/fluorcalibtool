@@ -11,7 +11,7 @@ namespace calibfit {
 
 // 10. 四参数增长模型： y = (a*b + c*x^d) / (b + x^d)
 class MMFModel final
-    : public ModelCRTP<MMFModel, calibfit::FittingAlgo::MMF, MMFPbAdapter> {
+    : public ModelCRTP<MMFModel, calibfit::FittingAlgo::MMF, MMFAdapter> {
 public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }

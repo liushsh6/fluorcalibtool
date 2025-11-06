@@ -11,7 +11,7 @@ namespace calibfit {
 // 12. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
 class MultiLineModel final
     : public ModelCRTP<MultiLineModel, calibfit::FittingAlgo::MultiLine,
-                       MultiLinePbAdapter> {
+                       MultiLineAdapter> {
 public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override {

@@ -14,7 +14,7 @@ namespace calibfit {
 // 13. 三次样条： y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3
 class SplineCubicModel final
     : public ModelCRTP<SplineCubicModel, calibfit::FittingAlgo::SplineCubic,
-                       SplinePbAdapter> {
+                       SplineAdapter> {
 public:
   size_t min_points() const override { return 4; }
   size_t max_points() const override { return Limits::max_spline_segments + 1; }

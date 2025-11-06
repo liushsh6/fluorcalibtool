@@ -10,10 +10,12 @@ extern "C" {
 }
 #endif
 
+namespace calibfit {
+
 #if defined(PB_PROTO_HEADER_VERSION)
 
 template <typename PbStruct, const pb_field_t *Fields>
-struct GenericPbAdapter {
+struct NanoPbAdapterBase {
   using Pb = PbStruct;
 
   static size_t byte_size(const Pb &p) {
@@ -40,36 +42,38 @@ struct GenericPbAdapter {
   }
 };
 
-using LinearPbAdapter =
-    GenericPbAdapter<fluor_ParamsLinear, fluor_ParamsLinear_fields>;
-using LogPbAdapter =
-    GenericPbAdapter<fluor_ParamsLog, fluor_ParamsLog_fields>;
-using ExpPbAdapter =
-    GenericPbAdapter<fluor_ParamsExp, fluor_ParamsExp_fields>;
-using PowerPbAdapter =
-    GenericPbAdapter<fluor_ParamsPower, fluor_ParamsPower_fields>;
-using HillPbAdapter =
-    GenericPbAdapter<fluor_ParamsHill, fluor_ParamsHill_fields>;
-using Logist3PPbAdapter =
-    GenericPbAdapter<fluor_ParamsLogist3P, fluor_ParamsLogist3P_fields>;
-using Logist4PPbAdapter =
-    GenericPbAdapter<fluor_ParamsLogist4P, fluor_ParamsLogist4P_fields>;
-using Logist5PPbAdapter =
-    GenericPbAdapter<fluor_ParamsLogist5P, fluor_ParamsLogist5P_fields>;
-using Exp5PPbAdapter =
-    GenericPbAdapter<fluor_ParamsExp5P, fluor_ParamsExp5P_fields>;
-using MMFPbAdapter =
-    GenericPbAdapter<fluor_ParamsMMF, fluor_ParamsMMF_fields>;
-using PolyPbAdapter =
-    GenericPbAdapter<fluor_ParamsPoly, fluor_ParamsPoly_fields>;
-using MultiLinePbAdapter =
-    GenericPbAdapter<fluor_ParamsMultiLine, fluor_ParamsMultiLine_fields>;
-using SplinePbAdapter =
-    GenericPbAdapter<fluor_ParamsSplineCubic, fluor_ParamsSplineCubic_fields>;
+#define CALIBFIT_DEFINE_ADAPTER(NAME, STRUCT, FIELDS)                         \
+  struct NAME : NanoPbAdapterBase<STRUCT, FIELDS> {}
+
+CALIBFIT_DEFINE_ADAPTER(LinearAdapter, fluor_ParamsLinear,
+                        fluor_ParamsLinear_fields);
+CALIBFIT_DEFINE_ADAPTER(LogAdapter, fluor_ParamsLog, fluor_ParamsLog_fields);
+CALIBFIT_DEFINE_ADAPTER(ExpAdapter, fluor_ParamsExp, fluor_ParamsExp_fields);
+CALIBFIT_DEFINE_ADAPTER(PowerAdapter, fluor_ParamsPower,
+                        fluor_ParamsPower_fields);
+CALIBFIT_DEFINE_ADAPTER(HillAdapter, fluor_ParamsHill,
+                        fluor_ParamsHill_fields);
+CALIBFIT_DEFINE_ADAPTER(Logist3PAdapter, fluor_ParamsLogist3P,
+                        fluor_ParamsLogist3P_fields);
+CALIBFIT_DEFINE_ADAPTER(Logist4PAdapter, fluor_ParamsLogist4P,
+                        fluor_ParamsLogist4P_fields);
+CALIBFIT_DEFINE_ADAPTER(Logist5PAdapter, fluor_ParamsLogist5P,
+                        fluor_ParamsLogist5P_fields);
+CALIBFIT_DEFINE_ADAPTER(Exp5PAdapter, fluor_ParamsExp5P,
+                        fluor_ParamsExp5P_fields);
+CALIBFIT_DEFINE_ADAPTER(MMFAdapter, fluor_ParamsMMF, fluor_ParamsMMF_fields);
+CALIBFIT_DEFINE_ADAPTER(PolyAdapter, fluor_ParamsPoly,
+                        fluor_ParamsPoly_fields);
+CALIBFIT_DEFINE_ADAPTER(MultiLineAdapter, fluor_ParamsMultiLine,
+                        fluor_ParamsMultiLine_fields);
+CALIBFIT_DEFINE_ADAPTER(SplineAdapter, fluor_ParamsSplineCubic,
+                        fluor_ParamsSplineCubic_fields);
+
+#undef CALIBFIT_DEFINE_ADAPTER
 
 #else
 
-template <typename PbType> struct GenericPbAdapter {
+template <typename PbType> struct ProtoAdapterBase {
   using Pb = PbType;
   static size_t byte_size(const Pb &p) {
     return static_cast<size_t>(p.ByteSizeLong());
@@ -90,18 +94,24 @@ template <typename PbType> struct GenericPbAdapter {
   }
 };
 
-using LinearPbAdapter = GenericPbAdapter<fluor::ParamsLinear>;
-using LogPbAdapter = GenericPbAdapter<fluor::ParamsLog>;
-using ExpPbAdapter = GenericPbAdapter<fluor::ParamsExp>;
-using PowerPbAdapter = GenericPbAdapter<fluor::ParamsPower>;
-using HillPbAdapter = GenericPbAdapter<fluor::ParamsHill>;
-using Logist3PPbAdapter = GenericPbAdapter<fluor::ParamsLogist3P>;
-using Logist4PPbAdapter = GenericPbAdapter<fluor::ParamsLogist4P>;
-using Logist5PPbAdapter = GenericPbAdapter<fluor::ParamsLogist5P>;
-using Exp5PPbAdapter = GenericPbAdapter<fluor::ParamsExp5P>;
-using MMFPbAdapter = GenericPbAdapter<fluor::ParamsMMF>;
-using PolyPbAdapter = GenericPbAdapter<fluor::ParamsPoly>;
-using MultiLinePbAdapter = GenericPbAdapter<fluor::ParamsMultiLine>;
-using SplinePbAdapter = GenericPbAdapter<fluor::ParamsSplineCubic>;
+#define CALIBFIT_DEFINE_ADAPTER(NAME, TYPE) struct NAME : ProtoAdapterBase<TYPE> {}
+
+CALIBFIT_DEFINE_ADAPTER(LinearAdapter, fluor::ParamsLinear);
+CALIBFIT_DEFINE_ADAPTER(LogAdapter, fluor::ParamsLog);
+CALIBFIT_DEFINE_ADAPTER(ExpAdapter, fluor::ParamsExp);
+CALIBFIT_DEFINE_ADAPTER(PowerAdapter, fluor::ParamsPower);
+CALIBFIT_DEFINE_ADAPTER(HillAdapter, fluor::ParamsHill);
+CALIBFIT_DEFINE_ADAPTER(Logist3PAdapter, fluor::ParamsLogist3P);
+CALIBFIT_DEFINE_ADAPTER(Logist4PAdapter, fluor::ParamsLogist4P);
+CALIBFIT_DEFINE_ADAPTER(Logist5PAdapter, fluor::ParamsLogist5P);
+CALIBFIT_DEFINE_ADAPTER(Exp5PAdapter, fluor::ParamsExp5P);
+CALIBFIT_DEFINE_ADAPTER(MMFAdapter, fluor::ParamsMMF);
+CALIBFIT_DEFINE_ADAPTER(PolyAdapter, fluor::ParamsPoly);
+CALIBFIT_DEFINE_ADAPTER(MultiLineAdapter, fluor::ParamsMultiLine);
+CALIBFIT_DEFINE_ADAPTER(SplineAdapter, fluor::ParamsSplineCubic);
+
+#undef CALIBFIT_DEFINE_ADAPTER
 
 #endif
+
+} // namespace calibfit

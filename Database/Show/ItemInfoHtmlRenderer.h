@@ -11,7 +11,7 @@
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
-#include "Database/calibfit/iface/FitModel.hpp"
+#include "Database/calibfit/iface/ModelRuntime.hpp"
 #include "Middle/Service/DataSrv.h"
 #include "PoEnumMappings.h"
 
@@ -371,17 +371,20 @@ public:
                 20);
 
         QString paramsStr;
-        auto calibPtr = calibfit::create(fitPtr->m_calibMethon);
-        calibfit::ProtoBuffer buf;
-        if (calibPtr &&
-            fitPtr->m_calibPara.size() <= static_cast<int>(buf.data.size())) {
-          buf.size = static_cast<std::size_t>(fitPtr->m_calibPara.size());
-          std::memcpy(buf.data.data(), fitPtr->m_calibPara.constData(),
-                      buf.size);
-          if (calibPtr->deserialise(buf)) {
-            const std::string doc = calibPtr->toString();
-            paramsStr =
-                QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size()));
+        if (!fitPtr->m_calibPara.isEmpty()) {
+          const std::size_t payloadSize =
+              static_cast<std::size_t>(fitPtr->m_calibPara.size());
+          if (payloadSize <= calibfit::Limits::max_proto_bytes) {
+            auto model = calibfit::create_model_shared(
+                fitPtr->m_calibMethon,
+                reinterpret_cast<const uint8_t *>(
+                    fitPtr->m_calibPara.constData()),
+                payloadSize);
+            if (model) {
+              const std::string doc = calibfit::format_model(*model);
+              paramsStr = QString::fromUtf8(doc.c_str(),
+                                            static_cast<int>(doc.size()));
+            }
           }
         }
 

@@ -10,7 +10,7 @@
 namespace calibfit {
 
 class LogModel final
-    : public ModelCRTP<LogModel, calibfit::FittingAlgo::Log, LogPbAdapter> {
+    : public ModelCRTP<LogModel, calibfit::FittingAlgo::Log, LogAdapter> {
 public:
   size_t min_points() const override { return 2; }
   size_t max_points() const override { return Limits::max_points; }

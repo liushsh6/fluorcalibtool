@@ -15,7 +15,7 @@
 #include <limits>
 
 #include "Database/Po/FittingPo.h"
-#include "Database/calibfit/iface/FitModel.hpp"
+#include "Database/calibfit/iface/ModelRuntime.hpp"
 #include "ui_CurveChartView.h"
 
 QT_CHARTS_USE_NAMESPACE
@@ -57,15 +57,15 @@ ChartPalette paletteForTheme(ThemeMode theme) {
           QColor(255, 255, 255, 230), tooltipBorder,     QColor("#222222")};
 }
 
-bool loadModel(calibfit::FitModel &model, const QByteArray &payload) {
-  calibfit::ProtoBuffer buf;
+calibfit::ModelSharedPtr loadModel(calibfit::FittingAlgo algo,
+                                   const QByteArray &payload) {
   if (payload.isEmpty())
-    return false;
-  if (static_cast<std::size_t>(payload.size()) > buf.data.size())
-    return false;
-  std::memcpy(buf.data.data(), payload.constData(), payload.size());
-  buf.size = static_cast<std::size_t>(payload.size());
-  return model.deserialise(buf);
+    return {};
+  const std::size_t size = static_cast<std::size_t>(payload.size());
+  if (size > calibfit::Limits::max_proto_bytes)
+    return {};
+  return calibfit::create_model_shared(
+      algo, reinterpret_cast<const uint8_t *>(payload.constData()), size);
 }
 
 } // namespace
@@ -281,14 +281,14 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   }
 
   // 模型
-  auto fitModel = calibfit::create(ptr->m_calibMethon);
-  if (!fitModel || !loadModel(*fitModel, ptr->m_calibPara)) {
+  auto model = loadModel(ptr->m_calibMethon, ptr->m_calibPara);
+  if (!model) {
     ensureHoverHelpers(axisX, axisY);
     hideHover();
     return;
   }
-  fitModel->setSearchRange(ptr->m_subItemPtr->m_lineMin,
-                           ptr->m_subItemPtr->m_lineMax);
+  calibfit::set_domain(*model, ptr->m_subItemPtr->m_lineMin,
+                       ptr->m_subItemPtr->m_lineMax);
 
   std::vector<double> xs, ys;
   ptr->getCalibData(xs, ys);
@@ -313,7 +313,7 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   auto *line = new QLineSeries(chart);
   for (uint i = 0; i <= pointCount; ++i) {
     const double xx = xMin + i * ix;
-    const double yy = fitModel->predict(xx);
+    const double yy = model->forward(xx);
     if (std::isfinite(yy))
       line->append(xx, yy);
   }

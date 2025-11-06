@@ -13,7 +13,7 @@
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
-#include "Database/calibfit/iface/FitModel.hpp"
+#include "Database/calibfit/iface/ModelRuntime.hpp"
 #include "NetWork/Frame/InstrDef.h"
 #include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"
@@ -61,10 +61,10 @@ private:
   void initModel();
   void initAlgo(DeviceType dev);
 
-  void calcDeviation(FitModelPtr fmPtr);
+  void calcDeviation(const calibfit::ModelSharedPtr &model);
   void displayDeviationR(bool hasValue, double value);
 
-  FitModelPtr currentFitModel();
+  calibfit::ModelSharedPtr currentFitModel();
   QString fittingIndex(int siId = -1, int stId = -1);
   int findAlgoIndex(calibfit::FittingAlgo algo) const;
   void syncCalibTableToFitting(const QString &key);

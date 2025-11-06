@@ -11,7 +11,7 @@ namespace calibfit {
 
 // 5. 希尔曲线  y = a * x^b / (c^b + x^b)
 class HillModel final
-    : public ModelCRTP<HillModel, calibfit::FittingAlgo::Hill, HillPbAdapter> {
+    : public ModelCRTP<HillModel, calibfit::FittingAlgo::Hill, HillAdapter> {
 public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }

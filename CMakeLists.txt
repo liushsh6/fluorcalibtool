@@ -103,7 +103,6 @@ set(SRCS
     Database/calibfit/legacy/CurveFitting.cpp
     Database/calibfit/legacy/Matrix.cpp
     Database/calibfit/legacy/Scale.cpp
-    Database/calibfit/iface/FitModel.cpp
     Database/calibfit/Fluor/SignalAnalyzer.cpp
 
     Public/CardReader/CardReader.cpp
@@ -180,7 +179,6 @@ set(HDRS
     Database/calibfit/legacy/CurveFitting.h
     Database/calibfit/legacy/Matrix.h
     Database/calibfit/legacy/Scale.h
-    Database/calibfit/iface/FitModel.hpp
     Database/calibfit/iface/FittingEnumDef.hpp
     Database/calibfit/Fluor/SignalAnalyzer.h
     Public/CardReader/CardReader.h

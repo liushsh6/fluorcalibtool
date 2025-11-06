@@ -2,8 +2,8 @@
 #define FITTINGPO_H
 
 #include "../Base/APo.h"
-#include "Database/calibfit/iface/FitModel.hpp"
 #include "Database/calibfit/iface/FittingEnumDef.hpp"
+#include "Database/calibfit/iface/ModelRuntime.hpp"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
@@ -34,12 +34,9 @@ public:
                     const std::vector<double> &yVect);
   void getCalibData(std::vector<double> &xVect, std::vector<double> &yVect);
 
-  bool saveModelParams(const calibfit::FitModel &model);
-  FitModelPtr loadModelParams() const;
+  bool saveModelParams(const calibfit::ICalibModel &model);
+  calibfit::ModelSharedPtr loadModelParams() const;
   std::string modelDebugString() const;
-
-  bool saveModelHolder(const calibfit::ModelHolder &holder);
-  bool loadModelHolder(calibfit::ModelHolder &holder) const;
 };
 
 QX_REGISTER_HPP_PO(FittingPo, APo, 0)
