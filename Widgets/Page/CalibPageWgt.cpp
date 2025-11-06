@@ -19,11 +19,13 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "Database/Po/FittPointPo.h"
 #include "Database/Po/PoCleanup.h"
-#include "Database/calibfit/iface/ModelRuntime.hpp"
+#include "Database/calibfit/iface/ModelAdapters.hpp"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
 #include "ui_CalibPageWgt.h"
@@ -488,13 +490,14 @@ void CalibPageWgt::onSwitchFitting() {
 
     auto model = fitting->loadModelParams();
     if (model) {
-      calibfit::set_domain(*model, subItem->m_lineMin, subItem->m_lineMax);
-      const std::string doc = calibfit::format_model(*model);
+      model->setDomain(subItem->m_lineMin, subItem->m_lineMax);
+      model->setPoint(xVect, yVect);
+      const std::string doc = model->toString();
       setParameterText(
           QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
       this->calcDeviation(model);
-      double deviationR = 0.0;
-      if (model->calculateDeviationR(xVect, yVect, deviationR)) {
+      const double deviationR = model->calculate_deviation_r();
+      if (std::isfinite(deviationR)) {
         fitting->m_deviationR = deviationR;
         displayDeviationR(true, deviationR);
       } else if (std::isfinite(fitting->m_deviationR)) {
@@ -572,8 +575,8 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   if (fitting->m_calibMethon == algo) {
     auto model = fitting->loadModelParams();
     if (model) {
-      calibfit::set_domain(*model, subItem->m_lineMin, subItem->m_lineMax);
-      const std::string doc = calibfit::format_model(*model);
+      model->setDomain(subItem->m_lineMin, subItem->m_lineMax);
+      const std::string doc = model->toString();
       setParameterText(
           QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
       ui->wgtGraphics->setFitting(fitting);
@@ -672,7 +675,8 @@ void CalibPageWgt::initAlgo(DeviceType dev) {
   }
 }
 
-void CalibPageWgt::calcDeviation(const calibfit::ModelSharedPtr &model) {
+void CalibPageWgt::calcDeviation(
+    const std::shared_ptr<calibfit::PcModelAdapter> &model) {
   if (model) {
     for (int i = 0; i < m_calibModel->rowCount(); i++) {
       auto x = m_calibModel->data(m_calibModel->index(i, 0)).toDouble();
@@ -743,7 +747,7 @@ void CalibPageWgt::displayDeviationR(bool hasValue, double value) {
   }
 }
 
-calibfit::ModelSharedPtr CalibPageWgt::currentFitModel() {
+std::shared_ptr<calibfit::PcModelAdapter> CalibPageWgt::currentFitModel() {
   auto comboIdx = ui->cbbFittingAlgo->currentIndex();
   if (comboIdx < 0 || comboIdx >= m_algoOptions.size())
     return nullptr;
@@ -777,7 +781,7 @@ calibfit::ModelSharedPtr CalibPageWgt::currentFitModel() {
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
     return nullptr;
   }
-  calibfit::set_domain(*model, subItem->m_lineMin, subItem->m_lineMax);
+  model->setDomain(subItem->m_lineMin, subItem->m_lineMax);
   return model;
 }
 
@@ -894,9 +898,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
     return;
 
   auto algo = m_algoOptions[comboIdx].algo;
-  auto model = calibfit::create_model_shared(algo);
-  if (!model)
-    return;
+  auto model = std::make_shared<calibfit::PcModelAdapter>();
 
   // auto *proxy = new QSortFilterProxyModel(this);
   // proxy->setSourceModel(m_calibModel);
@@ -920,18 +922,13 @@ void CalibPageWgt::on_btnFitting_clicked() {
   }
 
   // 拟合
-  std::string errMsg;
-  if (!calibfit::fit_model(*model, xVect, yVect, &errMsg)) {
-    QString errText = errMsg.empty()
-                          ? tr("拟合失败！")
-                          : QString::fromUtf8(errMsg.c_str(),
-                                              static_cast<int>(errMsg.size()));
-    QMessageBox::warning(this, tr("提示"), errText);
+  if (!model->fit(algo, xVect, yVect)) {
+    QMessageBox::warning(this, tr("提示"), tr("拟合失败！"));
     return;
   }
-  double deviationR = 0.0;
-  const bool hasDeviationR =
-      model->calculateDeviationR(xVect, yVect, deviationR);
+  model->setPoint(xVect, yVect);
+  const double deviationR = model->calculate_deviation_r();
+  const bool hasDeviationR = std::isfinite(deviationR);
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
   int subItemRow = ui->listSubItem->currentRow();
@@ -967,7 +964,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
   m_activeFittingKey = fitKey;
   syncCalibTableToFitting(fitKey);
 
-  calibfit::set_domain(*model, subItem->m_lineMin, subItem->m_lineMax);
+  model->setDomain(subItem->m_lineMin, subItem->m_lineMax);
   this->calcDeviation(model);
   if (hasDeviationR) {
     displayDeviationR(true, deviationR);
@@ -976,7 +973,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
     displayDeviationR(storedValid, fitting->m_deviationR);
   }
   ui->wgtGraphics->setFitting(fitting);
-  const std::string doc = calibfit::format_model(*model);
+  const std::string doc = model->toString();
   setParameterText(
       QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
 

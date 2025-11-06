@@ -2,8 +2,11 @@
 
 #include <QxOrm_Impl.h>
 
-#include <array>
 #include <algorithm>
+#include <array>
+#include <cstring>
+#include <memory>
+#include <vector>
 
 #include "../Base/precompiled.h"
 #include "FittPointPo.h"
@@ -60,31 +63,37 @@ void FittingPo::getCalibData(std::vector<double> &xVect,
   }
 }
 
-bool FittingPo::saveModelParams(const calibfit::ICalibModel &model) {
-  calibfit::ProtoBuffer buffer;
-  if (!calibfit::serialize_model(model, buffer))
+bool FittingPo::saveModelParams(const calibfit::PcModelAdapter &adapter) {
+  calibfit::PcModelAdapter::ProtoFitting proto;
+  if (!adapter.toProto(proto))
     return false;
-  m_calibMethon = model.algo();
-  if (buffer.size > calibfit::Limits::max_proto_bytes)
+  std::vector<uint8_t> bytes;
+  if (!adapter.serialize(bytes))
     return false;
+  if (bytes.size() > calibfit::Limits::max_proto_bytes)
+    return false;
+  m_calibMethon = static_cast<calibfit::FittingAlgo>(proto.methon());
   m_calibPara = QByteArray(
-      reinterpret_cast<const char *>(buffer.data.data()),
-      static_cast<int>(buffer.size));
+      reinterpret_cast<const char *>(bytes.data()),
+      static_cast<int>(bytes.size()));
   return true;
 }
 
-calibfit::ModelSharedPtr FittingPo::loadModelParams() const {
+std::shared_ptr<calibfit::PcModelAdapter> FittingPo::loadModelParams() const {
   if (m_calibPara.isEmpty())
     return {};
   const std::size_t payloadSize = static_cast<std::size_t>(m_calibPara.size());
   if (payloadSize > calibfit::Limits::max_proto_bytes)
     return {};
-  return calibfit::create_model_shared(
-      m_calibMethon,
-      reinterpret_cast<const uint8_t *>(m_calibPara.constData()), payloadSize);
+  auto adapter = std::make_shared<calibfit::PcModelAdapter>();
+  std::vector<uint8_t> bytes(payloadSize);
+  std::memcpy(bytes.data(), m_calibPara.constData(), payloadSize);
+  if (!adapter->create(m_calibMethon, std::move(bytes)))
+    return {};
+  return adapter;
 }
 
 std::string FittingPo::modelDebugString() const {
   auto model = loadModelParams();
-  return model ? calibfit::format_model(*model) : std::string{};
+  return model ? model->toString() : std::string{};
 }

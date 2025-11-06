@@ -13,9 +13,11 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <memory>
+#include <vector>
 
 #include "Database/Po/FittingPo.h"
-#include "Database/calibfit/iface/ModelRuntime.hpp"
+#include "Database/calibfit/iface/ModelAdapters.hpp"
 #include "ui_CurveChartView.h"
 
 QT_CHARTS_USE_NAMESPACE
@@ -57,15 +59,20 @@ ChartPalette paletteForTheme(ThemeMode theme) {
           QColor(255, 255, 255, 230), tooltipBorder,     QColor("#222222")};
 }
 
-calibfit::ModelSharedPtr loadModel(calibfit::FittingAlgo algo,
-                                   const QByteArray &payload) {
+std::shared_ptr<calibfit::PcModelAdapter>
+loadModel(calibfit::FittingAlgo algo, const QByteArray &payload) {
   if (payload.isEmpty())
     return {};
   const std::size_t size = static_cast<std::size_t>(payload.size());
   if (size > calibfit::Limits::max_proto_bytes)
     return {};
-  return calibfit::create_model_shared(
-      algo, reinterpret_cast<const uint8_t *>(payload.constData()), size);
+  auto adapter = std::make_shared<calibfit::PcModelAdapter>();
+  std::vector<uint8_t> bytes(size);
+  if (size)
+    std::memcpy(bytes.data(), payload.constData(), size);
+  if (!adapter->create(algo, std::move(bytes)))
+    return {};
+  return adapter;
 }
 
 } // namespace
@@ -287,8 +294,7 @@ void CurveChartView::setFitting(FittingPtr ptr) {
     hideHover();
     return;
   }
-  calibfit::set_domain(*model, ptr->m_subItemPtr->m_lineMin,
-                       ptr->m_subItemPtr->m_lineMax);
+  model->setDomain(ptr->m_subItemPtr->m_lineMin, ptr->m_subItemPtr->m_lineMax);
 
   std::vector<double> xs, ys;
   ptr->getCalibData(xs, ys);

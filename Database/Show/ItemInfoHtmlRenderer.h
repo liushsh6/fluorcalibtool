@@ -11,7 +11,7 @@
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampTypePo.h"
 #include "Database/Po/SubItemPo.h"
-#include "Database/calibfit/iface/ModelRuntime.hpp"
+#include "Database/calibfit/iface/ModelAdapters.hpp"
 #include "Middle/Service/DataSrv.h"
 #include "PoEnumMappings.h"
 
@@ -372,19 +372,11 @@ public:
 
         QString paramsStr;
         if (!fitPtr->m_calibPara.isEmpty()) {
-          const std::size_t payloadSize =
-              static_cast<std::size_t>(fitPtr->m_calibPara.size());
-          if (payloadSize <= calibfit::Limits::max_proto_bytes) {
-            auto model = calibfit::create_model_shared(
-                fitPtr->m_calibMethon,
-                reinterpret_cast<const uint8_t *>(
-                    fitPtr->m_calibPara.constData()),
-                payloadSize);
-            if (model) {
-              const std::string doc = calibfit::format_model(*model);
-              paramsStr = QString::fromUtf8(doc.c_str(),
-                                            static_cast<int>(doc.size()));
-            }
+          auto model = fitPtr->loadModelParams();
+          if (model) {
+            const std::string doc = model->toString();
+            paramsStr = QString::fromUtf8(doc.c_str(),
+                                          static_cast<int>(doc.size()));
           }
         }
 

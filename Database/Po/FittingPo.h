@@ -3,10 +3,11 @@
 
 #include "../Base/APo.h"
 #include "Database/calibfit/iface/FittingEnumDef.hpp"
-#include "Database/calibfit/iface/ModelRuntime.hpp"
+#include "Database/calibfit/iface/ModelAdapters.hpp"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
+#include <memory>
 #include <vector>
 
 class FittPointPo;
@@ -34,8 +35,8 @@ public:
                     const std::vector<double> &yVect);
   void getCalibData(std::vector<double> &xVect, std::vector<double> &yVect);
 
-  bool saveModelParams(const calibfit::ICalibModel &model);
-  calibfit::ModelSharedPtr loadModelParams() const;
+  bool saveModelParams(const calibfit::PcModelAdapter &adapter);
+  std::shared_ptr<calibfit::PcModelAdapter> loadModelParams() const;
   std::string modelDebugString() const;
 };
 

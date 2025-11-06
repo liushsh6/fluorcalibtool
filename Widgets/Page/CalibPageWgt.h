@@ -13,11 +13,12 @@
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
-#include "Database/calibfit/iface/ModelRuntime.hpp"
+#include "Database/calibfit/iface/ModelAdapters.hpp"
 #include "NetWork/Frame/InstrDef.h"
 #include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"
 
+#include <memory>
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -61,10 +62,10 @@ private:
   void initModel();
   void initAlgo(DeviceType dev);
 
-  void calcDeviation(const calibfit::ModelSharedPtr &model);
+  void calcDeviation(const std::shared_ptr<calibfit::PcModelAdapter> &model);
   void displayDeviationR(bool hasValue, double value);
 
-  calibfit::ModelSharedPtr currentFitModel();
+  std::shared_ptr<calibfit::PcModelAdapter> currentFitModel();
   QString fittingIndex(int siId = -1, int stId = -1);
   int findAlgoIndex(calibfit::FittingAlgo algo) const;
   void syncCalibTableToFitting(const QString &key);
