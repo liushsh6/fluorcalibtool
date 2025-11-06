@@ -14,7 +14,6 @@
 #include <string>
 
 #include "Database/Codec/QtPackage.h"
-#include "Database/Codec/PackageCommon.hpp"
 #include "Database/Po/PeakPo.h"
 #include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
@@ -292,24 +291,13 @@ void CardPageWgt::readData(QByteArray buf) {
     return;
   }
 
-  quint32 rawSize = 0;
-  in >> rawSize;
-  QByteArray compressed;
-  in >> compressed;
+  QByteArray frameBytes;
+  in >> frameBytes;
 
   ItemPtr ptr;
   QVector<FittingPtr> fittings;
   try {
-    QByteArray cardBytes;
-    cardBytes.resize(int(4 + compressed.size()));
-    item_io::pkg::write_le32(
-        reinterpret_cast<uint8_t *>(cardBytes.data()),
-        static_cast<uint32_t>(rawSize));
-    if (!compressed.isEmpty()) {
-      std::memcpy(cardBytes.data() + 4, compressed.constData(),
-                  static_cast<size_t>(compressed.size()));
-    }
-    if (!qtCodec().fromCardBytes(cardBytes, ptr, fittings))
+    if (!qtCodec().fromCardBytes(frameBytes, ptr, fittings))
       throw std::runtime_error("fromCardBytes failed");
   } catch (const std::exception &ex) {
     const QString err =
@@ -365,18 +353,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
           QByteArray cardBytes;
           if (!qtCodec().toCardBytes(ptr, fits, cardBytes))
             throw std::runtime_error("toCardBytes failed");
-          if (cardBytes.size() < 4)
-            throw std::runtime_error("card payload too small");
-          const uint32_t rawSize =
-              item_io::pkg::read_le32(reinterpret_cast<const uint8_t *>(
-                  cardBytes.constData()));
-          QByteArray compressedBytes;
-          if (cardBytes.size() > 4) {
-            compressedBytes =
-                QByteArray(cardBytes.constData() + 4, cardBytes.size() - 4);
-          }
-          out << static_cast<quint32>(rawSize);
-          out << compressedBytes;
+          out << cardBytes;
         } catch (const std::exception &ex) {
           const QString err =
               tr("序列化卡数据失败: %1").arg(QString::fromUtf8(ex.what()));

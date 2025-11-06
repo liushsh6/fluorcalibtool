@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.20)
-project(FluorCalibTool VERSION 2.1.2 LANGUAGES C CXX)
+project(FluorCalibTool VERSION 2.2 LANGUAGES C CXX)
 
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/version.hpp.in
@@ -105,7 +105,6 @@ set(SRCS
     Database/calibfit/legacy/Scale.cpp
     Database/calibfit/iface/FitModel.cpp
     Database/calibfit/Fluor/SignalAnalyzer.cpp
-    Database/Codec/DefaultBackend.cpp
 
     Public/CardReader/CardReader.cpp
     Public/CardReader/HXW523.cpp
@@ -158,8 +157,9 @@ set(HDRS
     Database/Po/FittPointPo.h
     Database/Show/ItemInfoHtmlRenderer.h
     Database/Show/PoEnumMappings.h
-    Database/Codec/Backend.h
-    Database/Codec/DefaultBackend.hpp
+    Database/Codec/Backends.hpp
+    Database/Codec/PkgCodec.hpp
+    Database/Codec/QxOrmAdapter.hpp
     Database/Codec/McuPackage.h
     Database/Codec/PcPackage.h
     Database/Codec/QtPackage.h
