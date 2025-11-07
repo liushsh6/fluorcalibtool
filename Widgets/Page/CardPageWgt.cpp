@@ -747,7 +747,7 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
   } else {
     // TODO：数据合法性验证，继续加强并封装好，在其他页面也需要添加同等验证
     if (m_tempItemPtr->m_subItemPtrVect.size() == 0 ||
-        m_tempItemPtr->sampTypeCount() == 0) {
+        m_tempItemPtr->m_sampTypePtrVect.size() == 0) {
       QMessageBox::warning(this, tr("提示"),
                            QString(tr("数据存在问题，样本或子项目不存在！")));
       return;

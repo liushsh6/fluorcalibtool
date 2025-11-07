@@ -23,7 +23,7 @@ class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
 
 public:
-  ItemPo();
+  ItemPo() = default;
   ~ItemPo() { LOG_DEBUG << "~ItemPo()"; }
 
 public:
@@ -52,16 +52,6 @@ public:
   PeakPtrVect m_peakPtrVect;         /** 峰值列表 1->n **/
   SubItemPtrVect m_subItemPtrVect;   /** 项目列表 1->n **/
   SampTypePtrVect m_sampTypePtrVect; /** 项目类型 1->n **/
-
-  const SampTypePtrVect &sampTypePtrs() const;
-  void setSampTypePtrs(const SampTypePtrVect &types);
-  void appendSampType(const SampTypePtr &type);
-  SampTypePtr takeLastSampType();
-  void clearSampTypes();
-  int sampTypeCount() const;
-  bool sampTypesEmpty() const;
-  SampTypePtr sampTypeAt(int index) const;
-  void resyncSampTypeList();
 };
 
 typedef QSharedPointer<ItemPo> ItemPtr;

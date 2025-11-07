@@ -40,7 +40,7 @@ ItemPtr NewItemDlg::getData() {
     sampTypePtr->m_id = -1;
     sampTypePtr->m_sampType = SampType(i);
     sampTypePtr->m_itemPtr = itemPtr;
-    itemPtr->appendSampType(sampTypePtr);
+    itemPtr->m_sampTypePtrVect << sampTypePtr;
   }
 
   for (int i = 0; i < 1; i++) {

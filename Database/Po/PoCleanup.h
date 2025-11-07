@@ -30,8 +30,7 @@ struct PoCleanup {
       return;
 
     // 1) 断 SampType 侧
-    const auto &sampTypeVect = iPtr->sampTypePtrs();
-    for (const auto &stPtr : sampTypeVect) {
+    for (const auto &stPtr : iPtr->m_sampTypePtrVect) {
       if (stPtr)
         stPtr->m_itemPtr.clear();
     }
@@ -55,8 +54,8 @@ struct PoCleanup {
     iPtr->m_peakPtrVect.clear();
 
     // 4) 清空 Item 的两个大集合（释放最后的强引用）
-    iPtr->clearSampTypes();
     iPtr->m_subItemPtrVect.clear();
+    iPtr->m_sampTypePtrVect.clear();
 
     // 5) 顶层置空，确保没有最后一份强引用残留
     iPtr.clear();

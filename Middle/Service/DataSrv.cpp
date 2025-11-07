@@ -62,7 +62,7 @@ int findSampTypeIndexByPtr(const ItemPtr &item, const SampTypePtr &sampType) {
   if (item.isNull() || sampType.isNull())
     return -1;
 
-  const auto &sampTypes = item->sampTypePtrs();
+  const auto &sampTypes = item->m_sampTypePtrVect;
   for (int idx = 0; idx < sampTypes.size(); ++idx) {
     const auto &ptr = sampTypes.at(idx);
     if (ptr.isNull())
@@ -90,7 +90,7 @@ bool attachFittingToItemByIndex(
 
   // 把 fitting 上挂的指针对齐成 owner 里的那一份，后面所有比较都是统一实例
   fit->m_subItemPtr = owner->m_subItemPtrVect.at(subIndex);
-  fit->m_sampTypePtr = owner->sampTypePtrs().at(sampIndex);
+  fit->m_sampTypePtr = owner->m_sampTypePtrVect.at(sampIndex);
 
   if (outMap) {
     const QString key = makeIndexKey(subIndex, sampIndex);
@@ -149,7 +149,7 @@ QVector<FittingPtr> fetchCalibrationsForItem(const ItemPtr &item) {
 
     if (fit->m_sampTypePtr) {
       fit->m_sampTypePtr =
-          findById(item->sampTypePtrs(), fit->m_sampTypePtr->m_id);
+          findById(item->m_sampTypePtrVect, fit->m_sampTypePtr->m_id);
     }
 
     result.append(fit);

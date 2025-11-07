@@ -99,7 +99,7 @@ private:
     }
   }
   static void fillSampleTypes(const ItemPtr &item, fluor::Item *item_msg) {
-    const auto &sampVect = item->sampTypePtrs();
+    const auto &sampVect = item->m_sampTypePtrVect;
     for (const auto &sampPtr : sampVect) {
       if (sampPtr.isNull())
         continue;
@@ -151,7 +151,7 @@ private:
     ItemPtr owner = item.isNull() ? sampType->m_itemPtr : item;
     if (owner.isNull())
       return -1;
-    const auto &types = owner->sampTypePtrs();
+    const auto &types = owner->m_sampTypePtrVect;
     for (int idx = 0; idx < types.size(); ++idx) {
       const auto &ptr = types.at(idx);
       if (ptr == sampType)
@@ -298,7 +298,7 @@ private:
         fit->m_subItemPtr = item->m_subItemPtrVect.at(subIdx);
 
       const int sampIdx = payload.samp_type_index();
-      const auto &sampTypes = item->sampTypePtrs();
+      const auto &sampTypes = item->m_sampTypePtrVect;
       if (sampIdx >= 0 && sampIdx < sampTypes.size())
         fit->m_sampTypePtr = sampTypes.at(sampIdx);
 

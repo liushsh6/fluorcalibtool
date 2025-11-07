@@ -66,18 +66,16 @@ private:
   void syncCalibTableToFitting(FittingPtr fitPtr, QString fitKey);
 
   std::shared_ptr<calibfit::PcModelAdapter> currentFitModel();
-  QString fittingIndex(int siId = -1, int stId = -1);
+  FittingPtr currentFittingPtr();
   int findAlgoIndex(calibfit::FittingAlgo algo) const;
   void syncLineRangeControls(const FittingPtr &fitPtr);
   void handleLineRangeEdit(bool fromMin);
-  FittingPtr activeFittingPtr();
 
   // 新增：公共方法减少代码重复
   void populateSubItemList(const ItemPtr &ptr, int defaultRow = 0);
   void populateSampTypeList(const ItemPtr &ptr, int defaultRow = 0);
-  void updateFormulaPixmap();
+  void updateFormulaPixmap(QString currentFormulaIcon);
   void updateParameterPalette();
-  void setParameterText(const QString &text);
 
 private:
   struct AlgoOption {
@@ -95,9 +93,8 @@ private:
 
   QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
+
   ThemeMode m_themeMode{ThemeMode::VsDark};
-  QString m_currentFormulaIcon;
-  QString m_currentParameterText;
   bool m_lineRangeGuard = false;
 };
 

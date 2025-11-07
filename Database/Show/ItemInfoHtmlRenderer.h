@@ -206,7 +206,7 @@ public:
     }
 
     // 四、样本类型
-    if (!itPtr->sampTypesEmpty()) {
+    if (!itPtr->m_sampTypePtrVect.isEmpty()) {
       h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
       h +=
@@ -215,7 +215,7 @@ public:
                          esc(tr("四、样本类型"))));
 
       QStringList sampList;
-      const auto &sampTypeVect = itPtr->sampTypePtrs();
+      const auto &sampTypeVect = itPtr->m_sampTypePtrVect;
       for (const auto &stPtr : sampTypeVect) {
         sampList << EnumMappings::toText(stPtr->m_sampType);
       }

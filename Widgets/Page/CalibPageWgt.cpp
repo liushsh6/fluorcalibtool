@@ -122,7 +122,7 @@ int findSampTypeIndex(const ItemPtr &item, const SampTypePtr &sampType) {
   if (item.isNull() || sampType.isNull())
     return -1;
 
-  const auto &sampTypes = item->sampTypePtrs();
+  const auto &sampTypes = item->m_sampTypePtrVect;
   for (int idx = 0; idx < sampTypes.size(); ++idx) {
     const auto &ptr = sampTypes.at(idx);
     if (ptr.isNull())
@@ -235,21 +235,22 @@ CalibPageWgt::~CalibPageWgt() { delete ui; }
 void CalibPageWgt::applyTheme(ThemeMode theme) {
   IPageWidget::applyTheme(theme);
   m_themeMode = theme;
-  if (ui && ui->wgtGraphics)
-    ui->wgtGraphics->applyTheme(theme);
+  ui->wgtGraphics->applyTheme(theme);
   updateParameterPalette();
-  updateFormulaPixmap();
-  setParameterText(m_currentParameterText);
+
+  auto index = ui->cbbFittingAlgo->currentIndex();
+  if (index < 0 || index >= m_algoOptions.size())
+    return;
+  const auto &opt = m_algoOptions[index];
+  updateFormulaPixmap(opt.iconName);
 }
 
-void CalibPageWgt::updateFormulaPixmap() {
-  if (!ui)
-    return;
-  if (m_currentFormulaIcon.isEmpty()) {
+void CalibPageWgt::updateFormulaPixmap(QString currentFormulaIcon) {
+  if (currentFormulaIcon.isEmpty()) {
     ui->lblFunc->clear();
     return;
   }
-  const QPixmap pixmap = themedFormulaPixmap(m_currentFormulaIcon, m_themeMode);
+  const QPixmap pixmap = themedFormulaPixmap(currentFormulaIcon, m_themeMode);
   if (pixmap.isNull()) {
     ui->lblFunc->clear();
   } else {
@@ -285,19 +286,6 @@ void CalibPageWgt::updateParameterPalette() {
   ui->textBrowser->viewport()->setPalette(pal);
 }
 
-void CalibPageWgt::setParameterText(const QString &text) {
-  if (!ui || !ui->textBrowser)
-    return;
-
-  m_currentParameterText = text;
-  if (text.trimmed().isEmpty()) {
-    ui->textBrowser->clear();
-  } else {
-    ui->textBrowser->setPlainText(text);
-  }
-  updateParameterPalette();
-}
-
 void CalibPageWgt::onEnter(EPageModel) {
   m_removedPoints.clear();
   auto &srv = DataSrv::instance();
@@ -305,7 +293,6 @@ void CalibPageWgt::onEnter(EPageModel) {
   ItemPtr ptr = srv.itemPtr();
   this->initAlgo(ptr->m_deviceType);
   ensureFittingCache(ptr);
-  auto &fittingMap = srv.fittingMap();
 
   this->populateSubItemList(ptr, 0);
   this->populateSampTypeList(ptr, 0);
@@ -332,21 +319,16 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
   ItemPtr ptr = srv.itemPtr();
   this->initAlgo(ptr->m_deviceType);
   ensureFittingCache(ptr);
-  auto &fittingMap = srv.fittingMap();
-
   this->populateSubItemList(ptr, stRow);
   this->populateSampTypeList(ptr, siRow);
 
   // 更新表格数据
-  auto fitIdx = fittingIndex();
-  if (fittingMap.contains(fitIdx)) {
-    fittingMap[fitIdx]->m_calibPara.clear();
-    fittingMap[fitIdx]->m_fittingPointVect.clear();
+  auto fitting = currentFittingPtr();
+  if (!fitting.isNull()) {
+    fitting->m_calibPara.clear();
+    fitting->m_fittingPointVect.clear();
   }
   this->onSwitchFitting();
-
-  LOG_INFO << "fitting data:" << varList;
-  LOG_INFO << "siRow,stRow:" << siRow << stRow;
 
   for (int i = 0; i < varList.size(); i++) {
     m_calibModel->setData(m_calibModel->index(i, 1), varList[i]);
@@ -453,20 +435,20 @@ void CalibPageWgt::onSwitchFitting() {
 
   // 验证索引有效性
   if (subItemRow >= ptr->m_subItemPtrVect.size() ||
-      sampTypeRow >= ptr->sampTypeCount()) {
+      sampTypeRow >= ptr->m_sampTypePtrVect.size()) {
     QMessageBox::critical(this, tr("错误"), "数据库错误！索引超出范围！");
     this->setEnabled(false);
     return;
   }
 
+  auto subItem = ptr->m_subItemPtrVect[subItemRow];
+  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  auto fitKey = makeIndexKey(subItemRow, sampTypeRow);
+
   this->setEnabled(true);
 
-  auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->sampTypeAt(sampTypeRow);
-  auto idx = fittingIndex(subItemRow, sampTypeRow);
-  FittingPtr fitting;
-  if (fittingMap.contains(idx)) {
-    fitting = fittingMap[idx];
+  FittingPtr fitting = currentFittingPtr();
+  if (!fitting.isNull()) {
     bindPointsToFitting(fitting);
 
     ui->wgtGraphics->setFitting(fitting);
@@ -488,7 +470,7 @@ void CalibPageWgt::onSwitchFitting() {
       model->setDomain(fitting->m_lineMin, fitting->m_lineMax);
       model->setPoint(xVect, yVect);
       const std::string doc = model->toString();
-      setParameterText(
+      ui->textBrowser->setPlainText(
           QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
       this->displayFittingModelInfo(fitting);
 
@@ -503,12 +485,12 @@ void CalibPageWgt::onSwitchFitting() {
       fitting->m_calibMethod = algo;
       fitting->m_subItemPtr = subItem;
       fitting->m_sampTypePtr = sampType;
-      fittingMap[idx] = fitting;
+      fittingMap[fitKey] = fitting;
       bindPointsToFitting(fitting);
       // emit valueChange();
 
       ui->wgtGraphics->clearAll();
-      setParameterText(QString());
+      ui->textBrowser->clear();
       this->on_btnClearFP_clicked();
       this->displayFittingModelInfo(nullptr);
     }
@@ -532,43 +514,27 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   const auto &opt = m_algoOptions[index];
   const auto algo = opt.algo;
 
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  int subItemRow = ui->listSubItem->currentRow();
-  int sampTypeRow = ui->listSampType->currentRow();
-
-  // 验证索引有效性
-  if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size() ||
-      sampTypeRow < 0 || sampTypeRow >= ptr->sampTypeCount()) {
-    return;
-  }
-  auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->sampTypeAt(sampTypeRow);
-
   // 取出拟合数据
-  auto fitIdx = fittingIndex();
-  auto &fittingMap = DataSrv::instance().fittingMap();
-  if (!fittingMap.contains(fitIdx)) {
-    LOG_DEBUG << "Dont contains " << fitIdx;
+  FittingPtr fitting = currentFittingPtr();
+  if (fitting.isNull()) {
+    LOG_DEBUG << "Dont contains fitting data";
     return;
   }
-
-  auto fitting = fittingMap[fitIdx];
   if (fitting->m_calibMethod == algo) {
     auto model = fitting->toCalibModel();
     if (model) {
       model->setDomain(fitting->m_lineMin, fitting->m_lineMax);
       const std::string doc = model->toString();
-      setParameterText(
+      ui->textBrowser->setPlainText(
           QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
       ui->wgtGraphics->setFitting(fitting);
     }
   } else {
     ui->wgtGraphics->clearAll();
-    setParameterText(QString());
+    ui->textBrowser->clear();
   }
 
-  m_currentFormulaIcon = opt.iconName;
-  updateFormulaPixmap();
+  updateFormulaPixmap(opt.iconName);
 }
 
 void CalibPageWgt::initUi() {
@@ -668,7 +634,7 @@ void CalibPageWgt::initAlgo(DeviceType dev) {
 void CalibPageWgt::displayFittingModelInfo(FittingPtr fitPtr) {
   syncLineRangeControls(fitPtr);
   if (!fitPtr) {
-    setParameterText(QString());
+    ui->textBrowser->clear();
     ui->ledBiasR->clear();
     for (int i = 0; i < m_calibModel->rowCount(); i++) {
       m_solubilityModel->setData(m_solubilityModel->index(i, 0), 0);
@@ -692,7 +658,7 @@ void CalibPageWgt::displayFittingModelInfo(FittingPtr fitPtr) {
 
   // 1.拟合参数
   const std::string doc = model->toString();
-  setParameterText(
+  ui->textBrowser->setPlainText(
       QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
 
   // 2.偏差结果
@@ -749,25 +715,9 @@ std::shared_ptr<calibfit::PcModelAdapter> CalibPageWgt::currentFitModel() {
   if (comboIdx < 0 || comboIdx >= m_algoOptions.size())
     return nullptr;
 
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  int subItemRow = ui->listSubItem->currentRow();
-  int sampTypeRow = ui->listSampType->currentRow();
-
-  // 验证索引有效性
-  if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size() ||
-      sampTypeRow < 0 || sampTypeRow >= ptr->sampTypeCount()) {
-    QMessageBox::warning(this, tr("错误"), tr("索引超出范围！"));
+  FittingPtr fitting = currentFittingPtr();
+  if (fitting.isNull())
     return nullptr;
-  }
-
-  auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->sampTypeAt(sampTypeRow);
-  auto key = fittingIndex(subItemRow, sampTypeRow);
-  auto &fittingMap = DataSrv::instance().fittingMap();
-  if (!fittingMap.contains(key))
-    return nullptr;
-
-  FittingPtr fitting = fittingMap[key];
   if (fitting->m_calibPara.isEmpty()) {
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
     return nullptr;
@@ -782,18 +732,26 @@ std::shared_ptr<calibfit::PcModelAdapter> CalibPageWgt::currentFitModel() {
   return model;
 }
 
-QString CalibPageWgt::fittingIndex(int subIndex, int sampIndex) {
-  if (subIndex == -1)
-    subIndex = ui->listSubItem->currentRow();
-  if (sampIndex == -1)
-    sampIndex = ui->listSampType->currentRow();
+FittingPtr CalibPageWgt::currentFittingPtr() {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  if (ptr.isNull())
+    return {};
+  int subItemRow = ui->listSubItem->currentRow();
+  int sampTypeRow = ui->listSampType->currentRow();
 
-  if (subIndex < 0)
-    subIndex = 0;
-  if (sampIndex < 0)
-    sampIndex = 0;
+  // 验证索引有效性
+  if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size() ||
+      sampTypeRow < 0 || sampTypeRow >= ptr->m_sampTypePtrVect.size()) {
+    QMessageBox::warning(this, tr("错误"), tr("索引超出范围！"));
+    return nullptr;
+  }
 
-  return QStringLiteral("%1-%2").arg(subIndex).arg(sampIndex);
+  const QString key = makeIndexKey(subItemRow, sampTypeRow);
+  auto &fittingMap = DataSrv::instance().fittingMap();
+  auto it = fittingMap.find(key);
+  if (it == fittingMap.end())
+    return {};
+  return it.value();
 }
 
 int CalibPageWgt::findAlgoIndex(calibfit::FittingAlgo algo) const {
@@ -822,7 +780,7 @@ void CalibPageWgt::syncCalibTableToFitting(FittingPtr fitPtr, QString fitKey) {
         m_calibModel->data(m_calibModel->index(row, 1), Qt::EditRole)
             .toDouble();
     if (qFuzzyIsNull(x) && qFuzzyIsNull(y))
-      break;
+      continue;
     xs.push_back(x);
     ys.push_back(y);
   }
@@ -885,8 +843,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   for (int i = 0; i < m_calibModel->rowCount(); i++) {
     auto x = m_calibModel->data(m_calibModel->index(i, 0), 0).toDouble();
     auto y = m_calibModel->data(m_calibModel->index(i, 1), 0).toDouble();
-    if (x == 0 && y == 0)
-      break;
+    if (qFuzzyIsNull(x) && qFuzzyIsNull(y))
+      continue;
     xVect.push_back(x);
     yVect.push_back(y);
   }
@@ -905,29 +863,35 @@ void CalibPageWgt::on_btnFitting_clicked() {
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size() ||
-      sampTypeRow < 0 || sampTypeRow >= ptr->sampTypeCount()) {
+      sampTypeRow < 0 || sampTypeRow >= ptr->m_sampTypePtrVect.size()) {
     QMessageBox::warning(this, tr("错误"), tr("索引超出范围！"));
     return;
   }
 
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->sampTypeAt(sampTypeRow);
-  auto fitKey = fittingIndex(subItemRow, sampTypeRow);
+  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
+  const QString fitKey = makeIndexKey(subItemRow, sampTypeRow);
 
   auto &fittingMap = DataSrv::instance().fittingMap();
-  if (!fittingMap.contains(fitKey))
-    return;
-
-  FittingPtr fitting = fittingMap[fitKey];
+  FittingPtr fitting = currentFittingPtr();
+  const bool needInsert = fitting.isNull();
+  if (needInsert) {
+    fitting.reset(new FittingPo);
+    fitting->m_id = -1;
+    fitting->m_subItemPtr = subItem;
+    fitting->m_sampTypePtr = sampType;
+    fitting->m_calibMethod = algo;
+  }
   if (!fitting->fromCalibModel(*model)) {
     QMessageBox::warning(this, tr("提示"), tr("模型序列化失败！"));
     return;
   }
+  if (needInsert) {
+    fittingMap.insert(fitKey, fitting);
+  }
 
   this->syncCalibTableToFitting(fitting, fitKey);
-
   this->displayFittingModelInfo(fitting);
-
   ui->wgtGraphics->setFitting(fitting);
 
   emit valueChange();
@@ -1006,30 +970,11 @@ void CalibPageWgt::populateSubItemList(const ItemPtr &ptr, int defaultRow) {
 void CalibPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
   ui->listSampType->blockSignals(true);
   ui->listSampType->clear();
-  const auto &sampTypes = ptr->sampTypePtrs();
-  for (const auto &stPtr : sampTypes) {
+  for (const auto &stPtr : ptr->m_sampTypePtrVect) {
     ui->listSampType->addItem(enumToUiString(stPtr->m_sampType));
   }
   ui->listSampType->setCurrentRow(defaultRow);
   ui->listSampType->blockSignals(false);
-}
-
-FittingPtr CalibPageWgt::activeFittingPtr() {
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (ptr.isNull())
-    return {};
-  const int subItemRow = ui->listSubItem->currentRow();
-  const int sampTypeRow = ui->listSampType->currentRow();
-  if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size())
-    return {};
-  if (sampTypeRow < 0 || sampTypeRow >= ptr->sampTypeCount())
-    return {};
-  const auto key = fittingIndex(subItemRow, sampTypeRow);
-  auto &fittingMap = DataSrv::instance().fittingMap();
-  auto it = fittingMap.find(key);
-  if (it == fittingMap.end())
-    return {};
-  return it.value();
 }
 
 void CalibPageWgt::syncLineRangeControls(const FittingPtr &fitPtr) {
@@ -1060,7 +1005,7 @@ void CalibPageWgt::handleLineRangeEdit(bool fromMin) {
   }
   m_lineRangeGuard = false;
 
-  auto fitting = activeFittingPtr();
+  auto fitting = currentFittingPtr();
   if (fitting.isNull())
     return;
   fitting->m_lineMin = static_cast<float>(ui->sbxLineMin->value());

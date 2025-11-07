@@ -12,46 +12,6 @@
 QX_REGISTER_CPP_PO(ItemPo)
 QX_PERSISTABLE_CPP(ItemPo)
 
-ItemPo::ItemPo() = default;
-
-const SampTypePtrVect &ItemPo::sampTypePtrs() const {
-  return m_sampTypePtrVect;
-}
-
-void ItemPo::setSampTypePtrs(const SampTypePtrVect &types) {
-  m_sampTypePtrVect = types;
-}
-
-void ItemPo::appendSampType(const SampTypePtr &type) {
-  m_sampTypePtrVect.append(type);
-}
-
-SampTypePtr ItemPo::takeLastSampType() {
-  if (m_sampTypePtrVect.isEmpty()) return SampTypePtr();
-  return m_sampTypePtrVect.takeLast();
-}
-
-void ItemPo::clearSampTypes() {
-  m_sampTypePtrVect.clear();
-}
-
-int ItemPo::sampTypeCount() const {
-  return m_sampTypePtrVect.size();
-}
-
-bool ItemPo::sampTypesEmpty() const {
-  return m_sampTypePtrVect.isEmpty();
-}
-
-SampTypePtr ItemPo::sampTypeAt(int index) const {
-  if (index < 0 || index >= m_sampTypePtrVect.size()) return SampTypePtr();
-  return m_sampTypePtrVect.at(index);
-}
-
-void ItemPo::resyncSampTypeList() {
-  // 保留旧接口，现已无需额外同步逻辑
-}
-
 namespace qx {
 
 template <> void register_class(QxClass<ItemPo> &t) {

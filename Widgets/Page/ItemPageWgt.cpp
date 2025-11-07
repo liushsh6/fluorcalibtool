@@ -52,7 +52,7 @@ void ItemPageWgt::onEnter(EPageModel) {
   }
 
   // 检查数据库数据合法性
-  if (ptr->m_subItemPtrVect.size() == 0 || ptr->sampTypeCount() == 0) {
+  if (ptr->m_subItemPtrVect.size() == 0 || ptr->m_sampTypePtrVect.size() == 0) {
     QMessageBox::critical(this, tr("错误"), "数据库错误！");
     this->setEnabled(false);
     return;
@@ -153,13 +153,12 @@ void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
     return;
 
   int row = item->row();
-  if (row >= ptr->sampTypeCount())
+  if (row >= ptr->m_sampTypePtrVect.size())
     return;
 
-  auto rp = ptr->sampTypeAt(row);
+  auto rp = ptr->m_sampTypePtrVect[row];
 
   rp->m_sampType = static_cast<SampType>(item->data(Qt::EditRole).toInt());
-  ptr->resyncSampTypeList();
 
   this->setValueChange();
 }
@@ -321,7 +320,7 @@ void ItemPageWgt::loadPeakModel(const ItemPtr &ptr) {
 void ItemPageWgt::loadSpTyModel(const ItemPtr &ptr) {
   m_sampTypeModel->blockSignals(true);
 
-  const auto &vect = ptr->sampTypePtrs();
+  const auto &vect = ptr->m_sampTypePtrVect;
   for (int r = 0; r < m_sampTypeMax; ++r) {
     ui->listViewSamp->setRowHidden(r, (r >= vect.size()));
     if (r < vect.size()) {
@@ -420,7 +419,6 @@ void ItemPageWgt::initTable() {
       new ComboBoxDelegate(sampleItems, ui->listViewSamp, /*minRowHeight=*/25);
   ui->listViewSamp->setItemDelegateForColumn(0, listDeleg);
   ui->listViewSamp->setModel(m_sampTypeModel);
-
 }
 
 void ItemPageWgt::adjustSubItemCount(int newCount) {
@@ -647,7 +645,7 @@ void ItemPageWgt::on_btnAddSt_clicked() {
   if (!itemPtr)
     return;
 
-  if (itemPtr->sampTypeCount() >= 6)
+  if (itemPtr->m_sampTypePtrVect.size() >= 6)
     return;
 
   SampTypePtr stPtr;
@@ -660,13 +658,14 @@ void ItemPageWgt::on_btnAddSt_clicked() {
     stPtr->m_itemPtr = itemPtr;
   }
 
-  ui->listViewSamp->setRowHidden(itemPtr->sampTypeCount(), false);
-  m_sampTypeModel->setData(m_sampTypeModel->index(itemPtr->sampTypeCount(), 0),
-                           (int)stPtr->m_sampType);
+  ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), false);
+  m_sampTypeModel->setData(
+      m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
+      (int)stPtr->m_sampType);
   // m_sampTypeModel->setData(
-  //     m_sampTypeModel->index(itemPtr->sampTypeCount(), 0),
+  //     m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
   //     (int)stPtr->m_sampType, Qt::UserRole);
-  itemPtr->appendSampType(stPtr);
+  itemPtr->m_sampTypePtrVect << stPtr;
   this->setValueChange();
 }
 
@@ -675,10 +674,10 @@ void ItemPageWgt::on_btnDelSt_clicked() {
   if (!itemPtr)
     return;
 
-  if (itemPtr->sampTypeCount() <= 1)
+  if (itemPtr->m_sampTypePtrVect.size() <= 1)
     return;
 
-  auto stPtr = itemPtr->takeLastSampType();
+  auto stPtr = itemPtr->m_sampTypePtrVect.takeLast();
   m_delSampTypeVect.append(stPtr);
 
   auto &fitMap = DataSrv::instance().fittingMap();
@@ -692,6 +691,6 @@ void ItemPageWgt::on_btnDelSt_clicked() {
     }
   }
 
-  ui->listViewSamp->setRowHidden(itemPtr->sampTypeCount(), true);
+  ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
   this->setValueChange();
 }

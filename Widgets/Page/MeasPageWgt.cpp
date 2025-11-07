@@ -100,7 +100,7 @@ int findSampTypeIndex(const ItemPtr &item, const SampTypePtr &sampType) {
   if (item.isNull() || sampType.isNull())
     return -1;
 
-  const auto &sampTypes = item->sampTypePtrs();
+  const auto &sampTypes = item->m_sampTypePtrVect;
   for (int idx = 0; idx < sampTypes.size(); ++idx) {
     const auto &ptr = sampTypes.at(idx);
     if (ptr.isNull())
@@ -250,7 +250,7 @@ void MeasPageWgt::onSwitchRawData() {
   this->setEnabled(true);
 
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->sampTypeAt(sampTypeRow);
+  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
   // int solubIdx = ui->cbbSolNo->currentIndex() ;
 
   m_resultModel->setHeaderData(0, Qt::Horizontal,
@@ -309,7 +309,7 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->sampTypeAt(sampTypeRow);
+  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
   int solubIdx = ui->cbbSolNo->currentIndex();
 
   if (event == TcpSocket::DE_Timeout)
@@ -487,7 +487,7 @@ void MeasPageWgt::populateSubItemList(const ItemPtr &ptr, int defaultRow) {
 void MeasPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
   ui->listSampType->blockSignals(true);
   ui->listSampType->clear();
-  const auto &sampTypes = ptr->sampTypePtrs();
+  const auto &sampTypes = ptr->m_sampTypePtrVect;
   for (const auto &stPtr : sampTypes) {
     const QString label =
         stPtr.isNull() ? QString() : enumToUiString(stPtr->m_sampType);
@@ -741,7 +741,7 @@ void MeasPageWgt::on_btnExport_clicked() {
       continue;
     resultLabelList[0] = s_calStrHash[siPtr->m_calcType];
 
-    const auto &sampTypesIter = ptr->sampTypePtrs();
+    const auto &sampTypesIter = ptr->m_sampTypePtrVect;
     for (int stIdx = 0; stIdx < sampTypesIter.size(); ++stIdx) {
       const auto &stPtr = sampTypesIter[stIdx];
       if (stPtr.isNull())
