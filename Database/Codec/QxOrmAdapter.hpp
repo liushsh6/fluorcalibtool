@@ -19,6 +19,7 @@
 // Model meta
 #include "../calibfit/iface/FittingEnumDef.hpp"
 #include "../calibfit/iface/ICalibModel.hpp"
+#include "../calibfit/iface/ModelAdapters.hpp"
 #endif
 
 namespace item_io {
@@ -174,103 +175,6 @@ private:
     }
   }
 
-  // ===== 参数 oneof dispatch 映射 =====
-  struct ParamDispatch {
-    calibfit::FittingAlgo algo;
-    fluor::Fitting::ParamsCase paramsCase;
-    bool (*store)(fluor::Fitting &, const uint8_t *, int);
-    bool (*load)(const fluor::Fitting &, std::string &);
-  };
-
-#define FITTING_PARAM_TABLE(X)                                                 \
-  X(Linear, kLinear, mutable_linear, linear)                                   \
-  X(Log, kLog, mutable_log, log)                                               \
-  X(Exp, kExp, mutable_exp, exp)                                               \
-  X(Power, kPower, mutable_power, power)                                       \
-  X(Hill, kHill, mutable_hill, hill)                                           \
-  X(Logist3P, kLogist3P, mutable_logist3p, logist3p)                           \
-  X(Logist4P, kLogist4P, mutable_logist4p, logist4p)                           \
-  X(Logist5P, kLogist5P, mutable_logist5p, logist5p)                           \
-  X(Exp5P, kExp5P, mutable_exp5p, exp5p)                                       \
-  X(MMF, kMmf, mutable_mmf, mmf)                                               \
-  X(Poly, kPoly, mutable_poly, poly)                                           \
-  X(MultiLine, kMultiline, mutable_multiline, multiline)                       \
-  X(SplineCubic, kSpline, mutable_spline, spline)
-
-  static const ParamDispatch *findByAlgo(calibfit::FittingAlgo algo) {
-    static const ParamDispatch kParamDispatch[] = {
-#define MAKE_DISPATCH(ALGO, CASE, MUT, GET)                                    \
-  {calibfit::FittingAlgo::ALGO, fluor::Fitting::ParamsCase::CASE,              \
-   +[](fluor::Fitting &payload, const uint8_t *data, int len) -> bool {        \
-     auto *msg = payload.MUT();                                                \
-     return msg && msg->ParseFromArray(data, len);                             \
-   },                                                                          \
-   +[](const fluor::Fitting &payload, std::string &out) -> bool {              \
-     out.clear();                                                              \
-     return payload.GET().SerializeToString(&out);                             \
-   }},
-        FITTING_PARAM_TABLE(MAKE_DISPATCH)
-#undef MAKE_DISPATCH
-    };
-    auto it =
-        std::find_if(std::begin(kParamDispatch), std::end(kParamDispatch),
-                     [algo](const ParamDispatch &e) { return e.algo == algo; });
-    return it == std::end(kParamDispatch) ? nullptr : &(*it);
-  }
-
-  static const ParamDispatch *
-  findByCase(fluor::Fitting::ParamsCase paramsCase) {
-    static const ParamDispatch kParamDispatch[] = {
-#define MAKE_DISPATCH(ALGO, CASE, MUT, GET)                                    \
-  {calibfit::FittingAlgo::ALGO, fluor::Fitting::ParamsCase::CASE,              \
-   +[](fluor::Fitting &payload, const uint8_t *data, int len) -> bool {        \
-     auto *msg = payload.MUT();                                                \
-     return msg && msg->ParseFromArray(data, len);                             \
-   },                                                                          \
-   +[](const fluor::Fitting &payload, std::string &out) -> bool {              \
-     out.clear();                                                              \
-     return payload.GET().SerializeToString(&out);                             \
-   }},
-        FITTING_PARAM_TABLE(MAKE_DISPATCH)
-#undef MAKE_DISPATCH
-    };
-    auto it = std::find_if(std::begin(kParamDispatch), std::end(kParamDispatch),
-                           [paramsCase](const ParamDispatch &e) {
-                             return e.paramsCase == paramsCase;
-                           });
-    return it == std::end(kParamDispatch) ? nullptr : &(*it);
-  }
-
-  static bool storeModelToProto(calibfit::FittingAlgo algo,
-                                const QByteArray &blob,
-                                fluor::Fitting &payload) {
-    if (blob.isEmpty())
-      return false;
-    if (blob.size() > calibfit::Limits::max_proto_bytes)
-      return false;
-    const auto *dispatch = findByAlgo(algo);
-    if (!dispatch)
-      return false;
-    payload.clear_params();
-    return dispatch->store(payload,
-                           reinterpret_cast<const uint8_t *>(blob.constData()),
-                           static_cast<int>(blob.size()));
-  }
-  static bool loadModelFromProto(const fluor::Fitting &payload,
-                                 calibfit::FittingAlgo &algo, QByteArray &out) {
-    const auto *dispatch = findByCase(payload.params_case());
-    if (!dispatch)
-      return false;
-    std::string buffer;
-    if (!dispatch->load(payload, buffer))
-      return false;
-    if (buffer.empty())
-      return false;
-    algo = dispatch->algo;
-    out = QByteArray(buffer.data(), static_cast<int>(buffer.size()));
-    return true;
-  }
-
   static QVector<FittingPtr> hydrateFittings(const fluor::ItemPackage &package,
                                              const ItemPtr &item) {
     QVector<FittingPtr> list;
@@ -280,16 +184,18 @@ private:
       fit->m_id = -1;
       fit->m_calibMethod = static_cast<calibfit::FittingAlgo>(payload.method());
 
-      calibfit::FittingAlgo algo = fit->m_calibMethod;
-      QByteArray params;
-      if (loadModelFromProto(payload, algo, params)) {
-        fit->m_calibMethod = algo;
-        fit->m_calibPara = params;
-      } else {
+      bool hydrated = false;
+      calibfit::PcModelAdapter adapter;
+      if (adapter.createFromProto(payload)) {
+        hydrated = fit->fromCalibModel(adapter);
+      }
+      if (!hydrated) {
 #ifdef QT_CORE_LIB
-        qWarning() << "hydrateFittings: loadModelFromProto failed for algo"
+        qWarning() << "hydrateFittings: unable to rebuild model for algo"
                    << int(fit->m_calibMethod);
 #endif
+        fit->m_lineMin = payload.linemin();
+        fit->m_lineMax = payload.linemax();
         fit->m_calibPara.clear();
       }
 
@@ -301,9 +207,6 @@ private:
       const auto &sampTypes = item->m_sampTypePtrVect;
       if (sampIdx >= 0 && sampIdx < sampTypes.size())
         fit->m_sampTypePtr = sampTypes.at(sampIdx);
-
-      fit->m_lineMin = payload.linemin();
-      fit->m_lineMax = payload.linemax();
       fit->m_fittingPointVect.clear();
       fit->m_fittingPointVect.reserve(payload.points_size());
       for (const auto &point_msg : payload.points()) {
@@ -410,27 +313,33 @@ private:
       if (fitPtr.isNull())
         continue;
       auto *payload = package->add_fittings();
+      const bool expectModel = !fitPtr->m_calibPara.isEmpty();
+      bool protoOk = false;
+      if (expectModel) {
+        if (auto model = fitPtr->toCalibModel()) {
+          protoOk = model->toProto(*payload);
+        }
+      }
+      if (!protoOk) {
+        payload->Clear();
+        payload->set_method(static_cast<int32_t>(fitPtr->m_calibMethod));
+        payload->set_linemin(fitPtr->m_lineMin);
+        payload->set_linemax(fitPtr->m_lineMax);
+      }
       payload->set_method(static_cast<int32_t>(fitPtr->m_calibMethod));
+      payload->set_linemin(fitPtr->m_lineMin);
+      payload->set_linemax(fitPtr->m_lineMax);
       const int subIndex = subItemIndex(item, fitPtr->m_subItemPtr);
       payload->set_sub_item_index(subIndex);
       const int sampIndex = sampTypeIndex(item, fitPtr->m_sampTypePtr);
       payload->set_samp_type_index(sampIndex);
-      payload->set_linemin(fitPtr->m_lineMin);
-      payload->set_linemax(fitPtr->m_lineMax);
       fillPoints(fitPtr->m_fittingPointVect, payload);
-      if (!fitPtr->m_calibPara.isEmpty()) {
-        if (!storeModelToProto(fitPtr->m_calibMethod, fitPtr->m_calibPara,
-                               *payload)) {
-#ifdef QT_CORE_LIB
-          qWarning() << "appendFittings: storeModelToProto failed for algo"
-                     << int(fitPtr->m_calibMethod);
-#endif
-          payload->clear_params();
-        }
-      } else {
-        payload->clear_params();
+      if (!protoOk && expectModel) {
+        #ifdef QT_CORE_LIB
+        qWarning() << "appendFittings: model->toProto failed for algo"
+                   << int(fitPtr->m_calibMethod);
+        #endif
       }
-      payload->set_method(static_cast<int32_t>(fitPtr->m_calibMethod));
     }
   }
 
