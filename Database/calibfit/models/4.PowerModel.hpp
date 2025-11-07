@@ -103,19 +103,14 @@ public:
     std::size_t remain = cap;
     const auto &p = params();
 
-    // Power function fit: y = a * x^b
-    if (!detail::append_format(ptr, remain, "Power: y = %.6g*x^%.6g",
-                               double(p.a()), double(p.b())))
+    if (!detail::append_format(ptr, remain, "Power [%.6g ~ %.6g]",
+                               domain_low(), domain_high()))
       return false;
-
-    // Parameters
-    if (!detail::append_format(ptr, remain, "\nParams: a=%.6g, b=%.6g",
-                               double(p.a()), double(p.b())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
       return false;
-
-    // Domain
-    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
-                                 domain_low(), domain_high());
+    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+      return false;
+    return true;
   }
 };
 

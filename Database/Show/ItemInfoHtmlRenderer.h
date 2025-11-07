@@ -268,7 +268,7 @@ public:
       h += QString("<a name=\"%1\"></a>\n").arg(anchor);
       h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
-      h += trrow(QString("<td colspan=\"10\" bgcolor=\"%1\"><b>%2</b></td>")
+      h += trrow(QString("<td colspan=\"8\" bgcolor=\"%1\"><b>%2</b></td>")
                      .arg(opt.sectionBg, esc(tr("%1 · %2")
                                                  .arg(QString("T%1").arg(i + 1))
                                                  .arg(sitPtr->m_name))));
@@ -364,12 +364,6 @@ public:
                 20);
         r += kv(tr("模型"), EnumMappings::modelExpr(fitPtr->m_calibMethod), 10,
                 20);
-        r += kv(tr("线性范围"),
-                QString("%1 ~ %2")
-                    .arg(num(fitPtr->m_lineMin, 6))
-                    .arg(num(fitPtr->m_lineMax, 6)),
-                10, 20);
-
         QString paramsStr;
         if (!fitPtr->m_calibPara.isEmpty()) {
           auto model = fitPtr->toCalibModel();

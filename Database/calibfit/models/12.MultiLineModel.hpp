@@ -181,24 +181,29 @@ public:
     const auto &p = params();
     const int segCnt = p.segs_size();
 
-    // Multi-line fit with segments
-    if (!detail::append_format(ptr, remain, "MultiLine: segments=%d", segCnt))
+    double lo = domain_low();
+    double hi = domain_high();
+    if (!std::isfinite(lo) && segCnt > 0)
+      lo = double(p.segs(0).x0());
+    if (!std::isfinite(hi) && segCnt > 0)
+      hi = double(p.segs(segCnt - 1).x0());
+
+    if (!detail::append_format(ptr, remain, "MultiLine [%.6g ~ %.6g]", lo, hi))
       return false;
 
     for (int i = 0; i < segCnt; ++i) {
       const auto &seg = p.segs(i);
-      if (!detail::append_format(
-              ptr, remain, "\nSeg%d: y = %.6g*(x-%.6g) + %.6g", i + 1,
-              double(seg.k()), double(seg.x0()), double(seg.b())))
+      double x0 = double(seg.x0());
+      double x1 = (i + 1 < segCnt) ? double(p.segs(i + 1).x0()) : hi;
+      if (!std::isfinite(x1))
+        x1 = x0;
+      if (!detail::append_format(ptr, remain,
+                                 "\nseg%d[%.6g, %.6g]: a=%.6g, b=%.6g", i + 1,
+                                 x0, x1, double(seg.k()), double(seg.b())))
         return false;
     }
 
-    // Parameters summary
-    if (!detail::append_format(ptr, remain, "\nParams: %d segments", segCnt))
-      return false;
-
-    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
-                                 domain_low(), domain_high());
+    return true;
   }
 };
 

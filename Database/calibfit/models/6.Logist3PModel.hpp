@@ -230,19 +230,16 @@ public:
     std::size_t remain = cap;
     const auto &p = params();
 
-    // Logistic 3-parameter fit
-    if (!detail::append_format(
-            ptr, remain, "Logistic3P:y = %.6g / (1 + %.6g * exp(-%.6g x))",
-            double(p.a()), double(p.b()), double(p.c())))
+    if (!detail::append_format(ptr, remain, "Logistic3P [%.6g ~ %.6g]",
+                               domain_low(), domain_high()))
       return false;
-
-    // Parameters
-    if (!detail::append_format(ptr, remain, "\nParams: a=%.6g, b=%.6g, c=%.6g",
-                               double(p.a()), double(p.b()), double(p.c())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
       return false;
-
-    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
-                                 domain_low(), domain_high());
+    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+      return false;
+    if (!detail::append_format(ptr, remain, "\nc=%.6g", double(p.c())))
+      return false;
+    return true;
   }
 };
 

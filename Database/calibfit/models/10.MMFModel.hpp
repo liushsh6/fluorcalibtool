@@ -356,25 +356,19 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
-    const double a = double(p.a()), b = double(p.b()), c = double(p.c()),
-                 d = double(p.d());
 
-    // 4PL 等价形态： y = (D + A (B^C x^C)) / (1 + B^C x^C)
-    // 映射：A=c, D=a, C=d, B=(1/b)^{1/d}
-    const double A = c, D = a, C = d;
-    double B = std::numeric_limits<double>::quiet_NaN();
-    if (b > 0.0 && d > 0.0) {
-      B = std::exp(-std::log(b) / d); // (1/b)^{1/d}
-    }
-
-    if (!detail::append_format(ptr, remain,
-                               "MMF: y = (a*b + c*x^d)/(b + x^d)\nParams: "
-                               "a=%.6g, b=%.6g, c=%.6g, d=%.6g",
-                               a, b, c, d))
+    if (!detail::append_format(ptr, remain, "MMF [%.6g ~ %.6g]",
+                               domain_low(), domain_high()))
       return false;
-
-    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
-                                 domain_low(), domain_high());
+    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
+      return false;
+    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+      return false;
+    if (!detail::append_format(ptr, remain, "\nc=%.6g", double(p.c())))
+      return false;
+    if (!detail::append_format(ptr, remain, "\nd=%.6g", double(p.d())))
+      return false;
+    return true;
   }
 };
 

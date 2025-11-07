@@ -115,7 +115,15 @@ public:
     LegacyBuffers buf{};
     const int segs = prepare_legacy_buffers(buf);
 
-    if (!detail::append_format(ptr, remain, "CubicSpline: segments=%d", segs))
+    double lo = domain_low();
+    double hi = domain_high();
+    if (!std::isfinite(lo) && segs > 0)
+      lo = buf.cons[0];
+    if (!std::isfinite(hi) && segs > 0)
+      hi = buf.cons[size_t(segs)];
+
+    if (!detail::append_format(ptr, remain, "CubicSpline [%.6g ~ %.6g]", lo,
+                               hi))
       return false;
 
     for (int i = 0; i < segs; ++i) {
@@ -125,27 +133,14 @@ public:
       const double b = buf.para[5 * i + 1];
       const double a = buf.para[5 * i + 2];
       const double R = buf.para[5 * i + 3];
-      // 正确的显示顺序：c（常数）、b（一次）、a（二次）、d=R（三次）
       if (!detail::append_format(
               ptr, remain,
-              "\nSeg%d: [%.6g, %.6g] y = %.6g + %.6g*(x-%.6g) + "
-              "%.6g*(x-%.6g)^2 + %.6g*(x-%.6g)^3",
-              i + 1, x0, x1, c, b, x0, a, x0, R, x0))
+              "\nseg%d[%.6g, %.6g]: c=%.6g, b=%.6g, a=%.6g, d=%.6g", i + 1, x0,
+              x1, c, b, a, R))
         return false;
     }
 
-    if (!detail::append_format(ptr, remain, "\nParams: %d cubic segments",
-                               segs))
-      return false;
-
-    double lo = domain_low();
-    double hi = domain_high();
-    if (!std::isfinite(lo) && segs > 0)
-      lo = buf.cons[0];
-    if (!std::isfinite(hi) && segs > 0)
-      hi = buf.cons[size_t(segs)];
-
-    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]", lo, hi);
+    return true;
   }
 
 private:

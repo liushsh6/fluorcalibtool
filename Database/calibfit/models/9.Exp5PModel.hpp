@@ -94,23 +94,20 @@ public:
     std::size_t remain = cap;
     const auto &p = params();
 
-    // Exponential 5-parameter fit
-    if (!detail::append_format(
-            ptr, remain,
-            "Exponential5P: y = %.6g + %.6g*e^(%.6g*x) + %.6g*e^(%.6g*x)",
-            double(p.a()), double(p.b()), double(p.c()), double(p.d()),
-            double(p.e())))
+    if (!detail::append_format(ptr, remain, "Exp5P [%.6g ~ %.6g]",
+                               domain_low(), domain_high()))
       return false;
-
-    // Parameters
-    if (!detail::append_format(
-            ptr, remain, "\nParams: a=%.6g, b=%.6g, c=%.6g, d=%.6g, e=%.6g",
-            double(p.a()), double(p.b()), double(p.c()), double(p.d()),
-            double(p.e())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
       return false;
-
-    return detail::append_format(ptr, remain, "\nDomain: [%.6g, %.6g]",
-                                 domain_low(), domain_high());
+    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+      return false;
+    if (!detail::append_format(ptr, remain, "\nc=%.6g", double(p.c())))
+      return false;
+    if (!detail::append_format(ptr, remain, "\nd=%.6g", double(p.d())))
+      return false;
+    if (!detail::append_format(ptr, remain, "\ne=%.6g", double(p.e())))
+      return false;
+    return true;
   }
 };
 
