@@ -62,7 +62,10 @@ private:
   void initModel();
   void initAlgo(DeviceType dev);
 
-  void displayFittingModelInfo(FittingPtr fitPtr);
+  void displayFittingPointData(const FittingPtr &fitPtr);
+  void displayFittingResult(const FittingPtr &fitPtr);
+  void resetDeviationTables();
+  void refreshFittingResultForAlgo(calibfit::FittingAlgo algo);
   void syncCalibTableToFitting(FittingPtr fitPtr, QString fitKey);
 
   std::shared_ptr<calibfit::PcModelAdapter> currentFitModel();

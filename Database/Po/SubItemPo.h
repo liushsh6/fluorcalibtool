@@ -18,26 +18,21 @@ typedef QVector<FittingPtr> FittingPtrVect;
 class APP_DLL_EXPORT SubItemPo : public APo {
   QX_PERSISTABLE_HPP(SubItemPo)
 
- public:
+public:
   ~SubItemPo() { LOG_DEBUG << "~SubItemPo()"; }
 
- public:
-  // ItemType m_itemType; /** 项目类型 **/
-
+public:
   QString m_name = "Item";                         /** 项目名称 **/
   QString m_unit;                                  /** 单位 **/
   quint32 m_decimal = 2;                           /** 小数位数 **/
   CalculateType m_calcType = CalculateType::CT_X1; /** 幅值计算类型 **/
 
-
-
   ItemPtr m_itemPtr;           /** 所属项目组 **/
   RangePtrVect m_rangePtrVect; /** 范围标准 1->n **/
-
 };
 
 QX_REGISTER_HPP_PO(SubItemPo, APo, 0)
 
 typedef QSharedPointer<SubItemPo> SubItemPoPtr;
 
-#endif  // SUBITEMPO_H
+#endif // SUBITEMPO_H

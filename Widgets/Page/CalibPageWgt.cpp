@@ -38,6 +38,9 @@ struct AlgoMeta {
   bool requireFluor;
 };
 
+constexpr double kDefaultLineMin = 0.0;
+constexpr double kDefaultLineMax = 100.0;
+
 static const AlgoMeta kAlgoMeta[] = {
     {QT_TR_NOOP("1.直线拟合"), "1.line.svg", calibfit::FittingAlgo::Linear,
      false},
@@ -422,87 +425,30 @@ void CalibPageWgt::giveUp() {
 
 void CalibPageWgt::onSwitchFitting() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
-  auto &fittingMap = DataSrv::instance().fittingMap();
-
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   if (subItemRow == -1 || sampTypeRow == -1) {
-    QMessageBox::critical(this, tr("错误"),
-                          "数据库错误！无样本数据或子项目数据");
     this->setEnabled(false);
     return;
   }
 
-  // 验证索引有效性
   if (subItemRow >= ptr->m_subItemPtrVect.size() ||
       sampTypeRow >= ptr->m_sampTypePtrVect.size()) {
-    QMessageBox::critical(this, tr("错误"), "数据库错误！索引超出范围！");
     this->setEnabled(false);
     return;
   }
-
-  auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
-  auto fitKey = makeIndexKey(subItemRow, sampTypeRow);
 
   this->setEnabled(true);
 
   FittingPtr fitting = currentFittingPtr();
-  if (!fitting.isNull()) {
-    bindPointsToFitting(fitting);
+  bindPointsToFitting(fitting);
+  displayFittingPointData(fitting);
 
-    ui->wgtGraphics->setFitting(fitting);
-    std::vector<double> xVect, yVect;
-    fitting->getCalibData(xVect, yVect);
-
-    std::size_t k = std::min({xVect.size(), yVect.size(), std::size_t(16)});
-    for (int i = 0; i < k; i++) {
-      m_calibModel->setData(m_calibModel->index(i, 0), xVect[i]);
-      m_calibModel->setData(m_calibModel->index(i, 1), yVect[i]);
-    }
-    for (int i = k; i < m_calibModel->rowCount(); i++) {
-      m_calibModel->setData(m_calibModel->index(i, 0), 0);
-      m_calibModel->setData(m_calibModel->index(i, 1), 0);
-    }
-
-    auto model = fitting->toCalibModel();
-    if (model) {
-      model->setDomain(fitting->m_lineMin, fitting->m_lineMax);
-      model->setPoint(xVect, yVect);
-      const std::string doc = model->toString();
-      ui->textBrowser->setPlainText(
-          QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
-      this->displayFittingModelInfo(fitting);
-
-    } else {
-      calibfit::FittingAlgo algo = calibfit::FittingAlgo::Linear;
-      int algoIdx = ui->cbbFittingAlgo->currentIndex();
-      if (algoIdx >= 0 && algoIdx < m_algoOptions.size())
-        algo = m_algoOptions[algoIdx].algo;
-      // 创建一个新拟合数据
-      fitting.reset(new FittingPo);
-      fitting->m_id = -1;
-      fitting->m_calibMethod = algo;
-      fitting->m_subItemPtr = subItem;
-      fitting->m_sampTypePtr = sampType;
-      fittingMap[fitKey] = fitting;
-      bindPointsToFitting(fitting);
-      // emit valueChange();
-
-      ui->wgtGraphics->clearAll();
-      ui->textBrowser->clear();
-      this->on_btnClearFP_clicked();
-      this->displayFittingModelInfo(nullptr);
-    }
-  }
-
-  int targetIndex = findAlgoIndex(fitting->m_calibMethod);
-  if (targetIndex >= 0) {
-    {
-      QSignalBlocker blocker(ui->cbbFittingAlgo);
-      ui->cbbFittingAlgo->setCurrentIndex(targetIndex);
-    }
-    on_cbbFittingAlgo_currentIndexChanged(targetIndex);
+  const int algoIdx = ui->cbbFittingAlgo->currentIndex();
+  if (algoIdx >= 0 && algoIdx < m_algoOptions.size()) {
+    refreshFittingResultForAlgo(m_algoOptions[algoIdx].algo);
+  } else {
+    displayFittingResult(FittingPtr());
   }
 }
 
@@ -510,30 +456,8 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   if (index < 0 || index >= m_algoOptions.size())
     return;
 
-  // 取出相关重要数据
   const auto &opt = m_algoOptions[index];
-  const auto algo = opt.algo;
-
-  // 取出拟合数据
-  FittingPtr fitting = currentFittingPtr();
-  if (fitting.isNull()) {
-    LOG_DEBUG << "Dont contains fitting data";
-    return;
-  }
-  if (fitting->m_calibMethod == algo) {
-    auto model = fitting->toCalibModel();
-    if (model) {
-      model->setDomain(fitting->m_lineMin, fitting->m_lineMax);
-      const std::string doc = model->toString();
-      ui->textBrowser->setPlainText(
-          QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
-      ui->wgtGraphics->setFitting(fitting);
-    }
-  } else {
-    ui->wgtGraphics->clearAll();
-    ui->textBrowser->clear();
-  }
-
+  refreshFittingResultForAlgo(opt.algo);
   updateFormulaPixmap(opt.iconName);
 }
 
@@ -631,82 +555,150 @@ void CalibPageWgt::initAlgo(DeviceType dev) {
   }
 }
 
-void CalibPageWgt::displayFittingModelInfo(FittingPtr fitPtr) {
-  syncLineRangeControls(fitPtr);
-  if (!fitPtr) {
-    ui->textBrowser->clear();
-    ui->ledBiasR->clear();
-    for (int i = 0; i < m_calibModel->rowCount(); i++) {
-      m_solubilityModel->setData(m_solubilityModel->index(i, 0), 0);
-      m_solubilityModel->setData(m_solubilityModel->index(i, 1), 0);
-      m_solubilityModel->setData(m_solubilityModel->index(i, 2), 0);
-      m_solubilityModel->setData(m_solubilityModel->index(i, 3), 0);
+void CalibPageWgt::displayFittingPointData(const FittingPtr &fitPtr) {
+  const calibfit::FittingAlgo targetAlgo =
+      fitPtr ? fitPtr->m_calibMethod : calibfit::FittingAlgo::Linear;
+  const int algoIndex = findAlgoIndex(targetAlgo);
+  if (algoIndex >= 0 && algoIndex < m_algoOptions.size()) {
+    QSignalBlocker block(ui->cbbFittingAlgo);
+    ui->cbbFittingAlgo->setCurrentIndex(algoIndex);
+    updateFormulaPixmap(m_algoOptions[algoIndex].iconName);
+  } else if (!m_algoOptions.isEmpty()) {
+    QSignalBlocker block(ui->cbbFittingAlgo);
+    ui->cbbFittingAlgo->setCurrentIndex(0);
+    updateFormulaPixmap(m_algoOptions[0].iconName);
+  }
 
-      m_reactivityModel->setData(m_reactivityModel->index(i, 0), 0);
-      m_reactivityModel->setData(m_reactivityModel->index(i, 1), 0);
-      m_reactivityModel->setData(m_reactivityModel->index(i, 2), 0);
-      m_reactivityModel->setData(m_reactivityModel->index(i, 3), 0);
+  syncLineRangeControls(fitPtr);
+
+  std::vector<double> xVect;
+  std::vector<double> yVect;
+  if (fitPtr) {
+    fitPtr->getCalibData(xVect, yVect);
+  }
+
+  const int rowCount = m_calibModel->rowCount();
+  const std::size_t limit = static_cast<std::size_t>(rowCount);
+  const std::size_t pointCount =
+      std::min({xVect.size(), yVect.size(), limit});
+  for (int row = 0; row < rowCount; ++row) {
+    if (static_cast<std::size_t>(row) < pointCount) {
+      m_calibModel->setData(m_calibModel->index(row, 0), xVect[row]);
+      m_calibModel->setData(m_calibModel->index(row, 1), yVect[row]);
+    } else {
+      m_calibModel->setData(m_calibModel->index(row, 0), 0);
+      m_calibModel->setData(m_calibModel->index(row, 1), 0);
     }
+  }
+}
+
+void CalibPageWgt::resetDeviationTables() {
+  if (!m_solubilityModel || !m_reactivityModel)
+    return;
+
+  for (int row = 0; row < m_solubilityModel->rowCount(); ++row) {
+    for (int col = 0; col < m_solubilityModel->columnCount(); ++col) {
+      m_solubilityModel->setData(m_solubilityModel->index(row, col), 0);
+    }
+  }
+  for (int row = 0; row < m_reactivityModel->rowCount(); ++row) {
+    for (int col = 0; col < m_reactivityModel->columnCount(); ++col) {
+      m_reactivityModel->setData(m_reactivityModel->index(row, col), 0);
+    }
+  }
+}
+
+void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
+  if (fitPtr.isNull() || fitPtr->m_calibPara.isEmpty()) {
+    ui->textBrowser->clear();
+    ui->ledBiasR->setText(QStringLiteral("0"));
+    resetDeviationTables();
+    ui->wgtGraphics->clearAll();
     return;
   }
 
   auto model = fitPtr->toCalibModel();
   if (!model) {
-    LOG_INFO << "model is null";
+    ui->textBrowser->clear();
+    ui->ledBiasR->setText(QStringLiteral("0"));
+    resetDeviationTables();
+    ui->wgtGraphics->clearAll();
     return;
   }
 
-  // 1.拟合参数
+  std::vector<double> xVect;
+  std::vector<double> yVect;
+  fitPtr->getCalibData(xVect, yVect);
+  if (!xVect.empty() && xVect.size() == yVect.size())
+    model->setPoint(xVect, yVect);
+
   const std::string doc = model->toString();
-  ui->textBrowser->setPlainText(
-      QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
+  if (doc.empty()) {
+    ui->textBrowser->clear();
+  } else {
+    ui->textBrowser->setPlainText(
+        QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
+  }
 
-  // 2.偏差结果
-  const double value = fitPtr->m_deviationR;
-  ui->ledBiasR->setText(QString::number(value, 'f', 6));
-  for (int i = 0; i < m_calibModel->rowCount(); i++) {
-    auto x = m_calibModel->data(m_calibModel->index(i, 0)).toDouble();
-    auto y = m_calibModel->data(m_calibModel->index(i, 1)).toDouble();
+  double deviation = model->calculate_deviation_r();
+  if (std::isnan(deviation))
+    deviation = 0.0;
+  ui->ledBiasR->setText(QString::number(deviation, 'f', 6));
 
-    if (x == 0 && y == 0) {
-      m_solubilityModel->setData(m_solubilityModel->index(i, 0), 0);
-      m_solubilityModel->setData(m_solubilityModel->index(i, 1), 0);
-      m_solubilityModel->setData(m_solubilityModel->index(i, 2), 0);
-      m_solubilityModel->setData(m_solubilityModel->index(i, 3), 0);
+  resetDeviationTables();
 
-      m_reactivityModel->setData(m_reactivityModel->index(i, 0), 0);
-      m_reactivityModel->setData(m_reactivityModel->index(i, 1), 0);
-      m_reactivityModel->setData(m_reactivityModel->index(i, 2), 0);
-      m_reactivityModel->setData(m_reactivityModel->index(i, 3), 0);
+  const int rowCount =
+      std::min(m_solubilityModel->rowCount(), m_reactivityModel->rowCount());
+  for (int row = 0; row < rowCount; ++row) {
+    if (static_cast<std::size_t>(row) >= xVect.size() ||
+        static_cast<std::size_t>(row) >= yVect.size())
+      break;
+
+    const double x = xVect[static_cast<std::size_t>(row)];
+    const double y = yVect[static_cast<std::size_t>(row)];
+    if (qFuzzyIsNull(x) && qFuzzyIsNull(y))
       continue;
-    }
 
-    auto cx = model->inverse(y);
-    auto cy = model->forward(x);
+    const double cx = model->inverse(y);
+    const double cy = model->forward(x);
 
-    LOG_DEBUG << x << y << cx << cy;
+    auto deviationPercent = [](double actual, double calc) -> QString {
+      if (std::isnan(actual) || std::isnan(calc))
+        return QStringLiteral("0%");
+      if (qFuzzyIsNull(actual) || qFuzzyIsNull(calc))
+        return QStringLiteral("0%");
+      const double higher = actual > calc ? actual : calc;
+      const double lower = actual > calc ? calc : actual;
+      if (qFuzzyIsNull(lower))
+        return QStringLiteral("0%");
+      const double percent = (higher / lower) * 100.0 - 100.0;
+      return QString::number(percent, 'f', 2) + '%';
+    };
 
-    // 防止除零错误
-    double dx = 0.0, dy = 0.0;
-    if (!qFuzzyIsNull(cx)) {
-      dx = (x > cx ? x / cx : cx / x) * 100 - 100;
-    }
-    if (!qFuzzyIsNull(cy)) {
-      dy = (y > cy ? y / cy : cy / y) * 100 - 100;
-    }
+    const QString dxStr = deviationPercent(x, cx);
+    const QString dyStr = deviationPercent(y, cy);
 
-    QString dxStr = QString::number(dx, 'f', 2) + '%';
-    QString dyStr = QString::number(dy, 'f', 2) + '%';
+    m_solubilityModel->setData(m_solubilityModel->index(row, 0), y);
+    m_solubilityModel->setData(m_solubilityModel->index(row, 1), x);
+    m_solubilityModel->setData(m_solubilityModel->index(row, 2), cx);
+    m_solubilityModel->setData(m_solubilityModel->index(row, 3), dxStr);
 
-    m_solubilityModel->setData(m_solubilityModel->index(i, 0), y);
-    m_solubilityModel->setData(m_solubilityModel->index(i, 1), x);
-    m_solubilityModel->setData(m_solubilityModel->index(i, 2), cx);
-    m_solubilityModel->setData(m_solubilityModel->index(i, 3), dxStr);
+    m_reactivityModel->setData(m_reactivityModel->index(row, 0), x);
+    m_reactivityModel->setData(m_reactivityModel->index(row, 1), y);
+    m_reactivityModel->setData(m_reactivityModel->index(row, 2), cy);
+    m_reactivityModel->setData(m_reactivityModel->index(row, 3), dyStr);
+  }
 
-    m_reactivityModel->setData(m_reactivityModel->index(i, 0), x);
-    m_reactivityModel->setData(m_reactivityModel->index(i, 1), y);
-    m_reactivityModel->setData(m_reactivityModel->index(i, 2), cy);
-    m_reactivityModel->setData(m_reactivityModel->index(i, 3), dyStr);
+  ui->wgtGraphics->setFitting(fitPtr);
+}
+
+void CalibPageWgt::refreshFittingResultForAlgo(calibfit::FittingAlgo algo) {
+  FittingPtr fitting = currentFittingPtr();
+  if (!fitting.isNull() && !fitting->m_calibPara.isEmpty() &&
+      fitting->m_calibMethod == algo) {
+    displayFittingResult(fitting);
+  } else {
+    displayFittingResult(FittingPtr());
   }
 }
 
@@ -742,7 +734,7 @@ FittingPtr CalibPageWgt::currentFittingPtr() {
   // 验证索引有效性
   if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size() ||
       sampTypeRow < 0 || sampTypeRow >= ptr->m_sampTypePtrVect.size()) {
-    QMessageBox::warning(this, tr("错误"), tr("索引超出范围！"));
+    // QMessageBox::warning(this, tr("错误"), tr("索引超出范围！"));
     return nullptr;
   }
 
@@ -891,8 +883,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   }
 
   this->syncCalibTableToFitting(fitting, fitKey);
-  this->displayFittingModelInfo(fitting);
-  ui->wgtGraphics->setFitting(fitting);
+  this->displayFittingPointData(fitting);
+  this->refreshFittingResultForAlgo(algo);
 
   emit valueChange();
 }
@@ -980,9 +972,10 @@ void CalibPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
 void CalibPageWgt::syncLineRangeControls(const FittingPtr &fitPtr) {
   QSignalBlocker blockMin(ui->sbxLineMin);
   QSignalBlocker blockMax(ui->sbxLineMax);
-  const double minValue = fitPtr.isNull() ? 0.0 : fitPtr->m_lineMin;
+  const double minValue =
+      fitPtr.isNull() ? kDefaultLineMin : fitPtr->m_lineMin;
   const double rawMax =
-      fitPtr.isNull() ? 0.0 : static_cast<double>(fitPtr->m_lineMax);
+      fitPtr.isNull() ? kDefaultLineMax : static_cast<double>(fitPtr->m_lineMax);
   const double maxValue = std::max(minValue, rawMax);
   const int minRounded = static_cast<int>(std::lround(minValue));
   const int maxRounded = static_cast<int>(std::lround(maxValue));
