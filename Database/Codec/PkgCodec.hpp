@@ -84,7 +84,8 @@ public:
                        inBase45.size(), /*expectEnc=*/1, decoded)) {
       return false;
     }
-    return frameToProtoDynamic(decoded.data(), decoded.size(), outProto);
+    return frameToProtoDynamic(decoded.data(), decoded.size(), outProto,
+                               /*expectEnc=*/1);
   }
 
   // 生成 “卡片（无外层编码）” 二进制
@@ -217,6 +218,7 @@ private:
     }
     return true;
   }
+
   static bool readVarint32(const uint8_t *data, size_t size, size_t &off,
                            uint32_t &val) {
     val = 0;
@@ -539,6 +541,10 @@ private:
       m_last = Err::DecompressFail;
       return false;
     }
+    if (raw.size != rawSize) {
+      m_last = Err::RawSizeMismatch;
+      return false;
+    }
 
     // 反序列化
     if (!m_backend.deserializeProto(ConstBuffer{raw.data, raw.size},
@@ -549,7 +555,6 @@ private:
     return true;
   }
 };
-
 
 } // namespace pkg
 } // namespace item_io

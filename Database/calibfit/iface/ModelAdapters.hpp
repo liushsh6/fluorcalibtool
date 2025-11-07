@@ -13,6 +13,100 @@
 #include "ModelFactory.hpp"
 #include "fitting.pb.h"
 
+namespace calibfit {
+
+// ------------------------------------------------------------
+// 共用基类：不关心“如何创建模型”和“Proto 桥接”，只做：
+// - 维护 algo / 域
+// - 提供 forward/inverse
+// - 统一 toString()
+// - 统一 calculate_deviation_r()（通过派生类提供的 points 视图）
+// - 持有非拥有型 ICalibModel*（由派生类管理其生命周期）
+// ------------------------------------------------------------
+class ModelAdapterBase {
+public:
+  ModelAdapterBase() = default;
+  virtual ~ModelAdapterBase() = default;
+
+  FittingAlgo algo() const { return m_algo; }
+
+  // 线性工作域
+  void setDomain(double x_min, double x_max) {
+    if (m_model)
+      m_model->set_linear_domain(x_min, x_max);
+    m_dom_lo = x_min;
+    m_dom_hi = x_max;
+  }
+  void getDomain(double &x_min, double &x_max) const {
+    x_min = m_dom_lo;
+    x_max = m_dom_hi;
+  }
+
+  // 计算/评估
+  double forward(double x) const {
+    return m_model ? m_model->forward(x) : std::nan("");
+  }
+  double inverse(double y) const {
+    return m_model ? m_model->inverse(y) : std::nan("");
+  }
+
+  // 统一计算 R（派生类只需实现 points_view 提供 x/y/n 三元组）
+  double calculate_deviation_r() const {
+    if (!m_model)
+      return std::nan("");
+    const double *x = nullptr, *y = nullptr;
+    std::size_t n = 0;
+    if (!points_view(x, y, n) || !x || !y || n < 2)
+      return std::nan("");
+    double R = std::nan("");
+    if (!m_model->calculateDeviationR(x, y, n, R))
+      return std::nan("");
+    return R;
+  }
+
+  // 可视文本
+  std::string toString() const {
+    if (!m_model)
+      return {};
+#if !defined(PB_PROTO_HEADER_VERSION)
+    // PC：先尝试小缓冲，再扩大
+    std::string s;
+    s.resize(1024);
+    if (!m_model->to_chars(s.data(), s.size())) {
+      std::vector<char> buf(4096, '\0');
+      if (!m_model->to_chars(buf.data(), buf.size()))
+        return {};
+      return std::string(buf.data());
+    }
+    s.resize(std::strlen(s.c_str()));
+    return s;
+#else
+    // MCU：为了零堆内存，禁用文本导出（返回空）。
+    return std::string();
+#endif
+  }
+
+protected:
+  // 由派生类调用：设置当前模型指针和算法类型
+  void set_model(ICalibModel *p, FittingAlgo a) {
+    m_model = p;
+    m_algo = a;
+    if (m_model)
+      m_model->set_linear_domain(m_dom_lo, m_dom_hi);
+  }
+
+  // 由派生类实现：提供 (x,y,n) 视图（不拷贝）
+  virtual bool points_view(const double *&x, const double *&y,
+                           std::size_t &n) const = 0;
+
+protected:
+  FittingAlgo m_algo = FittingAlgo::Linear;
+  ICalibModel *m_model = nullptr; // 非拥有型
+  double m_dom_lo = 0.0, m_dom_hi = 0.0;
+};
+
+} // namespace calibfit
+
 #if !defined(PB_PROTO_HEADER_VERSION)
 // ---------------- PC（protobuf, 允许堆内存） ----------------
 #include <google/protobuf/descriptor.h>
@@ -21,7 +115,7 @@
 
 namespace calibfit {
 
-class PcModelAdapter {
+class PcModelAdapter : public ModelAdapterBase {
 public:
   using ProtoFitting = fluor::Fitting;
 
@@ -29,10 +123,10 @@ public:
 
   // NOTE: 先默认构造，再用 ICalibModel::deserialize(bytes) 注入参数
   bool create(FittingAlgo algo, std::vector<uint8_t> calibPara) {
-    m_algo = algo;
-    m_model.reset();
-    if (!ModelFactory::create_unique(m_model, algo))
+    m_model_ptr.reset();
+    if (!ModelFactory::create_unique(m_model_ptr, algo))
       return false;
+    set_model(m_model_ptr.get(), algo);
     if (calibPara.empty())
       return true;
     return m_model->deserialize(calibPara.data(), calibPara.size());
@@ -41,10 +135,11 @@ public:
   // 从 Proto 读取：通过 reflection 取 oneof(params) 里实际消息 → 序列化成字节 →
   // model->deserialize(bytes)
   bool createFromProto(const ProtoFitting &pf) {
-    m_algo = static_cast<FittingAlgo>(pf.method());
-    m_model.reset();
-    if (!ModelFactory::create_unique(m_model, m_algo))
+    const FittingAlgo algo = static_cast<FittingAlgo>(pf.method());
+    m_model_ptr.reset();
+    if (!ModelFactory::create_unique(m_model_ptr, algo))
       return false;
+    set_model(m_model_ptr.get(), algo);
 
     // 反射定位 oneof "params" 的当前字段
     const auto *desc = pf.GetDescriptor();
@@ -57,16 +152,12 @@ public:
       return false;
     if (fld->cpp_type() != google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE)
       return false;
-
-    const google::protobuf::Message &msg = refl->GetMessage(pf, fld);
-    const int need = static_cast<int>(msg.ByteSizeLong());
-    if (need <= 0)
+    const auto &submsg = refl->GetMessage(pf, fld);
+    std::string blob = submsg.SerializeAsString();
+    if (blob.empty() && submsg.ByteSizeLong() > 0)
       return false;
-
-    std::vector<uint8_t> blob(need);
-    if (!msg.SerializeToArray(blob.data(), need))
-      return false;
-    if (!m_model->deserialize(blob.data(), blob.size()))
+    if (!m_model->deserialize(reinterpret_cast<const uint8_t *>(blob.data()),
+                              blob.size()))
       return false;
     setDomain(pf.linemin(), pf.linemax());
     return true;
@@ -78,12 +169,12 @@ public:
     if (!m_model)
       return false;
 
-    // 1) 拿“参数字节”
+    // 1) 参数字节
     std::vector<uint8_t> blob;
     if (!serialize(blob))
       return false;
 
-    // 2) 选字段名（仅一次性小表，不是“模型注册”）
+    // 2) 字段名（仅一次性小表，不是“模型注册”）
     const char *field = field_name_for_algo(m_algo);
     if (!field)
       return false;
@@ -94,30 +185,32 @@ public:
     const auto *one = desc->FindOneofByName("params");
     if (!one)
       return false;
-
     const auto *fld = desc->FindFieldByName(field);
-    if (!fld || fld->containing_oneof() != one)
-      return false;
-    if (fld->cpp_type() != google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE)
+    if (!fld || fld->containing_oneof() != one ||
+        fld->cpp_type() != google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE)
       return false;
 
-    pf.Clear(); // 清空旧 oneof
-    pf.set_method(static_cast<int>(m_algo));
+    pf.Clear();
+    pf.set_method(static_cast<int32_t>(m_algo));
     pf.set_linemin(static_cast<float>(m_dom_lo));
     pf.set_linemax(static_cast<float>(m_dom_hi));
+
     google::protobuf::Message *sub = refl->MutableMessage(&pf, fld);
+    if (!sub)
+      return false;
     return sub->ParseFromArray(blob.data(), static_cast<int>(blob.size()));
   }
 
+  // 拟合：拷贝点到内部缓存，避免外部生命周期问题
   bool fit(FittingAlgo algo, const std::vector<double> &x,
            const std::vector<double> &y) {
     if (x.size() != y.size() || x.empty())
       return false;
     if (!m_model || m_algo != algo) {
-      m_model.reset();
-      if (!ModelFactory::create_unique(m_model, algo))
+      m_model_ptr.reset();
+      if (!ModelFactory::create_unique(m_model_ptr, algo))
         return false;
-      m_algo = algo;
+      set_model(m_model_ptr.get(), algo);
     }
     m_x = x;
     m_y = y;
@@ -135,60 +228,25 @@ public:
     return true;
   }
 
-  // NOTE: 这是“修改状态”的操作，必须是非 const
   bool deserialize(const std::vector<uint8_t> &inBytes) {
     if (!m_model)
       return false;
     return m_model->deserialize(inBytes.data(), inBytes.size());
   }
 
-  void setDomain(double x_min, double x_max) {
-    if (m_model)
-      m_model->set_linear_domain(x_min, x_max);
-    m_dom_lo = x_min;
-    m_dom_hi = x_max;
-  }
-  void getDomain(double &x_min, double &x_max) const {
-    x_min = m_dom_lo;
-    x_max = m_dom_hi;
-  }
-
-  double forward(double x) const {
-    return m_model ? m_model->forward(x) : std::nan("");
-  }
-  double inverse(double y) const {
-    return m_model ? m_model->inverse(y) : std::nan("");
-  }
-
+  // 提供点集
   void setPoint(const std::vector<double> &x, const std::vector<double> &y) {
     m_x = x;
     m_y = y;
   }
 
-  double calculate_deviation_r() const {
-    if (!m_model || m_x.size() != m_y.size() || m_x.size() < 2)
-      return std::nan("");
-    double R = std::nan("");
-
-    if (!m_model->calculateDeviationR(m_x.data(), m_y.data(), m_x.size(), R))
-      return std::nan("");
-    return R;
-  }
-
-  std::string toString() const {
-    if (!m_model)
-      return {};
-    std::string s;
-    s.resize(1024);
-    if (!m_model->to_chars(s.data(), s.size())) {
-      std::vector<char> buf(4096, '\0');
-      if (!m_model->to_chars(buf.data(), buf.size()))
-        return {};
-      return std::string(buf.data());
-    }
-    s.resize(std::strlen(s.c_str()));
-    return s;
-  }
+  // 兼容旧接口命名
+  using ModelAdapterBase::calculate_deviation_r;
+  using ModelAdapterBase::forward;
+  using ModelAdapterBase::getDomain;
+  using ModelAdapterBase::inverse;
+  using ModelAdapterBase::setDomain;
+  using ModelAdapterBase::toString;
 
 private:
   // 仅负责映射“算法 → oneof 字段名”，不是“模型注册”（不涉及类型/构造）
@@ -225,11 +283,19 @@ private:
     }
   }
 
+  bool points_view(const double *&x, const double *&y,
+                   std::size_t &n) const override {
+    if (m_x.size() != m_y.size() || m_x.empty())
+      return false;
+    x = m_x.data();
+    y = m_y.data();
+    n = m_x.size();
+    return true;
+  }
+
 private:
-  FittingAlgo m_algo = FittingAlgo::Linear;
-  std::unique_ptr<ICalibModel> m_model;
+  std::unique_ptr<ICalibModel> m_model_ptr;
   std::vector<double> m_x, m_y;
-  double m_dom_lo = 0.0, m_dom_hi = 0.0;
 };
 
 } // namespace calibfit
@@ -244,96 +310,101 @@ extern "C" {
 
 namespace calibfit {
 
-class McuModelAdapter {
+class McuModelAdapter : public ModelAdapterBase {
 public:
   using ProtoFitting = fluor_Fitting;
 
-  McuModelAdapter() : m_model(nullptr) {}
+  McuModelAdapter() : m_model_raw(nullptr) {}
 
   // 先默认构造，再用 ICalibModel::deserialize 注入字节
   bool create(FittingAlgo algo, const uint8_t *bytes, std::size_t n) {
-    m_algo = algo;
-    m_model = nullptr;
-    if (!ModelFactory::create_inplace(m_storage, m_model, algo))
+    m_model_raw = nullptr;
+    if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
       return false;
+    set_model(m_model_raw, algo);
     if (bytes && n)
       return m_model->deserialize(bytes, n);
     return true;
   }
 
-  // 从 nanopb Fitting(oneof) 读取：把 union 的具体 ParamsXxx pb_encode
-  // 成“参数字节” → model->deserialize
+  // 从 nanopb Fitting 读取：取 which_params 对应的 ParamsXxx → 序列化成字节 →
+  // model->deserialize(bytes)
   bool createFromProto(const ProtoFitting &pf) {
-    m_algo = static_cast<FittingAlgo>(pf.method);
-    m_model = nullptr;
-    if (!ModelFactory::create_inplace(m_storage, m_model, m_algo))
+    const FittingAlgo algo = static_cast<FittingAlgo>(pf.method);
+    m_model_raw = nullptr;
+    if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
       return false;
+    set_model(m_model_raw, algo);
 
     uint8_t buf[Limits::max_proto_bytes]{};
     pb_ostream_t os = pb_ostream_from_buffer(buf, sizeof(buf));
 
     const pb_field_t *fields = nullptr;
     const void *src = nullptr;
-    switch (pf.which_params) {
-    case fluor_Fitting_linear_tag:
+
+    switch (algo) {
+    case FittingAlgo::Linear:
       fields = fluor_ParamsLinear_fields;
       src = &pf.params.linear;
       break;
-    case fluor_Fitting_log_tag:
+    case FittingAlgo::Log:
       fields = fluor_ParamsLog_fields;
       src = &pf.params.log;
       break;
-    case fluor_Fitting_exp_tag:
+    case FittingAlgo::Exp:
       fields = fluor_ParamsExp_fields;
       src = &pf.params.exp;
       break;
-    case fluor_Fitting_power_tag:
+    case FittingAlgo::Power:
       fields = fluor_ParamsPower_fields;
       src = &pf.params.power;
       break;
-    case fluor_Fitting_hill_tag:
+    case FittingAlgo::Hill:
       fields = fluor_ParamsHill_fields;
       src = &pf.params.hill;
       break;
-    case fluor_Fitting_logist3p_tag:
+    case FittingAlgo::Logist3P:
       fields = fluor_ParamsLogist3P_fields;
       src = &pf.params.logist3p;
       break;
-    case fluor_Fitting_logist4p_tag:
+    case FittingAlgo::Logist4P:
       fields = fluor_ParamsLogist4P_fields;
       src = &pf.params.logist4p;
       break;
-    case fluor_Fitting_logist5p_tag:
+    case FittingAlgo::Logist5P:
       fields = fluor_ParamsLogist5P_fields;
       src = &pf.params.logist5p;
       break;
-    case fluor_Fitting_exp5p_tag:
+    case FittingAlgo::Exp5P:
       fields = fluor_ParamsExp5P_fields;
       src = &pf.params.exp5p;
       break;
-    case fluor_Fitting_mmf_tag:
+    case FittingAlgo::MMF:
       fields = fluor_ParamsMMF_fields;
       src = &pf.params.mmf;
       break;
-    case fluor_Fitting_poly_tag:
+    case FittingAlgo::Poly:
       fields = fluor_ParamsPoly_fields;
       src = &pf.params.poly;
       break;
-    case fluor_Fitting_multiline_tag:
+    case FittingAlgo::MultiLine:
       fields = fluor_ParamsMultiLine_fields;
       src = &pf.params.multiline;
       break;
-    case fluor_Fitting_spline_tag:
+    case FittingAlgo::SplineCubic:
       fields = fluor_ParamsSplineCubic_fields;
       src = &pf.params.spline;
       break;
     default:
       return false;
     }
+
     if (!pb_encode(&os, fields, src))
       return false;
-    if (!m_model->deserialize(buf, os.bytes_written))
+    size_t bytes_written = os.bytes_written;
+    if (!m_model->deserialize(buf, bytes_written))
       return false;
+
     setDomain(pf.linemin, pf.linemax);
     return true;
   }
@@ -436,10 +507,10 @@ public:
     if (!x || !y || n == 0)
       return false;
     if (!m_model || m_algo != algo) {
-      m_model = nullptr;
-      if (!ModelFactory::create_inplace(m_storage, m_model, algo))
+      m_model_raw = nullptr;
+      if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
         return false;
-      m_algo = algo;
+      set_model(m_model_raw, algo);
     }
     const double *xd = reinterpret_cast<const double *>(x);
     const double *yd = reinterpret_cast<const double *>(y);
@@ -462,49 +533,38 @@ public:
     return m_model->deserialize(bytes, n);
   }
 
-  void setDomain(double x_min, double x_max) {
-    if (m_model)
-      m_model->set_linear_domain(x_min, x_max);
-    m_dom_lo = x_min;
-    m_dom_hi = x_max;
-  }
-  void getDomain(double &x_min, double &x_max) const {
-    x_min = m_dom_lo;
-    x_max = m_dom_hi;
-  }
-
-  double forward(double x) const {
-    return m_model ? m_model->forward(x) : std::nan("");
-  }
-  double inverse(double y) const {
-    return m_model ? m_model->inverse(y) : std::nan("");
-  }
-
+  // 提供点集视图（不拷贝）
   void setPoint(const uint8_t *x, const uint8_t *y, std::size_t n) {
     m_x = reinterpret_cast<const double *>(x);
     m_y = reinterpret_cast<const double *>(y);
     m_n = n;
   }
 
-  double calculate_deviation_r() const {
-    if (!m_model || !m_x || !m_y || m_n < 2)
-      return std::nan("");
-    double R = std::nan("");
-    if (!m_model->calculateDeviationR(m_x, m_y, m_n, R))
-      return std::nan("");
-    return R;
+  // 兼容旧接口命名
+  using ModelAdapterBase::calculate_deviation_r;
+  using ModelAdapterBase::forward;
+  using ModelAdapterBase::getDomain;
+  using ModelAdapterBase::inverse;
+  using ModelAdapterBase::setDomain;
+  using ModelAdapterBase::toString;
+
+private:
+  bool points_view(const double *&x, const double *&y,
+                   std::size_t &n) const override {
+    if (!m_x || !m_y || m_n < 1)
+      return false;
+    x = m_x;
+    y = m_y;
+    n = m_n;
+    return true;
   }
 
 private:
-  FittingAlgo m_algo = FittingAlgo::Linear;
   typename ModelFactory::Storage m_storage{};
-  ICalibModel *m_model = nullptr;
-
+  ICalibModel *m_model_raw = nullptr; // 与 base 的 m_model 同步
   const double *m_x = nullptr;
   const double *m_y = nullptr;
   std::size_t m_n = 0;
-
-  double m_dom_lo = 0.0, m_dom_hi = 0.0;
 };
 
 } // namespace calibfit
