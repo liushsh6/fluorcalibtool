@@ -68,7 +68,7 @@ template <> void register_class(QxClass<ItemPo> &t) {
 
   t.data(&ItemPo::m_isRemoveBase, "is_remove_base");
   t.data(&ItemPo::m_incubationTime, "incubation_time");
-  t.data(&ItemPo::m_peakAlgor, "peak_calc_methon");
+  t.data(&ItemPo::m_peakAlgor, "peak_calc_method");
 
   t.data(&ItemPo::m_isToTop, "is_to_top");
   t.data(&ItemPo::m_topThreshold, "top_threshold");

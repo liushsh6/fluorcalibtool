@@ -39,10 +39,6 @@ class SubItemWgt : public QWidget {
 
   void on_btnMinus_clicked();
 
-  void on_dsbxLineMin_valueChanged(double arg1);
-
-  void on_dsbxLineMax_valueChanged(double arg1);
-
  private:
   Ui::SubItemWgt *ui;
 

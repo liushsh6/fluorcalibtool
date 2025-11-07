@@ -73,7 +73,7 @@ public:
     const double xmed = Xbuf[m / 2];
 
     double d = 1.5;                // 初始陡峭度
-    d = std::clamp(d, 1e-3, 10.0); // 合理范围
+    d = clamp_value(d, 1e-3, 10.0); // 合理范围
     double b = std::pow(xmed, d);  // 让 s=0.5 时落在中位附近
     b = std::max(b, 1e-12);
 
@@ -90,7 +90,7 @@ public:
         return std::numeric_limits<double>::quiet_NaN();
       double lnxi = std::log(xi);
       double u = d * lnxi;            // u = d ln x
-      u = std::clamp(u, -50.0, 50.0); // 限幅避免溢出
+      u = clamp_value(u, -50.0, 50.0); // 限幅避免溢出
       double t = std::exp(u);         // t = x^d
       double den = b + t;
       if (!(den > 0.0))
@@ -174,7 +174,7 @@ public:
 
         const double lnxi = std::log(xi);
         double u = d * lnxi;
-        u = std::clamp(u, -50.0, 50.0);
+        u = clamp_value(u, -50.0, 50.0);
         const double t = std::exp(u); // x^d
         const double den = b + t;
         if (!(den > 0.0))
@@ -308,7 +308,7 @@ public:
       x = domain_high();
 
     double u = d * std::log(x);
-    u = std::clamp(u, -50.0, 50.0);
+    u = clamp_value(u, -50.0, 50.0);
     const double t = std::exp(u); // x^d
     const double den = b + t;
     if (!(den > 0.0))

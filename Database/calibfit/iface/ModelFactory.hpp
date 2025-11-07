@@ -7,10 +7,11 @@
 #include <memory>
 #endif
 
-#include "FittingEnumDef.hpp"
-#include "ICalibModel.hpp"
-#include "PbAdapters.hpp"
 #include "../models/1.LinearModel.hpp"
+#include "../models/10.MMFModel.hpp"
+#include "../models/11.PolyModel.hpp"
+#include "../models/12.MultiLineModel.hpp"
+#include "../models/13.SplineCubicModel.hpp"
 #include "../models/2.LogModel.hpp"
 #include "../models/3.ExpModel.hpp"
 #include "../models/4.PowerModel.hpp"
@@ -19,10 +20,9 @@
 #include "../models/7.Logist4PModel.hpp"
 #include "../models/8.Logist5PModel.hpp"
 #include "../models/9.Exp5PModel.hpp"
-#include "../models/10.MMFModel.hpp"
-#include "../models/11.PolyModel.hpp"
-#include "../models/12.MultiLineModel.hpp"
-#include "../models/13.SplineCubicModel.hpp"
+#include "FittingEnumDef.hpp"
+#include "ICalibModel.hpp"
+#include "PbAdapters.hpp"
 #include "fitting.pb.h" // fluor::Fitting (PC) or fluor_Fitting (MCU)
 
 namespace calibfit {
@@ -219,6 +219,7 @@ struct ModelFactory {
       return false;
     return fn(&where, out, ByteSpan{bytes, n});
   }
+
   template <typename ByteContainer>
   static bool create_inplace(Storage &where, ICalibModel *&out,
                              FittingAlgo algo, const ByteContainer &blob) {
@@ -226,6 +227,7 @@ struct ModelFactory {
         blob.size() ? reinterpret_cast<const uint8_t *>(&blob[0]) : nullptr;
     return create_inplace(where, out, algo, p, blob.size());
   }
+
   // MCU：正确销毁（通过虚函数 algo() 选择派生析构）
   static void destroy_inplace(ICalibModel *&p) {
     if (!p)
@@ -264,6 +266,7 @@ struct ModelFactory {
       return false;
     return fn(out, ByteSpan{bytes, n});
   }
+
   template <typename ByteContainer>
   static bool create_unique(std::unique_ptr<ICalibModel> &out, FittingAlgo algo,
                             const ByteContainer &blob) {

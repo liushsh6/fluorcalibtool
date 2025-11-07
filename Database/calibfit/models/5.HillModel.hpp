@@ -51,7 +51,7 @@ public:
         return std::numeric_limits<double>::quiet_NaN();
       // 稳定式： s = 1/(1+exp(b*(ln c - ln x))) ∈ (0,1)
       double t = b * (std::log(c) - std::log(xi));
-      t = std::clamp(t, -50.0, 50.0);
+      t = clamp_value(t, -50.0, 50.0);
       double s = 1.0 / (1.0 + std::exp(t));
       return a * s;
     };
@@ -131,7 +131,7 @@ public:
 
         // 计算 f, s, 以及对 (a,b,c) 的导数
         double t = b * (std::log(c) - std::log(xi));
-        t = std::clamp(t, -50.0, 50.0);
+        t = clamp_value(t, -50.0, 50.0);
         const double et = std::exp(t);
         const double s = 1.0 / (1.0 + et); // s in (0,1)
         const double f = a * s;
@@ -239,7 +239,7 @@ public:
     if (!(x > 0.0))
       return 0.0;
     const double t = b * (std::log(c) - std::log(x));
-    const double tc = std::clamp(t, -50.0, 50.0);
+    const double tc = clamp_value(t, -50.0, 50.0);
     const double s = 1.0 / (1.0 + std::exp(tc));
     return a * s;
   }

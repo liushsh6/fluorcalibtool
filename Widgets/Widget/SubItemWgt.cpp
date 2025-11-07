@@ -102,8 +102,6 @@ void SubItemWgt::loadDataFromPtr() {
   ui->letUnit->setText(m_ptr->m_unit);
   ui->cbbDecimal->setCurrentIndex(static_cast<int>(m_ptr->m_decimal));
   ui->cbbCalcType->setCurrentIndex(static_cast<int>(m_ptr->m_calcType));
-  ui->dsbxLineMin->setValue(m_ptr->m_lineMin);
-  ui->dsbxLineMax->setValue(m_ptr->m_lineMax);
 
   loadRangeModel();
 
@@ -122,21 +120,8 @@ void SubItemWgt::createLiveBindings() {
         Qt::UniqueConnection);
   };
 
-  auto bindSpinDouble = [this](QDoubleSpinBox *sb, float SubItemPo::*member) {
-    connect(
-        sb, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-        [this, member](double v) {
-          if (m_blockSignal || !m_ptr) return;
-          m_ptr.data()->*member = v;
-          emit valueChange();
-        },
-        Qt::UniqueConnection);
-  };
-
   bindText(ui->letName, &SubItemPo::m_name);
   bindText(ui->letUnit, &SubItemPo::m_unit);
-  bindSpinDouble(ui->dsbxLineMin, &SubItemPo::m_lineMin);
-  bindSpinDouble(ui->dsbxLineMax, &SubItemPo::m_lineMax);
 
   connect(
       ui->cbbDecimal, qOverload<int>(&QComboBox::currentIndexChanged), this,
@@ -217,12 +202,4 @@ void SubItemWgt::on_btnMinus_clicked() {
 
   ui->tableVRange->setRowHidden(m_ptr->m_rangePtrVect.size(), true);
   emit valueChange();
-}
-
-void SubItemWgt::on_dsbxLineMin_valueChanged(double arg1) {
-  ui->dsbxLineMax->setMinimum(arg1);
-}
-
-void SubItemWgt::on_dsbxLineMax_valueChanged(double arg1) {
-  ui->dsbxLineMin->setMaximum(arg1);
 }

@@ -10,8 +10,8 @@
 #include <array>
 #include <string>
 
-#include "../Po/FittingPo.h"
 #include "../Po/FittPointPo.h"
+#include "../Po/FittingPo.h"
 #include "../Po/ItemPo.h"
 #include "../Po/PeakPo.h"
 #include "../Po/RangePo.h"
@@ -84,8 +84,6 @@ private:
       sub_msg->set_unit(toStdString(subPtr->m_unit));
       sub_msg->set_decimal(static_cast<int32_t>(subPtr->m_decimal));
       sub_msg->set_calctype(static_cast<int32_t>(subPtr->m_calcType));
-      sub_msg->set_linemin(static_cast<float>(subPtr->m_lineMin));
-      sub_msg->set_linemax(static_cast<float>(subPtr->m_lineMax));
       fillRanges(subPtr->m_rangePtrVect, sub_msg);
     }
   }
@@ -254,13 +252,12 @@ private:
     if (!dispatch)
       return false;
     payload.clear_params();
-    return dispatch->store(
-        payload, reinterpret_cast<const uint8_t *>(blob.constData()),
-        static_cast<int>(blob.size()));
+    return dispatch->store(payload,
+                           reinterpret_cast<const uint8_t *>(blob.constData()),
+                           static_cast<int>(blob.size()));
   }
   static bool loadModelFromProto(const fluor::Fitting &payload,
-                                 calibfit::FittingAlgo &algo,
-                                 QByteArray &out) {
+                                 calibfit::FittingAlgo &algo, QByteArray &out) {
     const auto *dispatch = findByCase(payload.params_case());
     if (!dispatch)
       return false;
@@ -281,17 +278,17 @@ private:
     for (const auto &payload : package.fittings()) {
       auto fit = QSharedPointer<FittingPo>::create();
       fit->m_id = -1;
-      fit->m_calibMethon = static_cast<calibfit::FittingAlgo>(payload.methon());
+      fit->m_calibMethod = static_cast<calibfit::FittingAlgo>(payload.method());
 
-      calibfit::FittingAlgo algo = fit->m_calibMethon;
+      calibfit::FittingAlgo algo = fit->m_calibMethod;
       QByteArray params;
       if (loadModelFromProto(payload, algo, params)) {
-        fit->m_calibMethon = algo;
+        fit->m_calibMethod = algo;
         fit->m_calibPara = params;
       } else {
 #ifdef QT_CORE_LIB
         qWarning() << "hydrateFittings: loadModelFromProto failed for algo"
-                   << int(fit->m_calibMethon);
+                   << int(fit->m_calibMethod);
 #endif
         fit->m_calibPara.clear();
       }
@@ -305,6 +302,8 @@ private:
       if (sampIdx >= 0 && sampIdx < sampTypes.size())
         fit->m_sampTypePtr = sampTypes.at(sampIdx);
 
+      fit->m_lineMin = payload.linemin();
+      fit->m_lineMax = payload.linemax();
       fit->m_fittingPointVect.clear();
       fit->m_fittingPointVect.reserve(payload.points_size());
       for (const auto &point_msg : payload.points()) {
@@ -342,8 +341,6 @@ private:
     sub->m_unit = toQString(sub_msg.unit());
     sub->m_decimal = static_cast<quint32>(sub_msg.decimal());
     sub->m_calcType = static_cast<CalculateType>(sub_msg.calctype());
-    sub->m_lineMin = sub_msg.linemin();
-    sub->m_lineMax = sub_msg.linemax();
     sub->m_itemPtr = owner;
     hydrateRanges(sub_msg, sub);
     return sub;
@@ -413,25 +410,27 @@ private:
       if (fitPtr.isNull())
         continue;
       auto *payload = package->add_fittings();
-      payload->set_methon(static_cast<int32_t>(fitPtr->m_calibMethon));
+      payload->set_method(static_cast<int32_t>(fitPtr->m_calibMethod));
       const int subIndex = subItemIndex(item, fitPtr->m_subItemPtr);
       payload->set_sub_item_index(subIndex);
       const int sampIndex = sampTypeIndex(item, fitPtr->m_sampTypePtr);
       payload->set_samp_type_index(sampIndex);
+      payload->set_linemin(fitPtr->m_lineMin);
+      payload->set_linemax(fitPtr->m_lineMax);
       fillPoints(fitPtr->m_fittingPointVect, payload);
       if (!fitPtr->m_calibPara.isEmpty()) {
-        if (!storeModelToProto(fitPtr->m_calibMethon, fitPtr->m_calibPara,
+        if (!storeModelToProto(fitPtr->m_calibMethod, fitPtr->m_calibPara,
                                *payload)) {
 #ifdef QT_CORE_LIB
           qWarning() << "appendFittings: storeModelToProto failed for algo"
-                     << int(fitPtr->m_calibMethon);
+                     << int(fitPtr->m_calibMethod);
 #endif
           payload->clear_params();
         }
       } else {
         payload->clear_params();
       }
-      payload->set_methon(static_cast<int32_t>(fitPtr->m_calibMethon));
+      payload->set_method(static_cast<int32_t>(fitPtr->m_calibMethod));
     }
   }
 

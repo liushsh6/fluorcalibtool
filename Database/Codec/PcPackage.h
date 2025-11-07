@@ -2,7 +2,6 @@
 #include "Backends.hpp"
 #include "PkgCodec.hpp"
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace item_io {
@@ -23,10 +22,9 @@ public:
   bool qrBytesToProto(const std::vector<uint8_t> &inBase45,
                       ProtoMessage &outProto) {
     ProtoMessage proto;
-    if (!m_codec.qrToProto(
-            std::string_view(reinterpret_cast<const char *>(inBase45.data()),
-                             inBase45.size()),
-            proto))
+    const std::string payload(
+        reinterpret_cast<const char *>(inBase45.data()), inBase45.size());
+    if (!m_codec.qrToProto(payload, proto))
       return false;
     outProto = std::move(proto);
     return true;

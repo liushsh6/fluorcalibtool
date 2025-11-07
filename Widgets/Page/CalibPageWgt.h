@@ -62,14 +62,15 @@ private:
   void initModel();
   void initAlgo(DeviceType dev);
 
-  void calcDeviation(const std::shared_ptr<calibfit::PcModelAdapter> &model);
-  void displayDeviationR(bool hasValue, double value);
+  void displayFittingModelInfo(FittingPtr fitPtr);
+  void syncCalibTableToFitting(FittingPtr fitPtr, QString fitKey);
 
   std::shared_ptr<calibfit::PcModelAdapter> currentFitModel();
   QString fittingIndex(int siId = -1, int stId = -1);
   int findAlgoIndex(calibfit::FittingAlgo algo) const;
-  void syncCalibTableToFitting(const QString &key);
-  void syncCurrentCalibTable();
+  void syncLineRangeControls(const FittingPtr &fitPtr);
+  void handleLineRangeEdit(bool fromMin);
+  FittingPtr activeFittingPtr();
 
   // 新增：公共方法减少代码重复
   void populateSubItemList(const ItemPtr &ptr, int defaultRow = 0);
@@ -92,12 +93,12 @@ private:
   QStandardItemModel *m_solubilityModel; // 浓度偏差
   QStandardItemModel *m_reactivityModel; // 反应度偏差
 
-  QString m_activeFittingKey;
   QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
   ThemeMode m_themeMode{ThemeMode::VsDark};
   QString m_currentFormulaIcon;
   QString m_currentParameterText;
+  bool m_lineRangeGuard = false;
 };
 
 #endif // CALIBPAGEWGT_H

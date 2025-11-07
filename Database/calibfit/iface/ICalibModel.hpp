@@ -52,22 +52,7 @@ public:
 
   // 9 模型评估指标
   virtual bool calculateDeviationR(const double *x, const double *y, size_t n,
-                                   double &outR) const {
-    (void)x;
-    (void)y;
-    (void)n;
-    (void)outR;
-    return false;
-  }
-
-  bool calculateDeviationR(const std::vector<double> &x,
-                           const std::vector<double> &y,
-                           double &outR) const {
-    const size_t n = std::min(x.size(), y.size());
-    if (n < 2)
-      return false;
-    return calculateDeviationR(x.data(), y.data(), n, outR);
-  }
+                                   double &outR) const = 0;
 };
 
 } // namespace calibfit

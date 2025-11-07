@@ -59,22 +59,6 @@ ChartPalette paletteForTheme(ThemeMode theme) {
           QColor(255, 255, 255, 230), tooltipBorder,     QColor("#222222")};
 }
 
-std::shared_ptr<calibfit::PcModelAdapter>
-loadModel(calibfit::FittingAlgo algo, const QByteArray &payload) {
-  if (payload.isEmpty())
-    return {};
-  const std::size_t size = static_cast<std::size_t>(payload.size());
-  if (size > calibfit::Limits::max_proto_bytes)
-    return {};
-  auto adapter = std::make_shared<calibfit::PcModelAdapter>();
-  std::vector<uint8_t> bytes(size);
-  if (size)
-    std::memcpy(bytes.data(), payload.constData(), size);
-  if (!adapter->create(algo, std::move(bytes)))
-    return {};
-  return adapter;
-}
-
 } // namespace
 
 static inline QString tipHtml(const QPointF &pt) {
@@ -288,13 +272,13 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   }
 
   // 模型
-  auto model = loadModel(ptr->m_calibMethon, ptr->m_calibPara);
+  auto model = ptr->toCalibModel();
   if (!model) {
     ensureHoverHelpers(axisX, axisY);
     hideHover();
     return;
   }
-  model->setDomain(ptr->m_subItemPtr->m_lineMin, ptr->m_subItemPtr->m_lineMax);
+  model->setDomain(ptr->m_lineMin, ptr->m_lineMax);
 
   std::vector<double> xs, ys;
   ptr->getCalibData(xs, ys);

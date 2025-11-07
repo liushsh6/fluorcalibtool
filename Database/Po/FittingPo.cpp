@@ -20,7 +20,10 @@ template <> void register_class(QxClass<FittingPo> &t) {
   t.setName("d_fitting");
 
   // t.data(&FittingPo::m_sampIndex, "samp_index");
-  t.data(&FittingPo::m_calibMethon, "calib_methon");
+  t.data(&FittingPo::m_calibMethod, "calib_method");
+
+  t.data(&FittingPo::m_lineMin, "line_min");
+  t.data(&FittingPo::m_lineMax, "line_max");
 
   t.data(&FittingPo::m_deviationR, "deviation_r");
   t.data(&FittingPo::m_calibPara, "calib_para");
@@ -32,6 +35,45 @@ template <> void register_class(QxClass<FittingPo> &t) {
 }
 
 } // namespace qx
+
+bool FittingPo::fromCalibModel(const calibfit::PcModelAdapter &adapter) {
+  calibfit::PcModelAdapter::ProtoFitting proto;
+  if (!adapter.toProto(proto))
+    return false;
+  std::vector<uint8_t> bytes;
+  if (!adapter.serialize(bytes))
+    return false;
+  if (bytes.size() > calibfit::Limits::max_proto_bytes)
+    return false;
+
+  m_lineMin = proto.linemin();
+  m_lineMax = proto.linemax();
+  m_calibMethod = static_cast<calibfit::FittingAlgo>(proto.method());
+  m_calibPara = QByteArray(reinterpret_cast<const char *>(bytes.data()),
+                           static_cast<int>(bytes.size()));
+  m_deviationR = adapter.calculate_deviation_r();
+
+  return true;
+}
+
+std::shared_ptr<calibfit::PcModelAdapter> FittingPo::toCalibModel() const {
+  if (m_calibPara.isEmpty())
+    return {};
+
+  const std::size_t payloadSize = static_cast<std::size_t>(m_calibPara.size());
+  if (payloadSize > calibfit::Limits::max_proto_bytes)
+    return {};
+
+  auto adapter = std::make_shared<calibfit::PcModelAdapter>();
+  std::vector<uint8_t> bytes(payloadSize);
+  std::memcpy(bytes.data(), m_calibPara.constData(), payloadSize);
+  if (!adapter->create(m_calibMethod, std::move(bytes)))
+    return {};
+
+  adapter->setDomain(m_lineMin, m_lineMax);
+
+  return adapter;
+}
 
 void FittingPo::setCalibData(const std::vector<double> &xVect,
                              const std::vector<double> &yVect) {
@@ -61,39 +103,4 @@ void FittingPo::getCalibData(std::vector<double> &xVect,
     xVect.push_back(point->m_solubility);
     yVect.push_back(point->m_reactivity);
   }
-}
-
-bool FittingPo::saveModelParams(const calibfit::PcModelAdapter &adapter) {
-  calibfit::PcModelAdapter::ProtoFitting proto;
-  if (!adapter.toProto(proto))
-    return false;
-  std::vector<uint8_t> bytes;
-  if (!adapter.serialize(bytes))
-    return false;
-  if (bytes.size() > calibfit::Limits::max_proto_bytes)
-    return false;
-  m_calibMethon = static_cast<calibfit::FittingAlgo>(proto.methon());
-  m_calibPara = QByteArray(
-      reinterpret_cast<const char *>(bytes.data()),
-      static_cast<int>(bytes.size()));
-  return true;
-}
-
-std::shared_ptr<calibfit::PcModelAdapter> FittingPo::loadModelParams() const {
-  if (m_calibPara.isEmpty())
-    return {};
-  const std::size_t payloadSize = static_cast<std::size_t>(m_calibPara.size());
-  if (payloadSize > calibfit::Limits::max_proto_bytes)
-    return {};
-  auto adapter = std::make_shared<calibfit::PcModelAdapter>();
-  std::vector<uint8_t> bytes(payloadSize);
-  std::memcpy(bytes.data(), m_calibPara.constData(), payloadSize);
-  if (!adapter->create(m_calibMethon, std::move(bytes)))
-    return {};
-  return adapter;
-}
-
-std::string FittingPo::modelDebugString() const {
-  auto model = loadModelParams();
-  return model ? model->toString() : std::string{};
 }

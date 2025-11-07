@@ -48,7 +48,7 @@ public:
       if (!(xi > 0.0) || !(b > 0.0) || !(c > 0.0))
         return 0.0;
       double u = std::log(b) - c * xi;
-      u = std::clamp(u, -50.0, 50.0);
+      u = clamp_value(u, -50.0, 50.0);
       return 1.0 / (1.0 + std::exp(u));
     };
 
@@ -83,11 +83,11 @@ public:
         double cc = -slope; // V = ln b - c X
         if (!std::isfinite(cc))
           return false;
-        cc = std::clamp(cc, kCMin, kCMax);
+        cc = clamp_value(cc, kCMin, kCMax);
         double bb = std::exp(interc);
         if (!std::isfinite(bb))
           return false;
-        bb = std::clamp(bb, kBMin, kBMax);
+        bb = clamp_value(bb, kBMin, kBMax);
 
         // 线性化残差
         sse = 0.0;
@@ -192,7 +192,7 @@ public:
       x = domain_high();
 
     double u = std::log(b) - c * x; // ln(b) - c x
-    u = std::clamp(u, -50.0, 50.0);
+    u = clamp_value(u, -50.0, 50.0);
     return a / (1.0 + std::exp(u));
   }
 
@@ -209,7 +209,7 @@ public:
       return domain_high(); // 上溢 → 上限
 
     const double eps = std::max(1e-12, 1e-12 * a);
-    const double yb = std::clamp(y, eps, a - eps);
+    const double yb = clamp_value(y, eps, a - eps);
     const double v = std::log(a - yb) - std::log(yb); // ln(a/y - 1)
     const double lnB = std::log(b);
     const double x = (v - lnB) / (-c);

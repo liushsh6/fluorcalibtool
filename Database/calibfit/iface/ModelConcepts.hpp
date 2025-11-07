@@ -3,9 +3,26 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <limits>
 
 namespace calibfit {
+
+// C++14 版本的 clamp（等价于 C++17 std::clamp）
+template <typename T, typename Compare>
+inline const T &clamp_value(const T &value, const T &low, const T &high,
+                            Compare comp) {
+  if (comp(value, low))
+    return low;
+  if (comp(high, value))
+    return high;
+  return value;
+}
+
+template <typename T>
+inline const T &clamp_value(const T &value, const T &low, const T &high) {
+  return clamp_value(value, low, high, std::less<T>());
+}
 
 namespace detail {
 

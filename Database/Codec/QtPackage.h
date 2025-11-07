@@ -7,7 +7,6 @@
 #include <QByteArray>
 #include <QVector>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace item_io {
@@ -44,10 +43,9 @@ public:
   bool fromQrBytes(const QByteArray &inBase45, ItemPtr &item,
                    QVector<FittingPtr> &fits) {
     ProtoMessage proto;
-    if (!m_codec.qrToProto(
-            std::string_view(inBase45.constData(),
-                             static_cast<size_t>(inBase45.size())),
-            proto))
+    const std::string payload(inBase45.constData(),
+                              static_cast<size_t>(inBase45.size()));
+    if (!m_codec.qrToProto(payload, proto))
       return false;
     return fromProto(proto, item, fits);
   }

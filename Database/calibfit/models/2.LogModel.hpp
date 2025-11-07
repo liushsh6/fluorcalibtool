@@ -65,14 +65,14 @@ public:
     const double ymin = a + b * std::log(domain_low());
     const double ymax = a + b * std::log(domain_high());
 
-    double yc = std::clamp(y, std::min(ymin, ymax), std::max(ymin, ymax));
+    double yc = clamp_value(y, std::min(ymin, ymax), std::max(ymin, ymax));
 
     const double t = (yc - a) / b;
     if (!std::isfinite(t))
       return std::numeric_limits<double>::quiet_NaN();
 
     double x = std::exp(t);
-    x = std::clamp(x, domain_low(), domain_high());
+    x = clamp_value(x, domain_low(), domain_high());
 
     return x;
   }

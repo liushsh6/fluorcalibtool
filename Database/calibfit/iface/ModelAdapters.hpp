@@ -41,7 +41,7 @@ public:
   // 从 Proto 读取：通过 reflection 取 oneof(params) 里实际消息 → 序列化成字节 →
   // model->deserialize(bytes)
   bool createFromProto(const ProtoFitting &pf) {
-    m_algo = static_cast<FittingAlgo>(pf.methon());
+    m_algo = static_cast<FittingAlgo>(pf.method());
     m_model.reset();
     if (!ModelFactory::create_unique(m_model, m_algo))
       return false;
@@ -66,7 +66,10 @@ public:
     std::vector<uint8_t> blob(need);
     if (!msg.SerializeToArray(blob.data(), need))
       return false;
-    return m_model->deserialize(blob.data(), blob.size());
+    if (!m_model->deserialize(blob.data(), blob.size()))
+      return false;
+    setDomain(pf.linemin(), pf.linemax());
+    return true;
   }
 
   // 写回 Proto：model->serialize(bytes) → 解析到对应 oneof 字段（按 algo
@@ -99,7 +102,9 @@ public:
       return false;
 
     pf.Clear(); // 清空旧 oneof
-    pf.set_methon(static_cast<int>(m_algo));
+    pf.set_method(static_cast<int>(m_algo));
+    pf.set_linemin(static_cast<float>(m_dom_lo));
+    pf.set_linemax(static_cast<float>(m_dom_hi));
     google::protobuf::Message *sub = refl->MutableMessage(&pf, fld);
     return sub->ParseFromArray(blob.data(), static_cast<int>(blob.size()));
   }
@@ -164,7 +169,8 @@ public:
     if (!m_model || m_x.size() != m_y.size() || m_x.size() < 2)
       return std::nan("");
     double R = std::nan("");
-    if (!m_model->calculateDeviationR(m_x, m_y, R))
+
+    if (!m_model->calculateDeviationR(m_x.data(), m_y.data(), m_x.size(), R))
       return std::nan("");
     return R;
   }
@@ -258,7 +264,7 @@ public:
   // 从 nanopb Fitting(oneof) 读取：把 union 的具体 ParamsXxx pb_encode
   // 成“参数字节” → model->deserialize
   bool createFromProto(const ProtoFitting &pf) {
-    m_algo = static_cast<FittingAlgo>(pf.methon);
+    m_algo = static_cast<FittingAlgo>(pf.method);
     m_model = nullptr;
     if (!ModelFactory::create_inplace(m_storage, m_model, m_algo))
       return false;
@@ -326,7 +332,10 @@ public:
     }
     if (!pb_encode(&os, fields, src))
       return false;
-    return m_model->deserialize(buf, os.bytes_written);
+    if (!m_model->deserialize(buf, os.bytes_written))
+      return false;
+    setDomain(pf.linemin, pf.linemax);
+    return true;
   }
 
   // 写回 nanopb Fitting：model->serialize(bytes) → pb_decode 到对应 ParamsXxx →
@@ -341,7 +350,9 @@ public:
       return false;
 
     std::memset(&pf, 0, sizeof(pf));
-    pf.methon = static_cast<int32_t>(m_algo);
+    pf.method = static_cast<int32_t>(m_algo);
+    pf.linemin = static_cast<float>(m_dom_lo);
+    pf.linemax = static_cast<float>(m_dom_hi);
 
     pb_istream_t is = pb_istream_from_buffer(buf, written);
     const pb_field_t *fields = nullptr;

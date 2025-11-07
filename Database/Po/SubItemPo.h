@@ -29,8 +29,7 @@ class APP_DLL_EXPORT SubItemPo : public APo {
   quint32 m_decimal = 2;                           /** 小数位数 **/
   CalculateType m_calcType = CalculateType::CT_X1; /** 幅值计算类型 **/
 
-  float m_lineMin = 0;   /** 线性最小值 **/
-  float m_lineMax = 100; /** 线性最大值 **/
+
 
   ItemPtr m_itemPtr;           /** 所属项目组 **/
   RangePtrVect m_rangePtrVect; /** 范围标准 1->n **/

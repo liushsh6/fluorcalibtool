@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace item_io {
@@ -78,7 +77,7 @@ public:
   }
 
   // QR（base45）字节流 -> Proto
-  bool qrToProto(std::string_view inBase45, ProtoMessage &outProto) {
+  bool qrToProto(const std::string &inBase45, ProtoMessage &outProto) {
     m_last = Err::Ok;
     std::vector<uint8_t> decoded;
     if (!decodeDynamic(reinterpret_cast<const uint8_t *>(inBase45.data()),

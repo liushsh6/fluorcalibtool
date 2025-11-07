@@ -278,11 +278,6 @@ public:
       r += kv(tr("单位"), sitPtr->m_unit, 8, 12);
       r += kv(tr("小数位"), QString::number(sitPtr->m_decimal), 8, 8);
       r += kv(tr("幅值计算"), EnumMappings::toText(sitPtr->m_calcType), 8, 8);
-      r += kv(tr("线性范围"),
-              QString("%1 ~ %2")
-                  .arg(num(sitPtr->m_lineMin, 6))
-                  .arg(num(sitPtr->m_lineMax, 6)),
-              8, 20);
       h += trrow(r);
       h += "</table>\n";
 
@@ -365,18 +360,23 @@ public:
                                       : QStringLiteral("-")))));
 
         QString r;
-        r += kv(tr("拟合算法"), EnumMappings::toText(fitPtr->m_calibMethon), 10,
+        r += kv(tr("拟合算法"), EnumMappings::toText(fitPtr->m_calibMethod), 10,
                 20);
-        r += kv(tr("模型"), EnumMappings::modelExpr(fitPtr->m_calibMethon), 10,
+        r += kv(tr("模型"), EnumMappings::modelExpr(fitPtr->m_calibMethod), 10,
                 20);
+        r += kv(tr("线性范围"),
+                QString("%1 ~ %2")
+                    .arg(num(fitPtr->m_lineMin, 6))
+                    .arg(num(fitPtr->m_lineMax, 6)),
+                10, 20);
 
         QString paramsStr;
         if (!fitPtr->m_calibPara.isEmpty()) {
-          auto model = fitPtr->loadModelParams();
+          auto model = fitPtr->toCalibModel();
           if (model) {
             const std::string doc = model->toString();
-            paramsStr = QString::fromUtf8(doc.c_str(),
-                                          static_cast<int>(doc.size()));
+            paramsStr =
+                QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size()));
           }
         }
 
