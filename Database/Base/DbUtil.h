@@ -3,23 +3,18 @@
 
 #include <QSqlError>
 
-#include "Public/Utils/MacrosLog.h"
+#include "Utils/MacrosLog.h"
 
 namespace qx {
 
 // 创建表
-template <class PO>
-QSqlError createTable() {
-  return QSqlError();
-}
+template <class PO> QSqlError createTable() { return QSqlError(); }
 
 ///////////////////////////////////////////////////
 /// 初始化数据
-template <class PO>
-QVector<PO> &default_data();
+template <class PO> QVector<PO> &default_data();
 
-template <class PO>
-void initData() {
+template <class PO> void initData() {
   long num = qx::dao::count<PO>();
   if (num <= 0) {
     QVector<PO> &vect = default_data<PO>();
@@ -28,6 +23,6 @@ void initData() {
   }
 }
 
-}  // namespace qx
+} // namespace qx
 
-#endif  // DBUTIL_H
+#endif // DBUTIL_H

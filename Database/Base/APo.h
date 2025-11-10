@@ -5,7 +5,7 @@
 
 #include <QSharedPointer>
 
-#include "Database/calibfit/Fluor/PoDef.h"
+#include "../calibfit/Fluor/PoDef.h"
 #include "export.h"
 
 class APP_DLL_EXPORT APo : public qx::IxPersistable {

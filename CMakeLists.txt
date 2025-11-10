@@ -121,6 +121,7 @@ set(SRCS
     Public/Utils/Util.cpp
     Public/Widgets/ClickableLabel.cpp
     Public/Widgets/NetWorkEdit.cpp
+    Public/Widgets/FormulaCfgWgt.cpp
     Public/Widgets/ToggleButton.cpp
     Widgets/Dialog/InstrConnDlg.cpp
     Widgets/Dialog/LoginDlg.cpp
@@ -218,6 +219,7 @@ set(HDRS
     Public/Utils/magic_enum/magic_enum_utility.hpp
     Public/Widgets/ClickableLabel.h
     Public/Widgets/NetWorkEdit.h
+    Public/Widgets/FormulaCfgWgt.h
     Public/Widgets/ToggleButton.h
     Public/Widgets/RoundedItemDelegate.hpp
     Public/Widgets/AppWideDelegateInstaller.hpp
@@ -259,6 +261,7 @@ set(HDRS
 set(UIS
     MainWindow.ui
     Public/Widgets/NetWorkEdit.ui
+    Public/Widgets/FormulaCfgWgt.ui
     Widgets/Dialog/InstrConnDlg.ui
     Widgets/Dialog/LoginDlg.ui
     Widgets/Dialog/NewItemDlg.ui

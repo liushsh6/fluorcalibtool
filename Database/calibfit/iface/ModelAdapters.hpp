@@ -72,7 +72,8 @@ public:
     // PC：先尝试小缓冲，再扩大
     std::string s;
     s.resize(1024);
-    if (!m_model->to_chars(s.data(), s.size())) {
+    char *buf = &s[0];
+    if (!m_model->to_chars(buf, s.size())) {
       std::vector<char> buf(4096, '\0');
       if (!m_model->to_chars(buf.data(), buf.size()))
         return {};
