@@ -3,8 +3,8 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QScrollBar>
-#include <cmath>
 #include <array>
+#include <cmath>
 
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
@@ -18,22 +18,23 @@ QStringList s_calStrList = {
 
 namespace {
 
-SignalAnalyzer::PeakWindowArray buildPeakWindows(const PeakPtrVect &peakVect) {
-  SignalAnalyzer::PeakWindowArray windows{};
-  for (const auto &peak : peakVect) {
-    if (peak.isNull())
-      continue;
-    const auto idx = static_cast<std::size_t>(peak->m_peakType);
-    if (idx >= windows.size())
-      continue;
-    auto &slot = windows[idx];
-    slot.active = true;
-    slot.start = peak->m_startPos;
-    slot.end = peak->m_endPos;
-    slot.width = peak->m_number;
-  }
-  return windows;
-}
+// SignalAnalyzer::PeakWindowArray buildPeakWindows(const PeakPtrVect &peakVect)
+// {
+//   SignalAnalyzer::PeakWindowArray windows{};
+//   for (const auto &peak : peakVect) {
+//     if (peak.isNull())
+//       continue;
+//     const auto idx = static_cast<std::size_t>(peak->m_peakType);
+//     if (idx >= windows.size())
+//       continue;
+//     auto &slot = windows[idx];
+//     slot.active = true;
+//     slot.start = peak->m_startPos;
+//     slot.end = peak->m_endPos;
+//     slot.width = peak->m_number;
+//   }
+//   return windows;
+// }
 
 std::vector<uint16_t> decodeRawSignal(const QByteArray &rawData) {
   std::vector<uint16_t> samples;
@@ -50,7 +51,8 @@ std::vector<uint16_t> decodeRawSignal(const QByteArray &rawData) {
     const uint16_t value = static_cast<uint16_t>(
         (static_cast<uint16_t>(static_cast<unsigned char>(rawData[byteIdx]))
          << 8) |
-        static_cast<uint16_t>(static_cast<unsigned char>(rawData[byteIdx + 1])));
+        static_cast<uint16_t>(
+            static_cast<unsigned char>(rawData[byteIdx + 1])));
     samples[static_cast<std::size_t>(i)] = value;
   }
   return samples;
@@ -80,7 +82,7 @@ void DebugPageWgt::onEnter(EPageModel) {
 
   this->loadConfig();
 
-  m_signalAnalyzer.setPeakWindows(buildPeakWindows(m_peakVect));
+  // m_signalAnalyzer.setPeakWindows(buildPeakWindows(m_peakVect));
   ui->chartWgt->setPeakVect(m_peakVect);
 }
 
@@ -156,21 +158,22 @@ void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
   Q_UNUSED(item)
 
   int row = item->row();
-  if (row >= m_peakVect.size()) return;
+  if (row >= m_peakVect.size())
+    return;
 
   auto rp = m_peakVect[row];
   switch (item->column()) {
-    case 0:
-      rp->m_startPos = item->data(Qt::DisplayRole).toInt();
-      break;
-    case 1:
-      rp->m_endPos = item->data(Qt::DisplayRole).toInt();
-      break;
-    case 2:
-      rp->m_number = item->data(Qt::DisplayRole).toInt();
-      break;
-    default:
-      break;
+  case 0:
+    rp->m_startPos = item->data(Qt::DisplayRole).toInt();
+    break;
+  case 1:
+    rp->m_endPos = item->data(Qt::DisplayRole).toInt();
+    break;
+  case 2:
+    rp->m_number = item->data(Qt::DisplayRole).toInt();
+    break;
+  default:
+    break;
   }
   ui->chartWgt->drawPeakRanges();
 }
@@ -189,14 +192,14 @@ void DebugPageWgt::onSelectModel(const QItemSelection &selected,
              &DebugPageWgt::onSelectModel);
   for (QModelIndex index : selected.indexes()) {
     QItemSelection itemSelection;
-    selectionModel->select(
-        index, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    selectionModel->select(index, QItemSelectionModel::Select |
+                                      QItemSelectionModel::Rows);
     // ui->tableViewResult->selectRow(index.row());
   }
   for (QModelIndex index : deselected.indexes()) {
     QItemSelection itemSelection;
-    selectionModel->select(
-        index, QItemSelectionModel::Deselect | QItemSelectionModel::Rows);
+    selectionModel->select(index, QItemSelectionModel::Deselect |
+                                      QItemSelectionModel::Rows);
     // ui->tableViewResult->selectRow(index.row());
   }
   connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
@@ -205,7 +208,10 @@ void DebugPageWgt::onSelectModel(const QItemSelection &selected,
 
 void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
                               QByteArray dat) {
-  if (e == TcpSocket::DE_Timeout) return;
+  if (e == TcpSocket::DE_Timeout)
+    return;
+
+#if 0
 
   if (instr == Instruction::ContinuousMeasure) {
     ContiMeasRpy rpy;
@@ -253,8 +259,11 @@ void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
     }
   }
 
+#endif
+
   m_runTimes++;
-  if (m_runTimes == ui->sbxCount->value()) emit changeEnable(true);
+  if (m_runTimes == ui->sbxCount->value())
+    emit changeEnable(true);
 }
 
 void DebugPageWgt::initModel() {
@@ -310,10 +319,12 @@ void DebugPageWgt::initModel() {
   auto sbData = ui->tableViewData->verticalScrollBar();
   auto sbResult = ui->tableViewResult->verticalScrollBar();
   connect(sbData, &QScrollBar::valueChanged, this, [sbResult](int v) {
-    if (sbResult->value() != v) sbResult->setValue(v);
+    if (sbResult->value() != v)
+      sbResult->setValue(v);
   });
   connect(sbResult, &QScrollBar::valueChanged, this, [sbData](int v) {
-    if (sbData->value() != v) sbData->setValue(v);
+    if (sbData->value() != v)
+      sbData->setValue(v);
   });
 }
 
@@ -376,7 +387,7 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
 
   int oldCount = m_peakVect.size();
 
-  if (newCount > oldCount) {  // 追加
+  if (newCount > oldCount) { // 追加
     for (int i = oldCount; i < newCount; ++i) {
       PeakPtr peakPtr;
       if (!m_delPeakVect.isEmpty()) {
@@ -397,7 +408,7 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
       m_peakModel->setData(m_peakModel->index(i, 2), peakPtr->m_number);
       m_peakVect.append(peakPtr);
     }
-  } else if (newCount < oldCount) {  // 删除多余
+  } else if (newCount < oldCount) { // 删除多余
     for (int i = oldCount - 1; i >= newCount; --i) {
       PeakPtr peakPtr = m_peakVect.takeLast();
       m_delPeakVect.append(peakPtr);
@@ -405,14 +416,14 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
     }
   }
 
-  m_signalAnalyzer.setPeakWindows(buildPeakWindows(m_peakVect));
+  // m_signalAnalyzer.setPeakWindows(buildPeakWindows(m_peakVect));
   ui->chartWgt->setPeakVect(m_peakVect);
 }
 
 void DebugPageWgt::on_btnCalcResult_clicked() {
-  const int cols = 16;  // X1‥X4
+  const int cols = 16; // X1‥X4
   const int nRowsRes = m_resultModel->rowCount();
-  const int nStatCols = 3;  // 平均、标准差、CV
+  const int nStatCols = 3; // 平均、标准差、CV
   const auto nan = std::numeric_limits<double>::quiet_NaN();
 
   // 先清空统计表（防止残留）
@@ -420,7 +431,8 @@ void DebugPageWgt::on_btnCalcResult_clicked() {
     for (int c = 0; c < nStatCols; ++c)
       m_statisModel->setData(m_statisModel->index(r, c), QVariant());
 
-  if (nRowsRes == 0) return;  // 没数据就退
+  if (nRowsRes == 0)
+    return; // 没数据就退
 
   for (int col = 0; col < cols; ++col) {
     double sum = 0.0, sumSq = 0.0;
@@ -431,7 +443,8 @@ void DebugPageWgt::on_btnCalcResult_clicked() {
       bool ok = false;
       double v =
           m_resultModel->index(row, col).data(Qt::EditRole).toDouble(&ok);
-      if (!ok) continue;  // 无效单元格跳过
+      if (!ok)
+        continue; // 无效单元格跳过
 
       sum += v;
       sumSq += v * v;
@@ -447,10 +460,11 @@ void DebugPageWgt::on_btnCalcResult_clicked() {
     }
 
     const double mean = sum / cnt;
-    double var = 0.0;                                          // 方差
-    if (cnt > 1) var = (sumSq - sum * sum / cnt) / (cnt - 1);  // 无偏估计
+    double var = 0.0; // 方差
+    if (cnt > 1)
+      var = (sumSq - sum * sum / cnt) / (cnt - 1); // 无偏估计
     const double sd = std::sqrt(std::max(0.0, var));
-    const double cv = (mean != 0.0) ? sd / mean : nan;  // 变异系数
+    const double cv = (mean != 0.0) ? sd / mean : nan; // 变异系数
 
     m_statisModel->setData(m_statisModel->index(col, 0),
                            QString::number(mean, 'f', 5));
@@ -464,7 +478,8 @@ void DebugPageWgt::on_btnCalcResult_clicked() {
 void DebugPageWgt::on_btnDelRows_clicked() {
   auto rst =
       QMessageBox::question(this, tr(""), tr("你真的要删除选中行的数据吗?"));
-  if (rst == QMessageBox::No) return;
+  if (rst == QMessageBox::No)
+    return;
 
   auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();
   // 提取并去重所有选中的行号，按从大到小排序
@@ -473,12 +488,13 @@ void DebugPageWgt::on_btnDelRows_clicked() {
     rowsSet.insert(idx.row());
   }
   QList<int> rows = rowsSet.values();
-  std::sort(rows.begin(), rows.end(), std::greater<int>());  // 降序排列
+  std::sort(rows.begin(), rows.end(), std::greater<int>()); // 降序排列
 
   // 按逆序删除，避免行号变化影响
   for (auto row : rows) {
     // 确保行号有效
-    if (row < 0 || row >= m_dataModel->rowCount()) continue;
+    if (row < 0 || row >= m_dataModel->rowCount())
+      continue;
 
     // 移除表格、图表视图
     m_dataModel->removeRow(row);
@@ -490,7 +506,8 @@ void DebugPageWgt::on_btnDelRows_clicked() {
 void DebugPageWgt::on_btnClearAll_clicked() {
   auto rst = QMessageBox::question(this, tr(""),
                                    tr("你真的要删除当前表格的全部数据吗?"));
-  if (rst == QMessageBox::No) return;
+  if (rst == QMessageBox::No)
+    return;
 
   // 移除表格图表视图
   m_dataModel->removeRows(0, m_dataModel->rowCount());
@@ -507,12 +524,13 @@ void DebugPageWgt::on_btnExport_clicked() {
 
   auto fileName = QFileDialog::getSaveFileName(
       this, QDir::homePath(), "fluor_debug_table.csv", "*.csv");
-  if (fileName.isEmpty()) return;
+  if (fileName.isEmpty())
+    return;
 
   // ItemPtr ptr = DataSrv::instance().itemPtr();
 
   SignalAnalyzer analyzer;
-  analyzer.setPeakWindows(buildPeakWindows(m_peakVect));
+  // analyzer.setPeakWindows(buildPeakWindows(m_peakVect));
 
   QString tableStr;
   tableStr += QString("%1").arg(tr("原始数据,,"));

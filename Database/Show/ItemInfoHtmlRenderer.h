@@ -277,7 +277,9 @@ public:
       r += kv(tr("名称"), sitPtr->m_name, 8, 12);
       r += kv(tr("单位"), sitPtr->m_unit, 8, 12);
       r += kv(tr("小数位"), QString::number(sitPtr->m_decimal), 8, 8);
-      r += kv(tr("幅值计算"), EnumMappings::toText(sitPtr->m_calcType), 8, 8);
+      // TODO:
+      //  r += kv(tr("幅值计算"), EnumMappings::toText(sitPtr->m_calcType), 8,
+      //  8);
       h += trrow(r);
       h += "</table>\n";
 

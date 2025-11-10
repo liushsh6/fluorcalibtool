@@ -84,7 +84,13 @@ private:
       sub_msg->set_name(toStdString(subPtr->m_name));
       sub_msg->set_unit(toStdString(subPtr->m_unit));
       sub_msg->set_decimal(static_cast<int32_t>(subPtr->m_decimal));
-      sub_msg->set_calctype(static_cast<int32_t>(subPtr->m_calcType));
+      // sub_msg->set_calctype(static_cast<int32_t>(subPtr->m_calcType));
+
+      sub_msg->set_p1(static_cast<int32_t>(subPtr->m_p1));
+      sub_msg->set_p2(static_cast<int32_t>(subPtr->m_p2));
+      sub_msg->set_p3(static_cast<int32_t>(subPtr->m_p3));
+      sub_msg->set_formulatype(static_cast<int32_t>(subPtr->m_formulaType));
+
       fillRanges(subPtr->m_rangePtrVect, sub_msg);
     }
   }
@@ -243,7 +249,10 @@ private:
     sub->m_name = toQString(sub_msg.name());
     sub->m_unit = toQString(sub_msg.unit());
     sub->m_decimal = static_cast<quint32>(sub_msg.decimal());
-    sub->m_calcType = static_cast<CalculateType>(sub_msg.calctype());
+    sub->m_p1 = static_cast<PeakType>(sub_msg.p1());
+    sub->m_p2 = static_cast<PeakType>(sub_msg.p2());
+    sub->m_p3 = static_cast<PeakType>(sub_msg.p3());
+    sub->m_formulaType = static_cast<FormulaType>(sub_msg.formulatype());
     sub->m_itemPtr = owner;
     hydrateRanges(sub_msg, sub);
     return sub;
@@ -335,10 +344,10 @@ private:
       payload->set_samp_type_index(sampIndex);
       fillPoints(fitPtr->m_fittingPointVect, payload);
       if (!protoOk && expectModel) {
-        #ifdef QT_CORE_LIB
+#ifdef QT_CORE_LIB
         qWarning() << "appendFittings: model->toProto failed for algo"
                    << int(fitPtr->m_calibMethod);
-        #endif
+#endif
       }
     }
   }

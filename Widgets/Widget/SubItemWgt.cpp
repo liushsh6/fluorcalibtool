@@ -40,7 +40,8 @@ void SubItemWgt::initRangeTable() {
 }
 
 void SubItemWgt::loadRangeModel() {
-  if (!m_ptr) return;
+  if (!m_ptr)
+    return;
 
   m_rangeModel->blockSignals(true);
   const auto &vect = m_ptr->m_rangePtrVect;
@@ -58,7 +59,8 @@ void SubItemWgt::loadRangeModel() {
 }
 
 void SubItemWgt::setSubItemPtr(SubItemPtr ptr) {
-  if (m_ptr == ptr) return;
+  if (m_ptr == ptr)
+    return;
   m_ptr = ptr;
   loadDataFromPtr();
 }
@@ -72,36 +74,19 @@ void SubItemWgt::initUi() {
       QStringLiteral("^[-\\p{L}\\p{N}_+=%*/><\u4e00-\u9fa5]+$"),
       QRegularExpression::UseUnicodePropertiesOption);
   ui->letUnit->setValidator(new QRegularExpressionValidator(re2, this));
-
-  //[0]
-  ui->cbbCalcType->addItem("X1", (int)CalculateType::CT_X1);
-
-  ui->cbbCalcType->addItem("X2", (int)CalculateType::CT_X2);
-  ui->cbbCalcType->addItem("X1/X2", (int)CalculateType::CT_X1_X2);
-  ui->cbbCalcType->addItem("X2/X1", (int)CalculateType::CT_X2_X1);
-
-  ui->cbbCalcType->addItem("X3", (int)CalculateType::CT_X3);
-  ui->cbbCalcType->addItem("X1/X3", (int)CalculateType::CT_X1_X3);
-  ui->cbbCalcType->addItem("X2/X3", (int)CalculateType::CT_X2_X3);
-  ui->cbbCalcType->addItem("X3/X1", (int)CalculateType::CT_X3_X1);
-  ui->cbbCalcType->addItem("X3/X2", (int)CalculateType::CT_X3_X2);
-
-  ui->cbbCalcType->addItem("X4", (int)CalculateType::CT_X4);
-  ui->cbbCalcType->addItem("X1/X4", (int)CalculateType::CT_X1_X4);
-  ui->cbbCalcType->addItem("X2/X4", (int)CalculateType::CT_X2_X4);
-  ui->cbbCalcType->addItem("X3/X4", (int)CalculateType::CT_X3_X4);
-  ui->cbbCalcType->addItem("X4/X1", (int)CalculateType::CT_X4_X1);
-  ui->cbbCalcType->addItem("X4/X2", (int)CalculateType::CT_X4_X2);
-  ui->cbbCalcType->addItem("X4/X3", (int)CalculateType::CT_X4_X3);
 }
 
 void SubItemWgt::loadDataFromPtr() {
-  if (!m_ptr) return;
-  m_blockSignal = true;  // 先阻断信号
+  if (!m_ptr)
+    return;
+  m_blockSignal = true; // 先阻断信号
   ui->letName->setText(m_ptr->m_name);
   ui->letUnit->setText(m_ptr->m_unit);
   ui->cbbDecimal->setCurrentIndex(static_cast<int>(m_ptr->m_decimal));
-  ui->cbbCalcType->setCurrentIndex(static_cast<int>(m_ptr->m_calcType));
+
+  ui->wgtCalcType->setValue(m_ptr->m_p1, m_ptr->m_p2, m_ptr->m_p3,
+                            m_ptr->m_formulaType);
+  // ui->cbbCalcType->setCurrentIndex(static_cast<int>(m_ptr->m_calcType));
 
   loadRangeModel();
 
@@ -113,7 +98,8 @@ void SubItemWgt::createLiveBindings() {
     connect(
         le, &QLineEdit::textChanged, this,
         [this, member](const QString &v) {
-          if (m_blockSignal || !m_ptr) return;
+          if (m_blockSignal || !m_ptr)
+            return;
           m_ptr.data()->*member = v;
           emit valueChange();
         },
@@ -126,17 +112,24 @@ void SubItemWgt::createLiveBindings() {
   connect(
       ui->cbbDecimal, qOverload<int>(&QComboBox::currentIndexChanged), this,
       [this](int idx) {
-        if (m_blockSignal || !m_ptr) return;
+        if (m_blockSignal || !m_ptr)
+          return;
         m_ptr->m_decimal = idx;
         emit valueChange();
       },
       Qt::UniqueConnection);
 
   connect(
-      ui->cbbCalcType, qOverload<int>(&QComboBox::currentIndexChanged), this,
-      [this](int idx) {
-        if (m_blockSignal || !m_ptr) return;
-        m_ptr->m_calcType = static_cast<CalculateType>(idx);
+      ui->wgtCalcType, &FormulaCfgWgt::valueChange, this,
+      [this](PeakType p1, PeakType p2, PeakType p3, FormulaType ft) {
+        if (m_blockSignal || !m_ptr)
+          return;
+
+        m_ptr->m_p1 = p1;
+        m_ptr->m_p2 = p2;
+        m_ptr->m_p3 = p3;
+        m_ptr->m_formulaType = ft;
+
         emit valueChange();
       },
       Qt::UniqueConnection);
@@ -146,30 +139,33 @@ void SubItemWgt::createLiveBindings() {
 }
 
 void SubItemWgt::onRangeItemChanged(QStandardItem *item) {
-  if (!item || !m_ptr) return;
+  if (!item || !m_ptr)
+    return;
 
   int row = item->row();
-  if (row >= m_ptr->m_rangePtrVect.size()) return;
+  if (row >= m_ptr->m_rangePtrVect.size())
+    return;
 
   auto rp = m_ptr->m_rangePtrVect[row];
   switch (item->column()) {
-    case 0:
-      rp->m_minValue = item->text().toDouble();
-      break;
-    case 1:
-      rp->m_maxValue = item->text().toDouble();
-      break;
-    case 2:
-      rp->m_label = item->text();
-      break;
-    default:
-      break;
+  case 0:
+    rp->m_minValue = item->text().toDouble();
+    break;
+  case 1:
+    rp->m_maxValue = item->text().toDouble();
+    break;
+  case 2:
+    rp->m_label = item->text();
+    break;
+  default:
+    break;
   }
   emit valueChange();
 }
 
 void SubItemWgt::on_btnAdd_clicked() {
-  if (m_ptr->m_rangePtrVect.size() >= 6) return;
+  if (m_ptr->m_rangePtrVect.size() >= 6)
+    return;
 
   RangePtr rangePtr;
   if (!m_delRangeVect.isEmpty()) {
@@ -195,7 +191,8 @@ void SubItemWgt::on_btnAdd_clicked() {
 }
 
 void SubItemWgt::on_btnMinus_clicked() {
-  if (m_ptr->m_rangePtrVect.size() <= 1) return;
+  if (m_ptr->m_rangePtrVect.size() <= 1)
+    return;
 
   auto rangePtr = m_ptr->m_rangePtrVect.takeLast();
   m_delRangeVect.append(rangePtr);

@@ -34,53 +34,7 @@
     </widget>
    </item>
    <item row="0" column="1">
-    <widget class="QComboBox" name="comboBox_4">
-     <item>
-      <property name="text">
-       <string>P1/P2</string>
-      </property>
-     </item>
-     <item>
-      <property name="text">
-       <string>P1</string>
-      </property>
-     </item>
-     <item>
-      <property name="text">
-       <string>P1+P2</string>
-      </property>
-     </item>
-     <item>
-      <property name="text">
-       <string>P1+P2+P3</string>
-      </property>
-     </item>
-     <item>
-      <property name="text">
-       <string>(P1+P2)/P3</string>
-      </property>
-     </item>
-     <item>
-      <property name="text">
-       <string>P1/(P1+P2+P3)</string>
-      </property>
-     </item>
-     <item>
-      <property name="text">
-       <string>P1/(P1+P2)</string>
-      </property>
-     </item>
-     <item>
-      <property name="text">
-       <string>P1/(P2+P3)</string>
-      </property>
-     </item>
-     <item>
-      <property name="text">
-       <string>P1/P2/P3</string>
-      </property>
-     </item>
-    </widget>
+    <widget class="QComboBox" name="cbbFormulaType"/>
    </item>
    <item row="0" column="2">
     <widget class="QGroupBox" name="groupBox">
@@ -102,28 +56,7 @@
        </widget>
       </item>
       <item>
-       <widget class="QComboBox" name="comboBox">
-        <item>
-         <property name="text">
-          <string>X1</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X2</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X3</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X4</string>
-         </property>
-        </item>
-       </widget>
+       <widget class="QComboBox" name="cbbP1"/>
       </item>
       <item>
        <widget class="QLabel" name="label_2">
@@ -133,30 +66,10 @@
        </widget>
       </item>
       <item>
-       <widget class="QComboBox" name="comboBox_2">
+       <widget class="QComboBox" name="cbbP2">
         <property name="currentIndex">
-         <number>1</number>
+         <number>-1</number>
         </property>
-        <item>
-         <property name="text">
-          <string>X1</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X2</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X3</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X4</string>
-         </property>
-        </item>
        </widget>
       </item>
       <item>
@@ -167,30 +80,10 @@
        </widget>
       </item>
       <item>
-       <widget class="QComboBox" name="comboBox_3">
+       <widget class="QComboBox" name="cbbP3">
         <property name="currentIndex">
-         <number>2</number>
+         <number>-1</number>
         </property>
-        <item>
-         <property name="text">
-          <string>X1</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X2</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X3</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>X4</string>
-         </property>
-        </item>
        </widget>
       </item>
      </layout>

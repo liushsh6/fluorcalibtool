@@ -54,7 +54,7 @@ private:
   void initUi();
   void initModel();
 
-  void appendRawData(QByteArray rawData, CalculateType calcType, int row);
+  void appendRawData(QByteArray rawData, int row);
   QString rawDataIndex(int si = -1, int st = -1);
   void populateSubItemList(const ItemPtr &ptr, int defaultRow = 0);
   void populateSampTypeList(const ItemPtr &ptr, int defaultRow = 0);

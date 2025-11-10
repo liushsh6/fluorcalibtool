@@ -4,6 +4,8 @@
 #include <QGroupBox>
 #include <QWidget>
 
+#include "Database/calibfit/Fluor/PoDef.h"
+
 namespace Ui {
 class FormulaCfgWgt;
 }
@@ -14,6 +16,14 @@ class FormulaCfgWgt : public QWidget {
 public:
   explicit FormulaCfgWgt(QWidget *parent = nullptr);
   ~FormulaCfgWgt();
+
+  void setValue(PeakType p1, PeakType p2, PeakType p3, FormulaType formulaType);
+  void getValue(PeakType &p1, PeakType &p2, PeakType &p3,
+                FormulaType &formulaType);
+
+signals:
+  void valueChange(PeakType p1, PeakType p2, PeakType p3,
+                   FormulaType formulaType);
 
 private:
   Ui::FormulaCfgWgt *ui;

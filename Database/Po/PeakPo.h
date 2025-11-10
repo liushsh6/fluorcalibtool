@@ -8,7 +8,6 @@
 
 class APP_DLL_EXPORT PeakPo {
   // QX_PERSISTABLE_HPP(PeakPo)
-
  public:
   ~PeakPo() { LOG_DEBUG << "~PeakPo()"; }
 

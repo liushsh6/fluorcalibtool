@@ -14,9 +14,6 @@
    <string/>
   </property>
   <layout class="QGridLayout" name="gridLayout">
-   <item row="2" column="0">
-    <widget class="FormulaCfgWgt" name="widget" native="true"/>
-   </item>
    <item row="3" column="0">
     <widget class="QTableView" name="tableVRange">
      <property name="minimumSize">
@@ -26,24 +23,6 @@
       </size>
      </property>
     </widget>
-   </item>
-   <item row="4" column="0">
-    <layout class="QHBoxLayout" name="horizontalLayout_2">
-     <item>
-      <widget class="QPushButton" name="btnAdd">
-       <property name="text">
-        <string>新增区间</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="btnMinus">
-       <property name="text">
-        <string>删除尾行</string>
-       </property>
-      </widget>
-     </item>
-    </layout>
    </item>
    <item row="0" column="0">
     <layout class="QHBoxLayout" name="horizontalLayout">
@@ -131,39 +110,26 @@
      </item>
     </layout>
    </item>
-   <item row="5" column="0">
-    <layout class="QHBoxLayout" name="horizontalLayout_3">
+   <item row="4" column="0">
+    <layout class="QHBoxLayout" name="horizontalLayout_2">
      <item>
-      <widget class="QLabel" name="label_31">
+      <widget class="QPushButton" name="btnAdd">
        <property name="text">
-        <string>幅值计算：</string>
+        <string>新增区间</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="cbbCalcType">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
+      <widget class="QPushButton" name="btnMinus">
+       <property name="text">
+        <string>删除尾行</string>
        </property>
       </widget>
-     </item>
-     <item>
-      <spacer name="horizontalSpacer">
-       <property name="orientation">
-        <enum>Qt::Horizontal</enum>
-       </property>
-       <property name="sizeHint" stdset="0">
-        <size>
-         <width>40</width>
-         <height>20</height>
-        </size>
-       </property>
-      </spacer>
      </item>
     </layout>
+   </item>
+   <item row="2" column="0">
+    <widget class="FormulaCfgWgt" name="wgtCalcType" native="true"/>
    </item>
   </layout>
  </widget>

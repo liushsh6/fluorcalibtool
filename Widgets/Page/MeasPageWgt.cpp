@@ -18,34 +18,7 @@
 #include "Public/NetWork/TcpSocket.h"
 #include "ui_MeasPageWgt.h"
 
-static const QMap<CalculateType, QString> s_calStrHash{
-    {CalculateType::CT_X1, "X1"},       {CalculateType::CT_X2, "X2"},
-    {CalculateType::CT_X1_X2, "X1/X2"}, {CalculateType::CT_X2_X1, "X2/X1"},
-    {CalculateType::CT_X3, "X3"},       {CalculateType::CT_X1_X3, "X1/X3"},
-    {CalculateType::CT_X2_X3, "X2/X3"}, {CalculateType::CT_X3_X1, "X3/X1"},
-    {CalculateType::CT_X3_X2, "X3/X2"}, {CalculateType::CT_X4, "X4"},
-    {CalculateType::CT_X1_X4, "X1/X4"}, {CalculateType::CT_X2_X4, "X2/X4"},
-    {CalculateType::CT_X3_X4, "X3/X4"}, {CalculateType::CT_X4_X1, "X4/X1"},
-    {CalculateType::CT_X4_X2, "X4/X2"}, {CalculateType::CT_X4_X3, "X4/X3"}};
-
 namespace {
-
-SignalAnalyzer::PeakWindowArray buildPeakWindows(const PeakPtrVect &peakVect) {
-  SignalAnalyzer::PeakWindowArray windows{};
-  for (const auto &peak : peakVect) {
-    if (peak.isNull())
-      continue;
-    const auto idx = static_cast<std::size_t>(peak->m_peakType);
-    if (idx >= windows.size())
-      continue;
-    auto &slot = windows[idx];
-    slot.active = true;
-    slot.start = peak->m_startPos;
-    slot.end = peak->m_endPos;
-    slot.width = peak->m_number;
-  }
-  return windows;
-}
 
 std::vector<uint16_t> decodeRawSignal(const QByteArray &rawData) {
   std::vector<uint16_t> samples;
@@ -162,7 +135,7 @@ void MeasPageWgt::onEnter(EPageModel) {
   }
 
   ui->chartWgt->setPeakVect(ptr->m_peakPtrVect);
-  m_signalAnalyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
+  // m_signalAnalyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
   this->onSwitchRawData();
 }
 
@@ -253,10 +226,11 @@ void MeasPageWgt::onSwitchRawData() {
   auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
   // int solubIdx = ui->cbbSolNo->currentIndex() ;
 
-  m_resultModel->setHeaderData(0, Qt::Horizontal,
-                               s_calStrHash[subItem->m_calcType]);
-  m_statisModel->setHeaderData(0, Qt::Vertical,
-                               s_calStrHash[subItem->m_calcType]);
+  // TODO
+  //  m_resultModel->setHeaderData(0, Qt::Horizontal,
+  //                               s_calStrHash[subItem->m_calcType]);
+  //  m_statisModel->setHeaderData(0, Qt::Vertical,
+  //                               s_calStrHash[subItem->m_calcType]);
 
   // 移除老的数据
   m_dataModel->removeRows(0, m_dataModel->rowCount());
@@ -271,7 +245,7 @@ void MeasPageWgt::onSwitchRawData() {
     auto rdPtr = rawDataVect[i];
     if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
         ui->cbxSlobShowAll->isChecked())
-      this->appendRawData(rdPtr->m_rawData, subItem->m_calcType, i);
+      this->appendRawData(rdPtr->m_rawData, i);
   }
 }
 
@@ -334,8 +308,7 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
 
       if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
           ui->cbxSlobShowAll->isChecked())
-        this->appendRawData(rdPtr->m_rawData, subItem->m_calcType,
-                            rawDataVect.size() - 1);
+        this->appendRawData(rdPtr->m_rawData, rawDataVect.size() - 1);
     }
   }
 
@@ -417,8 +390,10 @@ void MeasPageWgt::initModel() {
   });
 }
 
-void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType,
-                                int row) {
+void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
+
+  // TODO
+#if 0
   ItemPtr ptr = DataSrv::instance().itemPtr();
   auto samples = decodeRawSignal(rawData);
   auto peakView = m_signalAnalyzer.findPeaks(samples.data(), samples.size(),
@@ -455,6 +430,8 @@ void MeasPageWgt::appendRawData(QByteArray rawData, CalculateType calcType,
   std::vector<uint16_t> rawVec(rawView.data, rawView.data + rawView.size);
   std::vector<uint16_t> peakVec(peakView.data, peakView.data + peakView.size);
   ui->chartWgt->appendRawData(rawVec, peakVec, m_signalAnalyzer.maxSignal());
+
+#endif
 }
 
 QString MeasPageWgt::rawDataIndex(int subIndex, int sampIndex) {
@@ -676,6 +653,7 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
   }
 }
 
+// TODO
 void MeasPageWgt::on_commandLinkButton_clicked() {
   if (isChangeData()) {
     QMessageBox::warning(this, tr("提示"), tr("请先保存数据后再去拟合！"));
@@ -698,10 +676,10 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
   QMap<int, std::pair<int, double>> stat;
   for (auto rPtr : vect) {
     auto samples = decodeRawSignal(rPtr->m_rawData);
-    m_signalAnalyzer.findPeaks(samples.data(), samples.size(),
-                               ptr->m_isRemoveBase);
-    m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
-    double rst = m_signalAnalyzer.calcFinalResult(subItem->m_calcType);
+    // m_signalAnalyzer.findPeaks(samples.data(), samples.size(),
+    //                            ptr->m_isRemoveBase);
+    // m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
+    // double rst = m_signalAnalyzer.calcFinalResult(subItem->m_calcType);
 
     // 累加
     auto &bucket = stat[rPtr->m_solubIdx];
@@ -720,6 +698,7 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
   emit switchPage(EFitting, avgList);
 }
 
+// TODO
 void MeasPageWgt::on_btnExport_clicked() {
   auto fileName = QFileDialog::getSaveFileName(
       this, QDir::homePath(), ("fluor_measure_table.csv"), "*.csv");
@@ -729,7 +708,7 @@ void MeasPageWgt::on_btnExport_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
 
   SignalAnalyzer analyzer;
-  analyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
+  // analyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
 
   QString tableStr;
   QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
@@ -739,7 +718,7 @@ void MeasPageWgt::on_btnExport_clicked() {
     const auto &siPtr = ptr->m_subItemPtrVect[siIdx];
     if (siPtr.isNull())
       continue;
-    resultLabelList[0] = s_calStrHash[siPtr->m_calcType];
+    // resultLabelList[0] = s_calStrHash[siPtr->m_calcType];
 
     const auto &sampTypesIter = ptr->m_sampTypePtrVect;
     for (int stIdx = 0; stIdx < sampTypesIter.size(); ++stIdx) {
@@ -779,21 +758,21 @@ void MeasPageWgt::on_btnExport_clicked() {
         QVector<std::vector<double>> resultVectVect;
         for (auto rdPtr : rawVect) {
           auto samples = decodeRawSignal(rdPtr->m_rawData);
-          auto peakView = analyzer.findPeaks(samples.data(), samples.size(),
-                                             ptr->m_isRemoveBase);
-          auto resultView = analyzer.calcPeakResult(ptr->m_peakAlgor);
-          std::vector<double> resultVect(resultView.data,
-                                         resultView.data + resultView.size);
-          resultVect.insert(resultVect.begin(),
-                            analyzer.calcFinalResult(siPtr->m_calcType));
-          QStringList parts;
-          auto analyzerRaw = analyzer.rawSignalView();
-          parts.reserve(static_cast<int>(analyzerRaw.size));
-          for (std::size_t i = 0; i < analyzerRaw.size; ++i)
-            parts << QString::number(analyzerRaw.data[i]);
-          tableStr += parts.join(",");
-          tableStr += "\n,";
-          resultVectVect.append(std::move(resultVect));
+          // auto peakView = analyzer.findPeaks(samples.data(), samples.size(),
+          //                                    ptr->m_isRemoveBase);
+          // auto resultView = analyzer.calcPeakResult(ptr->m_peakAlgor);
+          // std::vector<double> resultVect(resultView.data,
+          //                                resultView.data + resultView.size);
+          // resultVect.insert(resultVect.begin(),
+          //                   analyzer.calcFinalResult(siPtr->m_calcType));
+          // QStringList parts;
+          // auto analyzerRaw = analyzer.rawSignalView();
+          // parts.reserve(static_cast<int>(analyzerRaw.size));
+          // for (std::size_t i = 0; i < analyzerRaw.size; ++i)
+          //   parts << QString::number(analyzerRaw.data[i]);
+          // tableStr += parts.join(",");
+          // tableStr += "\n,";
+          // resultVectVect.append(std::move(resultVect));
         }
         tableStr.chop(1);
 

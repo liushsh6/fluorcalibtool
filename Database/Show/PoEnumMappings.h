@@ -93,40 +93,28 @@ public:
     return {};
   }
 
-  static QString toText(CalculateType v) {
+  static QString toText(FormulaType v) {
     switch (v) {
-    case (CalculateType)0:
-      return ("X1"); // CT_X1
-    case (CalculateType)1:
-      return ("X2"); // CT_X2
-    case (CalculateType)2:
-      return ("X1/X2"); // CT_X1_X2
-    case (CalculateType)3:
-      return ("X2/X1"); // CT_X2_X1
-    case (CalculateType)4:
-      return ("X3"); // CT_X3
-    case (CalculateType)5:
-      return ("X1/X3"); // CT_X1_X3
-    case (CalculateType)6:
-      return ("X2/X3"); // CT_X2_X3
-    case (CalculateType)7:
-      return ("X3/X1"); // CT_X3_X1
-    case (CalculateType)8:
-      return ("X3/X2"); // CT_X3_X2
-    case (CalculateType)9:
-      return ("X4"); // CT_X4
-    case (CalculateType)10:
-      return ("X1/X4"); // CT_X1_X4
-    case (CalculateType)11:
-      return ("X2/X4"); // CT_X2_X4
-    case (CalculateType)12:
-      return ("X3/X4"); // CT_X3_X4
-    case (CalculateType)13:
-      return ("X4/X1"); // CT_X4_X1
-    case (CalculateType)14:
-      return ("X4/X2"); // CT_X4_X2
-    case (CalculateType)15:
-      return ("X4/X3"); // CT_X4_X3
+    case FormulaType::P1OverP2:
+      return "P1 / P2";
+    case FormulaType::P1Only:
+      return "P1";
+    case FormulaType::P1PlusP2:
+      return "P1 + P2";
+    case FormulaType::P1PlusP2PlusP3:
+      return "P1 + P2 + P3";
+    case FormulaType::P1PlusP2OverP3:
+      return "(P1 + P2) / P3";
+    case FormulaType::P1OverP1PlusP2PlusP3:
+      return "P1 / (P1 + P2 + P3)";
+    case FormulaType::P1OverP1PlusP2:
+      return "P1 / (P1 + P2)";
+    case FormulaType::P1OverP2PlusP3:
+      return "P1 / (P2 + P3)";
+    case FormulaType::P1OverP2OverP3:
+      return "P1 / P2 / P3";
+    case FormulaType::Count:
+      break; // 仅作边界，不显示
     }
     return {};
   }
@@ -228,16 +216,17 @@ public:
             {14, toText((SampType)14)}, {15, toText((SampType)15)},
             {16, toText((SampType)16)}, {17, toText((SampType)17)}};
   }
-  static QVector<QPair<int, QString>> allCalculateType() {
-    return {{0, toText((CalculateType)0)},   {1, toText((CalculateType)1)},
-            {2, toText((CalculateType)2)},   {3, toText((CalculateType)3)},
-            {4, toText((CalculateType)4)},   {5, toText((CalculateType)5)},
-            {6, toText((CalculateType)6)},   {7, toText((CalculateType)7)},
-            {8, toText((CalculateType)8)},   {9, toText((CalculateType)9)},
-            {10, toText((CalculateType)10)}, {11, toText((CalculateType)11)},
-            {12, toText((CalculateType)12)}, {13, toText((CalculateType)13)},
-            {14, toText((CalculateType)14)}, {15, toText((CalculateType)15)}};
-  }
+  // static QVector<QPair<int, QString>> allCalculateType() {
+  //   return {{0, toText((CalculateType)0)},   {1, toText((CalculateType)1)},
+  //           {2, toText((CalculateType)2)},   {3, toText((CalculateType)3)},
+  //           {4, toText((CalculateType)4)},   {5, toText((CalculateType)5)},
+  //           {6, toText((CalculateType)6)},   {7, toText((CalculateType)7)},
+  //           {8, toText((CalculateType)8)},   {9, toText((CalculateType)9)},
+  //           {10, toText((CalculateType)10)}, {11, toText((CalculateType)11)},
+  //           {12, toText((CalculateType)12)}, {13, toText((CalculateType)13)},
+  //           {14, toText((CalculateType)14)}, {15,
+  //           toText((CalculateType)15)}};
+  // }
   static QVector<QPair<int, QString>> allFittingAlgo() {
     using calibfit::FittingAlgo;
     return {{(int)FittingAlgo::Linear, toText(FittingAlgo::Linear)},

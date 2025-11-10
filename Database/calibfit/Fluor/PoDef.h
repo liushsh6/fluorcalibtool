@@ -46,28 +46,17 @@ enum class SampType : uint32_t {
   Dog = 17,               // 狗
 };
 
-// 计算类型
-enum class CalculateType : uint32_t {
-  CT_X1 = 0, // X1
-
-  CT_X2 = 1,    // X2
-  CT_X1_X2 = 2, // X1/X2
-  CT_X2_X1 = 3, // X2/X1
-
-  CT_X3 = 4,    // X3
-  CT_X1_X3 = 5, // X1/X3
-  CT_X2_X3 = 6, // X2/X3
-  CT_X3_X1 = 7, // X3/X1
-  CT_X3_X2 = 8, // X3/X2
-
-  CT_X4 = 9,     // X4
-  CT_X1_X4 = 10, // X1/X4
-  CT_X2_X4 = 11, // X2/X4
-  CT_X3_X4 = 12, // X3/X4
-  CT_X4_X1 = 13, // X4/X1
-  CT_X4_X2 = 14, // X4/X2
-  CT_X4_X3 = 15, // X4/X3
-
+enum class FormulaType : uint8_t {
+  P1OverP2 = 0,         // P1 / P2          （列表第一项）
+  P1Only,               // P1
+  P1PlusP2,             // P1 + P2
+  P1PlusP2PlusP3,       // P1 + P2 + P3
+  P1PlusP2OverP3,       // (P1 + P2) / P3
+  P1OverP1PlusP2PlusP3, // P1 / (P1 + P2 + P3)
+  P1OverP1PlusP2,       // P1 / (P1 + P2)
+  P1OverP2PlusP3,       // P1 / (P2 + P3)
+  P1OverP2OverP3,       // P1 / P2 / P3
+  Count                 // 计数/边界用，不对应具体公式
 };
 
 #endif // PODEF_H
