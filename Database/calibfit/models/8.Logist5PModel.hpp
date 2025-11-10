@@ -41,11 +41,11 @@ public:
     }
 
     auto &p = params();
-    p.set_k(static_cast<float>(KABCR[0]));
-    p.set_a(static_cast<float>(KABCR[1]));
-    p.set_b(static_cast<float>(KABCR[2]));
-    p.set_c(static_cast<float>(KABCR[3]));
-    p.set_r(static_cast<float>(KABCR[4]));
+    CF_PB_SET(p, k, static_cast<float>(KABCR[0]));
+    CF_PB_SET(p, a, static_cast<float>(KABCR[1]));
+    CF_PB_SET(p, b, static_cast<float>(KABCR[2]));
+    CF_PB_SET(p, c, static_cast<float>(KABCR[3]));
+    CF_PB_SET(p, r, static_cast<float>(KABCR[4]));
 
     return true;
   }
@@ -53,11 +53,11 @@ public:
   // 正算：y = R + K / (1 + exp( -(A + B ln x + C x) ))
   double eval_forward(double x) const {
     const auto &p = params();
-    const double K = static_cast<double>(p.k());
-    const double A = static_cast<double>(p.a());
-    const double B = static_cast<double>(p.b());
-    const double C = static_cast<double>(p.c());
-    const double R = static_cast<double>(p.r());
+    const double K = static_cast<double>(CF_PB_GET(p, k));
+    const double A = static_cast<double>(CF_PB_GET(p, a));
+    const double B = static_cast<double>(CF_PB_GET(p, b));
+    const double C = static_cast<double>(CF_PB_GET(p, c));
+    const double R = static_cast<double>(CF_PB_GET(p, r));
 
     if (!(std::isfinite(K) && std::isfinite(A) && std::isfinite(B) &&
           std::isfinite(C) && std::isfinite(R))) {
@@ -78,9 +78,11 @@ public:
   double eval_inverse(double y) const {
     const auto &p = params();
     std::array<double, 5> KABCR{
-        {static_cast<double>(p.k()), static_cast<double>(p.a()),
-         static_cast<double>(p.b()), static_cast<double>(p.c()),
-         static_cast<double>(p.r())}};
+        {static_cast<double>(CF_PB_GET(p, k)),
+         static_cast<double>(CF_PB_GET(p, a)),
+         static_cast<double>(CF_PB_GET(p, b)),
+         static_cast<double>(CF_PB_GET(p, c)),
+         static_cast<double>(CF_PB_GET(p, r))}};
 
     for (double v : KABCR) {
       if (!std::isfinite(v))
@@ -100,15 +102,20 @@ public:
     if (!detail::append_format(ptr, remain, "Logistic5P [%.6g ~ %.6g]",
                                domain_low(), domain_high()))
       return false;
-    if (!detail::append_format(ptr, remain, "\nk=%.6g", double(p.k())))
+    if (!detail::append_format(ptr, remain, "\nk=%.6g",
+                               double(CF_PB_GET(p, k))))
       return false;
-    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g",
+                               double(CF_PB_GET(p, a))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+    if (!detail::append_format(ptr, remain, "\nb=%.6g",
+                               double(CF_PB_GET(p, b))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nc=%.6g", double(p.c())))
+    if (!detail::append_format(ptr, remain, "\nc=%.6g",
+                               double(CF_PB_GET(p, c))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nr=%.6g", double(p.r())))
+    if (!detail::append_format(ptr, remain, "\nr=%.6g",
+                               double(CF_PB_GET(p, r))))
       return false;
     return true;
   }

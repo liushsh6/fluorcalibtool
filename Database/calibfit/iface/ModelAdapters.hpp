@@ -339,7 +339,7 @@ public:
     uint8_t buf[Limits::max_proto_bytes]{};
     pb_ostream_t os = pb_ostream_from_buffer(buf, sizeof(buf));
 
-    const pb_field_t *fields = nullptr;
+    const pb_msgdesc_t *fields = nullptr;
     const void *src = nullptr;
 
     switch (algo) {
@@ -405,7 +405,7 @@ public:
     if (!m_model->deserialize(buf, bytes_written))
       return false;
 
-    setDomain(pf.linemin, pf.linemax);
+    setDomain(pf.lineMin, pf.lineMax);
     return true;
   }
 
@@ -422,11 +422,11 @@ public:
 
     std::memset(&pf, 0, sizeof(pf));
     pf.method = static_cast<int32_t>(m_algo);
-    pf.linemin = static_cast<float>(m_dom_lo);
-    pf.linemax = static_cast<float>(m_dom_hi);
+    pf.lineMin = static_cast<float>(m_dom_lo);
+    pf.lineMax = static_cast<float>(m_dom_hi);
 
     pb_istream_t is = pb_istream_from_buffer(buf, written);
-    const pb_field_t *fields = nullptr;
+    const pb_msgdesc_t *fields = nullptr;
     void *dst = nullptr;
 
     switch (m_algo) {
@@ -560,7 +560,7 @@ private:
   }
 
 private:
-  typename ModelFactory::Storage m_storage{};
+  Storage m_storage{};
   ICalibModel *m_model_raw = nullptr; // 与 base 的 m_model 同步
   const double *m_x = nullptr;
   const double *m_y = nullptr;

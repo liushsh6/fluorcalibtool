@@ -10,11 +10,50 @@ extern "C" {
 }
 #endif
 
+#if defined(PB_PROTO_HEADER_VERSION)
+#define CF_PB_SET(obj, field, value) ((obj).field = (value))
+#define CF_PB_GET(obj, field) ((obj).field)
+#define CF_PB_CLEAR_REPEATED(obj, field) ((obj).field##_count = 0)
+#define CF_PB_REPEATED_CAPACITY(obj, field)                                    \
+  (sizeof((obj).field) / sizeof((obj).field[0]))
+#define CF_PB_ADD_SCALAR(obj, field, value)                                    \
+  do {                                                                         \
+    auto &_cf_obj = (obj);                                                     \
+    if (_cf_obj.field##_count < static_cast<pb_size_t>(                        \
+                                   CF_PB_REPEATED_CAPACITY(_cf_obj, field))) { \
+      _cf_obj.field[_cf_obj.field##_count++] = (value);                        \
+    }                                                                          \
+  } while (0)
+#define CF_PB_ADD_MESSAGE(obj, field)                                          \
+  (((obj).field##_count < static_cast<pb_size_t>(                               \
+                                   CF_PB_REPEATED_CAPACITY(obj, field)))       \
+       ? &((obj).field[(obj).field##_count++])                                 \
+       : nullptr)
+#define CF_PB_REPEATED_SIZE(obj, field)                                        \
+  static_cast<int>((obj).field##_count)
+#define CF_PB_REPEATED_AT(obj, field, idx) ((obj).field[idx])
+#define CF_PB_RESERVE_REPEATED(obj, field, count)                              \
+  do {                                                                         \
+    (void)(obj);                                                               \
+    (void)(count);                                                             \
+  } while (0)
+#else
+#define CF_PB_SET(obj, field, value) ((obj).set_##field(value))
+#define CF_PB_GET(obj, field) ((obj).field())
+#define CF_PB_CLEAR_REPEATED(obj, field) ((obj).clear_##field())
+#define CF_PB_ADD_SCALAR(obj, field, value) ((obj).add_##field(value))
+#define CF_PB_ADD_MESSAGE(obj, field) ((obj).add_##field())
+#define CF_PB_REPEATED_SIZE(obj, field) ((obj).field##_size())
+#define CF_PB_REPEATED_AT(obj, field, idx) ((obj).field(idx))
+#define CF_PB_RESERVE_REPEATED(obj, field, count)                              \
+  ((obj).mutable_##field()->Reserve(static_cast<int>(count)))
+#endif
+
 namespace calibfit {
 
 #if defined(PB_PROTO_HEADER_VERSION)
 
-template <typename PbStruct, const pb_field_t *Fields>
+template <typename PbStruct, const pb_msgdesc_t *Fields>
 struct NanoPbAdapterBase {
   using Pb = PbStruct;
 

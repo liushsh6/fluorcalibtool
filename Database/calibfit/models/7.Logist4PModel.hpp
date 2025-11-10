@@ -41,10 +41,10 @@ public:
       para[3] = 0.0;
 
     auto &p = params();
-    p.set_a(static_cast<float>(para[0])); // a
-    p.set_b(static_cast<float>(para[1])); // c
-    p.set_c(static_cast<float>(para[2])); // b
-    p.set_d(static_cast<float>(para[3])); // d
+    CF_PB_SET(p, a, static_cast<float>(para[0])); // a
+    CF_PB_SET(p, b, static_cast<float>(para[1])); // c
+    CF_PB_SET(p, c, static_cast<float>(para[2])); // b
+    CF_PB_SET(p, d, static_cast<float>(para[3])); // d
 
     // 设定线性域
     double xmin = X[0], xmax = X[0];
@@ -63,8 +63,10 @@ public:
       x = domain_high();
 
     const auto &p = params();
-    double para[4] = {(double)p.a(), (double)p.b(), (double)p.c(),
-                      (double)p.d()}; // a,c,b,d
+    double para[4] = {static_cast<double>(CF_PB_GET(p, a)),
+                      static_cast<double>(CF_PB_GET(p, b)),
+                      static_cast<double>(CF_PB_GET(p, c)),
+                      static_cast<double>(CF_PB_GET(p, d))}; // a,c,b,d
     if (!(std::isfinite(para[0]) && std::isfinite(para[1]) &&
           std::isfinite(para[2]) && std::isfinite(para[3])))
       return std::numeric_limits<double>::quiet_NaN();
@@ -76,10 +78,10 @@ public:
 
   double eval_inverse(double y) const {
     const auto &p = params();
-    const double a = (double)p.a(); // 上平台
-    const double c = (double)p.b(); // 尺度 c
-    const double b = (double)p.c(); // 斜率 b
-    const double d = (double)p.d(); // 下平台 R
+    const double a = static_cast<double>(CF_PB_GET(p, a)); // 上平台
+    const double c = static_cast<double>(CF_PB_GET(p, b)); // 尺度 c
+    const double b = static_cast<double>(CF_PB_GET(p, c)); // 斜率 b
+    const double d = static_cast<double>(CF_PB_GET(p, d)); // 下平台 R
     if (!(std::isfinite(a) && std::isfinite(b) && std::isfinite(c) &&
           std::isfinite(d)))
       return std::numeric_limits<double>::quiet_NaN();
@@ -120,13 +122,17 @@ public:
     if (!detail::append_format(ptr, remain, "Logistic4P [%.6g ~ %.6g]",
                                domain_low(), domain_high()))
       return false;
-    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g",
+                               double(CF_PB_GET(p, a))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+    if (!detail::append_format(ptr, remain, "\nb=%.6g",
+                               double(CF_PB_GET(p, b))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nc=%.6g", double(p.c())))
+    if (!detail::append_format(ptr, remain, "\nc=%.6g",
+                               double(CF_PB_GET(p, c))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nd=%.6g", double(p.d())))
+    if (!detail::append_format(ptr, remain, "\nd=%.6g",
+                               double(CF_PB_GET(p, d))))
       return false;
     return true;
   }

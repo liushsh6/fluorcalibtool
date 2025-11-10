@@ -159,9 +159,7 @@ set(HDRS
     Database/Codec/Backends.hpp
     Database/Codec/PkgCodec.hpp
     Database/Codec/QxOrmAdapter.hpp
-    Database/Codec/McuPackage.h
-    Database/Codec/PcPackage.h
-    Database/Codec/QtPackage.h
+    Database/Codec/Package.hpp
 
     Middle/Delegate/ButtonDelegate.h
     Middle/Delegate/ComboBoxDelegate.h

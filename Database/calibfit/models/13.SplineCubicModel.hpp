@@ -63,8 +63,8 @@ public:
 
     // 3) 写入 proto：Segment {x0, a, b, c, d}，其中 d = R_i
     auto &p = params();
-    p.clear_segs();
-    p.mutable_segs()->Reserve(SEG);
+    CF_PB_CLEAR_REPEATED(p, segs);
+    CF_PB_RESERVE_REPEATED(p, segs, SEG);
     for (int i = 0; i < SEG; ++i) {
       const double x0 = xc[size_t(i)];
       const double ai = A[size_t(i)];
@@ -75,13 +75,14 @@ public:
             std::isfinite(ci) && std::isfinite(di)))
         return false;
 
-      fluor::ParamsSplineCubic::Segment seg;
-      seg.set_x0(static_cast<float>(x0));
-      seg.set_a(static_cast<float>(ai)); // 二次项系数 a_i
-      seg.set_b(static_cast<float>(bi)); // 一次项系数 b_i
-      seg.set_c(static_cast<float>(ci)); // 常数项   c_i
-      seg.set_d(static_cast<float>(di)); // 三次项系数 R_i
-      *p.add_segs() = seg;
+      auto *seg = CF_PB_ADD_MESSAGE(p, segs);
+      if (!seg)
+        return false;
+      CF_PB_SET(*seg, x0, static_cast<float>(x0));
+      CF_PB_SET(*seg, a, static_cast<float>(ai)); // 二次项系数 a_i
+      CF_PB_SET(*seg, b, static_cast<float>(bi)); // 一次项系数 b_i
+      CF_PB_SET(*seg, c, static_cast<float>(ci)); // 常数项   c_i
+      CF_PB_SET(*seg, d, static_cast<float>(di)); // 三次项系数 R_i
     }
 
     return true;
@@ -153,18 +154,18 @@ private:
 
   int prepare_legacy_buffers(LegacyBuffers &buf) const {
     const auto &p = params();
-    const int segs = p.segs_size();
+    const int segs = CF_PB_REPEATED_SIZE(p, segs);
     if (segs <= 0)
       return 0;
 
     buf.segs = segs;
     for (int i = 0; i < segs; ++i) {
-      const auto &s = p.segs(i);
-      buf.para[5 * i + 0] = double(s.c());
-      buf.para[5 * i + 1] = double(s.b());
-      buf.para[5 * i + 2] = double(s.a());
-      buf.para[5 * i + 3] = double(s.d());
-      buf.para[5 * i + 4] = double(s.x0());
+      const auto &s = CF_PB_REPEATED_AT(p, segs, i);
+      buf.para[5 * i + 0] = double(CF_PB_GET(s, c));
+      buf.para[5 * i + 1] = double(CF_PB_GET(s, b));
+      buf.para[5 * i + 2] = double(CF_PB_GET(s, a));
+      buf.para[5 * i + 3] = double(CF_PB_GET(s, d));
+      buf.para[5 * i + 4] = double(CF_PB_GET(s, x0));
       buf.cons[size_t(i)] = buf.para[5 * i + 4];
       buf.nums[size_t(i)] = buf.para[5 * i + 0];
     }

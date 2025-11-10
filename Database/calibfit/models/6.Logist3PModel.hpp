@@ -164,9 +164,9 @@ public:
 
     // 写回
     auto &p = params();
-    p.set_a(static_cast<float>(a));
-    p.set_b(static_cast<float>(b));
-    p.set_c(static_cast<float>(c));
+    CF_PB_SET(p, a, static_cast<float>(a));
+    CF_PB_SET(p, b, static_cast<float>(b));
+    CF_PB_SET(p, c, static_cast<float>(c));
 
     // 设置线性域（1% padding，与你的 B 软策略配合）
     double pad = 0.01 * (xmax - xmin);
@@ -181,7 +181,9 @@ public:
   // 正算：y = a / (1 + b * exp(-c x))
   double eval_forward(double x) const {
     const auto &p = params();
-    const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c();
+    const double a = static_cast<double>(CF_PB_GET(p, a));
+    const double b = static_cast<double>(CF_PB_GET(p, b));
+    const double c = static_cast<double>(CF_PB_GET(p, c));
     if (!(a > 0.0 && b > 0.0 && c > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
 
@@ -199,7 +201,9 @@ public:
   // 反算：x = (ln b − ln(a/y − 1)) / c，要求 0<y<a
   double eval_inverse(double y) const {
     const auto &p = params();
-    const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c();
+    const double a = static_cast<double>(CF_PB_GET(p, a));
+    const double b = static_cast<double>(CF_PB_GET(p, b));
+    const double c = static_cast<double>(CF_PB_GET(p, c));
     if (!(a > 0.0 && b > 0.0 && c > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
 
@@ -233,11 +237,14 @@ public:
     if (!detail::append_format(ptr, remain, "Logistic3P [%.6g ~ %.6g]",
                                domain_low(), domain_high()))
       return false;
-    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g",
+                               double(CF_PB_GET(p, a))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+    if (!detail::append_format(ptr, remain, "\nb=%.6g",
+                               double(CF_PB_GET(p, b))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nc=%.6g", double(p.c())))
+    if (!detail::append_format(ptr, remain, "\nc=%.6g",
+                               double(CF_PB_GET(p, c))))
       return false;
     return true;
   }

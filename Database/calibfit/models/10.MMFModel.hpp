@@ -279,10 +279,10 @@ public:
 
     // 写回参数
     auto &p = params();
-    p.set_a(static_cast<float>(a));
-    p.set_b(static_cast<float>(b));
-    p.set_c(static_cast<float>(c));
-    p.set_d(static_cast<float>(d));
+    CF_PB_SET(p, a, static_cast<float>(a));
+    CF_PB_SET(p, b, static_cast<float>(b));
+    CF_PB_SET(p, c, static_cast<float>(c));
+    CF_PB_SET(p, d, static_cast<float>(d));
 
     // 线性域：按样本范围 + 1% padding
     double pad = 0.01 * (xmax - xmin);
@@ -296,8 +296,10 @@ public:
 
   double eval_forward(double x) const {
     const auto &p = params();
-    const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c(),
-                 d = (double)p.d();
+    const double a = static_cast<double>(CF_PB_GET(p, a));
+    const double b = static_cast<double>(CF_PB_GET(p, b));
+    const double c = static_cast<double>(CF_PB_GET(p, c));
+    const double d = static_cast<double>(CF_PB_GET(p, d));
     if (!(x > 0.0) || !(b > 0.0) || !(d > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
 
@@ -319,14 +321,15 @@ public:
   // 反算： y = (ab + c x^d)/(b + x^d) 得到 x = ( b * (y - a) / (c - y) )^{1/d}
   double eval_inverse(double y) const {
     const auto &p = params();
-    const double a = (double)p.a(), b = (double)p.b(), c = (double)p.c(),
-                 d = (double)p.d();
+    const double a = static_cast<double>(CF_PB_GET(p, a));
+    const double b = static_cast<double>(CF_PB_GET(p, b));
+    const double c = static_cast<double>(CF_PB_GET(p, c));
+    const double d = static_cast<double>(CF_PB_GET(p, d));
     if (!(b > 0.0) || !(d > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
 
     // 上升或下降两种情形：确保 y 在 (min(a,c), max(a,c)) 内
     const double loY = std::min(a, c), hiY = std::max(a, c);
-    const double eps = std::max(1e-12, 1e-12 * (hiY - loY));
     if (y <= loY)
       return domain_low();
     if (y >= hiY)
@@ -360,13 +363,17 @@ public:
     if (!detail::append_format(ptr, remain, "MMF [%.6g ~ %.6g]",
                                domain_low(), domain_high()))
       return false;
-    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g",
+                               double(CF_PB_GET(p, a))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+    if (!detail::append_format(ptr, remain, "\nb=%.6g",
+                               double(CF_PB_GET(p, b))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nc=%.6g", double(p.c())))
+    if (!detail::append_format(ptr, remain, "\nc=%.6g",
+                               double(CF_PB_GET(p, c))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nd=%.6g", double(p.d())))
+    if (!detail::append_format(ptr, remain, "\nd=%.6g",
+                               double(CF_PB_GET(p, d))))
       return false;
     return true;
   }

@@ -58,8 +58,8 @@ public:
       return false;
 
     auto &p = params();
-    p.set_a(static_cast<float>(a));
-    p.set_b(static_cast<float>(b));
+    CF_PB_SET(p, a, static_cast<float>(a));
+    CF_PB_SET(p, b, static_cast<float>(b));
 
     return true;
   }
@@ -67,15 +67,15 @@ public:
   // 正算：y = a * exp(b*x)
   double eval_forward(double x) const {
     const auto &p = params();
-    return static_cast<double>(p.a()) *
-           std::exp(static_cast<double>(p.b()) * x);
+    return static_cast<double>(CF_PB_GET(p, a)) *
+           std::exp(static_cast<double>(CF_PB_GET(p, b)) * x);
   }
 
   // 反算：x = (ln(y/a)) / b
   double eval_inverse(double y) const {
     const auto &p = params();
-    const double a = static_cast<double>(p.a());
-    const double b = static_cast<double>(p.b());
+    const double a = static_cast<double>(CF_PB_GET(p, a));
+    const double b = static_cast<double>(CF_PB_GET(p, b));
     if (y <= 0.0 || a <= 0.0 || std::fabs(b) < 1e-18)
       return std::numeric_limits<double>::quiet_NaN();
     const double t = std::log(y / a) / b;
@@ -90,9 +90,11 @@ public:
     if (!detail::append_format(ptr, remain, "Exponential [%.6g ~ %.6g]",
                                domain_low(), domain_high()))
       return false;
-    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g",
+                               double(CF_PB_GET(p, a))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+    if (!detail::append_format(ptr, remain, "\nb=%.6g",
+                               double(CF_PB_GET(p, b))))
       return false;
     return true;
   }

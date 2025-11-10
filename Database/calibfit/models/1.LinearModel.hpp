@@ -25,8 +25,8 @@ public:
       return false;
 
     auto &p = params();
-    p.set_k(static_cast<float>(ab[0]));
-    p.set_b(static_cast<float>(ab[1]));
+    CF_PB_SET(p, k, static_cast<float>(ab[0]));
+    CF_PB_SET(p, b, static_cast<float>(ab[1]));
 
     double xmin = x[0], xmax = x[0];
     for (size_t i = 1; i < n; ++i) {
@@ -34,18 +34,19 @@ public:
       xmax = std::max(xmax, x[i]);
     }
 
-    return std::isfinite(p.k()) && std::isfinite(p.b());
+    return std::isfinite(CF_PB_GET(p, k)) && std::isfinite(CF_PB_GET(p, b));
   }
 
   double eval_forward(double x) const {
     const auto &p = params();
-    return static_cast<double>(p.k()) * x + static_cast<double>(p.b());
+    return static_cast<double>(CF_PB_GET(p, k)) * x +
+           static_cast<double>(CF_PB_GET(p, b));
   }
 
   double eval_inverse(double y) const {
     const auto &p = params();
-    const double k = static_cast<double>(p.k());
-    const double b = static_cast<double>(p.b());
+    const double k = static_cast<double>(CF_PB_GET(p, k));
+    const double b = static_cast<double>(CF_PB_GET(p, b));
     if (std::fabs(k) < 1e-18)
       return std::numeric_limits<double>::quiet_NaN();
     return (y - b) / k;
@@ -59,9 +60,11 @@ public:
     if (!detail::append_format(ptr, remain, "Linear [%.6g ~ %.6g]",
                                domain_low(), domain_high()))
       return false;
-    if (!detail::append_format(ptr, remain, "\nk=%.6g", double(p.k())))
+    if (!detail::append_format(ptr, remain, "\nk=%.6g",
+                               double(CF_PB_GET(p, k))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+    if (!detail::append_format(ptr, remain, "\nb=%.6g",
+                               double(CF_PB_GET(p, b))))
       return false;
     return true;
   }

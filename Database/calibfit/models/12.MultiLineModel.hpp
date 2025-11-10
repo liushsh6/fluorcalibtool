@@ -55,8 +55,8 @@ public:
       return false;
 
     auto &p = params();
-    p.clear_segs();
-    p.mutable_segs()->Reserve(static_cast<int>(segCnt));
+    CF_PB_CLEAR_REPEATED(p, segs);
+    CF_PB_RESERVE_REPEATED(p, segs, segCnt);
 
     for (size_t i = 0; i < segCnt; ++i) {
       const double x0 = pts[i].x, y0 = pts[i].y;
@@ -70,11 +70,12 @@ public:
         return false;
       const double b = y0 - k * x0;
 
-      fluor::ParamsMultiLine::Segment seg;
-      seg.set_x0(static_cast<float>(x0));
-      seg.set_k(static_cast<float>(k));
-      seg.set_b(static_cast<float>(b));
-      *p.add_segs() = seg;
+      auto *seg = CF_PB_ADD_MESSAGE(p, segs);
+      if (!seg)
+        return false;
+      CF_PB_SET(*seg, x0, static_cast<float>(x0));
+      CF_PB_SET(*seg, k, static_cast<float>(k));
+      CF_PB_SET(*seg, b, static_cast<float>(b));
     }
 
     // 记录区间：最低与最高断点（供兜底反算）
@@ -89,13 +90,14 @@ public:
   // 正算：定位段，然后 y = k_i x + b_i
   double eval_forward(double x) const {
     const auto &p = params();
-    const int segCnt = p.segs_size();
+    const int segCnt = CF_PB_REPEATED_SIZE(p, segs);
     if (segCnt <= 0)
       return std::numeric_limits<double>::quiet_NaN();
 
     int idx = 0;
     for (int i = 0; i < segCnt; ++i) {
-      if (x >= static_cast<double>(p.segs(i).x0()))
+      if (x >= static_cast<double>(
+                   CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), x0)))
         idx = i;
       else
         break;
@@ -105,30 +107,39 @@ public:
     if (idx >= segCnt)
       idx = segCnt - 1;
 
-    const double k = static_cast<double>(p.segs(idx).k());
-    const double b = static_cast<double>(p.segs(idx).b());
+    const double k =
+        static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, idx), k));
+    const double b =
+        static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, idx), b));
     return k * x + b;
   }
 
   // 反算：段上用 x=(y-b)/k。
   double eval_inverse(double y) const {
     const auto &p = params();
-    const int segCnt = p.segs_size();
+    const int segCnt = CF_PB_REPEATED_SIZE(p, segs);
     if (segCnt <= 0)
       return std::numeric_limits<double>::quiet_NaN();
 
     // 单调方向
-    const bool inc = (static_cast<double>(p.segs(0).k()) > 0.0);
+    const bool inc =
+        (static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), k)) >
+         0.0);
 
     // 遍历段，使用端点 y 区间定位
     int seg = -1;
     for (int i = 0; i < segCnt; ++i) {
-      const double xL = static_cast<double>(p.segs(i).x0());
-      const double xR = (i + 1 < segCnt)
-                            ? static_cast<double>(p.segs(i + 1).x0())
-                            : domain_high();
-      const double k = static_cast<double>(p.segs(i).k());
-      const double b = static_cast<double>(p.segs(i).b());
+      const double xL =
+          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), x0));
+      const double xR =
+          (i + 1 < segCnt)
+              ? static_cast<double>(CF_PB_GET(
+                    CF_PB_REPEATED_AT(p, segs, i + 1), x0))
+              : domain_high();
+      const double k =
+          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), k));
+      const double b =
+          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), b));
       const double y0 = k * xL + b;
       const double y1 = k * xR + b;
 
@@ -147,10 +158,14 @@ public:
 
     // 越界：按旧版外推策略选首/末段
     if (seg < 0) {
-      const double k0 = static_cast<double>(p.segs(0).k());
-      const double b0 = static_cast<double>(p.segs(0).b());
+      const double k0 =
+          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), k));
+      const double b0 =
+          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), b));
       const double y_at_first_break =
-          k0 * static_cast<double>(p.segs(0).x0()) + b0;
+          k0 * static_cast<double>(
+                   CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), x0)) +
+          b0;
 
       if (inc) {
         seg = (y < y_at_first_break) ? 0 : (segCnt - 1);
@@ -159,8 +174,10 @@ public:
       }
     }
 
-    const double k = static_cast<double>(p.segs(seg).k());
-    const double b = static_cast<double>(p.segs(seg).b());
+    const double k =
+        static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, seg), k));
+    const double b =
+        static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, seg), b));
     if (std::fabs(k) < 1e-18)
       return std::numeric_limits<double>::quiet_NaN();
 
@@ -179,27 +196,32 @@ public:
     char *ptr = out;
     std::size_t remain = cap;
     const auto &p = params();
-    const int segCnt = p.segs_size();
+    const int segCnt = CF_PB_REPEATED_SIZE(p, segs);
 
     double lo = domain_low();
     double hi = domain_high();
     if (!std::isfinite(lo) && segCnt > 0)
-      lo = double(p.segs(0).x0());
+      lo = double(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), x0));
     if (!std::isfinite(hi) && segCnt > 0)
-      hi = double(p.segs(segCnt - 1).x0());
+      hi = double(
+          CF_PB_GET(CF_PB_REPEATED_AT(p, segs, segCnt - 1), x0));
 
     if (!detail::append_format(ptr, remain, "MultiLine [%.6g ~ %.6g]", lo, hi))
       return false;
 
     for (int i = 0; i < segCnt; ++i) {
-      const auto &seg = p.segs(i);
-      double x0 = double(seg.x0());
-      double x1 = (i + 1 < segCnt) ? double(p.segs(i + 1).x0()) : hi;
+      const auto &seg = CF_PB_REPEATED_AT(p, segs, i);
+      double x0 = double(CF_PB_GET(seg, x0));
+      double x1 =
+          (i + 1 < segCnt)
+              ? double(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i + 1), x0))
+              : hi;
       if (!std::isfinite(x1))
         x1 = x0;
       if (!detail::append_format(ptr, remain,
                                  "\nseg%d[%.6g, %.6g]: a=%.6g, b=%.6g", i + 1,
-                                 x0, x1, double(seg.k()), double(seg.b())))
+                                 x0, x1, double(CF_PB_GET(seg, k)),
+                                 double(CF_PB_GET(seg, b))))
         return false;
     }
 

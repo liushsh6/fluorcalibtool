@@ -48,10 +48,11 @@ public:
     }
 
     auto &p = params();
-    p.set_degree(degree);
-    p.clear_a();
+    CF_PB_SET(p, degree, degree);
+    CF_PB_CLEAR_REPEATED(p, a);
     for (int i = 0; i < m; ++i)
-      p.add_a(static_cast<float>(a[static_cast<size_t>(i)]));
+      CF_PB_ADD_SCALAR(p, a,
+                       static_cast<float>(a[static_cast<size_t>(i)]));
 
     double xmin = DBL_MAX, xmax = -DBL_MAX;
     for (size_t i = 0; i < n; ++i) {
@@ -65,17 +66,17 @@ public:
   // 正算：Horner 法
   double eval_forward(double x) const {
     const auto &p = params();
-    const int d = p.degree();
+    const int d = static_cast<int>(CF_PB_GET(p, degree));
     if (d < 0)
       return std::numeric_limits<double>::quiet_NaN();
 
     const int m = d + 1;
-    if (p.a_size() < m)
+    if (CF_PB_REPEATED_SIZE(p, a) < m)
       return std::numeric_limits<double>::quiet_NaN();
 
     double y = 0.0;
     for (int i = d; i >= 0; --i) {
-      y = y * x + static_cast<double>(p.a(i));
+      y = y * x + static_cast<double>(CF_PB_REPEATED_AT(p, a, i));
     }
     return y;
   }
@@ -83,16 +84,17 @@ public:
   // 反算：调用旧函数 calcons_poly_WithLinit（带区间）
   double eval_inverse(double y) const {
     const auto &p = params();
-    const int d = p.degree();
+    const int d = static_cast<int>(CF_PB_GET(p, degree));
     if (d < 0)
       return std::numeric_limits<double>::quiet_NaN();
     const int m = d + 1;
-    if (p.a_size() < m)
+    if (CF_PB_REPEATED_SIZE(p, a) < m)
       return std::numeric_limits<double>::quiet_NaN();
 
     std::array<double, Limits::max_poly_degree + 1> a{};
     for (int i = 0; i < m; ++i)
-      a[static_cast<size_t>(i)] = static_cast<double>(p.a(i));
+      a[static_cast<size_t>(i)] =
+          static_cast<double>(CF_PB_REPEATED_AT(p, a, i));
 
     PARA P{a.data(), m}; // 旧定义：{ double* coeffs, int m }
 
@@ -110,13 +112,15 @@ public:
     if (!detail::append_format(ptr, remain, "Polynomial [%.6g ~ %.6g]",
                                domain_low(), domain_high()))
       return false;
-    if (!detail::append_format(ptr, remain, "\ndegree=%d", p.degree()))
+    if (!detail::append_format(ptr, remain, "\ndegree=%d",
+                               int(CF_PB_GET(p, degree))))
       return false;
 
-    const int coeffs = p.a_size();
+    const int coeffs = CF_PB_REPEATED_SIZE(p, a);
     for (int i = 0; i < coeffs; ++i) {
-      if (!detail::append_format(ptr, remain, "\na%d=%.6g", i,
-                                 double(p.a(i))))
+      if (!detail::append_format(
+              ptr, remain, "\na%d=%.6g", i,
+              double(CF_PB_REPEATED_AT(p, a, i))))
         return false;
     }
     return true;

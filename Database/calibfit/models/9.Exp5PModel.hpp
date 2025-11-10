@@ -43,11 +43,11 @@ public:
     }
 
     auto &p = params();
-    p.set_a(static_cast<float>(abcde[0]));
-    p.set_b(static_cast<float>(abcde[1]));
-    p.set_c(static_cast<float>(abcde[2]));
-    p.set_d(static_cast<float>(abcde[3]));
-    p.set_e(static_cast<float>(abcde[4]));
+    CF_PB_SET(p, a, static_cast<float>(abcde[0]));
+    CF_PB_SET(p, b, static_cast<float>(abcde[1]));
+    CF_PB_SET(p, c, static_cast<float>(abcde[2]));
+    CF_PB_SET(p, d, static_cast<float>(abcde[3]));
+    CF_PB_SET(p, e, static_cast<float>(abcde[4]));
 
     return true;
   }
@@ -55,11 +55,11 @@ public:
   // 正算： y = e + a · exp( b·ln x + c·(ln x)^2 + d·(ln x)^3 )
   double eval_forward(double x) const {
     const auto &p = params();
-    const double a = static_cast<double>(p.a());
-    const double b = static_cast<double>(p.b());
-    const double c = static_cast<double>(p.c());
-    const double d = static_cast<double>(p.d());
-    const double e = static_cast<double>(p.e());
+    const double a = static_cast<double>(CF_PB_GET(p, a));
+    const double b = static_cast<double>(CF_PB_GET(p, b));
+    const double c = static_cast<double>(CF_PB_GET(p, c));
+    const double d = static_cast<double>(CF_PB_GET(p, d));
+    const double e = static_cast<double>(CF_PB_GET(p, e));
 
     if (!(std::isfinite(a) && std::isfinite(b) && std::isfinite(c) &&
           std::isfinite(d) && std::isfinite(e))) {
@@ -76,9 +76,11 @@ public:
   // 反算：调用现有的 calcons_exp5p_WithLinit（带区间初始化）
   double eval_inverse(double y) const {
     const auto &p = params();
-    double par[5] = {static_cast<double>(p.a()), static_cast<double>(p.b()),
-                     static_cast<double>(p.c()), static_cast<double>(p.d()),
-                     static_cast<double>(p.e())};
+    double par[5] = {static_cast<double>(CF_PB_GET(p, a)),
+                     static_cast<double>(CF_PB_GET(p, b)),
+                     static_cast<double>(CF_PB_GET(p, c)),
+                     static_cast<double>(CF_PB_GET(p, d)),
+                     static_cast<double>(CF_PB_GET(p, e))};
     for (double v : par) {
       if (!std::isfinite(v))
         return std::numeric_limits<double>::quiet_NaN();
@@ -97,15 +99,20 @@ public:
     if (!detail::append_format(ptr, remain, "Exp5P [%.6g ~ %.6g]",
                                domain_low(), domain_high()))
       return false;
-    if (!detail::append_format(ptr, remain, "\na=%.6g", double(p.a())))
+    if (!detail::append_format(ptr, remain, "\na=%.6g",
+                               double(CF_PB_GET(p, a))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nb=%.6g", double(p.b())))
+    if (!detail::append_format(ptr, remain, "\nb=%.6g",
+                               double(CF_PB_GET(p, b))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nc=%.6g", double(p.c())))
+    if (!detail::append_format(ptr, remain, "\nc=%.6g",
+                               double(CF_PB_GET(p, c))))
       return false;
-    if (!detail::append_format(ptr, remain, "\nd=%.6g", double(p.d())))
+    if (!detail::append_format(ptr, remain, "\nd=%.6g",
+                               double(CF_PB_GET(p, d))))
       return false;
-    if (!detail::append_format(ptr, remain, "\ne=%.6g", double(p.e())))
+    if (!detail::append_format(ptr, remain, "\ne=%.6g",
+                               double(CF_PB_GET(p, e))))
       return false;
     return true;
   }
