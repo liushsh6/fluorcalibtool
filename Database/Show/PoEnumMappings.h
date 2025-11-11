@@ -190,6 +190,14 @@ public:
     return {};
   }
 
+  static inline QString peakMappingStr(PeakType p1, PeakType p2, PeakType p3) {
+    const QString s1 = toText(p1);
+    const QString s2 = toText(p2);
+    const QString s3 = toText(p3);
+    // 有的公式可能用不到 P2/P3，但映射信息保留，便于核对
+    return QStringLiteral("P1→%1, P2→%2, P3→%3").arg(s1, s2, s3);
+  }
+
   // --- 列表（用于下拉框等；pair<int, name>：int 是枚举的整数值） ---
   static QVector<QPair<int, QString>> allDeviceType() {
     return {{0, toText((DeviceType)0)}, {1, toText((DeviceType)1)}};

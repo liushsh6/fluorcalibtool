@@ -155,7 +155,7 @@ set(HDRS
     Database/Po/SampTypePo.h
     Database/Po/SubItemPo.h
     Database/Po/FittPointPo.h
-    Database/Show/ItemInfoHtmlRenderer.h
+    Database/Show/ItemInfoHtmlRenderer.hpp
     Database/Show/PoEnumMappings.h
     Database/Codec/Backends.hpp
     Database/Codec/PkgCodec.hpp

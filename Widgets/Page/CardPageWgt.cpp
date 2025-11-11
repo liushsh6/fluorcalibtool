@@ -18,7 +18,7 @@
 #include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SubItemPo.h"
-#include "Database/Show/ItemInfoHtmlRenderer.h"
+#include "Database/Show/ItemInfoHtmlRenderer.hpp"
 
 #include "Middle/Service/DataSrv.h"
 #include "QrCode/QrCodeItem.h"
@@ -710,9 +710,7 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
 #if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
   setQrCodePixmap(QPixmap::fromImage(decodedImage));
 #endif
-  appendMsg(tr("已导入二维码(%1): %2")
-                .arg(payloadBytes.size())
-                .arg(fileName));
+  appendMsg(tr("已导入二维码(%1): %2").arg(payloadBytes.size()).arg(fileName));
   applyLoadedItem(item, fittings);
 }
 
