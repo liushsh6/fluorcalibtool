@@ -3,6 +3,7 @@
 #include "PoDef.h"
 
 #include "item.pb.h"
+#include <array>
 
 const std::size_t kMaxPeaks = 4;
 const std::size_t kMaxSamples = 600;

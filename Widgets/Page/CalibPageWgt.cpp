@@ -25,6 +25,7 @@
 
 #include "Database/Po/FittPointPo.h"
 #include "Database/Po/PoCleanup.h"
+#include "Database/Show/PoEnumMappings.h"
 #include "Database/calibfit/iface/ModelAdapters.hpp"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
@@ -579,8 +580,7 @@ void CalibPageWgt::displayFittingPointData(const FittingPtr &fitPtr) {
 
   const int rowCount = m_calibModel->rowCount();
   const std::size_t limit = static_cast<std::size_t>(rowCount);
-  const std::size_t pointCount =
-      std::min({xVect.size(), yVect.size(), limit});
+  const std::size_t pointCount = std::min({xVect.size(), yVect.size(), limit});
   for (int row = 0; row < rowCount; ++row) {
     if (static_cast<std::size_t>(row) < pointCount) {
       m_calibModel->setData(m_calibModel->index(row, 0), xVect[row]);
@@ -963,7 +963,7 @@ void CalibPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
   ui->listSampType->blockSignals(true);
   ui->listSampType->clear();
   for (const auto &stPtr : ptr->m_sampTypePtrVect) {
-    ui->listSampType->addItem(enumToUiString(stPtr->m_sampType));
+    ui->listSampType->addItem(EnumMappings::toText(stPtr->m_sampType));
   }
   ui->listSampType->setCurrentRow(defaultRow);
   ui->listSampType->blockSignals(false);
@@ -972,10 +972,10 @@ void CalibPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
 void CalibPageWgt::syncLineRangeControls(const FittingPtr &fitPtr) {
   QSignalBlocker blockMin(ui->sbxLineMin);
   QSignalBlocker blockMax(ui->sbxLineMax);
-  const double minValue =
-      fitPtr.isNull() ? kDefaultLineMin : fitPtr->m_lineMin;
-  const double rawMax =
-      fitPtr.isNull() ? kDefaultLineMax : static_cast<double>(fitPtr->m_lineMax);
+  const double minValue = fitPtr.isNull() ? kDefaultLineMin : fitPtr->m_lineMin;
+  const double rawMax = fitPtr.isNull()
+                            ? kDefaultLineMax
+                            : static_cast<double>(fitPtr->m_lineMax);
   const double maxValue = std::max(minValue, rawMax);
   const int minRounded = static_cast<int>(std::lround(minValue));
   const int maxRounded = static_cast<int>(std::lround(maxValue));

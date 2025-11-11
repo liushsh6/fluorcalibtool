@@ -11,6 +11,7 @@
 #include <cmath>
 
 #include "Database/Po/SampTypePo.h"
+#include "Database/Show/PoEnumMappings.h"
 #include "Database/calibfit/Fluor/SignalAnalyzer.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
@@ -467,7 +468,7 @@ void MeasPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
   const auto &sampTypes = ptr->m_sampTypePtrVect;
   for (const auto &stPtr : sampTypes) {
     const QString label =
-        stPtr.isNull() ? QString() : enumToUiString(stPtr->m_sampType);
+        stPtr.isNull() ? QString() : EnumMappings::toText(stPtr->m_sampType);
     ui->listSampType->addItem(label);
   }
   if (defaultRow < 0 || defaultRow >= ui->listSampType->count())
@@ -750,7 +751,7 @@ void MeasPageWgt::on_btnExport_clicked() {
 
         tableStr += QString("%1-%2 (%3)\n%4\n,")
                         .arg(siPtr->m_name)
-                        .arg(enumToUiString(stPtr->m_sampType))
+                        .arg(EnumMappings::toText(stPtr->m_sampType))
                         .arg(tr("溶液%1").arg(solubIdx + 1))
                         .arg(tr("原始数据"));
 
