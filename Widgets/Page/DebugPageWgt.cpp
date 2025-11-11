@@ -8,9 +8,10 @@
 
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
-#include "NetWork/Protocol/ContiMeas.h"
 #include "Settings/DbgCfg.h"
 #include "ui_DebugPageWgt.h"
+
+#include "signal.pb.h"
 
 QStringList s_calStrList = {
     "X1",    "X2", "X1/X2", "X2/X1", "X3",    "X1/X3", "X2/X3", "X3/X1",
@@ -80,9 +81,9 @@ void DebugPageWgt::onEnter(EPageModel) {
   connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
           &DebugPageWgt::frameReady);
 
-  this->loadConfig();
+  // this->loadConfig();
 
-  // m_signalAnalyzer.setPeakWindows(buildPeakWindows(m_peakVect));
+  // m_analyzer.setPeakWindows(buildPeakWindows(m_peakVect));
   ui->chartWgt->setPeakVect(m_peakVect);
 }
 
@@ -90,7 +91,7 @@ bool DebugPageWgt::onLeave(EPageModel) {
   disconnect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
              &DebugPageWgt::frameReady);
 
-  this->saveConfig();
+  // this->saveConfig();
 
   return true;
 }
@@ -206,10 +207,61 @@ void DebugPageWgt::onSelectModel(const QItemSelection &selected,
           &DebugPageWgt::onSelectModel);
 }
 
-void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
+void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
                               QByteArray dat) {
-  if (e == TcpSocket::DE_Timeout)
+  if (ev == TcpSocket::DE_Timeout) {
+    LOG_INFO << "timeout";
     return;
+  }
+
+  if (ev == TcpSocket::DE_Received) {
+
+    switch (instr) {
+    case Instruction::ContinuousMeasure: {
+      fluor::signal rpy;
+      if (!rpy.ParseFromArray(dat, static_cast<int>(dat.size()))) {
+        QMessageBox::warning(this, tr("警告"), tr("仪器回复错误！"));
+        return;
+      }
+
+      std::string raw = rpy.data_le();
+      m_analyzer.findPeaksCalcResult((uint8_t *)(dat.data() + 2),
+                                     std::min(dat.size(), 2560));
+
+      uint16_t *signal;
+      std::size_t signal_size;
+      m_analyzer.signalData(signal, signal_size);
+
+      // 原始信号
+      std::vector<uint16_t> signalVect;
+      signalVect.assign(signal, signal + signal_size);
+
+      QList<QStandardItem *> dataItems;
+      for (std::size_t i = 0; i < signalVect.size(); ++i) {
+        auto val = signalVect[i];
+        auto *item = new QStandardItem();
+        item->setData(val, Qt::EditRole);
+        dataItems.append(item);
+      }
+      m_dataModel->appendRow(dataItems);
+
+      // 峰数据
+      std::vector<quint16> peakPosVect;
+      std::vector<double> resultVect;
+      for (int i = 0; i < m_peakVect.size(); i++) {
+        peakPosVect.push_back(m_analyzer.peakIndexBy((PeakType)i));
+        resultVect.push_back(
+            m_analyzer.peakValueBy((PeakType)i, ui->cbxIsRemove->isChecked()));
+      }
+
+      // 图表显示
+      ui->chartWgt->appendRawData(signalVect, peakPosVect, 65535);
+
+    } break;
+    default:
+      break;
+    }
+  }
 
 #if 0
 
@@ -217,15 +269,15 @@ void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
     ContiMeasRpy rpy;
     if (rpy.jsonFrom(dat)) {
       auto samples = decodeRawSignal(rpy.m_data);
-      auto peakView = m_signalAnalyzer.findPeaks(
+      auto peakView = m_analyzer.findPeaks(
           samples.data(), samples.size(), ui->cbxIsRemove->isChecked());
-      m_signalAnalyzer.calcPeakResult(
+      m_analyzer.calcPeakResult(
           (PeakAlgor)ui->cbbCalcType->currentIndex());
-      auto finalView = m_signalAnalyzer.calcFinalResultAll();
+      auto finalView = m_analyzer.calcFinalResultAll();
       std::vector<double> resultVect(finalView.data,
                                      finalView.data + finalView.size);
 
-      auto rawView = m_signalAnalyzer.rawSignalView();
+      auto rawView = m_analyzer.rawSignalView();
       std::vector<uint16_t> rawVec(rawView.data,
                                    rawView.data + rawView.size);
 
@@ -255,7 +307,7 @@ void DebugPageWgt::frameReady(TcpSocket::EventType e, Instruction instr,
       std::vector<uint16_t> peaksVec(peakView.data,
                                      peakView.data + peakView.size);
       ui->chartWgt->appendRawData(rawVec, peaksVec,
-                                  m_signalAnalyzer.maxSignal());
+                                  m_analyzer.maxSignal());
     }
   }
 
@@ -339,11 +391,27 @@ void DebugPageWgt::on_btnTest_clicked() {
   m_runTimes = 0;
   emit changeEnable(false);
 
-  ContiMeasRqs rqs;
-  rqs.m_count = 600;
-  rqs.m_times = ui->sbxCount->value();
-  rqs.m_interval = ui->sbxInterval->value();
-  TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure, rqs.toJson());
+  fluor::signalRqs rqs;
+  rqs.set_point(600);
+  rqs.set_count(ui->sbxCount->value());
+  rqs.set_interval(ui->sbxInterval->value());
+
+  std::string buf;
+  buf.resize(rqs.ByteSizeLong());
+  if (!rqs.SerializeToArray(buf.data(), static_cast<int>(buf.size()))) {
+    QMessageBox::warning(this, tr("警告"), tr("帧错误"));
+    return;
+  }
+
+  TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure,
+                                  QByteArray::fromStdString(buf));
+
+  // ContiMeasRqs rqs;
+  // rqs.m_count = 600;
+  // rqs.m_times = ui->sbxCount->value();
+  // rqs.m_interval = ui->sbxInterval->value();
+  // TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure,
+  // rqs.toJson());
 }
 
 void DebugPageWgt::initPeak() {
@@ -416,7 +484,7 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
     }
   }
 
-  // m_signalAnalyzer.setPeakWindows(buildPeakWindows(m_peakVect));
+  // m_analyzer.setPeakWindows(buildPeakWindows(m_peakVect));
   ui->chartWgt->setPeakVect(m_peakVect);
 }
 
@@ -571,9 +639,9 @@ void DebugPageWgt::on_btnExport_clicked() {
   //     QVector<std::vector<double>> resultVectVect;
   //     for (auto rdPtr : m_rawDataMap[key]) {
   //       auto peakVect = analyzer.findPeaks(rdPtr->m_rawData);
-  //       auto resultVect = m_signalAnalyzer.calcPeakResult(ptr->m_peakAlgor);
+  //       auto resultVect = m_analyzer.calcPeakResult(ptr->m_peakAlgor);
   //       resultVect.insert(resultVect.begin(),
-  //                         m_signalAnalyzer.calcFinalResult(siPtr->m_calcType));
+  //                         m_analyzer.calcFinalResult(siPtr->m_calcType));
   //       QStringList parts;
   //       parts.reserve(static_cast<int>(peakVect.size()));
   //       LOG_DEBUG << peakVect.size();

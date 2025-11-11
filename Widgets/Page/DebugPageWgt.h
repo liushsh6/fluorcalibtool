@@ -73,7 +73,7 @@ private:
 
   // 数据处理
   int m_runTimes = 0;
-  SignalAnalyzer m_signalAnalyzer;
+  SignalAnalyzer m_analyzer;
   QVector<QPair<std::vector<uint16_t>, std::vector<double>>> m_rawDataVect;
 };
 

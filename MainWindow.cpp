@@ -216,8 +216,7 @@ void MainWindow::createDb() {
 
   QSqlDatabase db = qx::QxSqlDatabase::getSingleton()->getDatabase();
   QSqlQuery query(db);
-
-  // 1) 创建 trg_item_delete
+  // 1) 创建 trg_item_delete ⇒ 连锁删除 t_sub_item t_samp_type d_peak
   if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_item_delete "
                   "AFTER DELETE ON t_item "
                   "FOR EACH ROW "
@@ -229,20 +228,19 @@ void MainWindow::createDb() {
     qCritical() << "create trg_item_delete fail:" << query.lastError().text();
   }
 
-  // 2) 创建 trg_sub_item_delete
+  // 2) 创建 trg_sub_item_delete ⇒ 连锁删除 t_range d_fitting
   if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_sub_item_delete "
                   "AFTER DELETE ON t_sub_item "
                   "FOR EACH ROW "
                   "BEGIN "
                   "  DELETE FROM t_range WHERE sub_item_id = OLD.id; "
                   "  DELETE FROM d_fitting WHERE sub_item_id = OLD.id; "
-                  "  DELETE FROM d_raw_data WHERE sub_item_id = OLD.id; "
                   "END")) {
     qCritical() << "create trg_sub_item_delete fail:"
                 << query.lastError().text();
   }
 
-  // 3) 创建 trg_samp_type_delete
+  // 3) 创建 trg_samp_type_delete ⇒ 连锁删除 d_fitting
   if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_samp_type_delete "
                   "AFTER DELETE ON t_samp_type "
                   "FOR EACH ROW "
@@ -251,6 +249,18 @@ void MainWindow::createDb() {
                   "END;")) // 记得加分号
   {
     qCritical() << "create trg_samp_type_delete fail:"
+                << query.lastError().text();
+  }
+
+  // 4) 创建 trg_fitting_delete ⇒ 连锁删除 d_fitt_point
+  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_fitting_delete "
+                  "AFTER DELETE ON d_fitting "
+                  "FOR EACH ROW "
+                  "BEGIN "
+                  "  DELETE FROM d_fitt_point WHERE fitting_id = OLD.id; "
+                  "END;")) // 记得加分号
+  {
+    qCritical() << "create trg_fitting_delete fail:"
                 << query.lastError().text();
   }
 }

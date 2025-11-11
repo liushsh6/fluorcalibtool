@@ -14,7 +14,7 @@
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "Database/calibfit/iface/ModelAdapters.hpp"
-#include "NetWork/Frame/InstrDef.h"
+#include "NetWork/InstrDef.h"
 #include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"
 

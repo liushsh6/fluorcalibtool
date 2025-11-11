@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1023</width>
-    <height>583</height>
+    <width>958</width>
+    <height>558</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -52,10 +52,27 @@
         <string>采集设置</string>
        </property>
        <layout class="QGridLayout" name="gridLayout">
-        <item row="3" column="0" colspan="5">
+        <item row="2" column="0" colspan="4">
+         <widget class="QPushButton" name="btnTest">
+          <property name="text">
+           <string>测试</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="2" colspan="2">
+         <widget class="QSpinBox" name="sbxCount">
+          <property name="buttonSymbols">
+           <enum>QAbstractSpinBox::NoButtons</enum>
+          </property>
+          <property name="minimum">
+           <number>1</number>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="0" colspan="4">
          <widget class="QTabWidget" name="tabWidget">
           <property name="currentIndex">
-           <number>0</number>
+           <number>1</number>
           </property>
           <widget class="QWidget" name="tab">
            <attribute name="title">
@@ -126,39 +143,30 @@
             </item>
            </layout>
           </widget>
-         </widget>
-        </item>
-        <item row="2" column="0" colspan="5">
-         <widget class="QPushButton" name="btnTest">
-          <property name="text">
-           <string>测试</string>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="2" colspan="3">
-         <widget class="QSpinBox" name="sbxCount">
-          <property name="buttonSymbols">
-           <enum>QAbstractSpinBox::NoButtons</enum>
-          </property>
-          <property name="minimum">
-           <number>1</number>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="2" colspan="3">
-         <widget class="QSpinBox" name="sbxInterval">
-          <property name="readOnly">
-           <bool>false</bool>
-          </property>
-          <property name="buttonSymbols">
-           <enum>QAbstractSpinBox::NoButtons</enum>
-          </property>
-          <property name="maximum">
-           <number>600</number>
-          </property>
-          <property name="value">
-           <number>1</number>
-          </property>
+          <widget class="QWidget" name="tab_2">
+           <attribute name="title">
+            <string>公式设置</string>
+           </attribute>
+           <layout class="QGridLayout" name="gridLayout_6">
+            <item row="0" column="0" colspan="2">
+             <widget class="QTableView" name="tableViewPeak_2"/>
+            </item>
+            <item row="1" column="0">
+             <widget class="QPushButton" name="btnAddFormula">
+              <property name="text">
+               <string>新增公式</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="1">
+             <widget class="QPushButton" name="btnRmvFormula">
+              <property name="text">
+               <string>删除尾行</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
          </widget>
         </item>
         <item row="1" column="0" colspan="2">
@@ -172,6 +180,22 @@
          <widget class="QLabel" name="label">
           <property name="text">
            <string> 重复次数：</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="2" colspan="2">
+         <widget class="QSpinBox" name="sbxInterval">
+          <property name="readOnly">
+           <bool>false</bool>
+          </property>
+          <property name="buttonSymbols">
+           <enum>QAbstractSpinBox::NoButtons</enum>
+          </property>
+          <property name="maximum">
+           <number>600</number>
+          </property>
+          <property name="value">
+           <number>1</number>
           </property>
          </widget>
         </item>

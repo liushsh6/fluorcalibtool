@@ -6,3 +6,9 @@ message signal {
   bool   compressed = 2; // data_le 是否为压缩流
   bytes  data_le    = 3; // 未压缩: 小端原始字节；压缩: zlib/DEFLATE 流
 }
+
+message signalRqs{
+  uint32 point = 1;     // 点个数
+  uint32 count = 2;     // 测试次数
+  uint32 interval = 3;  // 间隔时间
+}

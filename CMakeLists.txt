@@ -106,6 +106,7 @@ set(SRCS
     Database/calibfit/legacy/Matrix.cpp
     Database/calibfit/legacy/Scale.cpp
     Database/calibfit/Fluor/SignalAnalyzer.cpp
+    Database/calibfit/Fluor/cobs_crc_frame.cpp
     Public/CardReader/CardReader.cpp
     Public/CardReader/HXW523.cpp
     Public/ModelProxy/Model/PoModel.cpp
@@ -182,17 +183,13 @@ set(HDRS
     Database/calibfit/iface/FittingEnumDef.hpp
     Database/calibfit/Fluor/SignalAnalyzer.h
     Database/calibfit/Fluor/SignalAdapter.hpp
+    Database/calibfit/Fluor/cobs_crc_frame.h
     Public/CardReader/CardReader.h
     Public/CardReader/HXW523.h
     Public/ModelProxy/Model/PoModel.h
     Public/ModelProxy/Model/PoModelFiled.h
     Public/ModelProxy/Proxy/TableViewProxy.h
-    Public/NetWork/Frame/CDFactory.h
-    Public/NetWork/Frame/ICmdData.h
-    Public/NetWork/Frame/InstrDef.h
-    Public/NetWork/Protocol/CalibMeas.h
-    Public/NetWork/Protocol/ContiMeas.h
-    Public/NetWork/Protocol/HandShake.h
+    Public/NetWork/InstrDef.h
     Public/NetWork/TcpSocket.h
     Public/QrCode/CalibrateParam.h
     Public/QrCode/GlobalEnum.h

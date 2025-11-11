@@ -5,8 +5,7 @@
 #include <QTcpSocket>
 #include <QTimer>
 
-#include "Frame/InstrDef.h"
-#include "Public/NetWork/Frame/ICmdData.h"
+#include "InstrDef.h"
 #include "Public/Utils/Singleton.h"
 
 class TcpSocket : public QObject, public Singleton<TcpSocket> {
@@ -14,19 +13,21 @@ class TcpSocket : public QObject, public Singleton<TcpSocket> {
   friend class Singleton<TcpSocket>;
   explicit TcpSocket(QObject *parent = nullptr);
 
- public:
+public:
   enum EventType {
-    DE_Sent = 0,  // 发送完成
-    DE_Timeout,   // 接收超时
+    DE_Sent = 0, // 发送完成
+    DE_Timeout,  // 接收超时
+    DE_Received, // 成功接收并解包
   };
 
- public:
+public:
   void connectToHost(const QString &hostName);
-  bool sendFrame(Instruction instr, QByteArray data, int timeout = 5000);
+  bool sendFrame(Instruction instr, const QByteArray &pb_payload,
+                 int timeout_ms = 5000);
   bool isConnection();
   void close();
 
- signals:
+signals:
   void errorOccurred(QAbstractSocket::SocketError sta);
   void stateChanged(QAbstractSocket::SocketState sta);
 
@@ -34,29 +35,18 @@ class TcpSocket : public QObject, public Singleton<TcpSocket> {
                   Instruction instr = Instruction::Unknown,
                   QByteArray data = QByteArray());
 
- private slots:
+private slots:
   void readReady();
   void slotTimeout();
   void slotStateChanged(QAbstractSocket::SocketState sta);
 
- private:
-  void handFrame(Instruction instr, QByteArray data);
-
- private:
+private:
   QTcpSocket *m_socket;
 
   QTimer m_timer;
   bool m_isConnect = false;
 
-  // 接收状态机
-  uint m_index;
-  uint m_instr;
-  uint m_lenght;
-  QByteArray m_data;
-
-  std::unique_ptr<cdt::ICmdData> m_cmdData;
-
-  enum { Sta_Head, Sta_Instr, Sta_Length, Sta_Data } m_curState = Sta_Head;
+  QByteArray m_rxBuf; // 粘包/拆包缓存
 };
 
-#endif  // TCPSOCKET_H
+#endif // TCPSOCKET_H

@@ -9,7 +9,7 @@
 
 #include "Database/Po/RawDataPo.h"
 #include "Database/calibfit/Fluor/SignalAnalyzer.h"
-#include "Public/NetWork/Frame/InstrDef.h"
+#include "Public/NetWork/InstrDef.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "Widgets/Widget/IPageWidget.h"
 

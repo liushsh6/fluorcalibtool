@@ -1,6 +1,5 @@
 ﻿#include "InstrConnDlg.h"
 
-#include "Public/NetWork/Protocol/HandShake.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "Settings/AppConfig.h"
 #include "Settings/SysCfg.h"

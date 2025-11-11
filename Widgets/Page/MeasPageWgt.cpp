@@ -15,7 +15,6 @@
 #include "Database/calibfit/Fluor/SignalAnalyzer.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
-#include "NetWork/Protocol/ContiMeas.h"
 #include "Public/NetWork/TcpSocket.h"
 #include "ui_MeasPageWgt.h"
 
@@ -294,6 +293,8 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
     const QString key = rawDataIndex(subItemRow, sampTypeRow);
     auto &rawDataVect = rawDataCache()[key];
 
+    // TODO
+#if 0
     ContiMeasRpy rpy;
     if (rpy.jsonFrom(data)) {
       RawDataPtr rdPtr(new RawDataPo);
@@ -311,6 +312,8 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
           ui->cbxSlobShowAll->isChecked())
         this->appendRawData(rdPtr->m_rawData, rawDataVect.size() - 1);
     }
+
+#endif
   }
 
   m_runTimes++;
@@ -489,11 +492,14 @@ void MeasPageWgt::on_btnMeasure_clicked() {
   emit changeEnable(false);
 
   const auto igPtr = DataSrv::instance().itemPtr();
+// TODO
+#if 0
   ContiMeasRqs rqs;
   rqs.m_count = igPtr->m_collectingPoints;
   rqs.m_times = ui->sbxCount->value();
   rqs.m_interval = ui->sbxInterval->value();
   TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure, rqs.toJson());
+#endif
 }
 
 void MeasPageWgt::on_btnClearAll_clicked() {
