@@ -21,6 +21,4 @@ QX_REGISTER_HPP_PO(SampTypePo, APo, 0)
 
 typedef QSharedPointer<SampTypePo> SampTypePtr;
 
-
-
 #endif  // SAMPTYPEPO_H

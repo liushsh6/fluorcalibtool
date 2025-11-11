@@ -720,7 +720,7 @@ std::shared_ptr<calibfit::PcModelAdapter> CalibPageWgt::currentFitModel() {
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
     return nullptr;
   }
-  model->setDomain(fitting->m_lineMin, fitting->m_lineMax);
+  // model->setDomain(fitting->m_lineMin, fitting->m_lineMax);
   return model;
 }
 

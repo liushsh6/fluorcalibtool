@@ -56,11 +56,13 @@ set(PROTO_FILES
     Database/calibfit/proto/item.proto
     Database/calibfit/proto/fitting.proto
     Database/calibfit/proto/package.proto
+    Database/calibfit/proto/signal.proto
 )
 set(OPTION_FILES
     Database/calibfit/proto/item.options
     Database/calibfit/proto/fitting.options
     Database/calibfit/proto/package.options
+    Database/calibfit/proto/signal.options
 )
 
 # 生成到构建目录（${CMAKE_CURRENT_BINARY_DIR}）
@@ -104,7 +106,6 @@ set(SRCS
     Database/calibfit/legacy/Matrix.cpp
     Database/calibfit/legacy/Scale.cpp
     Database/calibfit/Fluor/SignalAnalyzer.cpp
-
     Public/CardReader/CardReader.cpp
     Public/CardReader/HXW523.cpp
     Public/ModelProxy/Model/PoModel.cpp
@@ -180,6 +181,7 @@ set(HDRS
     Database/calibfit/legacy/Scale.h
     Database/calibfit/iface/FittingEnumDef.hpp
     Database/calibfit/Fluor/SignalAnalyzer.h
+    Database/calibfit/Fluor/SignalAdapter.hpp
     Public/CardReader/CardReader.h
     Public/CardReader/HXW523.h
     Public/ModelProxy/Model/PoModel.h

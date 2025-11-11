@@ -1,10 +1,9 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-#include <algorithm>
 #include <limits>
 
 // --- Proto model ---
@@ -36,44 +35,51 @@ namespace item_io {
 struct ConstBuffer {
   const uint8_t *data = nullptr;
   size_t size = 0;
+
+  constexpr ConstBuffer() : data(nullptr), size(0) {}
+  constexpr ConstBuffer(const uint8_t *d, std::size_t n) : data(d), size(n) {}
 };
 struct Buffer {
   uint8_t *data = nullptr;
   size_t size = 0;
   size_t capacity = 0;
+
+  constexpr Buffer() : data(nullptr), size(0), capacity(0) {}
+  constexpr Buffer(uint8_t *d, std::size_t n, std::size_t c)
+      : data(d), size(n), capacity(c) {}
 };
 
 // ---------------- Proto alias ----------------
 #if !defined(PB_PROTO_HEADER_VERSION)
-using ProtoMessage = fluor::ItemPackage; // Google Protobuf class
+using ProtoMessage = fluor::ItemPackage;  // Google Protobuf class
 #else
-using ProtoMessage = fluor_ItemPackage; // nanopb struct
+using ProtoMessage = fluor_ItemPackage;  // nanopb struct
 #endif
 
 // =============================================================
 // IBackend — single contract PkgCodec should depend on
 // =============================================================
 class IBackend {
-public:
+ public:
   virtual ~IBackend() = default;
   virtual bool serializeProto(const ProtoMessage &proto, Buffer &out) = 0;
   virtual bool deserializeProto(ConstBuffer in, ProtoMessage &proto) = 0;
   virtual bool compress(ConstBuffer in, Buffer &out) = 0;
   virtual bool decompress(ConstBuffer in, Buffer &out) = 0;
-  virtual bool encode(ConstBuffer in, Buffer &out) = 0; // Base45
-  virtual bool decode(ConstBuffer in, Buffer &out) = 0; // Base45
+  virtual bool encode(ConstBuffer in, Buffer &out) = 0;  // Base45
+  virtual bool decode(ConstBuffer in, Buffer &out) = 0;  // Base45
 };
 
 // =============================================================
 // PcBackend — Google Protobuf + zlib + Base45
 // =============================================================
 class PcBackend final : public IBackend {
-public:
+ public:
   bool serializeProto(const ProtoMessage &proto, Buffer &out) override {
 #if defined(PB_PROTO_HEADER_VERSION)
     (void)proto;
     (void)out;
-    return false; // 防误用
+    return false;  // 防误用
 #else
     if (!out.data || out.capacity == 0) {
       out.size = 0;
@@ -98,8 +104,7 @@ public:
     (void)proto;
     return false;
 #else
-    if (!in.data)
-      return false;
+    if (!in.data) return false;
     return proto.ParseFromArray(in.data, static_cast<int>(in.size));
 #endif
   }
@@ -109,8 +114,7 @@ public:
     (void)out;
     return false;
 #else
-    if (!in.data || !out.data)
-      return false;
+    if (!in.data || !out.data) return false;
     uLongf destLen = static_cast<uLongf>(out.capacity);
     const int ret =
         ::compress2(out.data, &destLen, in.data, static_cast<uLong>(in.size),
@@ -129,8 +133,7 @@ public:
     (void)out;
     return false;
 #else
-    if (!in.data || !out.data)
-      return false;
+    if (!in.data || !out.data) return false;
     uLongf destLen = static_cast<uLongf>(out.capacity);
     const int ret =
         ::uncompress(out.data, &destLen, in.data, static_cast<uLong>(in.size));
@@ -143,8 +146,7 @@ public:
 #endif
   }
   bool encode(ConstBuffer in, Buffer &out) override {
-    if (!in.data || !out.data)
-      return false;
+    if (!in.data || !out.data) return false;
     size_t written = out.capacity;
     const int rc = base45_encode(reinterpret_cast<char *>(out.data), &written,
                                  in.data, in.size);
@@ -156,12 +158,10 @@ public:
     return true;
   }
   bool decode(ConstBuffer in, Buffer &out) override {
-    if (!in.data || !out.data)
-      return false;
+    if (!in.data || !out.data) return false;
     size_t written = out.capacity;
-    const int rc = base45_decode(out.data, &written,
-                                 reinterpret_cast<const char *>(in.data),
-                                 in.size);
+    const int rc = base45_decode(
+        out.data, &written, reinterpret_cast<const char *>(in.data), in.size);
     if (rc != 0 || written > out.capacity) {
       out.size = 0;
       return false;
@@ -175,7 +175,7 @@ public:
 // McuBackend — nanopb + miniz + Base45
 // =============================================================
 class McuBackend final : public IBackend {
-public:
+ public:
   bool serializeProto(const ProtoMessage &proto, Buffer &out) override {
 #if !defined(PB_PROTO_HEADER_VERSION)
     (void)proto;
@@ -201,8 +201,7 @@ public:
     (void)proto;
     return false;
 #else
-    if (!in.data)
-      return false;
+    if (!in.data) return false;
     std::memset(&proto, 0, sizeof(proto));
     pb_istream_t stream = pb_istream_from_buffer(in.data, in.size);
     return pb_decode(&stream, fluor_ItemPackage_fields, &proto);
@@ -214,8 +213,7 @@ public:
     (void)out;
     return false;
 #else
-    if (!in.data || !out.data)
-      return false;
+    if (!in.data || !out.data) return false;
     mz_ulong destLen = static_cast<mz_ulong>(out.capacity);
     const int ret =
         ::mz_compress2(out.data, &destLen, in.data,
@@ -234,8 +232,7 @@ public:
     (void)out;
     return false;
 #else
-    if (!in.data || !out.data)
-      return false;
+    if (!in.data || !out.data) return false;
     mz_ulong destLen = static_cast<mz_ulong>(out.capacity);
     const int ret = ::mz_uncompress(out.data, &destLen, in.data,
                                     static_cast<mz_ulong>(in.size));
@@ -248,8 +245,7 @@ public:
 #endif
   }
   bool encode(ConstBuffer in, Buffer &out) override {
-    if (!in.data || !out.data)
-      return false;
+    if (!in.data || !out.data) return false;
     size_t written = out.capacity;
     const int rc = base45_encode(reinterpret_cast<char *>(out.data), &written,
                                  in.data, in.size);
@@ -261,12 +257,10 @@ public:
     return true;
   }
   bool decode(ConstBuffer in, Buffer &out) override {
-    if (!in.data || !out.data)
-      return false;
+    if (!in.data || !out.data) return false;
     size_t written = out.capacity;
-    const int rc = base45_decode(out.data, &written,
-                                 reinterpret_cast<const char *>(in.data),
-                                 in.size);
+    const int rc = base45_decode(
+        out.data, &written, reinterpret_cast<const char *>(in.data), in.size);
     if (rc != 0 || written > out.capacity) {
       out.size = 0;
       return false;
@@ -276,4 +270,4 @@ public:
   }
 };
 
-} // namespace item_io
+}  // namespace item_io

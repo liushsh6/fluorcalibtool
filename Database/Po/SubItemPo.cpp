@@ -10,10 +10,9 @@ QX_PERSISTABLE_CPP(SubItemPo)
 
 namespace qx {
 
-template <> void register_class(QxClass<SubItemPo> &t) {
+template <>
+void register_class(QxClass<SubItemPo> &t) {
   t.setName("t_sub_item");
-
-  // t.data(&SubItemPo::m_itemType, "item_type");
 
   t.data(&SubItemPo::m_name, "name");
   t.data(&SubItemPo::m_unit, "unit");
@@ -29,4 +28,4 @@ template <> void register_class(QxClass<SubItemPo> &t) {
   t.relationOneToMany(&SubItemPo::m_rangePtrVect, "list_range", "sub_item_id");
 }
 
-} // namespace qx
+}  // namespace qx

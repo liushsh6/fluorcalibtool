@@ -1,22 +1,22 @@
 #pragma once
 
-#include "PoDef.h"
-
-#include "item.pb.h"
 #include <array>
+
+#include "PoDef.h"
+#include "item.pb.h"
 
 const std::size_t kMaxPeaks = 4;
 const std::size_t kMaxSamples = 600;
 
 struct PeakInfo {
-  PeakType type;     // X1~X4
-  uint32_t startPos; // 起始位（含）
-  uint32_t endPos;   // 结束位（含）
-  uint32_t number;   // 窗口宽度/取值数量（>=1）
+  PeakType type;      // X1~X4
+  uint32_t startPos;  // 起始位（含）
+  uint32_t endPos;    // 结束位（含）
+  uint32_t number;    // 窗口宽度/取值数量（>=1）
 };
 
 class SignalAnalyzer {
-public:
+ public:
   SignalAnalyzer() noexcept;
 
   // === 配置峰信息 ===
@@ -27,6 +27,8 @@ public:
   // 1) 根据区间找“最高峰”索引
   // 2) 基线 B：若 removeBaseline=true 则用平坦段估计 B，否则 B=0
   // 3) 应用峰值算法，得到每个区间的结果
+  bool findPeaksCalcResult(const uint8_t *samplesRaw, std::size_t count,
+                           bool removeBaseline = false);
   bool findPeaksCalcResult(const uint16_t *samples, std::size_t count,
                            bool removeBaseline = false);
 
@@ -36,25 +38,31 @@ public:
 
   // === 查询单峰信息（已在 findPeaksCalcResult 后）===
   // 索引与峰值不受“去本底”影响；结果可按需选择是否去本底
-  double peakIndexBy(PeakType x, bool /*removeBaseline*/ = false) const;
+  // std::size_t peakNumber();
+  double peakIndexBy(PeakType x) const;
   double peakValueBy(PeakType x, bool removeBaseline = false) const;
   double peakResultBy(PeakType x, bool removeBaseline = false) const;
 
-private:
+  void signalData(uint16_t *&signal, std::size_t &size) {
+    size = m_rawSize;
+    signal = m_rawSignal;
+  }
+
+ private:
   struct Window {
     bool active = false;
-    uint32_t start = 0; // 含
-    uint32_t end = 0;   // 含
-    uint32_t width = 1; // 取值数量（窗口宽度）
+    uint32_t start = 0;  // 含
+    uint32_t end = 0;    // 含
+    uint32_t width = 1;  // 取值数量（窗口宽度）
 
     // 计算产物
-    std::size_t peakIndex = 0; // 最高峰索引
-    uint16_t peakValue = 0;    // 原始峰值
-    double resultRaw = 0;      // 未去本底
-    double resultBL = 0;       // 去本底
+    std::size_t peakIndex = 0;  // 最高峰索引
+    uint16_t peakValue = 0;     // 原始峰值
+    double resultRaw = 0;       // 未去本底
+    double resultBL = 0;        // 去本底
   };
 
-private:
+ private:
   // —— 基线估计（给定实现）——
   uint16_t baselineFromFlat(const uint16_t *data, std::size_t size) const;
 
@@ -83,9 +91,11 @@ private:
   PeakAlgor m_algo = PeakAlgor::PCM_Peak;
 
   std::array<Window, kMaxPeaks> m_windows{};
-  const uint16_t *m_rawSignal = nullptr;
+  uint16_t *m_rawSignal = nullptr;
   std::size_t m_rawSize = 0;
 
   uint16_t m_baseline = 0;
   bool m_lastRemoveBL = false;
+
+  std::array<uint16_t, 2560> m_samples;
 };

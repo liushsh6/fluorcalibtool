@@ -18,4 +18,3 @@ void register_class(QxClass<SampTypePo> &t) {
   t.relationManyToOne(&SampTypePo::m_itemPtr, "item_id");
 }
 }  // namespace qx
-

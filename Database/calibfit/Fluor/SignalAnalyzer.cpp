@@ -18,15 +18,14 @@ void SignalAnalyzer::setPeakInfo(PeakAlgor algo, const PeakInfo *peaks,
   m_algo = algo;
 
   for (std::size_t i = 0; i < kMaxPeaks; ++i) {
-    m_windows[i] = Window{}; // 重置
+    m_windows[i] = Window{};  // 重置
   }
   const std::size_t n = (peak_count > kMaxPeaks) ? kMaxPeaks : peak_count;
 
   for (std::size_t i = 0; i < n; ++i) {
     const PeakInfo &p = peaks[i];
     const std::size_t idx = idxFrom(p.type);
-    if (idx >= kMaxPeaks)
-      continue;
+    if (idx >= kMaxPeaks) continue;
 
     Window &w = m_windows[idx];
     w.active = true;
@@ -36,13 +35,31 @@ void SignalAnalyzer::setPeakInfo(PeakAlgor algo, const PeakInfo *peaks,
   }
 }
 
+bool SignalAnalyzer::findPeaksCalcResult(const uint8_t *samplesRaw,
+                                         std::size_t count,
+                                         bool removeBaseline) {
+  auto sCnt = count / 2;
+  if (sCnt > m_samples.size()) return false;
+
+  for (std::size_t i = 0; i < sCnt; ++i) {
+    const std::size_t byteIndex = i * 2;
+    const uint16_t value = static_cast<uint16_t>(
+        (static_cast<uint16_t>(samplesRaw[byteIndex]) << 8) |
+        static_cast<uint16_t>(samplesRaw[byteIndex + 1]));
+    m_samples[i] = value;
+  }
+
+  m_rawSignal = &m_samples[0];
+
+  return findPeaksCalcResult(m_samples.data(), sCnt, removeBaseline);
+}
+
 bool SignalAnalyzer::findPeaksCalcResult(const uint16_t *samples,
                                          std::size_t count,
                                          bool removeBaseline) {
-  if (!samples || count == 0)
-    return false;
+  if (!samples || count == 0) return false;
 
-  m_rawSignal = samples;
+  m_rawSignal = (uint16_t *)samples;
   m_rawSize = count;
 
   // 基线估计（始终计算一次；结果同时用于“去本底”的那套数值）
@@ -74,23 +91,24 @@ bool SignalAnalyzer::findPeaksCalcResult(const uint16_t *samples,
 
     // 计算三种算法的窗口结果（未去本底 / 去本底）
     switch (m_algo) {
-    case PeakAlgor::PCM_Peak:
-      w.resultRaw = peakMethod(static_cast<PeakType>(i), w.peakIndex, false);
-      w.resultBL = peakMethod(static_cast<PeakType>(i), w.peakIndex, true);
-      break;
-    case PeakAlgor::PCM_Area:
-      w.resultRaw = areaMethod(static_cast<PeakType>(i), w.peakIndex, false);
-      w.resultBL = areaMethod(static_cast<PeakType>(i), w.peakIndex, true);
-      break;
-    case PeakAlgor::PCM_HalfArea:
-      w.resultRaw =
-          halfAreaMethod(static_cast<PeakType>(i), w.peakIndex, false);
-      w.resultBL = halfAreaMethod(static_cast<PeakType>(i), w.peakIndex, true);
-      break;
-    default:
-      w.resultRaw = 0.0;
-      w.resultBL = 0.0;
-      break;
+      case PeakAlgor::PCM_Peak:
+        w.resultRaw = peakMethod(static_cast<PeakType>(i), w.peakIndex, false);
+        w.resultBL = peakMethod(static_cast<PeakType>(i), w.peakIndex, true);
+        break;
+      case PeakAlgor::PCM_Area:
+        w.resultRaw = areaMethod(static_cast<PeakType>(i), w.peakIndex, false);
+        w.resultBL = areaMethod(static_cast<PeakType>(i), w.peakIndex, true);
+        break;
+      case PeakAlgor::PCM_HalfArea:
+        w.resultRaw =
+            halfAreaMethod(static_cast<PeakType>(i), w.peakIndex, false);
+        w.resultBL =
+            halfAreaMethod(static_cast<PeakType>(i), w.peakIndex, true);
+        break;
+      default:
+        w.resultRaw = 0.0;
+        w.resultBL = 0.0;
+        break;
     }
   }
 
@@ -99,14 +117,13 @@ bool SignalAnalyzer::findPeaksCalcResult(const uint16_t *samples,
 
 double SignalAnalyzer::calcFinalResult(PeakType p1, PeakType p2, PeakType p3,
                                        FormulaType formulaType) const {
-  const bool useBL = m_lastRemoveBL; // 采用最近一次计算的“去本底”偏好
+  const bool useBL = m_lastRemoveBL;  // 采用最近一次计算的“去本底”偏好
   const auto idxP1 = idxFrom(p1);
   const auto idxP2 = idxFrom(p2);
   const auto idxP3 = idxFrom(p3);
 
   const auto fetch = [&](std::size_t idx) -> double {
-    if (idx >= kMaxPeaks)
-      return 0.0;
+    if (idx >= kMaxPeaks) return 0.0;
     const Window &w = m_windows[idx];
     return useBL ? w.resultBL : w.resultRaw;
   };
@@ -116,67 +133,61 @@ double SignalAnalyzer::calcFinalResult(PeakType p1, PeakType p2, PeakType p3,
   const double P3 = fetch(idxP3);
 
   switch (formulaType) {
-  case FormulaType::P1OverP2:
-    return (std::abs(P2) < kEps) ? 0.0 : (P1 / P2);
-  case FormulaType::P1Only:
-    return P1;
-  case FormulaType::P1PlusP2:
-    return P1 + P2;
-  case FormulaType::P1PlusP2PlusP3:
-    return P1 + P2 + P3;
-  case FormulaType::P1PlusP2OverP3:
-    return (std::abs(P3) < kEps) ? 0.0 : ((P1 + P2) / P3);
-  case FormulaType::P1OverP1PlusP2PlusP3: {
-    const double denom = P1 + P2 + P3;
-    return (std::abs(denom) < kEps) ? 0.0 : (P1 / denom);
-  }
-  case FormulaType::P1OverP1PlusP2: {
-    const double denom = P1 + P2;
-    return (std::abs(denom) < kEps) ? 0.0 : (P1 / denom);
-  }
-  case FormulaType::P1OverP2PlusP3: {
-    const double denom = P2 + P3;
-    return (std::abs(denom) < kEps) ? 0.0 : (P1 / denom);
-  }
-  case FormulaType::P1OverP2OverP3:
-    if (std::abs(P2) < kEps || std::abs(P3) < kEps)
+    case FormulaType::P1OverP2:
+      return (std::abs(P2) < kEps) ? 0.0 : (P1 / P2);
+    case FormulaType::P1Only:
+      return P1;
+    case FormulaType::P1PlusP2:
+      return P1 + P2;
+    case FormulaType::P1PlusP2PlusP3:
+      return P1 + P2 + P3;
+    case FormulaType::P1PlusP2OverP3:
+      return (std::abs(P3) < kEps) ? 0.0 : ((P1 + P2) / P3);
+    case FormulaType::P1OverP1PlusP2PlusP3: {
+      const double denom = P1 + P2 + P3;
+      return (std::abs(denom) < kEps) ? 0.0 : (P1 / denom);
+    }
+    case FormulaType::P1OverP1PlusP2: {
+      const double denom = P1 + P2;
+      return (std::abs(denom) < kEps) ? 0.0 : (P1 / denom);
+    }
+    case FormulaType::P1OverP2PlusP3: {
+      const double denom = P2 + P3;
+      return (std::abs(denom) < kEps) ? 0.0 : (P1 / denom);
+    }
+    case FormulaType::P1OverP2OverP3:
+      if (std::abs(P2) < kEps || std::abs(P3) < kEps) return 0.0;
+      return (P1 / P2) / P3;
+    default:
       return 0.0;
-    return (P1 / P2) / P3;
-  default:
-    return 0.0;
   }
 }
 
-double SignalAnalyzer::peakIndexBy(PeakType x, bool /*removeBaseline*/) const {
+double SignalAnalyzer::peakIndexBy(PeakType x) const {
   const std::size_t i = idxFrom(x);
-  if (i >= kMaxPeaks)
-    return 0.0;
+  if (i >= kMaxPeaks) return 0.0;
   return static_cast<double>(m_windows[i].peakIndex);
 }
 
 double SignalAnalyzer::peakValueBy(PeakType x, bool removeBaseline) const {
   const std::size_t i = idxFrom(x);
-  if (i >= kMaxPeaks)
-    return 0.0;
+  if (i >= kMaxPeaks) return 0.0;
   const Window &w = m_windows[i];
-  if (!w.active)
-    return 0.0;
+  if (!w.active) return 0.0;
   const double raw = static_cast<double>(w.peakValue);
   return removeBaseline ? (raw - static_cast<double>(m_baseline)) : raw;
 }
 
 double SignalAnalyzer::peakResultBy(PeakType x, bool removeBaseline) const {
   const std::size_t i = idxFrom(x);
-  if (i >= kMaxPeaks)
-    return 0.0;
+  if (i >= kMaxPeaks) return 0.0;
   const Window &w = m_windows[i];
   return removeBaseline ? w.resultBL : w.resultRaw;
 }
 
 uint16_t SignalAnalyzer::baselineFromFlat(const uint16_t *data,
                                           std::size_t size) const {
-  if (!data || size == 0)
-    return 0;
+  if (!data || size == 0) return 0;
 
   std::array<uint16_t, kMaxSamples> flats{};
   std::size_t flatCount = 0;
@@ -198,8 +209,7 @@ uint16_t SignalAnalyzer::baselineFromFlat(const uint16_t *data,
     }
   }
 
-  if (flatCount == 0)
-    return 0;
+  if (flatCount == 0) return 0;
 
   auto begin = flats.begin();
   std::nth_element(begin, begin + flatCount / 2, begin + flatCount);
@@ -208,14 +218,12 @@ uint16_t SignalAnalyzer::baselineFromFlat(const uint16_t *data,
 
 std::size_t SignalAnalyzer::findHighestPeak(std::size_t l,
                                             std::size_t r) const {
-  if (m_rawSize == 0)
-    return 0;
+  if (m_rawSize == 0) return 0;
 
   const std::size_t maxIndex = m_rawSize - 1;
   l = clamp_index(l, 0, maxIndex);
   r = clamp_index(r, l, m_rawSize);
-  if (l >= r)
-    return l;
+  if (l >= r) return l;
 
   std::size_t best = l;
   uint16_t bestValue = m_rawSignal[l];
@@ -231,12 +239,10 @@ std::size_t SignalAnalyzer::findHighestPeak(std::size_t l,
 double SignalAnalyzer::peakMethod(PeakType peakType, std::size_t pos,
                                   bool rmBL) const {
   const auto idx = idxFrom(peakType);
-  if (idx >= m_windows.size() || m_rawSize == 0)
-    return 0.0;
+  if (idx >= m_windows.size() || m_rawSize == 0) return 0.0;
 
   const auto &win = m_windows[idx];
-  if (!win.active)
-    return 0.0;
+  if (!win.active) return 0.0;
 
   const std::size_t half = win.width / 2;
   const std::size_t left = clamp_index((pos > half) ? (pos - half) : 0u, 0,
@@ -244,25 +250,21 @@ double SignalAnalyzer::peakMethod(PeakType peakType, std::size_t pos,
   const std::size_t right = clamp_index(
       std::min<std::size_t>(pos + half, (m_rawSize ? m_rawSize - 1 : 0)), left,
       (m_rawSize ? m_rawSize - 1 : 0));
-  if (left > right)
-    return 0.0;
+  if (left > right) return 0.0;
 
   double sum = 0.0;
   const std::size_t count = right - left + 1;
-  for (std::size_t i = left; i <= right; ++i)
-    sum += sampleAt(i, rmBL);
+  for (std::size_t i = left; i <= right; ++i) sum += sampleAt(i, rmBL);
   return count > 0 ? (sum / static_cast<double>(count)) : 0.0;
 }
 
 double SignalAnalyzer::areaMethod(PeakType peakType, std::size_t pos,
                                   bool rmBL) const {
   const auto idx = idxFrom(peakType);
-  if (idx >= m_windows.size() || m_rawSize == 0)
-    return 0.0;
+  if (idx >= m_windows.size() || m_rawSize == 0) return 0.0;
 
   const auto &win = m_windows[idx];
-  if (!win.active)
-    return 0.0;
+  if (!win.active) return 0.0;
 
   const std::size_t half = win.width / 2;
   const std::size_t left = clamp_index((pos > half) ? (pos - half) : 0u, 0,
@@ -270,24 +272,20 @@ double SignalAnalyzer::areaMethod(PeakType peakType, std::size_t pos,
   const std::size_t right = clamp_index(
       std::min<std::size_t>(pos + half, (m_rawSize ? m_rawSize - 1 : 0)), left,
       (m_rawSize ? m_rawSize - 1 : 0));
-  if (left > right)
-    return 0.0;
+  if (left > right) return 0.0;
 
   double sum = 0.0;
-  for (std::size_t i = left; i <= right; ++i)
-    sum += sampleAt(i, rmBL);
+  for (std::size_t i = left; i <= right; ++i) sum += sampleAt(i, rmBL);
   return sum;
 }
 
 double SignalAnalyzer::halfAreaMethod(PeakType peakType, std::size_t pos,
                                       bool rmBL) const {
   const auto idx = idxFrom(peakType);
-  if (idx >= m_windows.size() || m_rawSize == 0)
-    return 0.0;
+  if (idx >= m_windows.size() || m_rawSize == 0) return 0.0;
 
   const auto &win = m_windows[idx];
-  if (!win.active)
-    return 0.0;
+  if (!win.active) return 0.0;
 
   const std::size_t radius = win.width / 2;
   const std::size_t center =
@@ -297,16 +295,13 @@ double SignalAnalyzer::halfAreaMethod(PeakType peakType, std::size_t pos,
 
 double SignalAnalyzer::convolve(std::size_t center, std::size_t radius,
                                 bool rmBL) const {
-  if (m_rawSize == 0)
-    return 0.0;
+  if (m_rawSize == 0) return 0.0;
 
-  if (center >= m_rawSize)
-    center = m_rawSize - 1;
+  if (center >= m_rawSize) center = m_rawSize - 1;
 
   const std::size_t kernelRadius = sm_kernel.size() / 2;
 
-  if (radius == 0)
-    return static_cast<double>(m_rawSignal[center]);
+  if (radius == 0) return static_cast<double>(m_rawSignal[center]);
 
   if (radius > kernelRadius) {
     const std::size_t left = (center >= radius) ? center - radius : 0;
