@@ -52,6 +52,9 @@ private:
   QVector<FormulaCfg> currentFormulaList() const; // 从表格读取当前公式
   QString formulaExpr(FormulaType t) const;       // 简洁标题
 
+  QString peakShortName(PeakType p) const;
+  QString formulaExprMapped(const FormulaCfg &fc) const;
+
   void ensureFormulaRowConstraints(); // 公式表：1~16行
   void syncModelsToFormula();         // 结果/统计与公式联动
 
@@ -88,12 +91,12 @@ private:
   PeakPtrVect m_peakVect;
   PeakPtrVect m_delPeakVect;
   QStandardItemModel *m_peakModel = nullptr;
+  QStandardItemModel *m_formulaModel = nullptr;
 
   // 表格模型
   QStandardItemModel *m_dataModel = nullptr;
   QStandardItemModel *m_resultModel = nullptr;
   QStandardItemModel *m_statisModel = nullptr;
-  QStandardItemModel *m_formulaModel = nullptr;
 
   // 数据处理
   int m_runTimes = 0;

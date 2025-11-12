@@ -20,6 +20,17 @@ namespace {
 constexpr int kMaxUiPeaks = 4;     // UI 至多4个峰窗口
 constexpr int kDefaultPoint = 600; // 默认采样点数
 constexpr size_t kMaxRawBytes = 2560; // 安全上限（与设备协议保持一致）
+
+static void evenFill(QTableView *tv) {
+  // 等宽铺满
+  tv->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+  // 可选：行高随内容（也可改成 Stretch 让行高平均铺满高度）
+  tv->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+  // 体验细节
+  tv->setWordWrap(false);
+  tv->setTextElideMode(Qt::ElideRight);
+  tv->horizontalHeader()->setMinimumSectionSize(40); // 防止列过窄
+}
 } // namespace
 
 DebugPageWgt::DebugPageWgt(QWidget *parent)
@@ -339,6 +350,11 @@ void DebugPageWgt::initModel() {
   ui->tableViewResult->setModel(m_resultModel);
   ui->tableViewStatis->setModel(m_statisModel);
 
+  ui->tableViewStatis->horizontalHeader()->setSectionResizeMode(
+      QHeaderView::Stretch);
+
+  // evenFill(ui->tableViewStatis);
+
   ui->tableViewResult->setItemDelegate(new DoubleSpinBoxDelegate(7));
   auto *stDelegate = new DoubleSpinBoxDelegate(7);
   stDelegate->setRange(0, 65535);
@@ -404,13 +420,14 @@ void DebugPageWgt::initFormula() {
   auto *hh = ui->tableViewFormula->horizontalHeader();
   hh->setStretchLastSection(false);
   hh->setSectionResizeMode(0, QHeaderView::Stretch);
-  hh->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-  hh->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-  hh->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+  hh->setSectionResizeMode(1, QHeaderView::Fixed);
+  hh->setSectionResizeMode(2, QHeaderView::Fixed);
+  hh->setSectionResizeMode(3, QHeaderView::Fixed);
 
-  const int w = ui->tableViewFormula->fontMetrics().horizontalAdvance(
-                    QStringLiteral("X88")) +
-                12;
+  const int base = ui->tableViewFormula->fontMetrics().horizontalAdvance(
+                       QStringLiteral("X88")) +
+                   12;
+  const int w = base + 8;
   for (int c = 1; c <= 3; ++c)
     ui->tableViewFormula->setColumnWidth(c, w);
 
@@ -493,6 +510,8 @@ void DebugPageWgt::initPeak() {
   ui->tableViewPeak->setItemDelegate(new SpinBoxDelegate());
   ui->tableViewPeak->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
+
+  // evenFill(ui->tableViewPeak);
 
   connect(m_peakModel, &QStandardItemModel::itemChanged, this,
           &DebugPageWgt::onPeakItemChanged, Qt::UniqueConnection);
@@ -619,10 +638,16 @@ void DebugPageWgt::on_btnClearAll_clicked() {
 }
 
 void DebugPageWgt::on_btnExport_clicked() {
-  if (m_resultModel->rowCount() == 0) {
+  // 允许只导出已有部分，但三块都尝试输出
+  if (m_dataModel->rowCount() == 0 && m_resultModel->rowCount() == 0 &&
+      m_statisModel->rowCount() == 0) {
     QMessageBox::warning(this, tr("提示"), tr("当前没有数据可以导出！"));
     return;
   }
+
+  // 先确保统计是最新的
+  recomputeStatistics();
+
   const QString fileName = QFileDialog::getSaveFileName(
       this, tr("导出"), QDir::homePath() + "/fluor_debug_table.csv", "*.csv");
   if (fileName.isEmpty())
@@ -636,24 +661,75 @@ void DebugPageWgt::on_btnExport_clicked() {
   QTextStream ts(&f);
   ts.setCodec("UTF-8");
 
-  // Header：公式
-  const int nFormulas = m_resultModel->columnCount();
-  for (int c = 0; c < nFormulas; ++c) {
-    ts << '"' << m_resultModel->headerData(c, Qt::Horizontal).toString() << '"';
-    ts << ((c + 1 == nFormulas) ? '\n' : ',');
+  auto writeCsvRow = [&](const QStringList &cells) {
+    for (int i = 0; i < cells.size(); ++i) {
+      QString s = cells[i];
+      s.replace('"', "\"\""); // CSV 转义 "
+      ts << '"' << s << '"';
+      ts << (i + 1 == cells.size() ? '\n' : ',');
+    }
+  };
+
+  // ===================== 1) 原始数据 =====================
+  if (m_dataModel->rowCount() > 0) {
+    writeCsvRow({QStringLiteral("原始数据")});
+    // 表头：测次/点位0..N-1
+    QStringList rawHeader;
+    rawHeader << QStringLiteral("测次\\点位");
+    for (int c = 0; c < m_dataModel->columnCount(); ++c)
+      rawHeader << QString::number(c);
+    writeCsvRow(rawHeader);
+
+    for (int r = 0; r < m_dataModel->rowCount(); ++r) {
+      QStringList row;
+      row << QString::number(r + 1); // 测次序号
+      for (int c = 0; c < m_dataModel->columnCount(); ++c)
+        row << m_dataModel->index(r, c).data(Qt::EditRole).toString();
+      writeCsvRow(row);
+    }
+    ts << '\n';
   }
-  // Rows：结果
-  const int nRows = m_resultModel->rowCount();
-  for (int r = 0; r < nRows; ++r) {
-    for (int c = 0; c < nFormulas; ++c) {
-      ts << m_resultModel->index(r, c).data(Qt::EditRole).toString();
-      ts << ((c + 1 == nFormulas) ? '\n' : ',');
+
+  // ===================== 2) 结果 =====================
+  if (m_resultModel->rowCount() > 0 || m_resultModel->columnCount() > 0) {
+    writeCsvRow({QStringLiteral("结果")});
+    // 表头：各公式名字（来自 m_resultModel 水平表头）
+    QStringList resHeader;
+    for (int c = 0; c < m_resultModel->columnCount(); ++c)
+      resHeader << m_resultModel->headerData(c, Qt::Horizontal).toString();
+    writeCsvRow(resHeader);
+
+    for (int r = 0; r < m_resultModel->rowCount(); ++r) {
+      QStringList row;
+      for (int c = 0; c < m_resultModel->columnCount(); ++c)
+        row << m_resultModel->index(r, c).data(Qt::EditRole).toString();
+      writeCsvRow(row);
+    }
+    ts << '\n';
+  }
+
+  // ===================== 3) 统计结果 =====================
+  if (m_statisModel->rowCount() > 0) {
+    writeCsvRow({QStringLiteral("统计结果")});
+    // 表头："公式", 平均值, 标准差, 变异系数（来自水平表头）
+    QStringList stHeader;
+    stHeader << QStringLiteral("公式");
+    for (int c = 0; c < m_statisModel->columnCount(); ++c)
+      stHeader << m_statisModel->headerData(c, Qt::Horizontal).toString();
+    writeCsvRow(stHeader);
+
+    for (int r = 0; r < m_statisModel->rowCount(); ++r) {
+      // 竖直表头已被设置为公式名
+      QStringList row;
+      row << m_statisModel->headerData(r, Qt::Vertical).toString();
+      for (int c = 0; c < m_statisModel->columnCount(); ++c)
+        row << m_statisModel->index(r, c).data(Qt::EditRole).toString();
+      writeCsvRow(row);
     }
   }
 
-  if (!f.commit()) {
+  if (!f.commit())
     QMessageBox::warning(this, tr("提示"), tr("保存失败"));
-  }
 }
 
 void DebugPageWgt::on_btnAddFormula_clicked() {
@@ -787,19 +863,43 @@ QString DebugPageWgt::formulaExpr(FormulaType t) const {
   }
 }
 
+QString DebugPageWgt::peakShortName(PeakType p) const {
+  switch (p) {
+  case PeakType::PT_X1:
+    return "X1";
+  case PeakType::PT_X2:
+    return "X2";
+  case PeakType::PT_X3:
+    return "X3";
+  case PeakType::PT_X4:
+    return "X4";
+  default:
+    return "X?";
+  }
+}
+
+QString DebugPageWgt::formulaExprMapped(const FormulaCfg &fc) const {
+  QString s = formulaExpr(fc.type); // 例如 "P1/(P2+P3)"
+  s.replace("P1", peakShortName(fc.p1));
+  s.replace("P2", peakShortName(fc.p2));
+  s.replace("P3", peakShortName(fc.p3));
+  return s; // 例如 "X1/(X2+X3)"
+}
+
 void DebugPageWgt::syncModelsToFormula() {
   const auto flist = currentFormulaList();
   const int n = flist.size();
 
   m_resultModel->setColumnCount(n);
   for (int c = 0; c < n; ++c)
-    m_resultModel->setHeaderData(c, Qt::Horizontal, formulaExpr(flist[c].type));
+    m_resultModel->setHeaderData(c, Qt::Horizontal,
+                                 formulaExprMapped(flist[c]));
 
   m_statisModel->setRowCount(n);
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
   for (int r = 0; r < n; ++r)
-    m_statisModel->setHeaderData(r, Qt::Vertical, formulaExpr(flist[r].type));
+    m_statisModel->setHeaderData(r, Qt::Vertical, formulaExprMapped(flist[r]));
 }
 
 void DebugPageWgt::setAnalyzerPeakInfo() {
