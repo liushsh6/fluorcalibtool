@@ -1,7 +1,7 @@
 syntax = "proto3";
 package fluor;
 
-message signal {
+message signalRpy {
   uint32 count      = 1; // 采样点个数（最大 2560)
   bool   compressed = 2; // data_le 是否为压缩流
   bytes  data_le    = 3; // 未压缩: 小端原始字节；压缩: zlib/DEFLATE 流

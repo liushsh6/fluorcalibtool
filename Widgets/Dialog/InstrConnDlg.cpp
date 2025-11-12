@@ -34,7 +34,7 @@ void InstrConnDlg::hideEvent(QHideEvent *) {
 }
 
 void InstrConnDlg::stateChanged(QAbstractSocket::SocketState sta) {
-  // LOG_DEBUG << sta;
+  LOG_DEBUG << sta;
   if (QAbstractSocket::ConnectedState == sta) {
     ui->lblNetSta->setStyleSheet("background-color:green;border-radius:4px;");
     ui->lblNetSta->setText(tr("仪器已连接"));

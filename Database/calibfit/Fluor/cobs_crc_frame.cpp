@@ -85,38 +85,27 @@ Status cobsDecode(const uint8_t *in, std::size_t in_len, uint8_t *out,
 Status packFrame(const uint8_t *payload, std::size_t payload_len,
                  uint8_t *out_frame, std::size_t out_cap,
                  std::size_t &out_len) {
-  // 临时缓冲（无动态内存：由调用方保证 out_cap 足够；我们就地在 out_frame
-  // 之后面借用） 方案：先把 payload+CRC 写到 out_frame 的头部临时区，再 COBS
-  // 编码到 out_frame（后移） 为了简单稳妥：使用两段式：用户必须提供 >=
-  // maxEncodedSize(payload_len) 的 out_cap
   if (out_cap < maxEncodedSize(payload_len))
     return Status::OutputTooSmall;
-
-  // 1) 将原始净荷拷到临时区（我们用 out_frame 末尾临时区来放“源”）
-  // 但为避免重叠复杂性，这里用简单做法：先把 payload+CRC 写到 out_frame
-  // 的前面一个临时 buffer 区
-  uint8_t *scratch =
-      out_frame; // 直接复用开头区域作为临时，随后编码写回到后面不会覆盖，因为编码后长度
-                 // >= 输入长度
-  for (std::size_t i = 0; i < payload_len; ++i)
-    scratch[i] = payload[i];
-
-  // 2) 追加 CRC16
-  const uint16_t crc = crc16_ccitt(payload, payload_len);
-  scratch[payload_len + 0] = static_cast<uint8_t>((crc >> 8) & 0xFF);
-  scratch[payload_len + 1] = static_cast<uint8_t>((crc >> 0) & 0xFF);
   const std::size_t with_crc_len = payload_len + 2;
 
-  // 3) COBS 编码到 out_frame（为了稳妥，目标也用
-  // out_frame；编码算法允许重叠但更安全起见我们从后段写入）
-  // 简化：我们先把编码写到 out_frame + 0（允许覆盖
-  // scratch，因为编码是向前写，且编码写到的区域与读取的区域不同指针）
+  // 1) 用独立缓冲构造 “payload + CRC16”
+  std::vector<uint8_t> scratch(with_crc_len);
+  for (std::size_t i = 0; i < payload_len; ++i)
+    scratch[i] = payload[i];
+  const uint16_t crc = crc16_ccitt(payload, payload_len); // big-endian
+  scratch[payload_len + 0] = static_cast<uint8_t>((crc >> 8) & 0xFF);
+  scratch[payload_len + 1] = static_cast<uint8_t>((crc >> 0) & 0xFF);
+
+  // 2) COBS 编码到 out_frame（输入输出不重叠）
   std::size_t enc_len = 0;
-  Status st = cobsEncode(scratch, with_crc_len, out_frame, out_cap, enc_len);
+  Status st =
+      cobsEncode(scratch.data(), with_crc_len, out_frame, out_cap, enc_len);
+
   if (st != Status::Ok)
     return st;
 
-  // 4) 末尾添加 0x00 作为帧分隔符
+  // 3) 末尾添加 0x00 作为帧分隔符
   if (enc_len + 1 > out_cap)
     return Status::OutputTooSmall;
   out_frame[enc_len] = 0x00;
@@ -179,7 +168,7 @@ Status packFrameQt(const QByteArray &payload, QByteArray &out_frame) {
 Status unpackFrameQt(const QByteArray &frame, QByteArray &out_payload) {
   // 允收无 0x00 尾的帧：如果缺失，先补上再解包
   QByteArray framed = frame;
-  if (framed.isEmpty() || framed.back() != '\0') {
+  if (framed.isEmpty() || framed.at(framed.size() - 1) != '\0') {
     framed.push_back('\0');
   }
   out_payload.resize(framed.size());

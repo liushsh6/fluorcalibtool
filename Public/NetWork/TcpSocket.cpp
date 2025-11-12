@@ -1,4 +1,4 @@
-﻿#include "TcpSocket.h"
+#include "TcpSocket.h"
 
 #include "Database/calibfit/Fluor/cobs_crc_frame.h"
 
@@ -16,8 +16,7 @@ TcpSocket::TcpSocket(QObject *parent) : QObject{parent} {
 }
 
 void TcpSocket::connectToHost(const QString &hostName) {
-  m_socket->connectToHost(hostName, 10087, QTcpSocket::ReadWrite,
-                          QTcpSocket::AnyIPProtocol);
+  m_socket->connectToHost(hostName, 10087);
   // auto isOk = m_socket->waitForConnected(3000);
   // LOG_INFO << isOk;
 }
@@ -47,7 +46,8 @@ bool TcpSocket::sendFrame(Instruction instr, const QByteArray &pb_payload,
 bool TcpSocket::isConnection() { return m_socket->isOpen() && m_isConnect; }
 
 void TcpSocket::close() {
-  int timeoutMs = 3000;
+  m_timer.stop();
+
   if (!m_socket)
     return;
 
@@ -70,43 +70,37 @@ void TcpSocket::close() {
 }
 
 void TcpSocket::readReady() {
-
+  if (!m_socket)
+    return;
   m_rxBuf += m_socket->readAll();
 
-  for (;;) {
-    int pos = m_rxBuf.indexOf('\0'); // COBS 帧分隔符
-    if (pos < 0)
-      break; // 不完整，等待更多数据
+  // LOG_INFO << m_rxBuf.toHex();
 
-    QByteArray oneFrame = m_rxBuf.left(pos); // 不含 0x00
+  m_timer.stop();
+  for (;;) {
+    int pos = m_rxBuf.indexOf('\0');
+    if (pos < 0)
+      break;
+
+    QByteArray one = m_rxBuf.left(pos);
     m_rxBuf.remove(0, pos + 1);
 
-    // 解包
     QByteArray payload;
-    if (cobscrc::unpackFrameQt(oneFrame, payload) != cobscrc::Status::Ok) {
-      // CRC/格式错误 — 丢弃该帧
+    if (cobscrc::unpackFrameQt(one, payload) != cobscrc::Status::Ok)
       continue;
-    }
     if (payload.isEmpty())
       continue;
-    Instruction instr =
-        static_cast<Instruction>(static_cast<uint8_t>(payload.back()));
-    payload.chop(1); // 去掉尾部 1 字节指令，留下 pb 数据
 
-    // emit frameReceived(instr, payload);
+    // --- 只取尾部 1 字节作为指令 ---
+    quint8 code = quint8(payload.right(1)[0]);
+    Instruction instr = static_cast<Instruction>(code);
+    payload.chop(1);
 
-    m_timer.stop();
     emit frameReady(DE_Received, instr, payload);
   }
 }
 
-void TcpSocket::slotTimeout() {
-  // m_isConnect = false;
-
-  emit frameReady(DE_Timeout);
-
-  // emit stateChanged(QAbstractSocket::UnconnectedState);
-}
+void TcpSocket::slotTimeout() { emit frameReady(DE_Timeout); }
 
 void TcpSocket::slotStateChanged(QAbstractSocket::SocketState sta) {
   if (QAbstractSocket::ConnectedState == sta) {
@@ -114,4 +108,3 @@ void TcpSocket::slotStateChanged(QAbstractSocket::SocketState sta) {
   }
   emit stateChanged(sta);
 }
-

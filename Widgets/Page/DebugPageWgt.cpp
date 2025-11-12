@@ -81,7 +81,13 @@ void DebugPageWgt::onEnter(EPageModel) {
   connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
           &DebugPageWgt::frameReady);
 
-  // this->loadConfig();
+  this->loadConfig();
+
+  std::array<PeakInfo, 4> peakInfo{PeakInfo{PeakType::PT_X1, 0, 50, 20},
+                                   PeakInfo{PeakType::PT_X2, 50, 250, 20},
+                                   PeakInfo{PeakType::PT_X3, 250, 400, 20},
+                                   PeakInfo{PeakType::PT_X4, 400, 600, 20}};
+  m_analyzer.setPeakInfo(PeakAlgor::PCM_Area, &peakInfo[0], peakInfo.size());
 
   // m_analyzer.setPeakWindows(buildPeakWindows(m_peakVect));
   ui->chartWgt->setPeakVect(m_peakVect);
@@ -91,7 +97,7 @@ bool DebugPageWgt::onLeave(EPageModel) {
   disconnect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
              &DebugPageWgt::frameReady);
 
-  // this->saveConfig();
+  this->saveConfig();
 
   return true;
 }
@@ -208,9 +214,11 @@ void DebugPageWgt::onSelectModel(const QItemSelection &selected,
 }
 
 void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
-                              QByteArray dat) {
+                              QByteArray buf) {
+
   if (ev == TcpSocket::DE_Timeout) {
     LOG_INFO << "timeout";
+    emit changeEnable(true);
     return;
   }
 
@@ -218,15 +226,16 @@ void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
 
     switch (instr) {
     case Instruction::ContinuousMeasure: {
-      fluor::signal rpy;
-      if (!rpy.ParseFromArray(dat, static_cast<int>(dat.size()))) {
+      fluor::signalRpy rpy;
+      if (!rpy.ParseFromArray(buf, static_cast<int>(buf.size()))) {
         QMessageBox::warning(this, tr("警告"), tr("仪器回复错误！"));
         return;
       }
 
       std::string raw = rpy.data_le();
-      m_analyzer.findPeaksCalcResult((uint8_t *)(dat.data() + 2),
-                                     std::min(dat.size(), 2560));
+      m_analyzer.findPeaksCalcResult(
+          (uint8_t *)(raw.data() + 2),
+          std::min((std::size_t)raw.size(), (std::size_t)2560));
 
       uint16_t *signal;
       std::size_t signal_size;
@@ -255,7 +264,7 @@ void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
       }
 
       // 图表显示
-      ui->chartWgt->appendRawData(signalVect, peakPosVect, 65535);
+      ui->chartWgt->appendRawData(signalVect, peakPosVect);
 
     } break;
     default:
