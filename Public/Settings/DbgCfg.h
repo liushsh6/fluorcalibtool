@@ -12,6 +12,11 @@ public:
   std::vector<int> m_pos2Vect;
   std::vector<int> m_numberVect;
 
+  std::vector<int> m_formulaTypeVect;
+  std::vector<int> m_formulaP1Vect;
+  std::vector<int> m_formulaP2Vect;
+  std::vector<int> m_formulaP3Vect;
+
   bool operator==(const DbgCfg &other) const {
     return cfg::CfgClass<DbgCfg>::equals(*this, other);
   }
