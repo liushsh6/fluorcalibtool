@@ -76,6 +76,7 @@
     "qtcoredepends": "cpp",
     "qtguidepends": "cpp",
     "qtwidgetsdepends": "cpp"
-  }
+  },
+  "C_Cpp.default.compilerPath": "/usr/bin/g++-13"
 
 }

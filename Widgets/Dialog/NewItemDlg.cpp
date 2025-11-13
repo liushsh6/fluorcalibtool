@@ -64,7 +64,6 @@ ItemPtr NewItemDlg::getData() {
 
   for (int i = 0; i < 2; i++) {
     PeakPtr peak(new PeakPo);
-
     peak->m_id = -1;
     peak->m_peakType = static_cast<PeakType>(i);
     peak->m_startPos = 0;

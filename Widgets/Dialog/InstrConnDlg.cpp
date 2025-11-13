@@ -9,9 +9,6 @@ InstrConnDlg::InstrConnDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::InstrConnDlg) {
   ui->setupUi(this);
 
-  ui->ip->setText("192.168.3.240");
-  ui->lblNetSta->setStyleSheet("background-color:red;border-radius:4px;");
-
   connect(&TcpSocket::instance(),
           SIGNAL(stateChanged(QAbstractSocket::SocketState)), this,
           SLOT(stateChanged(QAbstractSocket::SocketState)));
@@ -23,6 +20,12 @@ InstrConnDlg::~InstrConnDlg() { delete ui; }
 
 void InstrConnDlg::showEvent(QShowEvent *e) {
   ui->ip->setText(cfg::App::instance().read<SysCfg>().m_ipAddress);
+
+  if (TcpSocket::instance().isConnection()) {
+    ui->lblNetSta->setStyleSheet("background-color:green;border-radius:4px;");
+  } else {
+    ui->lblNetSta->setStyleSheet("background-color:red;border-radius:4px;");
+  }
 
   QDialog::showEvent(e);
 }
