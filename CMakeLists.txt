@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.20)
-project(FluorCalibTool VERSION 2.2 LANGUAGES C CXX)
+project(FluorCalibTool VERSION 2.3 LANGUAGES C CXX)
 
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/version.hpp.in
