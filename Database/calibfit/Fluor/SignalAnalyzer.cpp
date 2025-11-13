@@ -76,11 +76,29 @@ bool SignalAnalyzer::loadSamples(const T *src, std::size_t count) {
 }
 
 bool SignalAnalyzer::findPeaksPos(const uint8_t *samplesRaw,
-                                  std::size_t count) {
-  if (!loadSamples(samplesRaw, count))
+                                  std::size_t byteCount) {
+  // 至少要有 2 个字节才能组成一个 16bit 采样
+  if (!samplesRaw || byteCount < 2)
     return false;
 
-  // 按区间找最高峰索引（只基于 Raw 信号）
+  // 将 uint8_t 字节流按大端 16bit 组装成 uint16_t 采样
+  const std::size_t sampleCnt =
+      std::min<std::size_t>(byteCount / 2, kMaxSignalSamples);
+
+  std::array<uint16_t, kMaxSignalSamples> samples{};
+  for (std::size_t i = 0; i < sampleCnt; ++i) {
+    const std::size_t idx = i * 2;
+    samples[i] =
+        static_cast<uint16_t>((static_cast<uint16_t>(samplesRaw[idx]) << 8) |
+                              static_cast<uint16_t>(samplesRaw[idx + 1]));
+  }
+
+  // 把组装好的 16bit 数据加载到内部 m_rawBuffer
+  if (!loadSamples(samples.data(), sampleCnt))
+    return false;
+
+  // ===== 下面保持和 uint16_t 版本一致的找峰逻辑 =====
+
   bool anyPeak = false;
   for (auto &w : m_windows) {
     if (!w.valid)
@@ -257,10 +275,9 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
 // === 公式计算 ===
 double SignalAnalyzer::calcFinalResult(PeakType p1, PeakType p2, PeakType p3,
                                        FormulaType formulaType) const {
-  const bool rm = m_lastRemoveBL;
-  const double P1 = peakResultBy(p1, rm);
-  const double P2 = peakResultBy(p2, rm);
-  const double P3 = peakResultBy(p3, rm);
+  const double P1 = peakResultBy(p1);
+  const double P2 = peakResultBy(p2);
+  const double P3 = peakResultBy(p3);
 
   switch (formulaType) {
   case FormulaType::P1OverP2:
@@ -317,12 +334,12 @@ double SignalAnalyzer::peakValueBy(PeakType x) const {
   return static_cast<double>(w->peakValueRaw);
 }
 
-double SignalAnalyzer::peakResultBy(PeakType x, bool removeBaseline) const {
+double SignalAnalyzer::peakResultBy(PeakType x) const {
   const Window *w = windowBy(x);
   if (!w)
     return 0.0;
 
-  return removeBaseline ? w->resultBL : w->resultRaw;
+  return m_lastRemoveBL ? w->resultBL : w->resultRaw;
 }
 
 void SignalAnalyzer::signalData(uint16_t *&signal, std::size_t &size) {

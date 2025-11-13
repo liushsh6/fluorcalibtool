@@ -47,9 +47,7 @@ public:
   // removeBaseline）
   double peakIndexBy(PeakType x) const; // 返回采样点索引
   double peakValueBy(PeakType x) const; // 返回当前模式下的峰值（去本底或 Raw）
-  double
-  peakResultBy(PeakType x,
-               bool removeBaseline = false) const; // 返回指定模式下的峰结果
+  double peakResultBy(PeakType x) const; // 返回当前的峰结果
 
   // 原始信号（受“去本底”影响）：
   //  - 最近一次 calcPeaksResult(removeBaseline = false)：返回 Raw 信号

@@ -85,31 +85,81 @@ Status cobsDecode(const uint8_t *in, std::size_t in_len, uint8_t *out,
 Status packFrame(const uint8_t *payload, std::size_t payload_len,
                  uint8_t *out_frame, std::size_t out_cap,
                  std::size_t &out_len) {
+  // 仍然沿用原来的容量判断逻辑
   if (out_cap < maxEncodedSize(payload_len))
     return Status::OutputTooSmall;
-  const std::size_t with_crc_len = payload_len + 2;
-
-  // 1) 用独立缓冲构造 “payload + CRC16”
-  std::vector<uint8_t> scratch(with_crc_len);
-  for (std::size_t i = 0; i < payload_len; ++i)
-    scratch[i] = payload[i];
-  const uint16_t crc = crc16_ccitt(payload, payload_len); // big-endian
-  scratch[payload_len + 0] = static_cast<uint8_t>((crc >> 8) & 0xFF);
-  scratch[payload_len + 1] = static_cast<uint8_t>((crc >> 0) & 0xFF);
-
-  // 2) COBS 编码到 out_frame（输入输出不重叠）
-  std::size_t enc_len = 0;
-  Status st =
-      cobsEncode(scratch.data(), with_crc_len, out_frame, out_cap, enc_len);
-
-  if (st != Status::Ok)
-    return st;
-
-  // 3) 末尾添加 0x00 作为帧分隔符
-  if (enc_len + 1 > out_cap)
+  if (out_cap == 0)
     return Status::OutputTooSmall;
-  out_frame[enc_len] = 0x00;
-  out_len = enc_len + 1;
+
+  uint8_t *const out_begin = out_frame;
+  uint8_t *const out_end = out_frame + out_cap;
+
+  // 先算 CRC16（big-endian）
+  const uint16_t crc = crc16_ccitt(payload, payload_len);
+  const uint8_t crc_hi = static_cast<uint8_t>((crc >> 8) & 0xFF);
+  const uint8_t crc_lo = static_cast<uint8_t>((crc >> 0) & 0xFF);
+
+  // 这里手写一份 COBS 状态机，相当于原来的 cobsEncode，
+  // 只是输入数据来源变成了：payload 字节流 + CRC 两个字节。
+
+  uint8_t *code_ptr = out_frame;      // 当前 block 的 code 字节位置
+  uint8_t *write_ptr = out_frame + 1; // 写实际数据的位置
+  uint8_t code = 1;
+
+  auto feed_byte = [&](uint8_t byte) -> Status {
+    if (byte == 0) {
+      // 遇到 0：结束当前 block，写入 code
+      if (write_ptr >= out_end)
+        return Status::OutputTooSmall;
+      *code_ptr = code;
+      code_ptr = write_ptr++;
+      code = 1;
+    } else {
+      // 正常非 0 数据
+      if (write_ptr >= out_end)
+        return Status::OutputTooSmall;
+      *write_ptr++ = byte;
+      ++code;
+      if (code == 0xFF) {
+        // block 长度用完了，强制切块
+        if (write_ptr >= out_end)
+          return Status::OutputTooSmall;
+        *code_ptr = code;
+        code_ptr = write_ptr++;
+        code = 1;
+      }
+    }
+    return Status::Ok;
+  };
+
+  // 1) 先送 payload 的每个字节进 COBS 编码状态机
+  for (std::size_t i = 0; i < payload_len; ++i) {
+    Status st = feed_byte(payload[i]);
+    if (st != Status::Ok)
+      return st;
+  }
+
+  // 2) 再送 CRC16 的高字节、低字节
+  {
+    Status st = feed_byte(crc_hi);
+    if (st != Status::Ok)
+      return st;
+    st = feed_byte(crc_lo);
+    if (st != Status::Ok)
+      return st;
+  }
+
+  // 3) 收尾：写入最后一个 code
+  if (write_ptr > out_end)
+    return Status::OutputTooSmall;
+  *code_ptr = code;
+
+  // 4) 末尾添加 0x00 作为帧分隔符
+  if (write_ptr >= out_end)
+    return Status::OutputTooSmall;
+  *write_ptr++ = 0x00;
+
+  out_len = static_cast<std::size_t>(write_ptr - out_begin);
   return Status::Ok;
 }
 
