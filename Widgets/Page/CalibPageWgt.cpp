@@ -306,16 +306,16 @@ void CalibPageWgt::onEnter(EPageModel) {
 
 void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
   Q_UNUSED(epm)
-  // this->onEnter(e);
-  // return;
 
   QVariantList varList = var.toList();
   if (varList.size() < 2) {
     QMessageBox::warning(this, tr("错误"), tr("数据格式错误！"));
     return;
   }
-  int siRow = varList.takeLast().toInt();
-  int stRow = varList.takeLast().toInt();
+
+  // 最后两个是 subItemRow / sampTypeRow
+  int siRow = varList.takeLast().toInt(); // sampTypeRow
+  int stRow = varList.takeLast().toInt(); // subItemRow
 
   // 选中实验中选中的项目和样本
   m_removedPoints.clear();
@@ -326,17 +326,31 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
   this->populateSubItemList(ptr, stRow);
   this->populateSampTypeList(ptr, siRow);
 
-  // 更新表格数据
-  auto fitting = currentFittingPtr();
+  // 仅清空拟合参数，让页面不再显示旧拟合结果
+  FittingPtr fitting = currentFittingPtr();
   if (!fitting.isNull()) {
     fitting->m_calibPara.clear();
-    fitting->m_fittingPointVect.clear();
   }
+
+  // 用当前缓存的定标点刷新表格 (X, Y)
   this->onSwitchFitting();
 
-  for (int i = 0; i < varList.size(); i++) {
+  // 用测量统计结果覆盖 Y 列（反应度）
+  const int rowCount = m_calibModel->rowCount();
+  const int valueCount = varList.size();
+  for (int i = 0; i < rowCount && i < valueCount; ++i) {
     m_calibModel->setData(m_calibModel->index(i, 1), varList[i]);
   }
+
+  // 如果你希望多出来的行 Y 全清 0，也可以加上这一段：
+  for (int i = valueCount; i < rowCount; ++i) {
+    m_calibModel->setData(m_calibModel->index(i, 1), 0);
+  }
+
+  // 此时：
+  //  - X：保留原先的浓度（来自数据库里的定标点）
+  //  - Y：替换成当前测量统计值
+  //  - 拟合参数为空，曲线/偏差等都被清空，等你重新“拟合”后再生成新的参数
 }
 
 bool CalibPageWgt::onLeave(EPageModel next) {

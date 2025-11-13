@@ -887,71 +887,99 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
 }
 
 void MeasPageWgt::on_btnExport_clicked() {
-  auto fileName = QFileDialog::getSaveFileName(
-      this, QDir::homePath(), ("fluor_measure_table.csv"), "*.csv");
+  // 选择导出文件
+  const QString fileName = QFileDialog::getSaveFileName(
+      this, QDir::homePath() + "/fluor_measure_table.csv",
+      tr("fluor_measure_table.csv"), "*.csv");
   if (fileName.isEmpty())
     return;
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (ptr.isNull())
+  if (ptr.isNull()) {
+    QMessageBox::warning(this, tr("错误"), tr("项目数据为空，无法导出！"));
     return;
+  }
 
+  const auto &cache = rawDataCacheConst();
+  if (cache.isEmpty()) {
+    QMessageBox::warning(this, tr("提示"), tr("当前没有数据可以导出！"));
+    return;
+  }
+
+  // 统一配置峰窗口
   SignalAnalyzer analyzer;
+  std::array<PeakInfo, kMaxPeaks> peakInfos{};
+  std::size_t peakCount = 0;
+  const auto &peakVect = ptr->m_peakPtrVect;
+  for (int i = 0; i < peakVect.size() && peakCount < peakInfos.size(); ++i) {
+    const auto &p = peakVect.at(i);
+    if (p.isNull())
+      continue;
+    PeakInfo info;
+    info.type = p->m_peakType;
+    info.startPos = static_cast<uint32_t>(p->m_startPos);
+    info.endPos = static_cast<uint32_t>(p->m_endPos);
+    info.number = static_cast<uint32_t>(p->m_number);
+    peakInfos[peakCount++] = info;
+  }
+  analyzer.setPeakInfo(peakCount ? peakInfos.data() : nullptr, peakCount);
 
   QString tableStr;
+  // 结果标签：第 0 个位置后面会根据子项公式动态替换
   QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
-  const bool exportAllSolub = ui->cbxSlobShowAll->isChecked();
-  const int selectedSolub = ui->cbbSolNo->currentIndex();
 
+  // 遍历所有 [子项目-样本类型]
   for (int siIdx = 0; siIdx < ptr->m_subItemPtrVect.size(); ++siIdx) {
     const auto &siPtr = ptr->m_subItemPtrVect[siIdx];
     if (siPtr.isNull())
       continue;
 
-    // 第一列标题 = 当前子项公式
-    resultLabelList[0] = subItemFormulaLabel(siPtr);
+    // 当前子项对应的公式名称（例如 X1/(X2+X3)）
+    resultLabelList[0] = mappedFormulaExpr(siPtr->m_formulaType, siPtr->m_p1,
+                                           siPtr->m_p2, siPtr->m_p3);
 
-    const auto &sampTypesIter = ptr->m_sampTypePtrVect;
-    for (int stIdx = 0; stIdx < sampTypesIter.size(); ++stIdx) {
-      const auto &stPtr = sampTypesIter[stIdx];
+    const auto &sampTypes = ptr->m_sampTypePtrVect;
+    for (int stIdx = 0; stIdx < sampTypes.size(); ++stIdx) {
+      const auto &stPtr = sampTypes[stIdx];
       if (stPtr.isNull())
         continue;
 
       const QString key = rawDataIndex(siIdx, stIdx);
-      if (!rawDataCacheConst().contains(key))
+      if (!cache.contains(key))
         continue;
 
-      const auto rawVectAll = rawDataCacheConst().value(key);
+      const auto rawVectAll = cache.value(key);
       if (rawVectAll.isEmpty())
         continue;
 
-      // 按溶液号分组
+      // 按溶度（溶液序号）分组：m_solubIdx -> 多个 RawData
       QMap<int, QVector<RawDataPtr>> groupedBySolub;
-      for (auto rdPtr : rawVectAll) {
+      for (const auto &rdPtr : rawVectAll) {
+        if (rdPtr.isNull())
+          continue;
         groupedBySolub[rdPtr->m_solubIdx].append(rdPtr);
       }
 
+      // 遍历该 [子项目-样本类型] 下的每一个溶度
       for (auto it = groupedBySolub.cbegin(); it != groupedBySolub.cend();
            ++it) {
-        const int solubIdx = it.key();
-        if (!exportAllSolub && solubIdx != selectedSolub)
-          continue;
-
+        const int solubIdx = it.key(); // 溶度序号，从 0 开始
         const auto &rawVect = it.value();
         if (rawVect.isEmpty())
           continue;
 
-        // 标题：子项-样本类型(溶液N)
+        // === 标题：子项目-样本类型 (溶液N) + "原始数据" ===
         tableStr += QString("%1-%2 (%3)\n%4\n,")
                         .arg(siPtr->m_name)
                         .arg(EnumMappings::toText(stPtr->m_sampType))
                         .arg(tr("溶液%1").arg(solubIdx + 1))
                         .arg(tr("原始数据"));
 
-        // 原始数据+结果
-        QVector<std::vector<double>> resultVectVect;
+        // 当前溶度下每次测量的计算结果：一行= [最终结果, X1, X2, X3, X4]
+        QVector<std::array<double, 5>> resultRows;
 
-        for (auto rdPtr : rawVect) {
+        // === 原始数据 + 计算结果 ===
+        for (const auto &rdPtr : rawVect) {
           if (rdPtr.isNull())
             continue;
 
@@ -959,73 +987,115 @@ void MeasPageWgt::on_btnExport_clicked() {
           if (rawData.size() <= 4)
             continue;
 
-          // 1) 用 Item 的峰信息配置 analyzer
-          setAnalyzerPeakInfoFromItem(analyzer, ptr);
-
-          // 2) 从 RawData 提取 16bit 字节流（跳过前 4 字节）
+          // 跳过前 4 字节保留区，从后面的 hi,lo,hi,lo,... 开始
           const auto *bytes =
               reinterpret_cast<const uint8_t *>(rawData.constData() + 4);
           const std::size_t byteCount =
               static_cast<std::size_t>(rawData.size() - 4);
 
+          // 找峰 + 计算峰结果（是否去本底由 Item 控制）
           if (!analyzer.findPeaksPos(bytes, byteCount))
             continue;
-
-          const PeakAlgor algor = ptr->m_peakAlgor;
-          const bool removeBL = ptr->m_isRemoveBase;
-          if (!analyzer.calcPeaksResult(algor, removeBL))
+          if (!analyzer.calcPeaksResult(ptr->m_peakAlgor, ptr->m_isRemoveBase))
             continue;
 
-          // 3) “用于显示”的信号（是否去本底由 removeBL 决定）
+          // 1) 导出当前这次的“原始信号”（已经按 removeBase 处理）
           uint16_t *sig = nullptr;
           std::size_t sigSize = 0;
           analyzer.signalData(sig, sigSize);
-          if (!sig || sigSize == 0)
-            continue;
+          if (sig && sigSize > 0) {
+            QStringList parts;
+            parts.reserve(static_cast<int>(sigSize));
+            for (std::size_t i = 0; i < sigSize; ++i)
+              parts << QString::number(sig[i]);
+            tableStr += parts.join(",");
+            tableStr += "\n,";
+          }
 
-          // 一行原始数据
-          QStringList parts;
-          parts.reserve(static_cast<int>(sigSize));
-          for (std::size_t i = 0; i < sigSize; ++i)
-            parts << QString::number(sig[i]);
-          tableStr += parts.join(",");
-          tableStr += "\n,";
-
-          // 4) 计算一行结果：最终值 + X1..X4
-          std::vector<double> resultVect(5);
-          resultVect[0] = analyzer.calcFinalResult(
+          // 2) 计算本次的结果向量：[公式结果, X1, X2, X3, X4]
+          std::array<double, 5> oneRow{};
+          oneRow[0] = analyzer.calcFinalResult(
               siPtr->m_p1, siPtr->m_p2, siPtr->m_p3, siPtr->m_formulaType);
-          resultVect[1] = analyzer.peakResultBy(PeakType::PT_X1);
-          resultVect[2] = analyzer.peakResultBy(PeakType::PT_X2);
-          resultVect[3] = analyzer.peakResultBy(PeakType::PT_X3);
-          resultVect[4] = analyzer.peakResultBy(PeakType::PT_X4);
-          resultVectVect.append(std::move(resultVect));
+          oneRow[1] = analyzer.peakResultBy(PeakType::PT_X1);
+          oneRow[2] = analyzer.peakResultBy(PeakType::PT_X2);
+          oneRow[3] = analyzer.peakResultBy(PeakType::PT_X3);
+          oneRow[4] = analyzer.peakResultBy(PeakType::PT_X4);
+          resultRows.append(oneRow);
         }
 
-        // 去掉最后一个多余的逗号（无论有没有数据，至少有标题那一行的逗号）
-        tableStr.chop(1);
+        // 去掉“原始数据”部分最后一个多余的逗号
+        if (tableStr.endsWith(","))
+          tableStr.chop(1);
 
-        // 计算结果
+        // === 计算结果表 ===
         tableStr += tr("计算结果\n,");
         tableStr += resultLabelList.join(",");
         tableStr += "\n,";
 
-        for (const auto &resultVect : resultVectVect) {
-          for (double v : resultVect) {
-            tableStr += QString::number(v);
+        for (int r = 0; r < resultRows.size(); ++r) {
+          const auto &row = resultRows.at(r);
+          for (int c = 0; c < 5; ++c) {
+            tableStr += QString::number(row[c], 'f', 5);
             tableStr += ",";
           }
           tableStr.chop(1);
           tableStr += "\n,";
         }
+
+        if (tableStr.endsWith(","))
+          tableStr.chop(1);
+
+        // === 统计结果（对当前“溶度”的所有重复测量做统计） ===
+        const int nRows = resultRows.size();
+        if (nRows > 0) {
+          tableStr += tr("统计结果\n,");
+          tableStr += tr("项目,平均值,标准差,变异系数\n");
+
+          for (int col = 0; col < 5; ++col) {
+            double sum = 0.0;
+            double sumSq = 0.0;
+            int cnt = 0;
+            for (int r = 0; r < nRows; ++r) {
+              const double v = resultRows[r][col];
+              sum += v;
+              sumSq += v * v;
+              ++cnt;
+            }
+
+            double mean = 0.0;
+            double sd = 0.0;
+            double cv = 0.0;
+            if (cnt > 0) {
+              mean = sum / cnt;
+              double var = 0.0;
+              if (cnt > 1)
+                var = (sumSq - sum * sum / cnt) / (cnt - 1); // 无偏估计
+              if (var > 0.0)
+                sd = std::sqrt(var);
+              if (mean != 0.0)
+                cv = sd / mean;
+            }
+
+            tableStr += resultLabelList[col];
+            tableStr += ",";
+            tableStr += QString::number(mean, 'f', 5);
+            tableStr += ",";
+            tableStr += QString::number(sd, 'f', 5);
+            tableStr += ",";
+            tableStr += QString::number(cv, 'f', 5);
+            tableStr += "\n";
+          }
+        }
+
+        // 小节之间空一行，方便阅读
         tableStr += "\n";
       }
     }
   }
 
   QFile file(fileName);
-  if (file.open(QIODevice::WriteOnly)) {
+  if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
     file.write(tableStr.toUtf8());
+    file.close();
   }
-  file.close();
 }
