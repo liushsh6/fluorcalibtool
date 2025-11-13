@@ -64,6 +64,8 @@ private:
   void recomputeAllResults(); // 用缓存的原始信号整体重算
   void recomputeStatistics(); // 根据结果表刷新统计
 
+  void applyPeakRangesToRawView();
+
 private slots:
   // —— 交互 ——
   void onPeakItemChanged(QStandardItem *item);
@@ -83,6 +85,9 @@ private slots:
   void on_cbxIsRemove_stateChanged(int);
   void onFormulaItemChanged(QStandardItem *item);
   void onFormulaRowsChanged();
+
+private:
+  void rebuildRawViewAndChartByRemoveBL(bool removeBL);
 
 private:
   Ui::DebugPageWgt *ui = nullptr;

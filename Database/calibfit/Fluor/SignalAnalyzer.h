@@ -1,101 +1,117 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 
 #include "PoDef.h"
 #include "item.pb.h"
 
+// 最大峰个数（X1~X4）
 const std::size_t kMaxPeaks = 4;
-const std::size_t kMaxSamples = 600;
+// 用于基线估计时可采集的“平坦段”最大数量
+const std::size_t kMaxFlatSamples = 600;
+// 支持的最大采样点数（与硬件协议对齐）
+const std::size_t kMaxSignalSamples = 2560;
 
 struct PeakInfo {
-  PeakType type;      // X1~X4
-  uint32_t startPos;  // 起始位（含）
-  uint32_t endPos;    // 结束位（含）
-  uint32_t number;    // 窗口宽度/取值数量（>=1）
+  PeakType type;     // X1~X4
+  uint32_t startPos; // 起始位（含）
+  uint32_t endPos;   // 结束位（含）
+  uint32_t number;   // 窗口宽度/取值数量（>=1，建议奇数）
 };
 
 class SignalAnalyzer {
- public:
+public:
   SignalAnalyzer() noexcept;
 
   // === 配置峰信息 ===
-  void setPeakInfo(PeakAlgor algo, const PeakInfo *peaks,
-                   std::size_t peak_count);
+  void setPeakInfo(const PeakInfo *peaks, std::size_t peak_count);
 
-  // === 主流程 ===
-  // 1) 根据区间找“最高峰”索引
-  // 2) 基线 B：若 removeBaseline=true 则用平坦段估计 B，否则 B=0
-  // 3) 应用峰值算法，得到每个区间的结果
-  bool findPeaksCalcResult(const uint8_t *samplesRaw, std::size_t count,
-                           bool removeBaseline = false);
-  bool findPeaksCalcResult(const uint16_t *samples, std::size_t count,
-                           bool removeBaseline = false);
+  // === 找峰Pos位置 ===
+  // 1) 根据区间找“最高峰”索引（基于原始信号，不去本底）
+  bool findPeaksPos(const uint8_t *samplesRaw, std::size_t count);
+  bool findPeaksPos(const uint16_t *samples, std::size_t count);
 
-  // === 公式计算：Pn <- 指定的三个峰（X1~X4任意映射） ===
+  // === 计算峰结果 ===
+  // 1) 基线 B：若 removeBaseline = true 则用平坦段估计 B，否则 B = 0
+  // 2) 在各个峰窗口附近应用指定算法，计算 Raw / 去本底 两套结果
+  bool calcPeaksResult(PeakAlgor algo, bool removeBaseline);
+
+  // === 公式计算：Pn <- 指定的三个峰（X1~X4 任意映射） ===
   double calcFinalResult(PeakType p1, PeakType p2, PeakType p3,
                          FormulaType formulaType) const;
 
-  // === 查询单峰信息（已在 findPeaksCalcResult 后）===
-  // 索引与峰值不受“去本底”影响；结果可按需选择是否去本底
-  // std::size_t peakNumber();
-  double peakIndexBy(PeakType x) const;
-  double peakValueBy(PeakType x, bool removeBaseline = false) const;
-  double peakResultBy(PeakType x, bool removeBaseline = false) const;
+  // === 查询单峰信息（已在 findPeaksPos + calcPeaksResult 之后）===
+  // 索引与峰值受“去本底”影响（即取决于最近一次 calcPeaksResult 的
+  // removeBaseline）
+  double peakIndexBy(PeakType x) const; // 返回采样点索引
+  double peakValueBy(PeakType x) const; // 返回当前模式下的峰值（去本底或 Raw）
+  double
+  peakResultBy(PeakType x,
+               bool removeBaseline = false) const; // 返回指定模式下的峰结果
 
-  void signalData(uint16_t *&signal, std::size_t &size) {
-    size = m_rawSize;
-    signal = m_rawSignal;
-  }
+  // 原始信号（受“去本底”影响）：
+  //  - 最近一次 calcPeaksResult(removeBaseline = false)：返回 Raw 信号
+  //  - 最近一次 calcPeaksResult(removeBaseline = true)：返回去本底后的信号
+  void signalData(uint16_t *&signal, std::size_t &size);
 
- private:
+  // 峰个数 & 本底值（最近一次 calcPeaksResult 的 B）
+  std::size_t peakNumber() const;
+  uint16_t baselineValue() const;
+
+private:
   struct Window {
-    bool active = false;
-    uint32_t start = 0;  // 含
-    uint32_t end = 0;    // 含
-    uint32_t width = 1;  // 取值数量（窗口宽度）
+    bool valid = false;
+    PeakType type{};
+    std::size_t start = 0; // 搜索区间 [start, end]
+    std::size_t end = 0;
+    std::size_t width = 1; // 算法窗口宽度（取值数量，>=1）
 
-    // 计算产物
-    std::size_t peakIndex = 0;  // 最高峰索引
-    uint16_t peakValue = 0;     // 原始峰值
-    double resultRaw = 0;       // 未去本底
-    double resultBL = 0;        // 去本底
+    // findPeaksPos 阶段得到的峰位置 & Raw 峰值
+    std::size_t peakIndex = 0;
+    uint16_t peakValueRaw = 0;
+
+    // 去本底之后的峰值（同一索引）
+    uint16_t peakValueBL = 0;
+
+    // 算法计算结果（Raw / 去本底）
+    double resultRaw = 0.0;
+    double resultBL = 0.0;
   };
 
- private:
-  // —— 基线估计（给定实现）——
-  uint16_t baselineFromFlat(const uint16_t *data, std::size_t size) const;
+  // === 内部工具函数 ===
+  static std::size_t idxFrom(PeakType t);
+  Window *windowBy(PeakType t);
+  const Window *windowBy(PeakType t) const;
 
-  // —— 找最高峰索引（给定实现）——
-  std::size_t findHighestPeak(std::size_t l, std::size_t r) const;
+  template <typename T> bool loadSamples(const T *src, std::size_t count);
 
-  // —— 三种峰值算法（核心窗口计算）——
-  double peakMethod(PeakType peakType, std::size_t pos, bool rmBL) const;
-  double areaMethod(PeakType peakType, std::size_t pos, bool rmBL) const;
-  double halfAreaMethod(PeakType peakType, std::size_t pos, bool rmBL) const;
-  double convolve(std::size_t center, std::size_t radius, bool rmBL) const;
+  void resetSignal();
+  void resetWindowsRuntime();
 
-  // —— 工具 ——
-  static std::size_t clamp_index(std::size_t v, std::size_t lo,
-                                 std::size_t hi_inclusive) {
-    return (v < lo) ? lo : (v > hi_inclusive ? hi_inclusive : v);
-  }
-  double sampleAt(std::size_t i, bool rmBL) const {
-    const double v =
-        (i < m_rawSize) ? static_cast<double>(m_rawSignal[i]) : 0.0;
-    return rmBL ? (v - static_cast<double>(m_baseline)) : v;
-  }
-  static std::size_t idxFrom(PeakType t) { return static_cast<std::size_t>(t); }
+  static uint16_t baselineFromFlat(const uint16_t *data, std::size_t count);
+  double sampleAt(std::size_t index, bool removeBaseline) const;
 
-  // —— 成员 ——
-  PeakAlgor m_algo = PeakAlgor::PCM_Peak;
+  double peakMethod(const Window &w, bool removeBaseline) const;
+  double areaMethod(const Window &w, bool removeBaseline) const;
+  double halfAreaMethod(const Window &w, bool removeBaseline) const;
+
+  double convolve(std::size_t center, std::size_t radius,
+                  bool removeBaseline) const;
+
+private:
+  PeakAlgor m_algo;
 
   std::array<Window, kMaxPeaks> m_windows{};
-  uint16_t *m_rawSignal = nullptr;
+  std::size_t m_peakCount = 0;
+
+  // 原始 & 去本底信号
+  std::array<uint16_t, kMaxSignalSamples> m_rawBuffer{};
+  std::array<uint16_t, kMaxSignalSamples> m_blBuffer{};
+
   std::size_t m_rawSize = 0;
-
   uint16_t m_baseline = 0;
+  bool m_hasBaseline = false;
   bool m_lastRemoveBL = false;
-
-  std::array<uint16_t, 2560> m_samples;
 };

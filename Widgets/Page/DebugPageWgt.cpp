@@ -21,16 +21,6 @@ constexpr int kMaxUiPeaks = 4;     // UI 至多4个峰窗口
 constexpr int kDefaultPoint = 600; // 默认采样点数
 constexpr size_t kMaxRawBytes = 2560; // 安全上限（与设备协议保持一致）
 
-static void evenFill(QTableView *tv) {
-  // 等宽铺满
-  tv->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-  // 可选：行高随内容（也可改成 Stretch 让行高平均铺满高度）
-  tv->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-  // 体验细节
-  tv->setWordWrap(false);
-  tv->setTextElideMode(Qt::ElideRight);
-  tv->horizontalHeader()->setMinimumSectionSize(40); // 防止列过窄
-}
 } // namespace
 
 DebugPageWgt::DebugPageWgt(QWidget *parent)
@@ -57,6 +47,7 @@ void DebugPageWgt::onEnter(EPageModel) {
 
   setAnalyzerPeakInfo();
   ui->chartWgt->setPeakVect(m_peakVect);
+  applyPeakRangesToRawView();
 }
 
 bool DebugPageWgt::onLeave(EPageModel) {
@@ -233,6 +224,7 @@ void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
     break;
   }
   ui->chartWgt->drawPeakRanges();
+  applyPeakRangesToRawView();
 }
 
 void DebugPageWgt::onSelectModel(const QItemSelection &selected,
@@ -284,11 +276,33 @@ void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
         return;
       }
       const size_t nbytes = std::min(rawSize - offset, kMaxRawBytes);
-      m_analyzer.findPeaksCalcResult(
-          reinterpret_cast<const uint8_t *>(raw.data() + offset), nbytes,
-          ui->cbxIsRemove->isChecked());
 
-      // 拿回 analyzer 中的原始信号
+      // 1) 解码为 16bit 原始信号（按旧协议：高字节在前）
+      const size_t sampleCount = nbytes / 2;
+      std::vector<uint16_t> rawSignal(sampleCount);
+      for (size_t i = 0; i < sampleCount; ++i) {
+        const uint8_t hi = static_cast<uint8_t>(raw[offset + i * 2]);
+        const uint8_t lo = static_cast<uint8_t>(raw[offset + i * 2 + 1]);
+        rawSignal[i] =
+            static_cast<uint16_t>((uint16_t(hi) << 8) | uint16_t(lo));
+      }
+
+      // 2) analyzer：找峰 + 计算峰结果
+      setAnalyzerPeakInfo();
+      const PeakAlgor algo =
+          static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
+      const bool removeBL = ui->cbxIsRemove->isChecked();
+
+      if (!m_analyzer.findPeaksPos(rawSignal.data(), rawSignal.size())) {
+        QMessageBox::warning(this, tr("警告"), tr("峰位计算失败"));
+        return;
+      }
+      if (!m_analyzer.calcPeaksResult(algo, removeBL)) {
+        QMessageBox::warning(this, tr("警告"), tr("峰结果计算失败"));
+        return;
+      }
+
+      // 3) 取回“用于显示的信号”（已受 removeBaseline 影响）
       uint16_t *signal = nullptr;
       std::size_t signal_size = 0;
       m_analyzer.signalData(signal, signal_size);
@@ -302,22 +316,22 @@ void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
         it->setData(v, Qt::EditRole);
         dataItems.append(it);
       }
-      // 动态列宽：第一次到来时根据点数扩展列数
       if (m_dataModel->columnCount() < dataItems.size())
         m_dataModel->setColumnCount(dataItems.size());
       m_dataModel->appendRow(dataItems);
+      applyPeakRangesToRawView();
 
-      // 峰位置 & 峰值结果
+      // 峰位置 & 曲线
       std::vector<quint16> peakPosVect;
       peakPosVect.reserve(m_peakVect.size());
       for (int i = 0; i < m_peakVect.size(); ++i)
-        peakPosVect.push_back(m_analyzer.peakIndexBy(static_cast<PeakType>(i)));
-
+        peakPosVect.push_back(static_cast<quint16>(
+            m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
       ui->chartWgt->appendRawData(signalVect, peakPosVect);
 
-      // 缓存原始信号 + 结果一行
-      m_allRawSignals.push_back(signalVect);
-      auto items = computeOneRow(signalVect);
+      // 缓存“原始信号” + 结果一行（原始信号用 rawSignal）
+      m_allRawSignals.push_back(rawSignal);
+      auto items = computeOneRow(rawSignal);
       m_resultModel->appendRow(items);
 
       // 兼容旧导出
@@ -325,7 +339,7 @@ void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
       lastResults.reserve(items.size());
       for (auto *it : items)
         lastResults.push_back(it->data(Qt::EditRole).toString().toDouble());
-      m_rawDataVect.append({signalVect, lastResults});
+      m_rawDataVect.append({rawSignal, lastResults});
 
     } break;
     default:
@@ -552,6 +566,7 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
   setAnalyzerPeakInfo();
   ui->chartWgt->setPeakVect(m_peakVect);
   recomputeAllResults();
+  applyPeakRangesToRawView();
 }
 
 void DebugPageWgt::on_btnCalcResult_clicked() { recomputeStatistics(); }
@@ -910,19 +925,31 @@ void DebugPageWgt::setAnalyzerPeakInfo() {
         PeakInfo{m_peakVect[int(i)]->m_peakType, m_peakVect[int(i)]->m_startPos,
                  m_peakVect[int(i)]->m_endPos, m_peakVect[int(i)]->m_number};
   }
-  m_analyzer.setPeakInfo(
-      static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex()),
-      (sz ? &infos[0] : nullptr), sz);
+  m_analyzer.setPeakInfo((sz ? &infos[0] : nullptr), sz);
 }
 
 QList<QStandardItem *>
 DebugPageWgt::computeOneRow(const std::vector<uint16_t> &raw) {
-  setAnalyzerPeakInfo();
-  const bool removeBL = ui->cbxIsRemove->isChecked();
-  m_analyzer.findPeaksCalcResult(raw.data(), raw.size(), removeBL);
-
-  const auto flist = currentFormulaList();
   QList<QStandardItem *> items;
+  if (raw.empty())
+    return items;
+
+  setAnalyzerPeakInfo();
+
+  const PeakAlgor algo =
+      static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
+  const bool removeBL = ui->cbxIsRemove->isChecked();
+
+  // 1) 找峰位置
+  if (!m_analyzer.findPeaksPos(raw.data(), raw.size()))
+    return items;
+
+  // 2) 计算各峰结果（是否去本底由 UI 控制）
+  if (!m_analyzer.calcPeaksResult(algo, removeBL))
+    return items;
+
+  // 3) 根据当前公式表，算出一行结果
+  const auto flist = currentFormulaList();
   items.reserve(flist.size());
   for (const auto &fc : flist) {
     const double v = m_analyzer.calcFinalResult(fc.p1, fc.p2, fc.p3, fc.type);
@@ -937,12 +964,24 @@ void DebugPageWgt::recomputeAllResults() {
   m_resultModel->removeRows(0, m_resultModel->rowCount());
 
   const auto flist = currentFormulaList();
+  if (flist.isEmpty())
+    return;
+
+  const PeakAlgor algo =
+      static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
   const bool removeBL = ui->cbxIsRemove->isChecked();
 
-  setAnalyzerPeakInfo();
-
   auto addRowByRaw = [&](const std::vector<uint16_t> &raw) {
-    m_analyzer.findPeaksCalcResult(raw.data(), raw.size(), removeBL);
+    if (raw.empty())
+      return;
+
+    setAnalyzerPeakInfo();
+
+    if (!m_analyzer.findPeaksPos(raw.data(), raw.size()))
+      return;
+    if (!m_analyzer.calcPeaksResult(algo, removeBL))
+      return;
+
     QList<QStandardItem *> items;
     items.reserve(flist.size());
     for (const auto &fc : flist) {
@@ -994,4 +1033,114 @@ void DebugPageWgt::on_cbbCalcType_currentIndexChanged(int) {
   recomputeAllResults();
 }
 
-void DebugPageWgt::on_cbxIsRemove_stateChanged(int) { recomputeAllResults(); }
+void DebugPageWgt::on_cbxIsRemove_stateChanged(int) {
+  const bool removeBL = ui->cbxIsRemove->isChecked();
+  rebuildRawViewAndChartByRemoveBL(removeBL);
+  recomputeAllResults();
+}
+
+void DebugPageWgt::applyPeakRangesToRawView() {
+  QTableView *view = ui->tableViewData; // 原始数据表视图
+  if (!view || !view->model())
+    return;
+
+  const int cols = view->model()->columnCount();
+  if (cols <= 0)
+    return;
+
+  // 若无峰设置→显示全部列
+  if (m_peakVect.isEmpty()) {
+    for (int c = 0; c < cols; ++c)
+      view->setColumnHidden(c, false);
+    return;
+  }
+
+  // 先全部隐藏，再按每个峰区间打开
+  for (int c = 0; c < cols; ++c)
+    view->setColumnHidden(c, true);
+
+  for (const PeakPtr &p : m_peakVect) {
+    if (!p)
+      continue;
+    // m_startPos / m_endPos 是无符号整型，转 int 并夹紧到列范围
+    int L = static_cast<int>(std::min(p->m_startPos, p->m_endPos));
+    int R = static_cast<int>(std::max(p->m_startPos, p->m_endPos));
+    L = std::max(0, std::min(L, cols - 1));
+    R = std::max(0, std::min(R, cols - 1));
+    for (int c = L; c <= R; ++c)
+      view->setColumnHidden(c, false);
+  }
+}
+
+// 按“去本底”重建 m_dataModel + 图表
+void DebugPageWgt::rebuildRawViewAndChartByRemoveBL(bool removeBL) {
+
+  if (!m_dataModel || !ui || !ui->chartWgt)
+    return;
+
+  // 清空原始表与图表
+  {
+    QSignalBlocker blk(m_dataModel);
+    m_dataModel->removeRows(0, m_dataModel->rowCount());
+  }
+  ui->chartWgt->removeAllRawData();
+
+  const PeakAlgor algo =
+      static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
+
+  auto addOneRow = [&](const std::vector<uint16_t> &raw) {
+    if (raw.empty())
+      return;
+
+    // 1) 用 analyzer 重新计算（峰位 + 去本底）
+    setAnalyzerPeakInfo();
+    if (!m_analyzer.findPeaksPos(raw.data(), raw.size()))
+      return;
+    if (!m_analyzer.calcPeaksResult(algo, removeBL))
+      return;
+
+    // 2) 取回“用于显示的信号”：未去本底 or 已去本底
+    uint16_t *signal = nullptr;
+    std::size_t signalSize = 0;
+    m_analyzer.signalData(signal, signalSize);
+    if (!signal || signalSize == 0)
+      return;
+
+    std::vector<uint16_t> disp(signal, signal + signalSize);
+
+    // 3) 原始数据表填充
+    {
+      QSignalBlocker blk(m_dataModel);
+      if (m_dataModel->columnCount() < static_cast<int>(disp.size()))
+        m_dataModel->setColumnCount(static_cast<int>(disp.size()));
+
+      QList<QStandardItem *> items;
+      items.reserve(static_cast<int>(disp.size()));
+      for (uint16_t v : disp) {
+        auto *it = new QStandardItem();
+        it->setData(v, Qt::EditRole);
+        items.append(it);
+      }
+      m_dataModel->appendRow(items);
+    }
+
+    // 4) 峰位 + 曲线
+    std::vector<quint16> peakPosVect;
+    peakPosVect.reserve(m_peakVect.size());
+    for (int i = 0; i < m_peakVect.size(); ++i) {
+      peakPosVect.push_back(static_cast<quint16>(
+          m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
+    }
+    ui->chartWgt->appendRawData(disp, peakPosVect);
+  };
+
+  if (!m_allRawSignals.isEmpty()) {
+    for (const auto &raw : m_allRawSignals)
+      addOneRow(raw);
+  } else {
+    for (const auto &pr : m_rawDataVect)
+      addOneRow(pr.first);
+  }
+
+  applyPeakRangesToRawView();
+}
