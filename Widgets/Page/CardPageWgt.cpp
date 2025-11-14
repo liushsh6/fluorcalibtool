@@ -684,7 +684,7 @@ void CardPageWgt::on_btnReview_clicked() {
 }
 
 void CardPageWgt::on_btnSaveReagent_clicked() {
-  if (m_tempItemPtr.isNull()) {
+  if (m_tempItemPtr.isNull() && m_tempFittings.isEmpty()) {
     this->appendMsg(tr("当前没有读入任何数据！"));
     return;
   }
@@ -699,7 +699,7 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
       .closeParenthesis();
   auto num = qx::dao::count<ItemPo>(query);
   if (num > 0) {
-    QString text = tr("试剂已存在！请更换卡片后重试...");
+    QString text = tr("试剂已存在！无法写入数据库...");
     QMessageBox::warning(this, tr("提示"), text);
     this->appendMsg(text);
   } else {
@@ -710,62 +710,26 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
                            QString(tr("数据存在问题，样本或子项目不存在！")));
       return;
     } else {
-      int lastNum = -1;
-      auto &fitMap = DataSrv::instance().fittingMap();
-      for (auto sitPtr : m_tempItemPtr->m_subItemPtrVect) {
-        QVector<FittingPtr> fits;
-        for (auto it = fitMap.cbegin(); it != fitMap.cend(); ++it) {
-          const auto &fit = it.value();
-          if (fit && fit->m_subItemPtr == sitPtr) {
-            fits.append(fit);
-          }
-        }
-        if (fits.size() == 0) {
-          QMessageBox::warning(this, tr("提示"),
-                               QString(tr("数据存在问题，缺少拟合数据！")));
-          return;
-        }
+      auto rst = QMessageBox::question(
+          this, tr("提示"),
+          QString(tr("是否将项目 %1, [%2, %3] 写入数据库"))
+              .arg(m_tempItemPtr->m_batchNumber)
+              .arg(m_tempItemPtr->m_name)
+              .arg(m_tempItemPtr->m_code));
+      if (rst == QMessageBox::Yes) {
+        DataSrv::instance().model()->pushBack(m_tempItemPtr, m_tempFittings);
 
-        if (lastNum == -1) {
-          lastNum = fits.size();
-        } else {
-          if (lastNum != fits.size()) {
-            QMessageBox::warning(this, tr("提示"),
-                                 QString(tr("数据存在问题，缺少拟合数据！")));
-            return;
-          } else {
-            lastNum = fits.size();
-          }
-        }
+        DataSrv::instance().setSelectRow(0);
 
-        if (sitPtr->m_rangePtrVect.size() == 0) {
-          QMessageBox::warning(this, tr("提示"),
-                               QString(tr("数据存在问题，缺少区间范围数据！")));
-          return;
+        this->appendMsg(tr("已经写入数据库"));
+
+        PoCleanup::detachAndFree(m_tempItemPtr);
+        for (auto &fit : m_tempFittings) {
+          PoCleanup::detachAndFree(fit);
         }
+        m_tempFittings.clear();
+        ui->btnReview_2->setEnabled(false);
       }
-    }
-
-    auto rst =
-        QMessageBox::question(this, tr("提示"),
-                              QString(tr("是否将项目 %1, [%2, %3] 写入数据库"))
-                                  .arg(m_tempItemPtr->m_batchNumber)
-                                  .arg(m_tempItemPtr->m_name)
-                                  .arg(m_tempItemPtr->m_code));
-    if (rst == QMessageBox::Yes) {
-      // TODO:检查是否存在内存泄漏
-      DataSrv::instance().model()->pushBack(m_tempItemPtr);
-
-      DataSrv::instance().setSelectRow(0);
-
-      this->appendMsg(tr("已经写入数据库"));
-
-      PoCleanup::detachAndFree(m_tempItemPtr);
-      for (auto &fit : m_tempFittings) {
-        PoCleanup::detachAndFree(fit);
-      }
-      m_tempFittings.clear();
-      ui->btnReview_2->setEnabled(false);
     }
   }
 }

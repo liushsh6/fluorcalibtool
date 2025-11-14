@@ -3,6 +3,7 @@
 
 #include <QAbstractTableModel>
 
+#include "Database/Po/FittingPo.h"
 #include "Database/Po/ItemPo.h"
 #include "Public/ModelProxy/Model/PoModel.h"
 
@@ -22,7 +23,8 @@ class ItemModel : public QAbstractTableModel {
                int role = Qt::EditRole) override;
 
  public:
-  void pushBack(const ItemPtr& po);   // 插入（显示在第一行）
+  void pushBack(const ItemPtr& po,
+                QVector<FittingPtr> fittings = QVector<FittingPtr>());
   void removeRowPersistent(int row);  // 删除并同步数据库（级联）
   ItemPtr atRow(int row) const;       // 当前页：行 → 对象
   void setRowItem(int row, ItemPtr ptr);  // 当前页：更新行对象
