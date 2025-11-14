@@ -25,9 +25,6 @@
 #include "QrCode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
 
-const quint8 cg_cardVersion = 0x01;
-const quint8 cg_scanVersion = 0x01;
-
 namespace {
 
 ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
@@ -65,12 +62,8 @@ item_io::QtPackage &qtCodec() {
 CardPageWgt::CardPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CardPageWgt) {
   ui->setupUi(this);
-  ui->groupBoxCard->setTitle(QString("%1 (0x%2)")
-                                 .arg(ui->groupBoxCard->title())
-                                 .arg(cg_cardVersion, 2, 16, QChar('0')));
-  ui->groupBoxCode->setTitle(QString("%1 (0x%2)")
-                                 .arg(ui->groupBoxCode->title())
-                                 .arg(cg_scanVersion, 2, 16, QChar('0')));
+  ui->groupBoxCard->setTitle(QString("%1").arg(ui->groupBoxCard->title()));
+  ui->groupBoxCode->setTitle(QString("%1").arg(ui->groupBoxCode->title()));
 
   this->initCardReader();
 }
@@ -258,46 +251,12 @@ void CardPageWgt::initCardReader() {
 void CardPageWgt::testCard() { CardReader::instance().readUid(); }
 
 void CardPageWgt::readData(QByteArray buf) {
-  buf.remove(0, 3);
-  buf.remove(buf.size() - 2, 2);
-
   m_dataBuffer = buf;
-
-  QBuffer buffer1(&m_dataBuffer);
-  buffer1.open(QIODevice::ReadOnly);
-  QDataStream in(&buffer1);
-  in.setVersion(QDataStream::Qt_4_0);
-  in.setByteOrder(QDataStream::BigEndian);
-  in.setFloatingPointPrecision(QDataStream::SinglePrecision);
-
-  quint8 version;
-  in >> version;
-
-  if (version != cg_cardVersion) {
-    QString msg = tr("卡格式版本不匹配\n卡版本:%1, 软件版本:%2");
-
-    this->appendMsg(msg);
-    QMessageBox::warning(this, tr("提示"),
-                         msg.arg(version).arg(cg_cardVersion));
-    return;
-  }
-
-  quint8 hasData = 0;
-  in >> hasData;
-  if (!hasData) {
-    this->appendMsg(tr("卡数据为空"));
-    m_curSta = ReadReady;
-    m_cardTimer->start(1000);
-    return;
-  }
-
-  QByteArray frameBytes;
-  in >> frameBytes;
 
   ItemPtr ptr;
   QVector<FittingPtr> fittings;
   try {
-    if (!qtCodec().fromCardBytes(frameBytes, ptr, fittings))
+    if (!qtCodec().fromCardBytes(m_dataBuffer, ptr, fittings))
       throw std::runtime_error("fromCardBytes failed");
   } catch (const std::exception &ex) {
     const QString err =
@@ -308,12 +267,11 @@ void CardPageWgt::readData(QByteArray buf) {
     m_cardTimer->start(1000);
     return;
   }
-  this->appendMsg(QString(tr("读到(%1byte)：%2, [%3, %4], %5"))
-                      .arg(buf.size())
-                      .arg(ptr->m_batchNumber)
-                      .arg(ptr->m_name)
-                      .arg(ptr->m_code)
-                      .arg(ptr->m_expiration.toString()));
+
+  QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+  this->appendMsg(QString(tr("读到卡项目数据：%1byte | %2"))
+                      .arg(m_dataBuffer.size())
+                      .arg(strBuf));
 
   applyLoadedItem(ptr, fittings);
 }
@@ -331,14 +289,6 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         m_dataBuffer.clear();
 
         ItemPtr ptr = DataSrv::instance().itemPtr();
-
-        QDataStream out(&m_dataBuffer, QIODevice::WriteOnly);
-        out.setVersion(QDataStream::Qt_4_0);
-        out.setByteOrder(QDataStream::BigEndian);
-        out.setFloatingPointPrecision(QDataStream::SinglePrecision);
-        out << cg_cardVersion;
-        out << static_cast<quint8>(ptr ? 1 : 0);
-
         if (ptr.isNull()) {
           const QString err = tr("序列化卡数据失败: 空指针");
           this->appendMsg(err);
@@ -353,7 +303,8 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
           QByteArray cardBytes;
           if (!qtCodec().toCardBytes(ptr, fits, cardBytes))
             throw std::runtime_error("toCardBytes failed");
-          out << cardBytes;
+
+          m_dataBuffer = cardBytes;
         } catch (const std::exception &ex) {
           const QString err =
               tr("序列化卡数据失败: %1").arg(QString::fromUtf8(ex.what()));
@@ -377,8 +328,11 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         //   this->appendMsg("--");
         // }
 
-        this->appendMsg(
-            QString(tr("准备写入(%1byte)数据")).arg(m_dataBuffer.size()));
+        QString strBuf =
+            QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+        this->appendMsg(QString(tr("生成写卡项目数据：%1byte | %2"))
+                            .arg(m_dataBuffer.size())
+                            .arg(strBuf));
 
         m_curSta = Write;
         CardReader::instance().writeData(m_dataBuffer);
@@ -690,12 +644,12 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
   return;
 #endif
 
-  ItemPtr item;
+  ItemPtr ptr;
   QVector<FittingPtr> fittings;
   QByteArray payloadBytes;
   try {
     payloadBytes = QByteArray::fromStdString(payload);
-    if (!qtCodec().fromQrBytes(payloadBytes, item, fittings))
+    if (!qtCodec().fromQrBytes(payloadBytes, ptr, fittings))
       throw std::runtime_error("fromQrBytes failed");
   } catch (const std::exception &ex) {
     const QString err =
@@ -710,8 +664,14 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
 #if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
   setQrCodePixmap(QPixmap::fromImage(decodedImage));
 #endif
-  appendMsg(tr("已导入二维码(%1): %2").arg(payloadBytes.size()).arg(fileName));
-  applyLoadedItem(item, fittings);
+  // appendMsg(tr("读到二维码(%1): %2").arg(payloadBytes.size()).arg(fileName));
+
+  QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+  this->appendMsg(QString(tr("读到二维码数据：%1byte | %2"))
+                      .arg(payloadBytes.size())
+                      .arg(strBuf));
+
+  applyLoadedItem(ptr, fittings);
 }
 
 void CardPageWgt::on_btnReview_clicked() {
