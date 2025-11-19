@@ -687,10 +687,10 @@ void DebugPageWgt::on_btnExport_clicked() {
 
   // ===================== 1) 原始数据 =====================
   if (m_dataModel->rowCount() > 0) {
-    writeCsvRow({QStringLiteral("原始数据")});
+    writeCsvRow({tr("原始数据")});
     // 表头：测次/点位0..N-1
     QStringList rawHeader;
-    rawHeader << QStringLiteral("测次\\点位");
+    rawHeader << tr("测次\\点位");
     for (int c = 0; c < m_dataModel->columnCount(); ++c)
       rawHeader << QString::number(c);
     writeCsvRow(rawHeader);
@@ -707,7 +707,7 @@ void DebugPageWgt::on_btnExport_clicked() {
 
   // ===================== 2) 结果 =====================
   if (m_resultModel->rowCount() > 0 || m_resultModel->columnCount() > 0) {
-    writeCsvRow({QStringLiteral("结果")});
+    writeCsvRow({tr("结果")});
     // 表头：各公式名字（来自 m_resultModel 水平表头）
     QStringList resHeader;
     for (int c = 0; c < m_resultModel->columnCount(); ++c)
@@ -725,10 +725,10 @@ void DebugPageWgt::on_btnExport_clicked() {
 
   // ===================== 3) 统计结果 =====================
   if (m_statisModel->rowCount() > 0) {
-    writeCsvRow({QStringLiteral("统计结果")});
+    writeCsvRow({tr("统计结果")});
     // 表头："公式", 平均值, 标准差, 变异系数（来自水平表头）
     QStringList stHeader;
-    stHeader << QStringLiteral("公式");
+    stHeader << tr("公式");
     for (int c = 0; c < m_statisModel->columnCount(); ++c)
       stHeader << m_statisModel->headerData(c, Qt::Horizontal).toString();
     writeCsvRow(stHeader);

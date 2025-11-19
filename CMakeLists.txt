@@ -1,6 +1,6 @@
 ﻿cmake_minimum_required(VERSION 3.20)
 
-project(FluorCalibTool VERSION 2.3.2 LANGUAGES C CXX)
+project(FluorCalibTool VERSION 2.3.3 LANGUAGES C CXX)
 
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/version.hpp.in
@@ -93,6 +93,8 @@ set(SRCS
     Database/Po/SampTypePo.cpp
     Database/Po/SubItemPo.cpp
     Database/Po/FittPointPo.cpp
+    Database/Show/ItemInfoHtmlRenderer.cpp
+    Database/Show/PoEnumMappings.cpp
     Middle/Model/ItemModel.cpp
     Middle/Model/RangeModel.cpp
     Middle/Delegate/ButtonDelegate.cpp
@@ -158,7 +160,7 @@ set(HDRS
     Database/Po/SampTypePo.h
     Database/Po/SubItemPo.h
     Database/Po/FittPointPo.h
-    Database/Show/ItemInfoHtmlRenderer.hpp
+    Database/Show/ItemInfoHtmlRenderer.h
     Database/Show/PoEnumMappings.h
     Database/Codec/Backends.hpp
     Database/Codec/PkgCodec.hpp
@@ -222,8 +224,6 @@ set(HDRS
     Public/Widgets/FormulaCfgWgt.h
     Public/Widgets/ToggleButton.h
     Public/Widgets/RoundedItemDelegate.hpp
-    Public/Widgets/AppWideDelegateInstaller.hpp
-
 
     Widgets/Dialog/InstrConnDlg.h
     Widgets/Dialog/LoginDlg.h
@@ -416,7 +416,6 @@ endif()
 # ======= 翻译=======
 set(TS_FILES
     ${CMAKE_SOURCE_DIR}/Res/lan/en_US.ts
-    ${CMAKE_SOURCE_DIR}/Res/lan/es_ES.ts
 )
 # 检查哪些 ts 存在
 set(_ts_exist_list "")
@@ -433,13 +432,12 @@ if(_ts_exist_list)
   qt5_add_translation(QM_FILES ${_ts_exist_list})
   add_custom_target(translations  DEPENDS ${QM_FILES})
 else()
-  # 2) 没有 .ts → 先 lupdate 创建，再 lrelease
-  #    直接用工程目录扫描，避免 lst_file 问题
+#   2) 没有 .ts → 先 lupdate 创建，再 lrelease
+#      直接用工程目录扫描，避免 lst_file 问题
   file(GLOB_RECURSE _scan_src
     "${CMAKE_SOURCE_DIR}/*.cpp" "${CMAKE_SOURCE_DIR}/*.h" "${CMAKE_SOURCE_DIR}/*.ui")
   set(_gen_ts
-    "${CMAKE_SOURCE_DIR}/Res/lan/en_US.ts"
-    "${CMAKE_SOURCE_DIR}/Res/lan/es_ES.ts")
+    "${CMAKE_SOURCE_DIR}/Res/lan/en_US.ts")
   qt5_create_translation(QM_FILES
     ${_scan_src}
     ${_gen_ts})

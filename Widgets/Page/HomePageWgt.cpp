@@ -31,6 +31,10 @@ void HomePageWgt::initTable() {
 
   auto hHeader = ui->tableView->horizontalHeader();
   hHeader->setSectionResizeMode(6, QHeaderView::Stretch);
+  const int columnCount = model->columnCount();
+  for (int col = 0; col < columnCount; ++col) {
+    hHeader->resizeSection(col, 150);
+  }
 
   auto *delegateDevType =
       new EnumDelegate({{(int)DeviceType::DT_Fluor, tr("半自动荧光")},
@@ -55,8 +59,10 @@ void HomePageWgt::initTable() {
       model, &ItemModel::pageChanged, this,
       [this](int cur, int pc, qint64 total) {
         ui->sbxPageNum->setValue(cur + 1);
-        ui->lblPage->setText(
-            QString("第 %1 / %2 页，共 %3 条").arg(cur + 1).arg(pc).arg(total));
+        ui->lblPage->setText(QString(tr("第 %1 / %2 页，共 %3 条"))
+                                 .arg(cur + 1)
+                                 .arg(pc)
+                                 .arg(total));
         ui->tableView->selectionModel()->clearSelection();
 
         QMetaObject::invokeMethod(
@@ -150,8 +156,8 @@ void HomePageWgt::on_btnDel_clicked() {
   QModelIndexList selectedRows =
       ui->tableView->selectionModel()->selectedRows();
   if (!selectedRows.isEmpty()) {
-    auto rst = QMessageBox::question(this, "删除提示",
-                                     "你是否要删除选中数据，删除后无法恢复?");
+    auto rst = QMessageBox::question(
+        this, tr("删除提示"), tr("你是否要删除选中数据，删除后无法恢复?"));
     if (rst == QMessageBox::Yes) {
       int row = selectedRows.first().row();
       auto model = DataSrv::instance().model();

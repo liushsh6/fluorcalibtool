@@ -125,10 +125,6 @@
             <property name="text">
              <string/>
             </property>
-            <property name="icon">
-             <iconset>
-              <normaloff>:/Res/other/refresh.svg</normaloff>:/Res/other/refresh.svg</iconset>
-            </property>
            </widget>
           </item>
           <item>

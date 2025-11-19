@@ -64,6 +64,7 @@
         <file>Res/csszxsw.png</file>
 
         <file>Res/html/itemInfo.html</file>
+        <file>Res/html/itemInfo_en.html</file>
 
         <file>Res/lan/en_US.qm</file>
     </qresource>

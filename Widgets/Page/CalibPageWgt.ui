@@ -57,20 +57,17 @@
         <string>拟合点</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_4">
-        <item row="2" column="0" colspan="3">
-         <widget class="QTableView" name="tableViewCalib"/>
-        </item>
-        <item row="3" column="0">
-         <widget class="QPushButton" name="btnClearFP">
-          <property name="text">
-           <string>清空</string>
-          </property>
-         </widget>
-        </item>
         <item row="3" column="2">
          <widget class="QPushButton" name="btnFitting">
           <property name="text">
            <string>拟合曲线</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QPushButton" name="btnAutoSort">
+          <property name="text">
+           <string>自动排序</string>
           </property>
          </widget>
         </item>
@@ -95,13 +92,6 @@
           </item>
          </layout>
         </item>
-        <item row="3" column="1">
-         <widget class="QPushButton" name="btnAutoSort">
-          <property name="text">
-           <string>自动排序</string>
-          </property>
-         </widget>
-        </item>
         <item row="1" column="0" colspan="3">
          <layout class="QHBoxLayout" name="horizontalLayout_2">
           <item>
@@ -112,12 +102,15 @@
            </widget>
           </item>
           <item>
-           <widget class="QSpinBox" name="sbxLineMin">
+           <widget class="QDoubleSpinBox" name="sbxLineMin">
             <property name="buttonSymbols">
              <enum>QAbstractSpinBox::NoButtons</enum>
             </property>
+            <property name="decimals">
+             <number>2</number>
+            </property>
             <property name="maximum">
-             <number>10000</number>
+             <double>99999.000000000000000</double>
             </property>
            </widget>
           </item>
@@ -138,19 +131,26 @@
            </widget>
           </item>
           <item>
-           <widget class="QSpinBox" name="sbxLineMax">
+           <widget class="QDoubleSpinBox" name="sbxLineMax">
             <property name="buttonSymbols">
              <enum>QAbstractSpinBox::NoButtons</enum>
             </property>
             <property name="maximum">
-             <number>10000</number>
-            </property>
-            <property name="value">
-             <number>100</number>
+             <double>99999.000000000000000</double>
             </property>
            </widget>
           </item>
          </layout>
+        </item>
+        <item row="2" column="0" colspan="3">
+         <widget class="QTableView" name="tableViewCalib"/>
+        </item>
+        <item row="3" column="0">
+         <widget class="QPushButton" name="btnClearFP">
+          <property name="text">
+           <string>清空</string>
+          </property>
+         </widget>
         </item>
        </layout>
       </widget>

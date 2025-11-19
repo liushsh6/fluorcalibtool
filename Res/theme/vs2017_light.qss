@@ -438,6 +438,7 @@ QWidget#navPanel QToolButton {
     margin: 0;
     margin-bottom: 1px;
     text-align: center;
+    padding-bottom: 1px;
 }
 
 QWidget#navPanel QToolButton:hover {

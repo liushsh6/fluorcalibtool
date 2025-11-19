@@ -4,13 +4,17 @@
 
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDesktopServices>
+#include <QDir>
 #include <QFile>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPalette>
 #include <QSignalBlocker>
+#include <QStandardPaths>
 #include <QSvgRenderer>
 #include <QToolButton>
+#include <QUrl>
 
 // PAGE
 #include "Public/NetWork/TcpSocket.h"
@@ -474,21 +478,43 @@ void MainWindow::createTs() {
   m_langGroup = new QActionGroup(this);
   m_langGroup->addAction(ui->actionCn);
   m_langGroup->addAction(ui->actionEn);
-  m_langGroup->addAction(ui->actionSp);
   m_langGroup->setExclusive(true);
 
   ui->actionCn->setData(QStringLiteral("zh_CN"));
   ui->actionEn->setData(QStringLiteral("en_US"));
-  ui->actionSp->setData(QStringLiteral("es_ES"));
 
   auto lan = cfg::App::instance().read<SysCfg>().m_language;
+  auto installTranslatorFor = [this](Language lang) {
+    QString qmPath;
+    switch (lang) {
+    case Language::English:
+      qmPath = QString(":/Res/lan/en_US.qm");
+      break;
+    default:
+      break;
+    }
+    if (qmPath.isEmpty())
+      return;
+    if (!m_translator.load(qmPath)) {
+      LOG_WARN << "Failed to load translator: " << qmPath;
+      return;
+    }
+    if (auto *app = qApp) {
+      app->installTranslator(&m_translator);
+      ui->retranslateUi(this);
+    }
+  };
+
+  installTranslatorFor(lan);
+
   if (lan == Language::Chinese) {
     ui->actionCn->setChecked(true);
   } else if (lan == Language::English) {
     ui->actionEn->setChecked(true);
-  } else if (lan == Language::Spanish) {
-    ui->actionSp->setChecked(true);
   }
+  // else if (lan == Language::Spanish) {
+  //   ui->actionSp->setChecked(true);
+  // }
 
   connect(m_langGroup, &QActionGroup::triggered, this, [this](QAction *act) {
     auto cfg = cfg::App::instance().read<SysCfg>();
@@ -496,8 +522,6 @@ void MainWindow::createTs() {
       cfg.m_language = Language::Chinese;
     } else if (act == ui->actionEn) {
       cfg.m_language = Language::English;
-    } else if (act == ui->actionSp) {
-      cfg.m_language = Language::Spanish;
     }
     cfg::App::instance().write(cfg);
 
@@ -546,4 +570,56 @@ void MainWindow::on_actionSave_triggered() {
 void MainWindow::on_actionNet_triggered() {
   InstrConnDlg dlg(this);
   dlg.exec();
+}
+
+void MainWindow::on_actionItemInfoDoc_triggered() {
+  const auto lang = cfg::App::instance().read<SysCfg>().m_language;
+  const QString resourcePath =
+      (lang == Language::English)
+          ? QStringLiteral(":/Res/html/itemInfo_en.html")
+          : QStringLiteral(":/Res/html/itemInfo.html");
+
+  QFile source(resourcePath);
+  if (!source.open(QIODevice::ReadOnly)) {
+    QMessageBox::warning(
+        this, tr("提示"),
+        tr("无法打开内置页面：%1").arg(QDir::toNativeSeparators(resourcePath)));
+    return;
+  }
+
+  const QString tempDir =
+      QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+  if (tempDir.isEmpty()) {
+    QMessageBox::warning(this, tr("提示"), tr("未找到临时目录，无法打开页面"));
+    return;
+  }
+
+  QDir dir(tempDir);
+  if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
+    QMessageBox::warning(this, tr("提示"),
+                         tr("无法创建临时目录：%1")
+                             .arg(QDir::toNativeSeparators(tempDir)));
+    return;
+  }
+
+  const QString targetPath =
+      dir.filePath(QStringLiteral("itemInfo_preview.html"));
+  QFile target(targetPath);
+  if (!target.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    QMessageBox::warning(
+        this, tr("提示"),
+        tr("无法创建页面文件：%1").arg(QDir::toNativeSeparators(targetPath)));
+    return;
+  }
+
+  target.write(source.readAll());
+  target.close();
+  source.close();
+
+  if (!QDesktopServices::openUrl(QUrl::fromLocalFile(targetPath))) {
+    QMessageBox::warning(
+        this, tr("提示"),
+        tr("无法在默认浏览器中打开：%1")
+            .arg(QDir::toNativeSeparators(targetPath)));
+  }
 }

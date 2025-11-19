@@ -241,7 +241,7 @@ void MeasPageWgt::onSwitchRawData() {
   int subItemRow = ui->listSubItem->currentRow();
   int sampTypeRow = ui->listSampType->currentRow();
   if (subItemRow == -1 || sampTypeRow == -1) {
-    QMessageBox::critical(this, tr("错误"), "数据库错误！");
+    QMessageBox::critical(this, tr("错误"), tr("数据库错误！"));
     this->setEnabled(false);
     return;
   }

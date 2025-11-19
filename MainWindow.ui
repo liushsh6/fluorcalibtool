@@ -287,7 +287,6 @@
      </property>
      <addaction name="actionCn"/>
      <addaction name="actionEn"/>
-     <addaction name="actionSp"/>
     </widget>
     <widget class="QMenu" name="menuTheme">
      <property name="title">
@@ -307,6 +306,7 @@
     <property name="title">
      <string>帮助</string>
     </property>
+    <addaction name="actionItemInfoDoc"/>
    </widget>
    <addaction name="menu"/>
    <addaction name="menu_4"/>
@@ -385,12 +385,9 @@
     <string>英文</string>
    </property>
   </action>
-  <action name="actionSp">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
+  <action name="actionItemInfoDoc">
    <property name="text">
-    <string>西班牙语</string>
+    <string>项目/试剂配置信息</string>
    </property>
   </action>
  </widget>

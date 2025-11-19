@@ -1,1705 +1,1801 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1">
+<TS version="2.1" language="en_US">
 <context>
     <name>CalibPageWgt</name>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.ui" line="28"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="309"/>
         <source>选项</source>
-        <translation type="unfinished"></translation>
+        <translation>Options</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.ui" line="37"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="310"/>
         <source>样本类型</source>
-        <translation type="unfinished"></translation>
+        <translation>Sample type</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.ui" line="44"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="311"/>
         <source>子项目</source>
-        <translation type="unfinished"></translation>
+        <translation>Sub-item</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.ui" line="57"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="312"/>
         <source>拟合点</source>
-        <translation type="unfinished"></translation>
+        <translation>Fit points</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.ui" line="63"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="153"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="313"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="318"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="169"/>
         <source>拟合曲线</source>
-        <translation type="unfinished"></translation>
+        <translation>Fit curve</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="72"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="314"/>
-        <source>拟合算法：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="91"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="188"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="315"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="322"/>
-        <source>清空</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="103"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="316"/>
-        <source>幂数：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="135"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="317"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="70"/>
         <source>自动排序</source>
-        <translation type="unfinished"></translation>
+        <translation>Auto sort</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="165"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="319"/>
-        <source>计算验证</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="79"/>
+        <source>拟合算法：</source>
+        <translation>Fit method:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="171"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="320"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="326"/>
-        <source>计算浓度</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="100"/>
+        <source>线性范围：</source>
+        <translation>Linear range:</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="126"/>
+        <source>~</source>
+        <translation>~</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="151"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="204"/>
+        <source>清空</source>
+        <translation>Clear</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.ui" line="181"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="321"/>
-        <source>反算反应度</source>
-        <translation type="unfinished"></translation>
+        <source>计算验证</source>
+        <translation>Calc. &amp; verify</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="198"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="323"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="190"/>
+        <source>浓度-&gt;反应度</source>
+        <translation>Conc.→Resp.</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="197"/>
+        <source>反应度-&gt;浓度</source>
+        <translation>Resp.→Conc.</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="214"/>
         <source>拟合结果</source>
-        <translation type="unfinished"></translation>
+        <translation>Fit result</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="208"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="325"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="220"/>
+        <source>0.998887</source>
+        <translation>0.998887</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="227"/>
+        <source>R =</source>
+        <translation>R =</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="251"/>
         <source>系数</source>
-        <translation type="unfinished"></translation>
+        <translation>Coefficient</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="235"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="328"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="278"/>
         <source>偏差</source>
-        <translation type="unfinished"></translation>
+        <translation>Deviation</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="261"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="326"/>
-        <source>浓度偏差</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="268"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CalibPageWgt.h" line="327"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="290"/>
         <source>反应度偏差</source>
-        <translation type="unfinished"></translation>
+        <translation>Resp. deviation</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="113"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="439"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="446"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="512"/>
-        <source>提示</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.ui" line="297"/>
+        <source>浓度偏差</source>
+        <translation>Conc. deviation</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="114"/>
-        <source>是否保存更改？</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="116"/>
-        <source>继续拟合</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="118"/>
-        <source>放弃更改</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="120"/>
-        <source>保存更改</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="158"/>
-        <source>错误</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="293"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="309"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="325"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="333"/>
-        <source>浓度</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="294"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="308"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="324"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="334"/>
-        <source>反应度</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="327"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="336"/>
-        <source>偏差%</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="335"/>
-        <source>计算反应度</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="347"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="46"/>
         <source>1.直线拟合</source>
-        <translation type="unfinished"></translation>
+        <translation>1. Linear fit</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="348"/>
-        <source>2.多项式</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="48"/>
+        <source>2.对数拟合</source>
+        <translation>2. Logarithmic fit</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="349"/>
-        <source>3.三次样条</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="50"/>
+        <source>3.指数拟合</source>
+        <translation>3. Exponential fit</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="350"/>
-        <source>4.逻辑斯蒂4参数</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="52"/>
+        <source>4.幂函数拟合</source>
+        <translation>4. Power function fit</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="351"/>
-        <source>5.逻辑斯蒂5参数</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="54"/>
+        <source>5.希尔曲线拟合</source>
+        <translation>5. Hill curve fit</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="352"/>
-        <source>6.逻辑斯蒂5参数exp</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="56"/>
+        <source>6.逻辑斯蒂3参数</source>
+        <translation>6. Logistic 3-parameter</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="353"/>
-        <source>7.分段线性</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="58"/>
+        <source>7.逻辑斯蒂4参数</source>
+        <translation>7. Logistic 4-parameter</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="354"/>
-        <source>8.多项式5点法</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="60"/>
+        <source>8.逻辑斯蒂5参数</source>
+        <translation>8. Logistic 5-parameter</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="357"/>
-        <source>9.逻辑斯蒂3参数</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="62"/>
+        <source>9.指数5参数</source>
+        <translation>9. Exponential 5-parameter</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="358"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="64"/>
         <source>10.四参数增长模型</source>
-        <translation type="unfinished"></translation>
+        <translation>10. Four-parameter growth</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="359"/>
-        <source>11.对数拟合</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="66"/>
+        <source>11.多项式</source>
+        <translation>11. Polynomial</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="360"/>
-        <source>12.幂函数拟合</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="68"/>
+        <source>12.分段线性</source>
+        <translation>12. Piecewise linear</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="361"/>
-        <source>13.指数拟合</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="70"/>
+        <source>13.三次样条</source>
+        <translation>13. Cubic spline</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="362"/>
-        <source>14.希尔曲线拟合</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="313"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="874"/>
+        <source>错误</source>
+        <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="439"/>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="446"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="313"/>
+        <source>数据格式错误！</source>
+        <translation>Data format error!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="371"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="729"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="735"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="864"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="893"/>
+        <source>提示</source>
+        <translation>Notice</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="372"/>
+        <source>是否保存更改？</source>
+        <translation>Save changes?</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="374"/>
+        <source>继续拟合</source>
+        <translation>Continue fit</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="376"/>
+        <source>放弃更改</source>
+        <translation>Discard changes</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="378"/>
+        <source>保存更改</source>
+        <translation>Save changes</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="491"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="507"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="523"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="531"/>
+        <source>浓度</source>
+        <translation>Concentration</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="492"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="506"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="522"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="532"/>
+        <source>反应度</source>
+        <translation>Response</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="524"/>
+        <source>计算浓度</source>
+        <translation>Calc. conc.</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="525"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="534"/>
+        <source>偏差%</source>
+        <translation>Deviation %</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="533"/>
+        <source>计算反应度</source>
+        <translation>Calc. response</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="729"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="735"/>
         <source>请先对数据进行拟合！</source>
-        <translation type="unfinished"></translation>
+        <translation>Please fit the data first!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="512"/>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="864"/>
         <source>拟合失败！</source>
-        <translation type="unfinished"></translation>
+        <translation>Fit failed!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="874"/>
+        <source>索引超出范围！</source>
+        <translation>Index out of range!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="893"/>
+        <source>模型序列化失败！</source>
+        <translation>Model serialization failed!</translation>
     </message>
 </context>
 <context>
     <name>CardPageWgt</name>
     <message>
         <location filename="../../Widgets/Page/CardPageWgt.ui" line="20"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="341"/>
         <source>二维码</source>
-        <translation type="unfinished"></translation>
+        <translation>QR code</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CardPageWgt.ui" line="28"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="342"/>
         <source>设备类别：</source>
-        <translation type="unfinished"></translation>
+        <translation>Device type:</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CardPageWgt.ui" line="42"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="343"/>
-        <source>生成二维码</source>
-        <translation type="unfinished"></translation>
+        <source>导入二维码</source>
+        <translation>Import QR</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CardPageWgt.ui" line="49"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="344"/>
         <source>另存二维码</source>
-        <translation type="unfinished"></translation>
+        <translation>Save QR as</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="89"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="346"/>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="56"/>
+        <source>生成二维码</source>
+        <translation>Generate QR</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="93"/>
+        <source>0 byte</source>
+        <translation>0 byte</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="106"/>
         <source>刷卡版</source>
-        <translation type="unfinished"></translation>
+        <translation>Card version</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="97"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="347"/>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="114"/>
         <source>刷卡版端口：</source>
-        <translation type="unfinished"></translation>
+        <translation>Card port:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="120"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="349"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="43"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="330"/>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="133"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="190"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="456"/>
         <source>打开</source>
-        <translation type="unfinished"></translation>
+        <translation>Open</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="136"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="350"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="369"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="406"/>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="149"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="495"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="529"/>
         <source>开始连续写卡</source>
-        <translation type="unfinished"></translation>
+        <translation>Start cont. write</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="146"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="351"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="349"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="419"/>
-        <source>开始连续验卡</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="158"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="352"/>
-        <source>系统消息</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="174"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="353"/>
-        <source>清除</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="184"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="354"/>
-        <source>数据预览</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="200"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="355"/>
-        <source>代号名称：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="207"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="356"/>
-        <source>项目名称：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="214"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="357"/>
-        <source>试剂序号：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="244"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="358"/>
-        <source>试剂批号：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="251"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="359"/>
-        <source>过期时间：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="298"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="361"/>
-        <source>预览当前试剂</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="308"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="362"/>
-        <source>预览上次试剂</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.ui" line="331"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_CardPageWgt.h" line="363"/>
-        <source>写入数据库</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="67"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="359"/>
-        <source>结束连续写卡</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="69"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="339"/>
-        <source>结束连续验卡</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="85"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="319"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="398"/>
-        <source>关闭</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="86"/>
-        <source>结束写卡</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="87"/>
-        <source>结束验卡</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="89"/>
-        <source>串口已经断开...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="94"/>
-        <source>卡无效！请更换卡片后重试...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="124"/>
-        <source>卡格式版本不匹配
-卡版本:%1, 软件版本:%2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="127"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="228"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="253"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="536"/>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="159"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="475"/>
         <location filename="../../Widgets/Page/CardPageWgt.cpp" line="542"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="549"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="558"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="567"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="575"/>
-        <source>提示</source>
-        <translation type="unfinished"></translation>
+        <source>开始连续验卡</source>
+        <translation>Start cont. verify</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="135"/>
-        <source>读到(%1byte)：%2, [%3, %4], %5</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="171"/>
+        <source>系统消息</source>
+        <translation>System message</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="179"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="234"/>
-        <source>卡ID：</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="187"/>
+        <source>清除</source>
+        <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="208"/>
-        <source>准备写入(%1byte)数据</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="197"/>
+        <source>数据预览</source>
+        <translation>Data preview</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="214"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="242"/>
-        <source>卡重复</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="213"/>
+        <source>代号名称：</source>
+        <translation>Code name:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="224"/>
-        <source>写卡成功</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="220"/>
+        <source>项目名称：</source>
+        <translation>Item name:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="248"/>
-        <source>读卡成功</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="227"/>
+        <source>试剂序号：</source>
+        <translation>Reagent No.:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="267"/>
-        <source>卡片不存在！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="260"/>
+        <source>试剂批号：</source>
+        <translation>Reagent lot:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="273"/>
-        <source>命令参数错误！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="267"/>
+        <source>过期时间：</source>
+        <translation>Expiry date:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="276"/>
-        <source>读扇区失败！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="317"/>
+        <source>预览当前试剂</source>
+        <translation>Preview current reagent</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="279"/>
-        <source>写扇区失败！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="327"/>
+        <source>预览上次试剂</source>
+        <translation>Preview last reagent</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="282"/>
-        <source>验证密码失败，请检查卡大小！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.ui" line="350"/>
+        <source>写入数据库</source>
+        <translation>Write to DB</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="285"/>
-        <source>卡片未注册！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="213"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="485"/>
+        <source>结束连续写卡</source>
+        <translation>Stop cont. write</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="288"/>
-        <source>钱包初始化地址错误！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="215"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="465"/>
+        <source>结束连续验卡</source>
+        <translation>Stop cont. verify</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="291"/>
-        <source>充值超过上限！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="231"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="445"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="521"/>
+        <source>关闭</source>
+        <translation>Close</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="294"/>
-        <source>卡片余额不足！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="233"/>
+        <source>结束写卡</source>
+        <translation>Stop write</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="297"/>
-        <source>充值失败！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="235"/>
+        <source>结束验卡</source>
+        <translation>Stop verify</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="300"/>
-        <source>扣费失败！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="238"/>
+        <source>串口已经断开...</source>
+        <translation>Serial port disconnected...</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="313"/>
-        <source>串口打开成功...</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="243"/>
+        <source>卡无效！请更换卡片后重试...</source>
+        <translation>Card invalid! Please change card and retry...</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="338"/>
-        <source>开始连续验卡...</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="263"/>
+        <source>解析卡数据失败: %1</source>
+        <translation>Parse card data failed: %1</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="348"/>
-        <source>结束连续验卡...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="358"/>
-        <source>开始连续写卡...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="368"/>
-        <source>结束连续写卡...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="377"/>
-        <source>荧光项目</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="378"/>
-        <source>荧光信息</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="265"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="295"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="312"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="355"/>
         <location filename="../../Widgets/Page/CardPageWgt.cpp" line="380"/>
-        <source>手持荧光</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="636"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="643"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="657"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="703"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="709"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="714"/>
+        <source>提示</source>
+        <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="459"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="486"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="497"/>
-        <source>警告</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="272"/>
+        <source>读到卡项目数据：%1byte | %2</source>
+        <translation>Read card item data: %1 bytes | %2</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="460"/>
-        <source>生成二维码不允许超过2460个字符！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="286"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="361"/>
+        <source>卡ID：</source>
+        <translation>Card ID:</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="293"/>
+        <source>序列化卡数据失败: 空指针</source>
+        <translation>Serialize card data failed: null pointer</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="310"/>
+        <source>序列化卡数据失败: %1</source>
+        <translation>Serialize card data failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="333"/>
+        <source>生成写卡项目数据：%1byte | %2</source>
+        <translation>Gen. write card data: %1 bytes | %2</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="341"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="369"/>
+        <source>卡重复</source>
+        <translation>Card duplicate</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="351"/>
+        <source>写卡成功</source>
+        <translation>Write card OK</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="375"/>
+        <source>读卡成功</source>
+        <translation>Read card OK</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="394"/>
+        <source>卡片不存在！</source>
+        <translation>Card not found!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="400"/>
+        <source>命令参数错误！</source>
+        <translation>Command parameter error!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="403"/>
+        <source>读扇区失败！</source>
+        <translation>Read sector failed!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="406"/>
+        <source>写扇区失败！</source>
+        <translation>Write sector failed!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="409"/>
+        <source>验证密码失败，请检查卡大小！</source>
+        <translation>Key auth failed, check card size!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="412"/>
+        <source>卡片未注册！</source>
+        <translation>Card not registered!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="415"/>
+        <source>钱包初始化地址错误！</source>
+        <translation>Wallet init address error!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="418"/>
+        <source>充值超过上限！</source>
+        <translation>Recharge exceeds max!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="421"/>
+        <source>卡片余额不足！</source>
+        <translation>Insufficient card balance!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="424"/>
+        <source>充值失败！</source>
+        <translation>Recharge failed!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="427"/>
+        <source>扣费失败！</source>
+        <translation>Debit failed!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="439"/>
+        <source>串口打开成功...</source>
+        <translation>Serial port opened...</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CardPageWgt.cpp" line="464"/>
-        <source>准备二维码(%1byte)：%2</source>
-        <translation type="unfinished"></translation>
+        <source>开始连续验卡...</source>
+        <translation>Start cont. verify...</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="486"/>
-        <source>数据太大无法生成二维码！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="474"/>
+        <source>结束连续验卡...</source>
+        <translation>Stop cont. verify...</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="497"/>
-        <source>无法生成带中文的二维码！</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="484"/>
+        <source>开始连续写卡...</source>
+        <translation>Start cont. write...</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="521"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="596"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="494"/>
+        <source>结束连续写卡...</source>
+        <translation>Stop cont. write...</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="503"/>
+        <source>荧光信息</source>
+        <translation>Fluorescence info</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="504"/>
+        <source>荧光项目</source>
+        <translation>Fluorescence item</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="566"/>
+        <source>生成信息二维码：%1byte | %2</source>
+        <translation>Info QR code: %1 byte | %2</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="582"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="588"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="609"/>
+        <source>警告</source>
+        <translation>Warning</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="583"/>
+        <source>二维码打包失败：%1</source>
+        <translation>QR pack failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="589"/>
+        <source>生成二维码不允许超过2048个字符！</source>
+        <translation>QR length cannot exceed 2048 chars!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="594"/>
+        <source>生成项目二维码：%1byte | %2</source>
+        <translation>Gen. item QR: %1 bytes | %2</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="607"/>
+        <source>无法生成二维码！</source>
+        <translation>Cannot generate QR!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="624"/>
+        <source>选择二维码</source>
+        <translation>Select QR</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="625"/>
+        <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
+        <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="637"/>
+        <source>二维码识别失败</source>
+        <translation>QR recognition failed</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="643"/>
+        <source>当前平台不支持二维码识别</source>
+        <translation>QR recognition not supported on this platform</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="656"/>
+        <source>解析二维码失败: %1</source>
+        <translation>Parse QR failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="670"/>
+        <source>读到二维码数据：%1byte | %2</source>
+        <translation>Read QR data: %1 bytes | %2</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="688"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="739"/>
         <source>当前没有读入任何数据！</source>
-        <translation type="unfinished"></translation>
+        <translation>No data loaded!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="535"/>
-        <source>试剂已存在！请更换卡片后重试...</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="702"/>
+        <source>试剂已存在！无法写入数据库...</source>
+        <translation>Reagent exists! Cannot write to DB...</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="543"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="710"/>
         <source>数据存在问题，样本或子项目不存在！</source>
-        <translation type="unfinished"></translation>
+        <translation>Data error: sample or sub-item missing!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="550"/>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="559"/>
-        <source>数据存在问题，缺少拟合数据！</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="568"/>
-        <source>数据存在问题，缺少区间范围数据！</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="576"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="715"/>
         <source>是否将项目 %1, [%2, %3] 写入数据库</source>
-        <translation type="unfinished"></translation>
+        <translation>Write item %1, [%2, %3] to DB?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="586"/>
+        <location filename="../../Widgets/Page/CardPageWgt.cpp" line="724"/>
         <source>已经写入数据库</source>
-        <translation type="unfinished"></translation>
+        <translation>Written to DB</translation>
     </message>
 </context>
 <context>
     <name>CurveChartView</name>
     <message>
-        <location filename="../../Widgets/Widget/CurveChartView.cpp" line="45"/>
+        <location filename="../../Widgets/Widget/CurveChartView.cpp" line="90"/>
         <source>浓度(X)</source>
-        <translation type="unfinished"></translation>
+        <translation>Conc. (X)</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Widget/CurveChartView.cpp" line="46"/>
+        <location filename="../../Widgets/Widget/CurveChartView.cpp" line="91"/>
         <source>反应度(Y)</source>
-        <translation type="unfinished"></translation>
+        <translation>Resp. (Y)</translation>
     </message>
 </context>
 <context>
     <name>DebugPageWgt</name>
     <message>
         <location filename="../../Widgets/Page/DebugPageWgt.ui" line="26"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="274"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="690"/>
         <source>原始数据</source>
-        <translation type="unfinished"></translation>
+        <translation>Raw data</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/DebugPageWgt.ui" line="52"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="275"/>
         <source>采集设置</source>
-        <translation type="unfinished"></translation>
+        <translation>Acq. settings</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="62"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="284"/>
-        <source>峰参数</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="68"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="276"/>
-        <source>峰值算法：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="78"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="277"/>
-        <source>峰个数：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="86"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="278"/>
-        <source>0. 峰值法</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="91"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="279"/>
-        <source>1. 全面积法</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="96"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="280"/>
-        <source>2. 半高面积法</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="104"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="282"/>
-        <source>去本底</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="134"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="285"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="58"/>
         <source>测试</source>
-        <translation type="unfinished"></translation>
+        <translation>Test</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="161"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="286"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="79"/>
+        <source>峰参数</source>
+        <translation>Peak params</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="85"/>
+        <source>峰值算法：</source>
+        <translation>Peak algo:</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="95"/>
+        <source>峰个数：</source>
+        <translation>Peak count:</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="103"/>
+        <source>0. 峰值法</source>
+        <translation>0. Peak height</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="108"/>
+        <source>1. 全面积法</source>
+        <translation>1. Full area</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="113"/>
+        <source>2. 半高面积法</source>
+        <translation>2. Half-height area</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="121"/>
+        <source>去本底</source>
+        <translation>Remove baseline</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="148"/>
+        <source>公式设置</source>
+        <translation>Formula settings</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="157"/>
+        <source>新增公式</source>
+        <translation>Add formula</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="164"/>
+        <source>删除尾行</source>
+        <translation>Delete last row</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="175"/>
         <source>间隔时间：</source>
-        <translation type="unfinished"></translation>
+        <translation>Interval:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="168"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="287"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="182"/>
         <source> 重复次数：</source>
-        <translation type="unfinished"></translation>
+        <translation>Repeat count:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="184"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="288"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="214"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="728"/>
         <source>统计结果</source>
-        <translation type="unfinished"></translation>
+        <translation>Statistics</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="197"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="289"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="227"/>
         <source>计算</source>
-        <translation type="unfinished"></translation>
+        <translation>Calculate</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="215"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="290"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="245"/>
         <source>测量数据</source>
-        <translation type="unfinished"></translation>
+        <translation>Measurement data</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="246"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="291"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="276"/>
         <source>导出为表格</source>
-        <translation type="unfinished"></translation>
+        <translation>Export as table</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="266"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="292"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="296"/>
         <source>删除选中</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete selected</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="289"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_DebugPageWgt.h" line="293"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="319"/>
         <source>清除全部</source>
-        <translation type="unfinished"></translation>
+        <translation>Clear all</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="209"/>
-        <source>平均值</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="209"/>
-        <source>标准差</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="209"/>
-        <source>变异系数</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="263"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="266"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="275"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="297"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="301"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="479"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="495"/>
         <source>警告</source>
-        <translation type="unfinished"></translation>
+        <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="264"/>
-        <source>未连接到仪器！请点击右下角红色方块去连接设备</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="266"/>
+        <source>仪器回复错误！</source>
+        <translation>Instrument reply error!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="295"/>
-        <source>起点</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="296"/>
-        <source>终点</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="275"/>
+        <source>数据长度异常</source>
+        <translation>Data length error</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="297"/>
+        <source>峰位计算失败</source>
+        <translation>Peak position calc failed</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="301"/>
+        <source>峰结果计算失败</source>
+        <translation>Peak result calc failed</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="361"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="582"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="915"/>
+        <source>平均值</source>
+        <translation>Mean</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="361"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="582"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="915"/>
+        <source>标准差</source>
+        <translation>SD</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="361"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="582"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="915"/>
+        <source>变异系数</source>
+        <translation>CV</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="404"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="731"/>
+        <source>公式</source>
+        <translation>Formula</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="480"/>
+        <source>未连接到仪器！请点击右下角红色方块去连接设备</source>
+        <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="495"/>
+        <source>帧错误</source>
+        <translation>Frame error</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="519"/>
+        <source>起点</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="520"/>
+        <source>终点</source>
+        <translation>End</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="521"/>
         <source>取值</source>
-        <translation type="unfinished"></translation>
+        <translation>Value</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="407"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="615"/>
         <source>你真的要删除选中行的数据吗?</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete selected rows?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="433"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="643"/>
         <source>你真的要删除当前表格的全部数据吗?</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete all data in table?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="445"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="659"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="673"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="747"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="783"/>
         <source>提示</source>
-        <translation type="unfinished"></translation>
+        <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="445"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="659"/>
         <source>当前没有数据可以导出！</source>
-        <translation type="unfinished"></translation>
+        <translation>No data to export!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="459"/>
-        <source>原始数据,,</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="667"/>
+        <source>导出</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="673"/>
+        <source>无法写入文件</source>
+        <translation>Cannot write file</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="693"/>
+        <source>测次\点位</source>
+        <translation>Run\Point</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="710"/>
+        <source>结果</source>
+        <translation>Result</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="747"/>
+        <source>保存失败</source>
+        <translation>Save failed</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="783"/>
+        <source>至少保留一条公式</source>
+        <translation>Keep at least one formula</translation>
     </message>
 </context>
 <context>
     <name>EnumMappings</name>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="21"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="9"/>
         <source>半自动荧光</source>
-        <translation type="unfinished"></translation>
+        <translation>Semi-auto fluorescence</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="23"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="11"/>
         <source>手持荧光</source>
-        <translation type="unfinished"></translation>
+        <translation>Handheld fluorescence</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="31"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="19"/>
         <source>峰值法</source>
-        <translation type="unfinished"></translation>
+        <translation>Peak height</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="33"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="21"/>
         <source>全面积法</source>
-        <translation type="unfinished"></translation>
+        <translation>Full area</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="35"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="23"/>
         <source>半高面积法</source>
-        <translation type="unfinished"></translation>
+        <translation>Half-height area</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="57"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="45"/>
         <source>全血</source>
-        <translation type="unfinished"></translation>
+        <translation>Whole blood</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="59"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="47"/>
         <source>血清</source>
-        <translation type="unfinished"></translation>
+        <translation>Serum</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="61"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="49"/>
         <source>血浆</source>
-        <translation type="unfinished"></translation>
+        <translation>Plasma</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="63"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="51"/>
         <source>毛发</source>
-        <translation type="unfinished"></translation>
+        <translation>Hair</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="65"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="53"/>
         <source>尿液</source>
-        <translation type="unfinished"></translation>
+        <translation>Urine</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="67"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="55"/>
         <source>粪便</source>
-        <translation type="unfinished"></translation>
+        <translation>Stool</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="69"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="57"/>
         <source>脑脊液</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerebrospinal fluid</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="71"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="59"/>
         <source>关节液</source>
-        <translation type="unfinished"></translation>
+        <translation>Synovial fluid</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="73"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="61"/>
         <source>泪液</source>
-        <translation type="unfinished"></translation>
+        <translation>Tear fluid</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="75"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="63"/>
         <source>精液</source>
-        <translation type="unfinished"></translation>
+        <translation>Semen</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="77"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="65"/>
         <source>前列腺液</source>
-        <translation type="unfinished"></translation>
+        <translation>Prostatic fluid</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="79"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="67"/>
         <source>阴道分泌物</source>
-        <translation type="unfinished"></translation>
+        <translation>Vaginal discharge</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="81"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="69"/>
         <source>痰液</source>
-        <translation type="unfinished"></translation>
+        <translation>Sputum</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="83"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="71"/>
         <source>唾液</source>
-        <translation type="unfinished"></translation>
+        <translation>Saliva</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="85"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="73"/>
         <source>浆膜腔积液</source>
-        <translation type="unfinished"></translation>
+        <translation>Serous effusion</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="87"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="75"/>
         <source>其他</source>
-        <translation type="unfinished"></translation>
+        <translation>Other</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="89"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="77"/>
         <source>猫</source>
-        <translation type="unfinished"></translation>
+        <translation>Cat</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="91"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="79"/>
         <source>狗</source>
-        <translation type="unfinished"></translation>
+        <translation>Dog</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="138"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="115"/>
         <source>直线拟合</source>
-        <translation type="unfinished"></translation>
+        <translation>Linear fit</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="140"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="117"/>
         <source>多项式</source>
-        <translation type="unfinished"></translation>
+        <translation>Polynomial</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="142"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="119"/>
         <source>三次样条</source>
-        <translation type="unfinished"></translation>
+        <translation>Cubic spline</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="144"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="121"/>
         <source>逻辑斯蒂4参数</source>
-        <translation type="unfinished"></translation>
+        <translation>Logistic 4P</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="146"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="123"/>
         <source>逻辑斯蒂5参数</source>
-        <translation type="unfinished"></translation>
+        <translation>Logistic 5P</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="148"/>
-        <source>逻辑斯蒂5参数（多项式法）</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="125"/>
+        <source>指数5参数</source>
+        <translation>Exponential 5P</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="150"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="127"/>
         <source>分段线性</source>
-        <translation type="unfinished"></translation>
+        <translation>Piecewise linear</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="152"/>
-        <source>多项式5点法</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="154"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="129"/>
         <source>逻辑斯蒂3参数</source>
-        <translation type="unfinished"></translation>
+        <translation>Logistic 3P</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="156"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="131"/>
         <source>四参数增长模型</source>
-        <translation type="unfinished"></translation>
+        <translation>4-param growth</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="158"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="133"/>
         <source>对数拟合</source>
-        <translation type="unfinished"></translation>
+        <translation>Log fit</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="160"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="135"/>
         <source>幂函数拟合</source>
-        <translation type="unfinished"></translation>
+        <translation>Power fit</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="162"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="137"/>
         <source>指数拟合</source>
-        <translation type="unfinished"></translation>
+        <translation>Exponential fit</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/PoEnumMappings.h" line="164"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="139"/>
         <source>希尔曲线拟合</source>
-        <translation type="unfinished"></translation>
+        <translation>Hill curve fit</translation>
+    </message>
+</context>
+<context>
+    <name>FormulaCfgWgt</name>
+    <message>
+        <location filename="../../Public/Widgets/FormulaCfgWgt.ui" line="14"/>
+        <source>Form</source>
+        <translation>Form</translation>
+    </message>
+    <message>
+        <location filename="../../Public/Widgets/FormulaCfgWgt.ui" line="32"/>
+        <source>幅值公式：</source>
+        <translation>Amplitude formula:</translation>
+    </message>
+    <message>
+        <location filename="../../Public/Widgets/FormulaCfgWgt.ui" line="54"/>
+        <source>P1:</source>
+        <translation>P1:</translation>
+    </message>
+    <message>
+        <location filename="../../Public/Widgets/FormulaCfgWgt.ui" line="64"/>
+        <source>P2:</source>
+        <translation>P2:</translation>
+    </message>
+    <message>
+        <location filename="../../Public/Widgets/FormulaCfgWgt.ui" line="78"/>
+        <source>P3:</source>
+        <translation>P3:</translation>
     </message>
 </context>
 <context>
     <name>HomePageWgt</name>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.ui" line="57"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_HomePageWgt.h" line="140"/>
         <source>新增试剂卡</source>
-        <translation type="unfinished"></translation>
+        <translation>Add reagent card</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.ui" line="64"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_HomePageWgt.h" line="141"/>
         <source>删除试剂卡</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete reagent card</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.ui" line="77"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_HomePageWgt.h" line="142"/>
         <source>尾页</source>
-        <translation type="unfinished"></translation>
+        <translation>Last page</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.ui" line="87"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_HomePageWgt.h" line="143"/>
         <source>上一页</source>
-        <translation type="unfinished"></translation>
+        <translation>Prev page</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.ui" line="110"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_HomePageWgt.h" line="144"/>
         <source>首页</source>
-        <translation type="unfinished"></translation>
+        <translation>First page</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.ui" line="120"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_HomePageWgt.h" line="145"/>
         <source>下一页</source>
-        <translation type="unfinished"></translation>
+        <translation>Next page</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.ui" line="127"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_HomePageWgt.h" line="146"/>
         <source>跳转</source>
-        <translation type="unfinished"></translation>
+        <translation>Go</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/HomePageWgt.cpp" line="35"/>
+        <location filename="../../Widgets/Page/HomePageWgt.cpp" line="36"/>
         <source>半自动荧光</source>
-        <translation type="unfinished"></translation>
+        <translation>Semi-auto fluorescence</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.cpp" line="37"/>
         <source>手持荧光</source>
-        <translation type="unfinished"></translation>
+        <translation>Handheld fluorescence</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/HomePageWgt.cpp" line="38"/>
-        <source>半自动荧光2025</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/HomePageWgt.cpp" line="58"/>
+        <source>第 %1 / %2 页，共 %3 条</source>
+        <translation>Page %1 / %2, total %3</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/HomePageWgt.cpp" line="156"/>
+        <source>删除提示</source>
+        <translation>Delete confirmation</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/HomePageWgt.cpp" line="156"/>
+        <source>你是否要删除选中数据，删除后无法恢复?</source>
+        <translation>Do you want to delete the selected data? This cannot be undone.</translation>
     </message>
 </context>
 <context>
     <name>InstrConnDlg</name>
     <message>
         <location filename="../../Widgets/Dialog/InstrConnDlg.ui" line="14"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_InstrConnDlg.h" line="113"/>
         <source>仪器连接</source>
-        <translation type="unfinished"></translation>
+        <translation>Instrument connection</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/InstrConnDlg.ui" line="20"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_InstrConnDlg.h" line="114"/>
         <source>网络通信</source>
-        <translation type="unfinished"></translation>
+        <translation>Network comm.</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/InstrConnDlg.ui" line="32"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_InstrConnDlg.h" line="115"/>
-        <location filename="../../Widgets/Dialog/InstrConnDlg.cpp" line="44"/>
+        <location filename="../../Widgets/Dialog/InstrConnDlg.cpp" line="46"/>
         <source>仪器未连接</source>
-        <translation type="unfinished"></translation>
+        <translation>Instrument not connected</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/InstrConnDlg.ui" line="44"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_InstrConnDlg.h" line="116"/>
         <source>IP地址</source>
-        <translation type="unfinished"></translation>
+        <translation>IP address</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/InstrConnDlg.ui" line="65"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_InstrConnDlg.h" line="117"/>
         <source>连接仪器</source>
-        <translation type="unfinished"></translation>
+        <translation>Connect instrument</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/InstrConnDlg.ui" line="72"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_InstrConnDlg.h" line="118"/>
         <source>断开连接</source>
-        <translation type="unfinished"></translation>
+        <translation>Disconnect</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/InstrConnDlg.ui" line="94"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_InstrConnDlg.h" line="119"/>
         <source>仪器必须在【设置】-&gt;【通信设置】页面中才能进行连接。</source>
-        <translation type="unfinished"></translation>
+        <translation>Instrument must stay at [Settings]-&gt;[Comm] page to connect.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/InstrConnDlg.cpp" line="41"/>
+        <location filename="../../Widgets/Dialog/InstrConnDlg.cpp" line="43"/>
         <source>仪器已连接</source>
-        <translation type="unfinished"></translation>
+        <translation>Instrument connected</translation>
     </message>
 </context>
 <context>
     <name>ItemInfoHtmlRenderer</name>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="72"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="4"/>
         <source>试剂配置信息</source>
-        <translation type="unfinished"></translation>
+        <translation>Reagent config</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="107"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="52"/>
         <source>生成时间：</source>
-        <translation type="unfinished"></translation>
+        <translation>Generated at:</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="115"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="61"/>
         <source>一、基本参数</source>
-        <translation type="unfinished"></translation>
+        <translation>I. Basic params</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="118"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="64"/>
         <source>适用机型</source>
-        <translation type="unfinished"></translation>
+        <translation>Model</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="119"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="65"/>
         <source>试剂批号</source>
-        <translation type="unfinished"></translation>
+        <translation>Reagent lot</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="120"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="66"/>
         <source>项目名称</source>
-        <translation type="unfinished"></translation>
+        <translation>Item name</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="121"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="67"/>
         <source>项目代号</source>
-        <translation type="unfinished"></translation>
+        <translation>Item code</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="125"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="71"/>
         <source>过期时间</source>
-        <translation type="unfinished"></translation>
+        <translation>Expiry date</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="126"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="72"/>
         <source>试剂编号</source>
-        <translation type="unfinished"></translation>
+        <translation>Reagent ID</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="127"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="73"/>
         <source>采样个数</source>
-        <translation type="unfinished"></translation>
+        <translation>Sample count</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="137"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="84"/>
         <source>二、测试参数</source>
-        <translation type="unfinished"></translation>
+        <translation>II. Test params</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="140"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="87"/>
         <source>峰值算法</source>
-        <translation type="unfinished"></translation>
+        <translation>Peak algo</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="141"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="88"/>
         <source>去除本底</source>
-        <translation type="unfinished"></translation>
+        <translation>Remove baseline</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="141"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="88"/>
         <source>是</source>
-        <translation type="unfinished"></translation>
+        <translation>Yes</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="141"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="88"/>
         <source>否</source>
-        <translation type="unfinished"></translation>
+        <translation>No</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="142"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="89"/>
         <source>判断冲顶</source>
-        <translation type="unfinished"></translation>
+        <translation>Check clipping</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="148"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="95"/>
         <source>判断加样</source>
-        <translation type="unfinished"></translation>
+        <translation>Check resampling</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="164"/>
-        <source>三、峰值区间（峰个数：%1）</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="112"/>
+        <source>三、峰值区间（峰个数：%1)</source>
+        <translation>III. Peak ranges (peaks: %1)</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="166"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="114"/>
         <source>峰</source>
-        <translation type="unfinished"></translation>
+        <translation>Peak</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="167"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="115"/>
         <source>起点</source>
-        <translation type="unfinished"></translation>
+        <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="167"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="115"/>
         <source>终点</source>
-        <translation type="unfinished"></translation>
+        <translation>End</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="168"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="116"/>
         <source>取值</source>
-        <translation type="unfinished"></translation>
+        <translation>Value</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="185"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="135"/>
         <source>四、样本类型</source>
-        <translation type="unfinished"></translation>
+        <translation>IV. Sample types</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="204"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="157"/>
         <source>五、子项目（共 %1 个）</source>
-        <translation type="unfinished"></translation>
+        <translation>V. Sub-items (total %1)</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="238"/>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="298"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="192"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="258"/>
         <source>%1 · %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="243"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="197"/>
         <source>名称</source>
-        <translation type="unfinished"></translation>
+        <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="244"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="198"/>
         <source>单位</source>
-        <translation type="unfinished"></translation>
+        <translation>Unit</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="245"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="199"/>
         <source>小数位</source>
-        <translation type="unfinished"></translation>
+        <translation>Decimals</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="246"/>
-        <source>幅值计算</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="206"/>
+        <source>幅值公式</source>
+        <translation>Amplitude formula</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="247"/>
-        <source>线性范围</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="259"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="214"/>
         <source>区间</source>
-        <translation type="unfinished"></translation>
+        <translation>Range</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="260"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="215"/>
         <source>最小值</source>
-        <translation type="unfinished"></translation>
+        <translation>Min</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="261"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="216"/>
         <source>最大值</source>
-        <translation type="unfinished"></translation>
+        <translation>Max</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="262"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="217"/>
         <source>标签</source>
-        <translation type="unfinished"></translation>
+        <translation>Label</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="289"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="242"/>
         <source>六、拟合组合目录（共 %1 个）</source>
-        <translation type="unfinished"></translation>
+        <translation>VI. Fit sets (total %1)</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="319"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="275"/>
         <source>组合%1：%2 · %3</source>
-        <translation type="unfinished"></translation>
+        <translation>Set %1: %2 · %3</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="326"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="287"/>
         <source>拟合算法</source>
-        <translation type="unfinished"></translation>
+        <translation>Fit algo</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="328"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="289"/>
         <source>模型</source>
-        <translation type="unfinished"></translation>
+        <translation>Model</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="337"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="302"/>
+        <source>无参数</source>
+        <translation>No params</translation>
+    </message>
+    <message>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="305"/>
         <source>参数</source>
-        <translation type="unfinished"></translation>
+        <translation>Params</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="349"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="316"/>
         <source>序</source>
-        <translation type="unfinished"></translation>
+        <translation>No.</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="350"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="317"/>
         <source>浓度 (X)</source>
-        <translation type="unfinished"></translation>
+        <translation>Conc. (X)</translation>
     </message>
     <message>
-        <location filename="../../Database/QrPo/ItemInfoHtmlRenderer.h" line="350"/>
+        <location filename="../../Database/Show/ItemInfoHtmlRenderer.cpp" line="317"/>
         <source>响应度 (Y)</source>
-        <translation type="unfinished"></translation>
+        <translation>Resp. (Y)</translation>
     </message>
 </context>
 <context>
     <name>ItemModel</name>
     <message>
-        <location filename="../../Middle/Model/ItemModel.cpp" line="56"/>
+        <location filename="../../Middle/Model/ItemModel.cpp" line="58"/>
         <source>适用机型</source>
-        <translation type="unfinished"></translation>
+        <translation>Model</translation>
     </message>
     <message>
-        <location filename="../../Middle/Model/ItemModel.cpp" line="56"/>
+        <location filename="../../Middle/Model/ItemModel.cpp" line="58"/>
         <source>试剂批号</source>
-        <translation type="unfinished"></translation>
+        <translation>Reagent lot</translation>
     </message>
     <message>
-        <location filename="../../Middle/Model/ItemModel.cpp" line="56"/>
+        <location filename="../../Middle/Model/ItemModel.cpp" line="58"/>
         <source>项目名称</source>
-        <translation type="unfinished"></translation>
+        <translation>Item name</translation>
     </message>
     <message>
-        <location filename="../../Middle/Model/ItemModel.cpp" line="57"/>
+        <location filename="../../Middle/Model/ItemModel.cpp" line="59"/>
         <source>项目代号</source>
-        <translation type="unfinished"></translation>
+        <translation>Item code</translation>
     </message>
     <message>
-        <location filename="../../Middle/Model/ItemModel.cpp" line="57"/>
+        <location filename="../../Middle/Model/ItemModel.cpp" line="59"/>
         <source>过期时间</source>
-        <translation type="unfinished"></translation>
+        <translation>Expiry date</translation>
     </message>
     <message>
-        <location filename="../../Middle/Model/ItemModel.cpp" line="57"/>
+        <location filename="../../Middle/Model/ItemModel.cpp" line="59"/>
         <source>采集点数</source>
-        <translation type="unfinished"></translation>
+        <translation>Points</translation>
     </message>
 </context>
 <context>
     <name>ItemPageWgt</name>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="29"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="426"/>
         <source>基本参数</source>
-        <translation type="unfinished"></translation>
+        <translation>Basic params</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="36"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="427"/>
         <source>半自动荧光</source>
-        <translation type="unfinished"></translation>
+        <translation>Semi-auto fluorescence</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="41"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="428"/>
         <source>手持荧光</source>
-        <translation type="unfinished"></translation>
+        <translation>Handheld fluorescence</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="59"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="430"/>
         <source>试剂批号：</source>
-        <translation type="unfinished"></translation>
+        <translation>Reagent lot:</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="66"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="431"/>
         <source>适用机型：</source>
-        <translation type="unfinished"></translation>
+        <translation>Model:</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="80"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="432"/>
         <source>采样个数：</source>
-        <translation type="unfinished"></translation>
+        <translation>Sample count:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="100"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="433"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="103"/>
         <source>项目名称：</source>
-        <translation type="unfinished"></translation>
+        <translation>Item name:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="130"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="434"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="136"/>
         <source>试剂序号：</source>
-        <translation type="unfinished"></translation>
+        <translation>Reagent No.:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="137"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="435"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="143"/>
         <source>项目代号：</source>
-        <translation type="unfinished"></translation>
+        <translation>Item code:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="144"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="436"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="150"/>
         <source>过期日期</source>
-        <translation type="unfinished"></translation>
+        <translation>Expiry date</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="157"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="437"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="167"/>
         <source> 测试参数</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="163"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="438"/>
-        <source>峰值算法：</source>
-        <translation type="unfinished"></translation>
+        <translation>Test params</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="173"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="439"/>
-        <source>0. 峰值法</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="178"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="440"/>
-        <source>1. 全面积法</source>
-        <translation type="unfinished"></translation>
+        <source>峰值算法：</source>
+        <translation>Peak algo:</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="183"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="441"/>
+        <source>0. 峰值法</source>
+        <translation>0. Peak height</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="188"/>
+        <source>1. 全面积法</source>
+        <translation>1. Full area</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="193"/>
         <source>2. 半高面积法</source>
-        <translation type="unfinished"></translation>
+        <translation>2. Half-height area</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="191"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="443"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="201"/>
         <source>去本底</source>
-        <translation type="unfinished"></translation>
+        <translation>Remove baseline</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="203"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="444"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="213"/>
         <source>孵育时间：</source>
-        <translation type="unfinished"></translation>
+        <translation>Incubation time:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="220"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="445"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="233"/>
         <source>判断冲顶：</source>
-        <translation type="unfinished"></translation>
+        <translation>Check clipping:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="271"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="448"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="284"/>
         <source>冲顶阈值：</source>
-        <translation type="unfinished"></translation>
+        <translation>Clip threshold:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="294"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="449"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="310"/>
         <source>判断加样：</source>
-        <translation type="unfinished"></translation>
+        <translation>Check resampling:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="339"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="452"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="355"/>
         <source>加样阈值：</source>
-        <translation type="unfinished"></translation>
+        <translation>Resample threshold:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="365"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="453"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="384"/>
         <source>  峰值区间</source>
-        <translation type="unfinished"></translation>
+        <translation>Peak ranges</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="396"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="455"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="415"/>
         <source>峰个数：</source>
-        <translation type="unfinished"></translation>
+        <translation>Peak count:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="428"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="456"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="447"/>
         <source>样本类型</source>
-        <translation type="unfinished"></translation>
+        <translation>Sample type</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="434"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="457"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="453"/>
         <source>删除尾行</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete last row</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="441"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="458"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="460"/>
         <source>添加样本</source>
-        <translation type="unfinished"></translation>
+        <translation>Add sample</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="455"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="459"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="477"/>
         <source>删除样本后，会把关联的数据全部删除</source>
-        <translation type="unfinished"></translation>
+        <translation>Deleting a sample removes all linked data.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="465"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="460"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="487"/>
         <source>子项目配置</source>
-        <translation type="unfinished"></translation>
+        <translation>Sub-item config</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="516"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="462"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="538"/>
         <source>子项目个数：</source>
-        <translation type="unfinished"></translation>
+        <translation>Sub-item count:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="523"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_ItemPageWgt.h" line="463"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.ui" line="545"/>
         <source>减少子项目数量后，会把该子项目关联的数据全部删除</source>
-        <translation type="unfinished"></translation>
+        <translation>Reducing sub-items deletes related data.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="74"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="80"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="56"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="62"/>
         <source>错误</source>
-        <translation type="unfinished"></translation>
+        <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="100"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="501"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="507"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="513"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="56"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="62"/>
+        <source>数据库错误！</source>
+        <translation>Database error!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="83"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="531"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="537"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="543"/>
         <source>提示</source>
-        <translation type="unfinished"></translation>
+        <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="101"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="84"/>
         <source>是否保存更改？</source>
-        <translation type="unfinished"></translation>
+        <translation>Save changes?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="103"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="86"/>
         <source>继续编辑</source>
-        <translation type="unfinished"></translation>
+        <translation>Continue edit</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="105"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="88"/>
         <source>放弃更改</source>
-        <translation type="unfinished"></translation>
+        <translation>Discard changes</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="107"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="90"/>
         <source>保存更改</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="364"/>
-        <source>起点</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="365"/>
-        <source>终点</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="366"/>
-        <source>取值</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="375"/>
-        <source>全血</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="376"/>
-        <source>血清</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="377"/>
-        <source>血浆</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="378"/>
-        <source>毛发</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="379"/>
-        <source>尿液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="380"/>
-        <source>粪便</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="381"/>
-        <source>脑脊液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="382"/>
-        <source>关节液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="383"/>
-        <source>泪液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="384"/>
-        <source>精液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="385"/>
-        <source>前列腺液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="386"/>
-        <source>阴道分泌物</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="387"/>
-        <source>痰液</source>
-        <translation type="unfinished"></translation>
+        <translation>Save changes</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="388"/>
-        <source>唾液</source>
-        <translation type="unfinished"></translation>
+        <source>起点</source>
+        <translation>Start</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="389"/>
-        <source>浆膜腔积液</source>
-        <translation type="unfinished"></translation>
+        <source>终点</source>
+        <translation>End</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="390"/>
+        <source>取值</source>
+        <translation>Value</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="399"/>
+        <source>全血</source>
+        <translation>Whole blood</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="400"/>
+        <source>血清</source>
+        <translation>Serum</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="401"/>
+        <source>血浆</source>
+        <translation>Plasma</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="402"/>
+        <source>毛发</source>
+        <translation>Hair</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="403"/>
+        <source>尿液</source>
+        <translation>Urine</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="404"/>
+        <source>粪便</source>
+        <translation>Stool</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="405"/>
+        <source>脑脊液</source>
+        <translation>Cerebrospinal fluid</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="406"/>
+        <source>关节液</source>
+        <translation>Synovial fluid</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="407"/>
+        <source>泪液</source>
+        <translation>Tear fluid</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="408"/>
+        <source>精液</source>
+        <translation>Semen</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="409"/>
+        <source>前列腺液</source>
+        <translation>Prostatic fluid</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="410"/>
+        <source>阴道分泌物</source>
+        <translation>Vaginal discharge</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="411"/>
+        <source>痰液</source>
+        <translation>Sputum</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="412"/>
+        <source>唾液</source>
+        <translation>Saliva</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="413"/>
+        <source>浆膜腔积液</source>
+        <translation>Serous effusion</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="414"/>
         <source>其他</source>
-        <translation type="unfinished"></translation>
+        <translation>Other</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="391"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="415"/>
         <source>猫</source>
-        <translation type="unfinished"></translation>
+        <translation>Cat</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="392"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="416"/>
         <source>狗</source>
-        <translation type="unfinished"></translation>
+        <translation>Dog</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="501"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="531"/>
         <source>不能出现重复样本类型！</source>
-        <translation type="unfinished"></translation>
+        <translation>Sample types must be unique!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="507"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="537"/>
         <source>峰值区间终点必须大于起点！</source>
-        <translation type="unfinished"></translation>
+        <translation>Peak range end must &gt; start!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="514"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="544"/>
         <source>注意项目名称、项目代号和试剂批号！！</source>
-        <translation type="unfinished"></translation>
+        <translation>Check item name, code and reagent lot!!</translation>
     </message>
 </context>
 <context>
@@ -1707,569 +1803,562 @@
     <message>
         <location filename="../../Widgets/Dialog/LoginDlg.ui" line="14"/>
         <location filename="../../Widgets/Dialog/LoginDlg.ui" line="67"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_LoginDlg.h" line="84"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_LoginDlg.h" line="90"/>
         <source>登陆</source>
-        <translation type="unfinished"></translation>
+        <translation>Login</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/LoginDlg.ui" line="26"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_LoginDlg.h" line="85"/>
         <source>用户登陆</source>
-        <translation type="unfinished"></translation>
+        <translation>User login</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/LoginDlg.ui" line="36"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_LoginDlg.h" line="86"/>
         <source>用户：</source>
-        <translation type="unfinished"></translation>
+        <translation>User:</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/LoginDlg.ui" line="43"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_LoginDlg.h" line="87"/>
         <source>Research</source>
-        <translation type="unfinished"></translation>
+        <translation>Research</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/LoginDlg.ui" line="50"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_LoginDlg.h" line="88"/>
         <source>密码：</source>
-        <translation type="unfinished"></translation>
+        <translation>Password:</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/LoginDlg.ui" line="57"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_LoginDlg.h" line="89"/>
         <source>r123456</source>
-        <translation type="unfinished"></translation>
+        <translation>r123456</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/LoginDlg.cpp" line="28"/>
         <source>登陆错误</source>
-        <translation type="unfinished"></translation>
+        <translation>Login error</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/LoginDlg.cpp" line="29"/>
         <source>用户名不存在或密码错误</source>
-        <translation type="unfinished"></translation>
+        <translation>User not found or wrong password</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
         <location filename="../../MainWindow.ui" line="14"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="237"/>
         <source>荧光试剂开发与定标系统</source>
-        <translation type="unfinished"></translation>
+        <translation>Fluorescent reagent dev. &amp; calib. system</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="68"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="244"/>
-        <location filename="../../MainWindow.cpp" line="157"/>
+        <location filename="../../MainWindow.ui" line="66"/>
+        <location filename="../../MainWindow.cpp" line="282"/>
         <source>实验</source>
-        <translation type="unfinished"></translation>
+        <translation>Experiment</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="100"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="245"/>
-        <location filename="../../MainWindow.cpp" line="158"/>
+        <location filename="../../MainWindow.ui" line="99"/>
+        <location filename="../../MainWindow.cpp" line="283"/>
         <source>拟合</source>
-        <translation type="unfinished"></translation>
+        <translation>Fitting</translation>
     </message>
     <message>
         <location filename="../../MainWindow.ui" line="129"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="246"/>
-        <location filename="../../MainWindow.cpp" line="160"/>
+        <location filename="../../MainWindow.cpp" line="285"/>
         <source>调试</source>
-        <translation type="unfinished"></translation>
+        <translation>Debug</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="158"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="247"/>
-        <location filename="../../MainWindow.cpp" line="155"/>
+        <location filename="../../MainWindow.ui" line="159"/>
+        <location filename="../../MainWindow.cpp" line="280"/>
         <source>主页</source>
-        <translation type="unfinished"></translation>
+        <translation>Home</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="193"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="248"/>
-        <location filename="../../MainWindow.cpp" line="156"/>
+        <location filename="../../MainWindow.ui" line="195"/>
+        <location filename="../../MainWindow.cpp" line="281"/>
         <source>项目</source>
-        <translation type="unfinished"></translation>
+        <translation>Items</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="225"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="249"/>
-        <location filename="../../MainWindow.cpp" line="159"/>
+        <location filename="../../MainWindow.ui" line="229"/>
+        <location filename="../../MainWindow.cpp" line="284"/>
         <source>生成</source>
-        <translation type="unfinished"></translation>
+        <translation>Generate</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="277"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="250"/>
+        <location filename="../../MainWindow.ui" line="282"/>
         <source>首选项</source>
-        <translation type="unfinished"></translation>
+        <translation>Preferences</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="281"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="251"/>
+        <location filename="../../MainWindow.ui" line="286"/>
         <source>语言</source>
-        <translation type="unfinished"></translation>
+        <translation>Language</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="295"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="252"/>
+        <location filename="../../MainWindow.ui" line="293"/>
+        <source>界面主题</source>
+        <translation>UI theme</translation>
+    </message>
+    <message>
+        <location filename="../../MainWindow.ui" line="307"/>
         <source>帮助</source>
-        <translation type="unfinished"></translation>
+        <translation>Help</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="304"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="238"/>
+        <location filename="../../MainWindow.ui" line="317"/>
         <source>刷卡版</source>
-        <translation type="unfinished"></translation>
+        <translation>Card version</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="312"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="239"/>
+        <location filename="../../MainWindow.ui" line="325"/>
         <source>关于</source>
-        <translation type="unfinished"></translation>
+        <translation>About</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="320"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="240"/>
+        <location filename="../../MainWindow.ui" line="333"/>
         <source>保存更改</source>
-        <translation type="unfinished"></translation>
+        <translation>Save changes</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="331"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="241"/>
+        <location filename="../../MainWindow.ui" line="344"/>
         <source>仪器连接</source>
-        <translation type="unfinished"></translation>
+        <translation>Instrument connection</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="356"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="242"/>
+        <location filename="../../MainWindow.ui" line="358"/>
+        <source>荧光暗色</source>
+        <translation>Fluoro dark</translation>
+    </message>
+    <message>
+        <location filename="../../MainWindow.ui" line="366"/>
+        <source>荧光亮色</source>
+        <translation>Fluoro light</translation>
+    </message>
+    <message>
+        <location filename="../../MainWindow.ui" line="385"/>
         <source>英文</source>
-        <translation type="unfinished"></translation>
+        <translation>English</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.ui" line="364"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MainWindow.h" line="243"/>
-        <source>西班牙语</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../MainWindow.ui" line="390"/>
+        <source>项目/试剂配置信息</source>
+        <translation>Item / reagent configuration</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.cpp" line="209"/>
+        <location filename="../../MainWindow.cpp" line="449"/>
         <source>设备:</source>
-        <translation type="unfinished"></translation>
+        <translation>Device:</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.cpp" line="268"/>
+        <location filename="../../MainWindow.cpp" line="528"/>
+        <location filename="../../MainWindow.cpp" line="585"/>
+        <location filename="../../MainWindow.cpp" line="593"/>
+        <location filename="../../MainWindow.cpp" line="599"/>
+        <location filename="../../MainWindow.cpp" line="610"/>
+        <location filename="../../MainWindow.cpp" line="621"/>
         <source>提示</source>
-        <translation type="unfinished"></translation>
+        <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.cpp" line="268"/>
+        <location filename="../../MainWindow.cpp" line="528"/>
         <source>重启软件后语言修改生效</source>
-        <translation type="unfinished"></translation>
+        <translation>Language change takes effect after restart.</translation>
     </message>
     <message>
-        <location filename="../../MainWindow.cpp" line="306"/>
+        <location filename="../../MainWindow.cpp" line="566"/>
         <source>保存成功</source>
-        <translation type="unfinished"></translation>
+        <translation>Saved successfully</translation>
+    </message>
+    <message>
+        <location filename="../../MainWindow.cpp" line="586"/>
+        <source>无法打开内置页面：%1</source>
+        <translation>Cannot open built-in page: %1</translation>
+    </message>
+    <message>
+        <location filename="../../MainWindow.cpp" line="593"/>
+        <source>未找到临时目录，无法打开页面</source>
+        <translation>Temporary directory not found, cannot open page.</translation>
+    </message>
+    <message>
+        <location filename="../../MainWindow.cpp" line="600"/>
+        <source>无法创建临时目录：%1</source>
+        <translation>Cannot create temporary directory: %1</translation>
+    </message>
+    <message>
+        <location filename="../../MainWindow.cpp" line="611"/>
+        <source>无法创建页面文件：%1</source>
+        <translation>Cannot create page file: %1</translation>
+    </message>
+    <message>
+        <location filename="../../MainWindow.cpp" line="622"/>
+        <source>无法在默认浏览器中打开：%1</source>
+        <translation>Cannot open in default browser: %1</translation>
     </message>
 </context>
 <context>
     <name>MeasPageWgt</name>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="26"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="297"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="617"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="976"/>
         <source>原始数据</source>
-        <translation type="unfinished"></translation>
+        <translation>Raw data</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="44"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="298"/>
         <source>测量数据</source>
-        <translation type="unfinished"></translation>
+        <translation>Measurement data</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="78"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="299"/>
         <source>删除选中</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete selected</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="101"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="300"/>
         <source>删除全部行</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete all rows</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="129"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="301"/>
         <source>统计结果</source>
-        <translation type="unfinished"></translation>
+        <translation>Statistics</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="135"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="302"/>
         <source>计算</source>
-        <translation type="unfinished"></translation>
+        <translation>Calculate</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="158"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="303"/>
         <source>选项</source>
-        <translation type="unfinished"></translation>
+        <translation>Options</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="164"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="304"/>
         <source>浓度序号：</source>
-        <translation type="unfinished"></translation>
+        <translation>Conc. index:</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="255"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="306"/>
         <source>样本类型</source>
-        <translation type="unfinished"></translation>
+        <translation>Sample type</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="262"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="307"/>
         <source>子项目</source>
-        <translation type="unfinished"></translation>
+        <translation>Sub-item</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="269"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="308"/>
         <source>显示全部浓度</source>
-        <translation type="unfinished"></translation>
+        <translation>Show all conc.</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="297"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="309"/>
         <source>数据采集</source>
-        <translation type="unfinished"></translation>
+        <translation>Data acquisition</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="303"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="310"/>
         <source>去拟合当前子项目的当前样本</source>
-        <translation type="unfinished"></translation>
+        <translation>Fit current sub-item sample</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="310"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="311"/>
         <source>间隔时间：</source>
-        <translation type="unfinished"></translation>
+        <translation>Interval:</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="317"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="312"/>
         <source>重复次数：</source>
-        <translation type="unfinished"></translation>
+        <translation>Repeat count:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.ui" line="357"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="313"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.ui" line="363"/>
         <source>导出为表格</source>
-        <translation type="unfinished"></translation>
+        <translation>Export as table</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.ui" line="364"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="314"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.ui" line="370"/>
         <source>清除所有实验数据</source>
-        <translation type="unfinished"></translation>
+        <translation>Clear all experiment data</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.ui" line="371"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_MeasPageWgt.h" line="315"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.ui" line="377"/>
         <source>测试</source>
-        <translation type="unfinished"></translation>
+        <translation>Test</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="99"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="556"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="561"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="184"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="813"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="818"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="905"/>
         <source>提示</source>
-        <translation type="unfinished"></translation>
+        <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="100"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="185"/>
         <source>是否保存更改？</source>
-        <translation type="unfinished"></translation>
+        <translation>Save changes?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="103"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="188"/>
         <source>继续实验</source>
-        <translation type="unfinished"></translation>
+        <translation>Continue experiment</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="105"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="190"/>
         <source>放弃更改</source>
-        <translation type="unfinished"></translation>
+        <translation>Discard changes</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="107"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="192"/>
         <source>保存更改</source>
-        <translation type="unfinished"></translation>
+        <translation>Save changes</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="158"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="244"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="899"/>
         <source>错误</source>
-        <translation type="unfinished"></translation>
+        <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="276"/>
-        <source>平均值</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="244"/>
+        <source>数据库错误！</source>
+        <translation>Database error!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="276"/>
-        <source>标准差</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="276"/>
-        <source>变异系数</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="387"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="344"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="353"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="359"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="621"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="631"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="644"/>
         <source>警告</source>
-        <translation type="unfinished"></translation>
+        <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="388"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="344"/>
+        <source>仪器回复错误！</source>
+        <translation>Instrument reply error!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="353"/>
+        <source>数据长度异常</source>
+        <translation>Data length error</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="359"/>
+        <source>采样点数为0</source>
+        <translation>Sample points = 0</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="422"/>
+        <source>平均值</source>
+        <translation>Mean</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="422"/>
+        <source>标准差</source>
+        <translation>SD</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="422"/>
+        <source>变异系数</source>
+        <translation>CV</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="622"/>
         <source>未连接到仪器！请点击右下角红色方块去连接设备</source>
-        <translation type="unfinished"></translation>
+        <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="406"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="631"/>
+        <source>项目信息为空</source>
+        <translation>Item info empty</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="644"/>
+        <source>帧错误</source>
+        <translation>Frame error</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="655"/>
         <source>你真的要删除当前表格的全部数据吗?</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete all data in table?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="433"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="683"/>
         <source>你真的要删除选中行的数据吗?</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete selected rows?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="470"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="723"/>
         <source>你真的要删除项目的所有实验数据吗?</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete all experiment data for this item?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="556"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="813"/>
         <source>请先保存数据后再去拟合！</source>
-        <translation type="unfinished"></translation>
+        <translation>Please save data before fitting!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="561"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="818"/>
         <source>是否执行操作，执行后会覆盖原有的拟合数据</source>
-        <translation type="unfinished"></translation>
+        <translation>Proceed? This will overwrite existing fit data.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="639"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="893"/>
+        <source>fluor_measure_table.csv</source>
+        <translation>fluor_measure_table.csv</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="899"/>
+        <source>项目数据为空，无法导出！</source>
+        <translation>Item data empty, cannot export!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="905"/>
+        <source>当前没有数据可以导出！</source>
+        <translation>No data to export!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="975"/>
+        <source>溶液%1</source>
+        <translation>Solution %1</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1031"/>
         <source>计算结果
 ,</source>
-        <translation type="unfinished"></translation>
+        <translation>Result
+,</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1051"/>
+        <source>统计结果
+,</source>
+        <translation>Statistics
+,</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1052"/>
+        <source>项目,平均值,标准差,变异系数
+</source>
+        <translation>Item,Mean,SD,CV
+</translation>
     </message>
 </context>
 <context>
     <name>NewItemDlg</name>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="14"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="146"/>
         <source>新建</source>
-        <translation type="unfinished"></translation>
+        <translation>New</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="22"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="147"/>
         <source>适用机型</source>
-        <translation type="unfinished"></translation>
+        <translation>Model</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="30"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="148"/>
         <source>半自动荧光</source>
-        <translation type="unfinished"></translation>
+        <translation>Semi-auto fluorescence</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="35"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="149"/>
         <source>手持荧光</source>
-        <translation type="unfinished"></translation>
+        <translation>Handheld fluorescence</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="43"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="151"/>
         <source>试剂批号</source>
-        <translation type="unfinished"></translation>
+        <translation>Reagent lot</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="57"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="152"/>
         <source>项目名称</source>
-        <translation type="unfinished"></translation>
+        <translation>Item name</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="70"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="153"/>
         <source>name</source>
-        <translation type="unfinished"></translation>
+        <translation>name</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="77"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="154"/>
         <source>项目代号</source>
-        <translation type="unfinished"></translation>
+        <translation>Item code</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="93"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="156"/>
         <source>code</source>
-        <translation type="unfinished"></translation>
+        <translation>code</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="100"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="157"/>
         <source>过期日期</source>
-        <translation type="unfinished"></translation>
+        <translation>Expiry date</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="110"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="158"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="114"/>
         <source>采样个数</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="132"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="159"/>
-        <source>取消</source>
-        <translation type="unfinished"></translation>
+        <translation>Sample count</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="139"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_NewItemDlg.h" line="160"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="146"/>
         <source>确定</source>
-        <translation type="unfinished"></translation>
+        <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="85"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="84"/>
         <source>警告</source>
-        <translation type="unfinished"></translation>
+        <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="85"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="84"/>
         <source>存在空字段</source>
-        <translation type="unfinished"></translation>
+        <translation>Some fields are empty</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="99"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="98"/>
         <source>提示</source>
-        <translation type="unfinished"></translation>
+        <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="99"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="98"/>
         <source>项目已存在！！</source>
-        <translation type="unfinished"></translation>
+        <translation>Item already exists!!</translation>
     </message>
 </context>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="27"/>
-        <source>全血</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Public/QrCode/QrCodeSrv.cpp" line="340"/>
+        <source>未选择文件</source>
+        <translation>No file selected</translation>
     </message>
     <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="28"/>
-        <source>血清</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Public/QrCode/QrCodeSrv.cpp" line="347"/>
+        <source>无法加载所选图片</source>
+        <translation>Cannot load selected image</translation>
     </message>
     <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="29"/>
-        <source>血浆</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Public/QrCode/QrCodeSrv.cpp" line="363"/>
+        <source>未识别到有效二维码</source>
+        <translation>No valid QR detected</translation>
     </message>
     <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="30"/>
-        <source>毛发</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="31"/>
-        <source>尿液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="32"/>
-        <source>粪便</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="33"/>
-        <source>脑脊液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="34"/>
-        <source>关节液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="35"/>
-        <source>泪液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="36"/>
-        <source>精液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="37"/>
-        <source>前列腺液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="38"/>
-        <source>阴道分泌物</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="39"/>
-        <source>痰液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="40"/>
-        <source>唾液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="41"/>
-        <source>浆膜腔积液</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="42"/>
-        <source>其他</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="43"/>
-        <source>猫</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Database/Po/SampTypePo.cpp" line="44"/>
-        <source>狗</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Public/QrCode/QrCodeSrv.cpp" line="370"/>
+        <source>二维码内容为空</source>
+        <translation>QR content empty</translation>
     </message>
 </context>
 <context>
@@ -2277,89 +2366,60 @@
     <message>
         <location filename="../../Middle/Model/RangeModel.h" line="37"/>
         <source>最小值</source>
-        <translation type="unfinished"></translation>
+        <translation>Min</translation>
     </message>
     <message>
         <location filename="../../Middle/Model/RangeModel.h" line="37"/>
         <source>最大值</source>
-        <translation type="unfinished"></translation>
+        <translation>Max</translation>
     </message>
     <message>
         <location filename="../../Middle/Model/RangeModel.h" line="37"/>
         <source>标签</source>
-        <translation type="unfinished"></translation>
+        <translation>Label</translation>
     </message>
 </context>
 <context>
     <name>SubItemWgt</name>
     <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="20"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="187"/>
-        <source>名称：</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="32"/>
+        <source>项目名称：</source>
+        <translation>Item name:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="40"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="188"/>
+        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="52"/>
         <source>单位：</source>
-        <translation type="unfinished"></translation>
+        <translation>Unit:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="60"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="189"/>
+        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="72"/>
         <source>小数位：</source>
-        <translation type="unfinished"></translation>
+        <translation>Decimals:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="102"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="191"/>
-        <source>幅值计算：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="119"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="192"/>
-        <source>线性范围：</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="141"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="193"/>
-        <source>~</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="170"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="196"/>
-        <source>区间范围</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="176"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="194"/>
+        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="118"/>
         <source>新增区间</source>
-        <translation type="unfinished"></translation>
+        <translation>Add range</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="183"/>
-        <location filename="../../build/Desktop_Qt_5_15_2_GCC_64bit-Debug/qt/ui/ui_SubItemWgt.h" line="195"/>
+        <location filename="../../Widgets/Widget/SubItemWgt.ui" line="125"/>
         <source>删除尾行</source>
-        <translation type="unfinished"></translation>
+        <translation>Delete last row</translation>
     </message>
     <message>
         <location filename="../../Widgets/Widget/SubItemWgt.cpp" line="24"/>
         <source>最小值</source>
-        <translation type="unfinished"></translation>
+        <translation>Min</translation>
     </message>
     <message>
         <location filename="../../Widgets/Widget/SubItemWgt.cpp" line="25"/>
         <source>最大值</source>
-        <translation type="unfinished"></translation>
+        <translation>Max</translation>
     </message>
     <message>
         <location filename="../../Widgets/Widget/SubItemWgt.cpp" line="26"/>
         <source>标签</source>
-        <translation type="unfinished"></translation>
+        <translation>Label</translation>
     </message>
 </context>
 <context>
@@ -2367,12 +2427,12 @@
     <message>
         <location filename="../../Public/Widgets/ToggleButton.cpp" line="12"/>
         <source>开</source>
-        <translation type="unfinished"></translation>
+        <translation>On</translation>
     </message>
     <message>
         <location filename="../../Public/Widgets/ToggleButton.cpp" line="13"/>
         <source>关</source>
-        <translation type="unfinished"></translation>
+        <translation>Off</translation>
     </message>
 </context>
 </TS>

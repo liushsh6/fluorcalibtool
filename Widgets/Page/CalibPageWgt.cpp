@@ -43,30 +43,31 @@ constexpr double kDefaultLineMin = 0.0;
 constexpr double kDefaultLineMax = 100.0;
 
 static const AlgoMeta kAlgoMeta[] = {
-    {QT_TR_NOOP("1.直线拟合"), "1.line.svg", calibfit::FittingAlgo::Linear,
-     false},
-    {QT_TR_NOOP("2.对数拟合"), "11.logarithm.svg", calibfit::FittingAlgo::Log,
-     true},
-    {QT_TR_NOOP("3.指数拟合"), "13.exponentail.svg", calibfit::FittingAlgo::Exp,
-     true},
-    {QT_TR_NOOP("4.幂函数拟合"), "12.power.svg", calibfit::FittingAlgo::Power,
-     true},
-    {QT_TR_NOOP("5.希尔曲线拟合"), "14.hill.svg", calibfit::FittingAlgo::Hill,
-     true},
-    {QT_TR_NOOP("6.逻辑斯蒂3参数"), "9.logistic.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "1.直线拟合"), "1.line.svg",
+     calibfit::FittingAlgo::Linear, false},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "2.对数拟合"), "11.logarithm.svg",
+     calibfit::FittingAlgo::Log, true},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "3.指数拟合"), "13.exponentail.svg",
+     calibfit::FittingAlgo::Exp, true},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "4.幂函数拟合"), "12.power.svg",
+     calibfit::FittingAlgo::Power, true},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "5.希尔曲线拟合"), "14.hill.svg",
+     calibfit::FittingAlgo::Hill, true},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "6.逻辑斯蒂3参数"), "9.logistic.svg",
      calibfit::FittingAlgo::Logist3P, true},
-    {QT_TR_NOOP("7.逻辑斯蒂4参数"), "4.log4p.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "7.逻辑斯蒂4参数"), "4.log4p.svg",
      calibfit::FittingAlgo::Logist4P, false},
-    {QT_TR_NOOP("8.逻辑斯蒂5参数"), "5.log5p.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "8.逻辑斯蒂5参数"), "5.log5p.svg",
      calibfit::FittingAlgo::Logist5P, false},
-    {QT_TR_NOOP("9.指数5参数"), "6.exp5p.svg", calibfit::FittingAlgo::Exp5P,
-     false},
-    {QT_TR_NOOP("10.四参数增长模型"), "10.MMFModel.svg",
-     calibfit::FittingAlgo::MMF, true},
-    {QT_TR_NOOP("11.多项式"), "2.poly.svg", calibfit::FittingAlgo::Poly, false},
-    {QT_TR_NOOP("12.分段线性"), "7.multiline.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "9.指数5参数"), "6.exp5p.svg",
+     calibfit::FittingAlgo::Exp5P, false},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "10.四参数增长模型"),
+     "10.MMFModel.svg", calibfit::FittingAlgo::MMF, true},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "11.多项式"), "2.poly.svg",
+     calibfit::FittingAlgo::Poly, false},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "12.分段线性"), "7.multiline.svg",
      calibfit::FittingAlgo::MultiLine, false},
-    {QT_TR_NOOP("13.三次样条"), "3.spline.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "13.三次样条"), "3.spline.svg",
      calibfit::FittingAlgo::SplineCubic, false},
 };
 
@@ -540,14 +541,14 @@ void CalibPageWgt::initModel() {
   installCopyShortcut(ui->tableViewSolubility);
   installCopyShortcut(ui->tableViewReactivity);
 
-  ui->sbxLineMin->setRange(0, 1000000);
-  ui->sbxLineMax->setRange(0, 1000000);
+  // ui->sbxLineMin->setRange(0, 1000000);
+  // ui->sbxLineMax->setRange(0, 1000000);
   connect(
-      ui->sbxLineMin, qOverload<int>(&QSpinBox::valueChanged), this,
-      [this](int) { handleLineRangeEdit(true); }, Qt::UniqueConnection);
+      ui->sbxLineMin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+      [this](double) { handleLineRangeEdit(true); }, Qt::UniqueConnection);
   connect(
-      ui->sbxLineMax, qOverload<int>(&QSpinBox::valueChanged), this,
-      [this](int) { handleLineRangeEdit(false); }, Qt::UniqueConnection);
+      ui->sbxLineMax, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+      [this](double) { handleLineRangeEdit(false); }, Qt::UniqueConnection);
 }
 
 void CalibPageWgt::initAlgo(DeviceType dev) {
@@ -991,8 +992,8 @@ void CalibPageWgt::syncLineRangeControls(const FittingPtr &fitPtr) {
                             ? kDefaultLineMax
                             : static_cast<double>(fitPtr->m_lineMax);
   const double maxValue = std::max(minValue, rawMax);
-  const int minRounded = static_cast<int>(std::lround(minValue));
-  const int maxRounded = static_cast<int>(std::lround(maxValue));
+  const double minRounded = static_cast<double>((minValue));
+  const double maxRounded = static_cast<double>((maxValue));
   ui->sbxLineMin->setValue(minRounded);
   ui->sbxLineMax->setValue(maxRounded);
 }
@@ -1001,8 +1002,8 @@ void CalibPageWgt::handleLineRangeEdit(bool fromMin) {
   if (m_lineRangeGuard)
     return;
   m_lineRangeGuard = true;
-  int minValue = ui->sbxLineMin->value();
-  int maxValue = ui->sbxLineMax->value();
+  auto minValue = ui->sbxLineMin->value();
+  auto maxValue = ui->sbxLineMax->value();
   if (fromMin && minValue > maxValue) {
     ui->sbxLineMax->setValue(minValue);
     maxValue = minValue;

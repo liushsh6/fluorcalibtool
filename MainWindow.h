@@ -59,6 +59,8 @@ private slots:
 
   void on_actionNet_triggered();
 
+  void on_actionItemInfoDoc_triggered();
+
 private:
   Ui::MainWindow *ui;
   QButtonGroup *m_navBtnGroup;

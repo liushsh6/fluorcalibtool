@@ -18,7 +18,7 @@
 #include "Database/Po/PoCleanup.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SubItemPo.h"
-#include "Database/Show/ItemInfoHtmlRenderer.hpp"
+#include "Database/Show/ItemInfoHtmlRenderer.h"
 
 #include "Middle/Service/DataSrv.h"
 #include "QrCode/QrCodeItem.h"
@@ -563,7 +563,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   if (ui->cbbDevice->currentData().toInt() == 0) {
     QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
     stdStrBuf = strBuf.toStdString();
-    this->appendMsg(QString("生成信息二维码：%1byte | %2")
+    this->appendMsg(QString(tr("生成信息二维码：%1byte | %2"))
                         .arg(stdStrBuf.size())
                         .arg(strBuf));
   }
