@@ -81,7 +81,7 @@ private slots:
   void on_btnAddFormula_clicked();
   void on_btnRmvFormula_clicked();
   void on_btnExport_clicked();
-  void on_cbbCalcType_currentIndexChanged(int);
+  void on_cbbCalcType_currentIndexChanged(int index);
   void on_cbxIsRemove_stateChanged(int);
   void onFormulaItemChanged(QStandardItem *item);
   void onFormulaRowsChanged();

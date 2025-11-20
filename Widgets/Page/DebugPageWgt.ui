@@ -98,6 +98,9 @@
             </item>
             <item row="0" column="1" colspan="2">
              <widget class="QComboBox" name="cbbCalcType">
+              <property name="sizeAdjustPolicy">
+               <enum>QComboBox::AdjustToContentsOnFirstShow</enum>
+              </property>
               <item>
                <property name="text">
                 <string>0. 峰值法</string>

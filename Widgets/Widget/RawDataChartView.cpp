@@ -1,17 +1,18 @@
 ﻿#include "RawDataChartView.h"
 
 #include <QAbstractAxis>
+#include <QAreaSeries>
 #include <QChart>
 #include <QColor>
+#include <QCursor>
 #include <QHBoxLayout>
 #include <QLegend>
 #include <QLegendMarker>
-#include <QLineSeries>
 #include <QPen>
 #include <QScatterSeries>
+#include <QToolTip>
 #include <QValueAxis>
 #include <QXYSeries>
-#include <QtCore/QtGlobal> // qQNaN
 #include <algorithm>
 #include <limits>
 
@@ -39,11 +40,13 @@ ChartPalette paletteForTheme(ThemeMode theme) {
           QColor("#6b6b6b"), QColor("#d0d0d0"), QColor("#e4e4e4"),
           QColor("#1e1e1e")};
 }
+
 } // namespace
 
 RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
   m_chartView = new QChartView();
   m_chartView->setRenderHint(QPainter::Antialiasing);
+  m_chartView->setMouseTracking(true);
 
   QHBoxLayout *layout = new QHBoxLayout(this);
   layout->setSpacing(0);
@@ -52,11 +55,10 @@ RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
 
   QChart *chart = new QChart();
 
-  // —— 轴统一缓存为成员 —— //
   m_axisX = new QValueAxis();
   m_axisY = new QValueAxis();
-  m_axisX->setTitleText("位置");
-  m_axisY->setTitleText("信号强度");
+  m_axisX->setTitleText(tr("位置"));
+  m_axisY->setTitleText(tr("信号强度"));
   chart->addAxis(m_axisX, Qt::AlignBottom);
   chart->addAxis(m_axisY, Qt::AlignLeft);
 
@@ -67,11 +69,14 @@ RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
 
   m_chartView->setChart(chart);
   applyChartPalette();
+
+  setShowOnlySelectedArea(true);
 }
 
 void RawDataChartView::applyTheme(ThemeMode theme) {
   m_themeMode = theme;
   applyChartPalette();
+  refreshSeriesStyles(); // 主题变更后重刷线条 / 填充颜色
 }
 
 void RawDataChartView::setPeakVect(PeakPtrVect peakVect) {
@@ -87,10 +92,12 @@ void RawDataChartView::setPeakVect(PeakPtrVect peakVect) {
 
 void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
                                      const std::vector<uint16_t> &peakPos) {
-  if (peakPos.empty() || rawSignal.empty())
+  if (rawSignal.empty())
     return;
 
   QChart *chart = m_chartView->chart();
+  if (!chart)
+    return;
 
   // 在添加新系列之前：判断是否已经有“参与最大值计算”的系列
   bool hadDataForMax = false;
@@ -110,85 +117,165 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
 
   // —— 主波形：一次性构建并提交 —— //
   auto *series = new QLineSeries(chart);
+  const int N = static_cast<int>(rawSignal.size());
   QVector<QPointF> pts;
-  pts.reserve(static_cast<int>(rawSignal.size()));
+  pts.reserve(N);
   qreal rawMax = 0.0;
-  for (int i = 0; i < static_cast<int>(rawSignal.size()); ++i) {
+  for (int i = 0; i < N; ++i) {
     const qreal y = rawSignal[static_cast<size_t>(i)];
     if (y > rawMax)
       rawMax = y;
     pts.append(QPointF(i, y));
   }
   series->replace(pts);
-  // 如数据量很大可打开 OpenGL（可按需开启）
-  // series->setUseOpenGL(true);
-
+  series->setPointsVisible(true); // 允许点被 hover
   chart->addSeries(series);
   series->attachAxis(m_axisX);
   series->attachAxis(m_axisY);
   series->setProperty("yMax", rawMax);
 
-  QList<QAbstractSeries *> attached;
-  attached << series;
+  // 原始数据用蓝色显示（选中状态后面 refreshSeriesStyles 里统一调整）
+  QPen wavePen;
+  wavePen.setWidth(1);
+  wavePen.setColor(waveColor(false));
+  series->setPen(wavePen);
 
-  // —— 峰值竖线：合并为一条 series，用 NaN 断开 —— //
-  auto *peakStems = new QLineSeries(chart);
-  QVector<QPointF> stems;
-  stems.reserve(static_cast<int>(peakPos.size()) * 3);
-  qreal peaksMax = 0.0;
+  connect(series, &QLineSeries::hovered, this,
+          &RawDataChartView::handleSeriesHovered);
 
-  for (int i = 0; i < static_cast<int>(peakPos.size()); ++i) {
-    const int x = static_cast<int>(peakPos[static_cast<size_t>(i)]);
-    if (x < 0 || x >= static_cast<int>(rawSignal.size()))
+  // —— 峰区填充：参考 SignalAnalyzer 的 [center-radius, center+radius] 窗口 ——
+  // //
+  SerialDat dat;
+  dat.rawSignal = rawSignal;
+  dat.peakPos = peakPos;
+  dat.wave = series;
+
+  const int peakCount = static_cast<int>(peakPos.size());
+  for (int i = 0; i < peakCount; ++i) {
+    // 假定 PeakType 枚举 0,1,2,3 对应 X1..X4（与 SignalAnalyzer::idxFrom 一致）
+    PeakType t = static_cast<PeakType>(i);
+    PeakPtr peak = m_peakMap.value(t);
+    if (!peak)
       continue;
-    const qreal y = rawSignal[static_cast<size_t>(x)];
-    if (y > peaksMax)
-      peaksMax = y;
-    stems.append(QPointF(x, 0.0));
-    stems.append(QPointF(x, y));
-    stems.append(QPointF(qQNaN(), qQNaN())); // 断开，不与下一根连线
+
+    int center = static_cast<int>(peakPos[static_cast<size_t>(i)]);
+    if (center < 0 || center >= N)
+      continue;
+
+    // width 来自 PeakPo::m_number，并与 SignalAnalyzer::setPeakInfo
+    // 的处理方式一致
+    int width = (peak->m_number > 0) ? peak->m_number : 1;
+    if (width <= 0)
+      width = 1;
+    if ((width & 1) == 0)
+      ++width; // 保证为奇数
+    const int radius = width / 2;
+
+    int left = center - radius;
+    int right = center + radius;
+
+    left = std::max(left, 0);
+    right = std::min(right, N - 1);
+    if (left > right)
+      continue;
+
+    auto *upper = new QLineSeries(chart);
+    auto *lower = new QLineSeries(chart);
+
+    QVector<QPointF> upPts;
+    QVector<QPointF> lowPts;
+    const int count = right - left + 1;
+    upPts.reserve(count);
+    lowPts.reserve(count);
+
+    for (int x = left; x <= right; ++x) {
+      const qreal y = rawSignal[static_cast<size_t>(x)];
+      upPts.append(QPointF(x, y));
+      lowPts.append(QPointF(x, 0.0));
+    }
+
+    upper->replace(upPts);
+    lower->replace(lowPts);
+
+    auto *area = new QAreaSeries(upper, lower);
+    area->setPen(borderPen(false));   // 有围起的边框
+    area->setBrush(fillBrush(false)); // 填充样式随算法变化
+    chart->addSeries(area);
+    area->attachAxis(m_axisX);
+    area->attachAxis(m_axisY);
+    area->setProperty("ignoreForMax", true);
+
+    // 隐藏面积自身的图例，只保留主波形的一个 marker
+    if (auto *legend = chart->legend()) {
+      const auto areaMarkers = legend->markers(area);
+      for (QLegendMarker *m : areaMarkers) {
+        if (m)
+          m->setVisible(false);
+      }
+    }
+
+    dat.fills.append(area);
   }
 
-  peakStems->replace(stems);
-  QPen pen(QColor("#00cc00"));
-  pen.setStyle(Qt::SolidLine);
-  pen.setWidth(1);
-  peakStems->setPen(pen);
+  // —— 图例：只挂在主波形上，用编号区分 —— //
+  QLegendMarker *marker = nullptr;
+  if (auto *legend = chart->legend()) {
+    const auto markers = legend->markers(series);
+    if (!markers.isEmpty())
+      marker = markers.back();
+  }
 
-  chart->addSeries(peakStems);
-  peakStems->attachAxis(m_axisX);
-  peakStems->attachAxis(m_axisY);
+  const int rowIndex = m_seriesDatVect.size();
+  dat.marker = marker;
+  m_seriesDatVect.append(dat);
 
-  // 竖线只是标注，不参与 Y 轴最大值计算
-  peakStems->setProperty("ignoreForMax", true);
+  if (marker) {
+    m_markerToRow[marker] = rowIndex;
 
-  // 隐藏峰线图例项，只保留主曲线对应的图例 Marker
-  if (!chart->legend()->markers(peakStems).isEmpty())
-    chart->legend()->markers(peakStems).back()->setVisible(false);
+    marker->setLabel(QString::number(rowIndex + 1));
 
-  attached << peakStems;
-
-  // —— 图例分组（保持你的交互逻辑） —— //
-  const auto marker = chart->legend()->markers(series).back();
-  m_seriesGroup[marker] = attached;
-  m_seriesDatVect.append({attached});
-  connect(marker, &QLegendMarker::clicked, this,
-          &RawDataChartView::handleMarkerClicked);
-
-  QString showText = QString::number(m_seriesGroup.size());
-  marker->setLabel(showText);
-
-  const ChartPalette palette = paletteForTheme(m_themeMode);
-  {
+    const ChartPalette palette = paletteForTheme(m_themeMode);
     QBrush labelBrush = marker->labelBrush();
     QColor labelColor = palette.legendText;
     labelColor.setAlphaF(labelBrush.color().alphaF());
     labelBrush.setColor(labelColor);
     marker->setLabelBrush(labelBrush);
+
+    connect(marker, &QLegendMarker::clicked, this,
+            &RawDataChartView::handleMarkerClicked);
   }
 
-  // 若之前没有数据系列 -> 允许收缩；已有旧数据 -> 保持不缩小上限
+  // Y 轴自适应：若已经有数据，则不缩小上限
   recalcYAxis(/*keepPrevUpperBound=*/hadDataForMax);
+
+  // 统一更新样式（例如选中行的高亮）
+  refreshSeriesStyles();
+
+  // 清理多余 legend（防止隐藏/显示后出现多余条目）
+  cleanupLegend();
+}
+
+void RawDataChartView::setPeakAlgor(int algor) {
+  if (algor < 0)
+    algor = 0;
+  if (algor > 2)
+    algor = 2;
+  if (m_peakAlgor == algor)
+    return;
+  m_peakAlgor = algor;
+  refreshSeriesStyles(); // 4) 算法改变 -> 更新填充样式
+}
+
+void RawDataChartView::setCurrentRow(int row) {
+  if (row < 0 || row >= m_seriesDatVect.size())
+    row = -1;
+  if (m_currentRow == row)
+    return;
+  m_currentRow = row;
+  refreshSeriesStyles(); // 5) 选中行改变 -> 重新高亮
+
+  // 清理多余 legend（防止隐藏/显示后出现多余条目）
+  cleanupLegend();
 }
 
 void RawDataChartView::applyChartPalette() {
@@ -237,29 +324,75 @@ void RawDataChartView::applyChartPalette() {
 }
 
 void RawDataChartView::removeAllRawData() {
-  for (auto sData : m_seriesDatVect) {
-    for (auto series : sData.m_allSeries) {
-      m_chartView->chart()->removeSeries(series);
-      delete series;
+  QChart *chart = m_chartView->chart();
+  if (!chart)
+    return;
+
+  for (auto &sData : m_seriesDatVect) {
+    auto removeSeries = [chart](QAbstractSeries *s) {
+      if (!s)
+        return;
+      chart->removeSeries(s);
+      delete s;
+    };
+    removeSeries(sData.wave);
+    for (QAreaSeries *area : sData.fills) {
+      removeSeries(area);
     }
   }
   m_seriesDatVect.clear();
-  m_seriesGroup.clear();
+  m_markerToRow.clear();
+  m_currentRow = -1;
+
   // 重算轴，避免残留范围
   recalcYAxis(/*keepPrevUpperBound=*/false);
+  cleanupLegend();
 }
 
 void RawDataChartView::removeOneRawData(int row) {
-  if (row < m_seriesDatVect.size()) {
-    QChart *chart = m_chartView->chart();
-    auto seriesList = m_seriesDatVect[row].m_allSeries;
-    for (auto series : seriesList) {
-      chart->removeSeries(series);
-      delete series; // 确保释放内存
-    }
-    m_seriesDatVect.erase(m_seriesDatVect.begin() + row);
-    recalcYAxis(/*keepPrevUpperBound=*/false);
+  if (row < 0 || row >= m_seriesDatVect.size())
+    return;
+
+  QChart *chart = m_chartView->chart();
+  if (!chart)
+    return;
+
+  SerialDat dat = m_seriesDatVect[row];
+
+  auto removeSeries = [chart](QAbstractSeries *s) {
+    if (!s)
+      return;
+    chart->removeSeries(s);
+    delete s;
+  };
+  removeSeries(dat.wave);
+  for (QAreaSeries *area : dat.fills) {
+    removeSeries(area);
   }
+
+  if (dat.marker)
+    m_markerToRow.remove(dat.marker);
+
+  m_seriesDatVect.remove(row);
+
+  // 重新整理 marker -> 行号 映射，以及 marker 上的标签序号
+  m_markerToRow.clear();
+  for (int i = 0; i < m_seriesDatVect.size(); ++i) {
+    auto &sd = m_seriesDatVect[i];
+    if (sd.marker) {
+      m_markerToRow[sd.marker] = i;
+      sd.marker->setLabel(QString::number(i + 1));
+    }
+  }
+
+  if (m_currentRow == row)
+    m_currentRow = -1;
+  else if (m_currentRow > row)
+    m_currentRow -= 1;
+
+  refreshSeriesStyles();
+  recalcYAxis(/*keepPrevUpperBound=*/false);
+  cleanupLegend();
 }
 
 void RawDataChartView::handleMarkerClicked() {
@@ -267,24 +400,27 @@ void RawDataChartView::handleMarkerClicked() {
   if (!marker)
     return;
 
-  const QList<QAbstractSeries *> group = m_seriesGroup.value(marker);
-  const bool willBeVisible = !marker->series()->isVisible();
-  auto chart = m_chartView->chart();
+  const int row = m_markerToRow.value(marker, -1);
+  if (row < 0 || row >= m_seriesDatVect.size())
+    return;
 
-  if (!group.isEmpty()) {
-    for (auto *s : group) {
+  SerialDat &dat = m_seriesDatVect[row];
+  bool currentVisible = dat.wave ? dat.wave->isVisible() : true;
+  const bool willBeVisible = !currentVisible;
+
+  auto setVisible = [willBeVisible](QAbstractSeries *s) {
+    if (s)
       s->setVisible(willBeVisible);
-      if (!chart->legend()->markers(s).isEmpty())
-        chart->legend()->markers(s).back()->setVisible(false);
-    }
-  } else {
-    marker->series()->setVisible(willBeVisible);
+  };
+  setVisible(dat.wave);
+  for (QAreaSeries *area : dat.fills) {
+    setVisible(area);
   }
 
   marker->setVisible(true);
 
   // 半透明效果保持
-  qreal alpha = willBeVisible ? 1.0 : 0.5;
+  qreal alpha = willBeVisible ? 1.0 : 0.4;
   auto setAlpha = [alpha](auto &&obj) {
     QColor c = obj.color();
     c.setAlphaF(alpha);
@@ -305,8 +441,24 @@ void RawDataChartView::handleMarkerClicked() {
     marker->setPen(pen);
   }
 
-  // 显隐变化后重新适配 Y 轴（这里允许缩小）
+  // 显隐变化后重新适配 Y 轴
   recalcYAxis(/*keepPrevUpperBound=*/false);
+  cleanupLegend();
+
+  refreshSeriesStyles(); // 新增：图例显隐变化后，重新套用“只显示选中面积”的规则
+}
+
+void RawDataChartView::handleSeriesHovered(const QPointF &point, bool state) {
+  if (!state)
+    return;
+  if (!m_chartView || !m_chartView->chart())
+    return;
+
+  // 只在进入点时弹出一次提示
+  const QString text =
+      tr("x = %1\ny = %2").arg(point.x(), 0, 'f', 0).arg(point.y(), 0, 'f', 0);
+
+  QToolTip::showText(QCursor::pos(), text, m_chartView);
 }
 
 void RawDataChartView::drawPeakRanges() {
@@ -331,33 +483,14 @@ void RawDataChartView::drawPeakRanges() {
     if (!peak)
       continue;
 
-    // startPos 一根
-    {
+    auto makeLine = [&](int xPos) {
       auto *line = new QLineSeries();
       QPen pen(QColor("#cc0000"));
       pen.setWidth(1);
-      pen.setStyle(Qt::DashLine);
+      pen.setStyle(Qt::DashLine); // 红色虚线分隔
       line->setPen(pen);
-      line->append(QPointF(peak->m_startPos, yMin));
-      line->append(QPointF(peak->m_startPos, yMax));
-      chart->addSeries(line);
-      line->attachAxis(axisX);
-      line->attachAxis(axisY);
-      // 分隔线只用于显示，不参与最大值计算
-      line->setProperty("ignoreForMax", true);
-      if (!chart->legend()->markers(line).isEmpty())
-        chart->legend()->markers(line).last()->setVisible(false);
-      m_rangeSeries << line;
-    }
-    // endPos 一根
-    {
-      auto *line = new QLineSeries();
-      QPen pen(QColor("#cc0000"));
-      pen.setWidth(1);
-      pen.setStyle(Qt::DashLine);
-      line->setPen(pen);
-      line->append(QPointF(peak->m_endPos, yMin));
-      line->append(QPointF(peak->m_endPos, yMax));
+      line->append(QPointF(xPos, yMin));
+      line->append(QPointF(xPos, yMax));
       chart->addSeries(line);
       line->attachAxis(axisX);
       line->attachAxis(axisY);
@@ -365,11 +498,16 @@ void RawDataChartView::drawPeakRanges() {
       if (!chart->legend()->markers(line).isEmpty())
         chart->legend()->markers(line).last()->setVisible(false);
       m_rangeSeries << line;
-    }
+    };
+
+    makeLine(peak->m_startPos);
+    makeLine(peak->m_endPos);
   }
+
+  cleanupLegend();
 }
 
-// —— 新增：统一 Y 轴自适应 —— //
+// —— 统一 Y 轴自适应 —— //
 void RawDataChartView::recalcYAxis(bool keepPrevUpperBound) {
   if (!m_chartView || !m_chartView->chart() || !m_axisY)
     return;
@@ -424,4 +562,118 @@ void RawDataChartView::recalcYAxis(bool keepPrevUpperBound) {
   if (keepPrevUpperBound)
     yMax = std::max(yMax, m_axisY->max());
   m_axisY->setRange(0.0, yMax);
+}
+
+// —— 统一更新样式（主题 / 选中 / 算法） —— //
+QColor RawDataChartView::waveColor(bool selected) const {
+  // 原始数据：始终为蓝色，不同透明度+线宽区分是否选中
+  QColor c = (m_themeMode == ThemeMode::VsDark) ? QColor("#3399ff")
+                                                : QColor("#0057d8");
+  c.setAlphaF(selected ? 1.0 : 0.6);
+  return c;
+}
+
+QBrush RawDataChartView::fillBrush(bool selected) const {
+  QColor base = (m_themeMode == ThemeMode::VsDark) ? QColor(255, 80, 80)
+                                                   : QColor(220, 0, 0);
+  base.setAlphaF(selected ? 0.40 : 0.25);
+
+  Qt::BrushStyle style = Qt::SolidPattern;
+  if (m_peakAlgor == 0) {
+    // 0.峰值法：红色间隔斜线方式填充
+    style = Qt::BDiagPattern;
+  } else {
+    // 1/2 面积法：纯红色填充
+    style = Qt::SolidPattern;
+  }
+
+  return QBrush(base, style);
+}
+
+QPen RawDataChartView::borderPen(bool selected) const {
+  QColor base = (m_themeMode == ThemeMode::VsDark) ? QColor(255, 80, 80)
+                                                   : QColor(220, 0, 0);
+  base.setAlphaF(selected ? 0.9 : 0.6);
+  QPen pen(base);
+  pen.setWidth(selected ? 2 : 1);
+  pen.setStyle(Qt::SolidLine);
+  return pen;
+}
+void RawDataChartView::refreshSeriesStyles() {
+  const ChartPalette palette = paletteForTheme(m_themeMode);
+
+  for (int i = 0; i < m_seriesDatVect.size(); ++i) {
+    SerialDat &dat = m_seriesDatVect[i];
+    const bool selected = (i == m_currentRow);
+    const bool waveVisible = dat.wave ? dat.wave->isVisible() : false;
+
+    // 1. 原始蓝色波形样式（线宽+透明度区分选中）
+    if (dat.wave) {
+      QPen pen = dat.wave->pen();
+      pen.setColor(waveColor(selected));
+      pen.setWidth(selected ? 2 : 1);
+      dat.wave->setPen(pen);
+    }
+
+    // 2. 峰值面积区域：根据开关决定哪些面积可见
+    for (QAreaSeries *area : dat.fills) {
+      if (!area)
+        continue;
+
+      // 基础前提：对应波形必须是可见的
+      bool visible = waveVisible;
+
+      // 开关打开时，只让“选中行”的面积可见
+      if (m_showOnlySelectedArea) {
+        visible = waveVisible && selected;
+      }
+
+      area->setVisible(visible);
+
+      // 不可见也可以不必更新样式，不过更新了也无碍
+      area->setBrush(fillBrush(selected));
+      area->setPen(borderPen(selected));
+    }
+
+    // 3. 图例文字：选中行更亮一点
+    if (dat.marker) {
+      QBrush labelBrush = dat.marker->labelBrush();
+      QColor labelColor = palette.legendText;
+      labelColor.setAlphaF(selected ? 1.0 : 0.7);
+      labelBrush.setColor(labelColor);
+      dat.marker->setLabelBrush(labelBrush);
+    }
+  }
+}
+
+void RawDataChartView::cleanupLegend() {
+  if (!m_chartView || !m_chartView->chart())
+    return;
+  QLegend *legend = m_chartView->chart()->legend();
+  if (!legend)
+    return;
+
+  // 只保留我们自己管理的 marker，其它全部隐藏
+  QList<QLegendMarker *> keep;
+  keep.reserve(m_markerToRow.size());
+  for (auto it = m_markerToRow.constBegin(); it != m_markerToRow.constEnd();
+       ++it) {
+    if (it.key())
+      keep.append(it.key());
+  }
+
+  for (QLegendMarker *m : legend->markers()) {
+    if (!m)
+      continue;
+    if (!keep.contains(m))
+      m->setVisible(false);
+  }
+}
+
+void RawDataChartView::setShowOnlySelectedArea(bool on) {
+  if (m_showOnlySelectedArea == on)
+    return;
+  m_showOnlySelectedArea = on;
+  // 按新策略重新刷新所有面积显隐/样式
+  refreshSeriesStyles();
 }

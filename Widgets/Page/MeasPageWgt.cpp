@@ -160,6 +160,7 @@ void MeasPageWgt::onEnter(EPageModel) {
   }
 
   ui->chartWgt->setPeakVect(ptr->m_peakPtrVect);
+  ui->chartWgt->setPeakAlgor(static_cast<int>(ptr->m_peakAlgor));
   // m_signalAnalyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
   this->onSwitchRawData();
 }
@@ -279,7 +280,6 @@ void MeasPageWgt::onSwitchRawData() {
       this->appendRawData(rdPtr->m_rawData, i);
   }
 }
-
 void MeasPageWgt::onSelectModel(const QItemSelection &selected,
                                 const QItemSelection &deselected) {
   auto *selectionModel = qobject_cast<QItemSelectionModel *>(sender());
@@ -296,16 +296,25 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
     QItemSelection itemSelection;
     selectionModel->select(index, QItemSelectionModel::Select |
                                       QItemSelectionModel::Rows);
-    // ui->tableViewResult->selectRow(index.row());
   }
   for (QModelIndex index : deselected.indexes()) {
     QItemSelection itemSelection;
     selectionModel->select(index, QItemSelectionModel::Deselect |
                                       QItemSelectionModel::Rows);
-    // ui->tableViewResult->selectRow(index.row());
   }
   connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
           &MeasPageWgt::onSelectModel);
+
+  // 根据“原始数据表”的选中行，高亮图表中的曲线
+  int row = -1;
+  if (ui->tableViewData->selectionModel() &&
+      ui->tableViewData->selectionModel()->hasSelection()) {
+    const auto rows = ui->tableViewData->selectionModel()->selectedRows();
+    if (!rows.isEmpty())
+      row = rows.first().row();
+  }
+  if (ui->chartWgt)
+    ui->chartWgt->setCurrentRow(row);
 }
 
 void MeasPageWgt::frameReady(TcpSocket::EventType event,

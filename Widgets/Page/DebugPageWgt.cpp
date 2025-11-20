@@ -118,6 +118,7 @@ void DebugPageWgt::loadConfig() {
   // 5) 算法 & 去本底
   ui->cbbCalcType->setCurrentIndex(static_cast<int>(cfg.m_peakAlgor));
   ui->cbxIsRemove->setChecked(cfg.m_isRemoveBase);
+  ui->chartWgt->setPeakAlgor(ui->cbbCalcType->currentIndex());
 
   // 6) 公式表装载
   {
@@ -248,6 +249,17 @@ void DebugPageWgt::onSelectModel(const QItemSelection &selected,
 
   connect(dst, &QItemSelectionModel::selectionChanged, this,
           &DebugPageWgt::onSelectModel);
+
+  // 根据“原始数据表”的选中行，高亮图表中的曲线
+  int row = -1;
+  if (ui->tableViewData->selectionModel() &&
+      ui->tableViewData->selectionModel()->hasSelection()) {
+    const auto rows = ui->tableViewData->selectionModel()->selectedRows();
+    if (!rows.isEmpty())
+      row = rows.first().row();
+  }
+  if (ui->chartWgt)
+    ui->chartWgt->setCurrentRow(row);
 }
 
 void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
@@ -453,10 +465,11 @@ void DebugPageWgt::initFormula() {
   connect(m_formulaModel, &QStandardItemModel::rowsRemoved, this,
           &DebugPageWgt::onFormulaRowsChanged, Qt::UniqueConnection);
 
-  connect(ui->cbbCalcType, QOverload<int>::of(&QComboBox::currentIndexChanged),
-          this, &DebugPageWgt::on_cbbCalcType_currentIndexChanged);
-  connect(ui->cbxIsRemove, &QCheckBox::stateChanged, this,
-          &DebugPageWgt::on_cbxIsRemove_stateChanged);
+  // connect(ui->cbbCalcType,
+  // QOverload<int>::of(&QComboBox::currentIndexChanged),
+  //         this, &DebugPageWgt::on_cbbCalcType_currentIndexChanged);
+  // connect(ui->cbxIsRemove, &QCheckBox::stateChanged, this,
+  //         &DebugPageWgt::on_cbxIsRemove_stateChanged);
 
   // 至少1条
   if (m_formulaModel->rowCount() == 0) {
@@ -1028,7 +1041,9 @@ void DebugPageWgt::onFormulaRowsChanged() {
   ui->tableViewResult->viewport()->update();
 }
 
-void DebugPageWgt::on_cbbCalcType_currentIndexChanged(int) {
+void DebugPageWgt::on_cbbCalcType_currentIndexChanged(int index) {
+  ui->chartWgt->setPeakAlgor(index);
+
   setAnalyzerPeakInfo();
   recomputeAllResults();
 }

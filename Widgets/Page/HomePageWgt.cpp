@@ -31,9 +31,10 @@ void HomePageWgt::initTable() {
 
   auto hHeader = ui->tableView->horizontalHeader();
   hHeader->setSectionResizeMode(6, QHeaderView::Stretch);
+  hHeader->resizeSection(0, 160);
   const int columnCount = model->columnCount();
-  for (int col = 0; col < columnCount; ++col) {
-    hHeader->resizeSection(col, 150);
+  for (int col = 1; col < columnCount; ++col) {
+    hHeader->resizeSection(col, 140);
   }
 
   auto *delegateDevType =
