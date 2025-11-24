@@ -14,6 +14,33 @@ constexpr double kEps = 1e-12;
 constexpr std::array<double, 7> kKernel{
     {0.03, 0.10, 0.20, 0.34, 0.20, 0.10, 0.03}};
 
+// 从左/右边取一小段点做中值，估计“边缘基线”
+uint16_t edgeMedian(const uint16_t *data, std::size_t count, bool fromLeft) {
+  if (!data || count == 0)
+    return 0;
+
+  constexpr std::size_t kEdgeWindow = 32; // 可微调
+  const std::size_t len = std::min<std::size_t>(kEdgeWindow, count);
+
+  std::array<uint16_t, kEdgeWindow> buf{};
+  if (fromLeft) {
+    for (std::size_t i = 0; i < len; ++i)
+      buf[i] = data[i];
+  } else {
+    for (std::size_t i = 0; i < len; ++i)
+      buf[i] = data[count - len + i];
+  }
+
+  std::sort(buf.begin(), buf.begin() + len);
+
+  if ((len & 1u) != 0u) {
+    return buf[len / 2];
+  }
+  const uint32_t a = buf[len / 2 - 1];
+  const uint32_t b = buf[len / 2];
+  return static_cast<uint16_t>((a + b) / 2u);
+}
+
 } // namespace
 
 SignalAnalyzer::SignalAnalyzer() noexcept : m_algo(PeakAlgor::PCM_Peak) {
@@ -127,6 +154,20 @@ bool SignalAnalyzer::findPeaksPos(const uint8_t *samplesRaw,
       }
     }
 
+    // 如果峰顶是平顶，则把峰位置改成平顶中心
+    std::size_t leftFlat = maxIdx;
+    while (leftFlat > l && m_rawBuffer[leftFlat - 1] == maxVal) {
+      --leftFlat;
+    }
+
+    std::size_t rightFlat = maxIdx;
+    while (rightFlat < r && m_rawBuffer[rightFlat + 1] == maxVal) {
+      ++rightFlat;
+    }
+
+    maxIdx = (leftFlat + rightFlat) / 2;
+    w.peakIndex = maxIdx;
+
     w.peakIndex = maxIdx;
     w.peakValueRaw = maxVal;
     w.peakValueBL = 0;
@@ -202,6 +243,49 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
 
   // 1) 估计基线
   if (removeBaseline) {
+
+    // 1) 先看两端基线是否存在明显坡度
+    const uint16_t baseLeft =
+        edgeMedian(m_rawBuffer.data(), m_rawSize, /*fromLeft=*/true);
+    const uint16_t baseRight =
+        edgeMedian(m_rawBuffer.data(), m_rawSize, /*fromLeft=*/false);
+
+    const uint16_t diff = (baseLeft > baseRight) ? (baseLeft - baseRight)
+                                                 : (baseRight - baseLeft);
+
+    constexpr uint16_t kSlopeTolerance = 4; // 认为“近似水平”的阈值，可调
+
+    if (diff <= kSlopeTolerance) {
+      // ---- 基线近似水平：沿用原来的平坦基线算法 ----
+      m_baseline = baselineFromFlat(m_rawBuffer.data(), m_rawSize);
+      m_hasBaseline = true;
+
+      for (std::size_t i = 0; i < m_rawSize; ++i) {
+        const int v =
+            static_cast<int>(m_rawBuffer[i]) - static_cast<int>(m_baseline);
+        m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
+      }
+    } else {
+      // ---- 基线有明显坡度：用线性基线 baseLeft -> baseRight ----
+      m_baseline =
+          static_cast<uint16_t>((static_cast<uint32_t>(baseLeft) + baseRight) /
+                                2u); // 给外部一个代表值
+      m_hasBaseline = true;
+
+      const std::size_t n = m_rawSize;
+      for (std::size_t i = 0; i < n; ++i) {
+        double t = (n > 1) ? (static_cast<double>(i) / (n - 1)) : 0.0;
+        double b = static_cast<double>(baseLeft) +
+                   (static_cast<double>(baseRight) - baseLeft) * t;
+
+        int v =
+            static_cast<int>(m_rawBuffer[i]) - static_cast<int>(std::lround(b));
+        m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
+      }
+    }
+
+#if 0
+
     m_baseline = baselineFromFlat(m_rawBuffer.data(), m_rawSize);
     m_hasBaseline = true;
 
@@ -211,6 +295,8 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
           static_cast<int>(m_rawBuffer[i]) - static_cast<int>(m_baseline);
       m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
     }
+#endif
+
   } else {
     m_baseline = 0;
     m_hasBaseline = false;
@@ -395,17 +481,32 @@ void SignalAnalyzer::resetWindowsRuntime() {
   }
 }
 
-// 基线估计：扫描固定长度的小窗口，找“平坦段”的中值，再取这些中值的中位数
+// 只有接近全局最小值的平坦段才会被当成本底
 uint16_t SignalAnalyzer::baselineFromFlat(const uint16_t *data,
                                           std::size_t count) {
   if (!data || count == 0)
     return 0;
+
+  // 先求一遍全局 min / max，用于区分“低平本底”和“高平平顶”
+  uint16_t globalMin = std::numeric_limits<uint16_t>::max();
+  uint16_t globalMax = 0;
+  for (std::size_t i = 0; i < count; ++i) {
+    const uint16_t v = data[i];
+    if (v < globalMin)
+      globalMin = v;
+    if (v > globalMax)
+      globalMax = v;
+  }
 
   constexpr std::size_t kFlatWindow = 10;
   constexpr uint16_t kTolerance = 3;
 
   std::array<uint16_t, kMaxFlatSamples> flats{};
   std::size_t flatCount = 0;
+
+  // 只有在接近 globalMin 的平坦段才认为是本底
+  const uint16_t levelThreshold =
+      static_cast<uint16_t>(globalMin + (globalMax - globalMin) / 4u);
 
   for (std::size_t start = 0; start + kFlatWindow <= count;
        start += kFlatWindow) {
@@ -423,14 +524,16 @@ uint16_t SignalAnalyzer::baselineFromFlat(const uint16_t *data,
         maxVal = v;
     }
 
-    if (static_cast<uint16_t>(maxVal - minVal) <= kTolerance) {
+    // 既要平（max-min 小），也要“够低”（接近 globalMin）
+    if (static_cast<uint16_t>(maxVal - minVal) <= kTolerance &&
+        minVal <= levelThreshold) {
       const std::size_t mid = start + kFlatWindow / 2;
       flats[flatCount++] = data[mid];
     }
   }
 
   if (flatCount == 0) {
-    // 没有明显平坦段，就退化为前若干点的中值
+    // 没有明显平坦本底，就退化为前若干点的中值
     flatCount = std::min<std::size_t>(count, kMaxFlatSamples);
     for (std::size_t i = 0; i < flatCount; ++i) {
       flats[i] = data[i];
