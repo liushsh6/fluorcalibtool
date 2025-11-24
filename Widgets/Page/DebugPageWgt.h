@@ -65,6 +65,8 @@ private:
   void recomputeStatistics(); // 根据结果表刷新统计
 
   void applyPeakRangesToRawView();
+  void updateResultHeaderLabel(int row, const QString &label,
+                               bool adjustColumnWidth = false);
 
 private slots:
   // —— 交互 ——
@@ -102,6 +104,8 @@ private:
   QStandardItemModel *m_dataModel = nullptr;
   QStandardItemModel *m_resultModel = nullptr;
   QStandardItemModel *m_statisModel = nullptr;
+
+  bool m_loadingFormula = false; // 配置回灌时屏蔽公式联动
 
   // 数据处理
   int m_runTimes = 0;

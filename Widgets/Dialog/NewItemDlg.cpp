@@ -13,10 +13,13 @@ NewItemDlg::NewItemDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::NewItemDlg) {
   ui->setupUi(this);
 
-  QRegExp rx("^[A-Za-z0-9_-]+$");
-  ui->letBatch->setValidator(new QRegExpValidator(rx, this));
-  ui->letCode->setValidator(new QRegExpValidator(rx, this));
-  ui->letName->setValidator(new QRegExpValidator(rx, this));
+  QRegularExpression re(QStringLiteral("^[A-Za-z0-9_-]+$"),
+                        QRegularExpression::UseUnicodePropertiesOption);
+  QRegularExpression re_with_cn(QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
+                                QRegularExpression::UseUnicodePropertiesOption);
+  ui->letBatch->setValidator(new QRegularExpressionValidator(re, this));
+  ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
+  ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
 
   ui->detExpire->setDate(QDate::currentDate().addYears(2));
   ui->letBatch->setText(QDate::currentDate().toString("yyyyMMdd"));

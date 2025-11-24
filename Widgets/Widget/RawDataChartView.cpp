@@ -595,7 +595,7 @@ QPen RawDataChartView::borderPen(bool selected) const {
                                                    : QColor(220, 0, 0);
   base.setAlphaF(selected ? 0.9 : 0.6);
   QPen pen(base);
-  pen.setWidth(selected ? 2 : 1);
+  // pen.setWidth(selected ? 2 : 1);
   pen.setStyle(Qt::SolidLine);
   return pen;
 }

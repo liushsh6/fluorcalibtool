@@ -1,6 +1,7 @@
 ﻿#include "MeasPageWgt.h"
 
 #include <QFileDialog>
+#include <QHeaderView>
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
@@ -256,12 +257,14 @@ void MeasPageWgt::onSwitchRawData() {
   if (!subItem.isNull()) {
     const QString expr = mappedFormulaExpr(
         subItem->m_formulaType, subItem->m_p1, subItem->m_p2, subItem->m_p3);
-    m_resultModel->setHeaderData(0, Qt::Horizontal, expr);
-    m_statisModel->setHeaderData(0, Qt::Vertical, expr);
+    if (subItem->m_formulaType == FormulaType::P1OverP1PlusP2PlusP3) {
+      updateResultHeaderLabel(expr, true);
+    } else {
+      m_resultModel->setHeaderData(0, Qt::Horizontal, expr);
+    }
+
   } else {
-    // 兜底：没有子项时恢复成 "--"
     m_resultModel->setHeaderData(0, Qt::Horizontal, QStringLiteral("--"));
-    m_statisModel->setHeaderData(0, Qt::Vertical, QStringLiteral("--"));
   }
 
   // 移除老的数据
@@ -432,8 +435,8 @@ void MeasPageWgt::initModel() {
 
   // ui->tableViewData->horizontalHeader()->setSectionResizeMode(
   //     QHeaderView::ResizeToContents);
-  ui->tableViewResult->horizontalHeader()->setSectionResizeMode(
-      QHeaderView::Stretch);
+  // ui->tableViewResult->horizontalHeader()->setSectionResizeMode(
+  //     QHeaderView::Stretch);
   ui->tableViewStatis->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 
@@ -531,8 +534,7 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
 
   // 5) 根据 SubItem 的公式更新表头
   const QString formulaLabel = subItemFormulaLabel(subItem);
-  m_resultModel->setHeaderData(0, Qt::Horizontal, formulaLabel);
-  m_statisModel->setHeaderData(0, Qt::Vertical, formulaLabel);
+  updateResultHeaderLabel(formulaLabel);
 
   // 6) 取回“用于显示的信号”（是否去本底由 itemPtr->m_isRemoveBase 控制）
   uint16_t *signalPtr = nullptr;
@@ -595,6 +597,18 @@ QString MeasPageWgt::rawDataIndex(int subIndex, int sampIndex) {
     sampIndex = 0;
 
   return makeIndexKey(subIndex, sampIndex);
+}
+
+void MeasPageWgt::updateResultHeaderLabel(const QString &label,
+                                          bool adjustColumnWidth) {
+  const QString headerLabel =
+      label.isEmpty() ? QStringLiteral("--") : label.trimmed();
+
+  m_resultModel->setHeaderData(0, Qt::Horizontal, headerLabel);
+  m_statisModel->setHeaderData(0, Qt::Vertical, headerLabel);
+
+  if (adjustColumnWidth && ui && ui->tableViewResult)
+    ui->tableViewResult->resizeColumnToContents(0);
 }
 
 void MeasPageWgt::populateSubItemList(const ItemPtr &ptr, int defaultRow) {

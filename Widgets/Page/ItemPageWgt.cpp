@@ -545,6 +545,12 @@ bool ItemPageWgt::ensureValidOrWarn() {
     return false;
   }
 
+  // 4.子项目区间终点必须大于起点！
+  if (hasInvalidItemRange()) {
+    QMessageBox::warning(this, tr("提示"), tr("子项目区间终点必须大于起点！"));
+    return false;
+  }
+
   return true;
 }
 
@@ -585,6 +591,15 @@ bool ItemPageWgt::hasSampItemName() const {
   if (qx::dao::count<ItemPo>(query) > 1) {
     return true;
   }
+  return false;
+}
+
+bool ItemPageWgt::hasInvalidItemRange() const {
+  for (int i = 0; i < m_subItemWgtVect.size(); ++i) {
+    if (!m_subItemWgtVect[i]->rangeIsInvalid())
+      return true;
+  }
+
   return false;
 }
 

@@ -58,6 +58,8 @@ private:
   QString rawDataIndex(int si = -1, int st = -1);
   void populateSubItemList(const ItemPtr &ptr, int defaultRow = 0);
   void populateSampTypeList(const ItemPtr &ptr, int defaultRow = 0);
+  void updateResultHeaderLabel(const QString &label,
+                               bool adjustColumnWidth = false);
 
 private:
   Ui::MeasPageWgt *ui;

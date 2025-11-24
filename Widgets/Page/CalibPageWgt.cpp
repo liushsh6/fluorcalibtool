@@ -526,6 +526,15 @@ void CalibPageWgt::initModel() {
   ui->tableViewSolubility->setModel(m_solubilityModel);
   ui->tableViewSolubility->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
+  ui->tableViewSolubility->setItemDelegateForColumn(
+      0, delegate = new DoubleSpinBoxDelegate(6, this));
+  delegate->setRange(-1e9, 1e9);
+  ui->tableViewSolubility->setItemDelegateForColumn(
+      1, delegate = new DoubleSpinBoxDelegate(6, this));
+  delegate->setRange(-1e9, 1e9);
+  ui->tableViewSolubility->setItemDelegateForColumn(
+      2, delegate = new DoubleSpinBoxDelegate(6, this));
+  delegate->setRange(-1e9, 1e9);
 
   m_reactivityModel = new QStandardItemModel(16, 4, this);
   m_reactivityModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
@@ -535,6 +544,15 @@ void CalibPageWgt::initModel() {
   ui->tableViewReactivity->setModel(m_reactivityModel);
   ui->tableViewReactivity->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
+  ui->tableViewReactivity->setItemDelegateForColumn(
+      0, delegate = new DoubleSpinBoxDelegate(6, this));
+  delegate->setRange(-1e9, 1e9);
+  ui->tableViewReactivity->setItemDelegateForColumn(
+      1, delegate = new DoubleSpinBoxDelegate(6, this));
+  delegate->setRange(-1e9, 1e9);
+  ui->tableViewReactivity->setItemDelegateForColumn(
+      2, delegate = new DoubleSpinBoxDelegate(6, this));
+  delegate->setRange(-1e9, 1e9);
 
   installCopyShortcut(ui->tableViewCalib);
   installCopyShortcut(ui->tableViewVerify);

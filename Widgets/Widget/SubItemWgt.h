@@ -22,6 +22,8 @@ class SubItemWgt : public QWidget {
   RangePtrVect delRangeVect() { return m_delRangeVect; }
   void clearDelRangeVect() { m_delRangeVect.clear(); }
 
+  bool rangeIsInvalid() const;
+
  signals:
   void valueChange();
 

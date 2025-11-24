@@ -10,7 +10,6 @@ TcpSocket::TcpSocket(QObject *parent) : QObject{parent} {
   connect(m_socket, SIGNAL(errorOccurred(QAbstractSocket::SocketError)), this,
           SIGNAL(errorOccurred(QAbstractSocket::SocketError)));
 
-  m_timer.setInterval(3000);
   m_timer.setSingleShot(true);
   connect(&m_timer, SIGNAL(timeout()), this, SLOT(slotTimeout()));
 }
@@ -105,6 +104,8 @@ void TcpSocket::slotTimeout() { emit frameReady(DE_Timeout); }
 void TcpSocket::slotStateChanged(QAbstractSocket::SocketState sta) {
   if (QAbstractSocket::ConnectedState == sta) {
     m_isConnect = true;
+  } else if (QAbstractSocket::UnconnectedState == sta) {
+    m_isConnect = false;
   }
   emit stateChanged(sta);
 }

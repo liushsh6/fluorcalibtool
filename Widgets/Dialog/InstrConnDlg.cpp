@@ -23,8 +23,10 @@ void InstrConnDlg::showEvent(QShowEvent *e) {
 
   if (TcpSocket::instance().isConnection()) {
     ui->lblNetSta->setStyleSheet("background-color:green;border-radius:4px;");
+    ui->lblNetSta->setText(tr("仪器已连接"));
   } else {
     ui->lblNetSta->setStyleSheet("background-color:red;border-radius:4px;");
+    ui->lblNetSta->setText(tr("仪器未连接"));
   }
 
   QDialog::showEvent(e);

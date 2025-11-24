@@ -15,7 +15,7 @@ class SubItemWgt;
 class ItemPageWgt : public IPageWidget {
   Q_OBJECT
 
- public:
+public:
   explicit ItemPageWgt(QWidget *parent = nullptr);
   ~ItemPageWgt();
 
@@ -25,7 +25,7 @@ class ItemPageWgt : public IPageWidget {
   void save() override;
   void giveUp() override;
 
- private slots:
+private slots:
   void onPeakItemChanged(QStandardItem *item);
   void onSampTypeItemChanged(QStandardItem *item);
 
@@ -41,8 +41,8 @@ class ItemPageWgt : public IPageWidget {
 
   void on_btnDelSt_clicked();
 
- private:
- void initUi();
+private:
+  void initUi();
   void initTable();
 
   void bindUiToItem();
@@ -58,8 +58,9 @@ class ItemPageWgt : public IPageWidget {
   bool hasDuplicateSampType() const;
   bool hasInvalidPeakRange() const;
   bool hasSampItemName() const;
+  bool hasInvalidItemRange() const;
 
- private:
+private:
   Ui::ItemPageWgt *ui;
   QVector<SubItemWgt *> m_subItemWgtVect;
 
@@ -77,4 +78,4 @@ class ItemPageWgt : public IPageWidget {
   const int m_sampTypeMax = 6;
 };
 
-#endif  // ITEMPAGEWGT_H
+#endif // ITEMPAGEWGT_H

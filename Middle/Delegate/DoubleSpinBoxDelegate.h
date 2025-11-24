@@ -2,6 +2,7 @@
 #define DOUBLESPINBOXDELEGATE_H
 
 #include <QDoubleSpinBox>
+#include <QLocale>
 #include <QStyledItemDelegate>
 
 class DoubleSpinBoxDelegate : public QStyledItemDelegate {
@@ -20,6 +21,9 @@ class DoubleSpinBoxDelegate : public QStyledItemDelegate {
 
   void setModelData(QWidget *editor, QAbstractItemModel *model,
                     const QModelIndex &index) const override;
+
+  QString displayText(const QVariant &value,
+                      const QLocale &locale) const override;
 
  private:
   int m_decimals;

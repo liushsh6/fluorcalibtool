@@ -198,17 +198,17 @@
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="374"/>
         <source>继续拟合</source>
-        <translation>Continue fit</translation>
+        <translation>Continue</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="376"/>
         <source>放弃更改</source>
-        <translation>Discard changes</translation>
+        <translation>Discard</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="378"/>
         <source>保存更改</source>
-        <translation>Save changes</translation>
+        <translation>Save</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/CalibPageWgt.cpp" line="491"/>
@@ -679,7 +679,7 @@
     <name>DebugPageWgt</name>
     <message>
         <location filename="../../Widgets/Page/DebugPageWgt.ui" line="26"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="703"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="725"/>
         <source>原始数据</source>
         <translation>Raw data</translation>
     </message>
@@ -709,213 +709,213 @@
         <translation>Peak count:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="103"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="106"/>
         <source>0. 峰值法</source>
         <translation>0. Peak height</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="108"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="111"/>
         <source>1. 全面积法</source>
         <translation>1. Full area</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="113"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="116"/>
         <source>2. 半高面积法</source>
         <translation>2. Half-height area</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="121"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="124"/>
         <source>去本底</source>
         <translation>Remove baseline</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="148"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="151"/>
         <source>公式设置</source>
         <translation>Formula settings</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="157"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="160"/>
         <source>新增公式</source>
         <translation>Add formula</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="164"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="167"/>
         <source>删除尾行</source>
         <translation>Delete last row</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="175"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="178"/>
         <source>间隔时间：</source>
         <translation>Interval:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="182"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="185"/>
         <source> 重复次数：</source>
         <translation>Repeat count:</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="214"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="741"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="217"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="763"/>
         <source>统计结果</source>
         <translation>Statistics</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="227"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="230"/>
         <source>计算</source>
         <translation>Calculate</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="245"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="248"/>
         <source>测量数据</source>
         <translation>Measurement data</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="276"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="279"/>
         <source>导出为表格</source>
         <translation>Export as table</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="296"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="299"/>
         <source>删除选中</source>
         <translation>Delete selected</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="319"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.ui" line="322"/>
         <source>清除全部</source>
         <translation>Clear all</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="278"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="287"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="309"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="313"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="492"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="508"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="292"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="302"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="325"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="330"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="513"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="529"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="278"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="292"/>
         <source>仪器回复错误！</source>
         <translation>Instrument reply error!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="287"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="302"/>
         <source>数据长度异常</source>
         <translation>Data length error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="309"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="325"/>
         <source>峰位计算失败</source>
         <translation>Peak position calc failed</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="313"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="330"/>
         <source>峰结果计算失败</source>
         <translation>Peak result calc failed</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="373"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="595"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="928"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="390"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="616"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="967"/>
         <source>平均值</source>
         <translation>Mean</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="373"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="595"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="928"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="390"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="616"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="967"/>
         <source>标准差</source>
         <translation>SD</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="373"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="595"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="928"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="390"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="616"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="967"/>
         <source>变异系数</source>
         <translation>CV</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="416"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="744"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="437"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="766"/>
         <source>公式</source>
         <translation>Formula</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="493"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="514"/>
         <source>未连接到仪器！请点击右下角红色方块去连接设备</source>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="508"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="529"/>
         <source>帧错误</source>
         <translation>Frame error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="532"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="553"/>
         <source>起点</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="533"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="554"/>
         <source>终点</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="534"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="555"/>
         <source>取值</source>
         <translation>Value</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="628"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="650"/>
         <source>你真的要删除选中行的数据吗?</source>
         <translation>Delete selected rows?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="656"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="678"/>
         <source>你真的要删除当前表格的全部数据吗?</source>
         <translation>Delete all data in table?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="672"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="686"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="760"/>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="796"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="694"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="708"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="782"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="818"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="672"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="694"/>
         <source>当前没有数据可以导出！</source>
         <translation>No data to export!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="680"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="702"/>
         <source>导出</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="686"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="708"/>
         <source>无法写入文件</source>
         <translation>Cannot write file</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="706"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="728"/>
         <source>测次\点位</source>
         <translation>Run\Point</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="723"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="745"/>
         <source>结果</source>
         <translation>Result</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="760"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="782"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="796"/>
+        <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="818"/>
         <source>至少保留一条公式</source>
         <translation>Keep at least one formula</translation>
     </message>
@@ -1654,6 +1654,7 @@
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="531"/>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="537"/>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="543"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="550"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
@@ -1665,17 +1666,17 @@
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="86"/>
         <source>继续编辑</source>
-        <translation>Continue edit</translation>
+        <translation>Continue</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="88"/>
         <source>放弃更改</source>
-        <translation>Discard changes</translation>
+        <translation>Discard</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="90"/>
         <source>保存更改</source>
-        <translation>Save changes</translation>
+        <translation>Save</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="388"/>
@@ -1796,6 +1797,11 @@
         <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="544"/>
         <source>注意项目名称、项目代号和试剂批号！！</source>
         <translation>Check item name, code and reagent lot!!</translation>
+    </message>
+    <message>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="550"/>
+        <source>子项目区间终点必须大于起点！</source>
+        <translation type="unfinished">Sub-Item range end must &gt; start!</translation>
     </message>
 </context>
 <context>
@@ -2000,7 +2006,7 @@
     <name>MeasPageWgt</name>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.ui" line="26"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="985"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="995"/>
         <source>原始数据</source>
         <translation>Raw data</translation>
     </message>
@@ -2090,160 +2096,160 @@
         <translation>Test</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="185"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="822"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="827"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="914"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="186"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="832"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="837"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="924"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="186"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="187"/>
         <source>是否保存更改？</source>
         <translation>Save changes?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="189"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="190"/>
         <source>继续实验</source>
-        <translation>Continue experiment</translation>
+        <translation>Continue</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="191"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="192"/>
         <source>放弃更改</source>
-        <translation>Discard changes</translation>
+        <translation>Discard</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="193"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="194"/>
         <source>保存更改</source>
-        <translation>Save changes</translation>
+        <translation>Save</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="245"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="908"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="246"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="918"/>
         <source>错误</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="245"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="246"/>
         <source>数据库错误！</source>
         <translation>Database error!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="353"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="362"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="368"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="630"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="352"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="361"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="367"/>
         <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="640"/>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="653"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="650"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="663"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="353"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="352"/>
         <source>仪器回复错误！</source>
         <translation>Instrument reply error!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="362"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="361"/>
         <source>数据长度异常</source>
         <translation>Data length error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="368"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="367"/>
         <source>采样点数为0</source>
         <translation>Sample points = 0</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="431"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="430"/>
         <source>平均值</source>
         <translation>Mean</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="431"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="430"/>
         <source>标准差</source>
         <translation>SD</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="431"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="430"/>
         <source>变异系数</source>
         <translation>CV</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="631"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="641"/>
         <source>未连接到仪器！请点击右下角红色方块去连接设备</source>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="640"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="650"/>
         <source>项目信息为空</source>
         <translation>Item info empty</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="653"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="663"/>
         <source>帧错误</source>
         <translation>Frame error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="664"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="674"/>
         <source>你真的要删除当前表格的全部数据吗?</source>
         <translation>Delete all data in table?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="692"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="702"/>
         <source>你真的要删除选中行的数据吗?</source>
         <translation>Delete selected rows?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="732"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="742"/>
         <source>你真的要删除项目的所有实验数据吗?</source>
         <translation>Delete all experiment data for this item?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="822"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="832"/>
         <source>请先保存数据后再去拟合！</source>
         <translation>Please save data before fitting!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="827"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="837"/>
         <source>是否执行操作，执行后会覆盖原有的拟合数据</source>
         <translation>Proceed? This will overwrite existing fit data.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="902"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="912"/>
         <source>fluor_measure_table.csv</source>
         <translation>fluor_measure_table.csv</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="908"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="918"/>
         <source>项目数据为空，无法导出！</source>
         <translation>Item data empty, cannot export!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="914"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="924"/>
         <source>当前没有数据可以导出！</source>
         <translation>No data to export!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="984"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="994"/>
         <source>溶液%1</source>
         <translation>Solution %1</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1040"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1050"/>
         <source>计算结果
 ,</source>
         <translation>Result
 ,</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1060"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1070"/>
         <source>统计结果
 ,</source>
         <translation>Statistics
 ,</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1061"/>
+        <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1071"/>
         <source>项目,平均值,标准差,变异系数
 </source>
         <translation>Item,Mean,SD,CV
@@ -2318,22 +2324,22 @@
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="84"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="87"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="84"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="87"/>
         <source>存在空字段</source>
         <translation>Some fields are empty</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="98"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="101"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="98"/>
+        <location filename="../../Widgets/Dialog/NewItemDlg.cpp" line="101"/>
         <source>项目已存在！！</source>
         <translation>Item already exists!!</translation>
     </message>
@@ -2392,7 +2398,7 @@
         <translation>Ad Value</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Widget/RawDataChartView.cpp" line="456"/>
+        <location filename="../../Widgets/Widget/RawDataChartView.cpp" line="459"/>
         <source>x = %1
 y = %2</source>
         <translation type="unfinished"></translation>

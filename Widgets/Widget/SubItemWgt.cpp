@@ -200,3 +200,16 @@ void SubItemWgt::on_btnMinus_clicked() {
   ui->tableVRange->setRowHidden(m_ptr->m_rangePtrVect.size(), true);
   emit valueChange();
 }
+
+bool SubItemWgt::rangeIsInvalid() const {
+  for (int i = 0; i < m_ptr->m_rangePtrVect.size(); i++) {
+    // LOG_DEBUG << "---" << m_ptr->m_rangePtrVect[i]->m_minValue
+    //           << m_ptr->m_rangePtrVect[i]->m_maxValue;
+
+    if (m_ptr->m_rangePtrVect[i]->m_minValue >=
+        m_ptr->m_rangePtrVect[i]->m_maxValue)
+      return false;
+  }
+
+  return true;
+}
