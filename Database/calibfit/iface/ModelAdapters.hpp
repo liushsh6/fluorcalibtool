@@ -13,6 +13,10 @@
 #include "ModelFactory.hpp"
 #include "fitting.pb.h"
 
+#ifdef GetMessage
+#undef GetMessage
+#endif
+
 namespace calibfit {
 
 // ------------------------------------------------------------
