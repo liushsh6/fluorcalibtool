@@ -202,6 +202,9 @@ void SubItemWgt::on_btnMinus_clicked() {
 }
 
 bool SubItemWgt::rangeIsInvalid() const {
+  if (m_ptr.isNull())
+    return true; // 没有绑定子项目时跳过校验
+
   for (int i = 0; i < m_ptr->m_rangePtrVect.size(); i++) {
     // LOG_DEBUG << "---" << m_ptr->m_rangePtrVect[i]->m_minValue
     //           << m_ptr->m_rangePtrVect[i]->m_maxValue;

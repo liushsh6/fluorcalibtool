@@ -595,7 +595,8 @@ bool ItemPageWgt::hasSampItemName() const {
 }
 
 bool ItemPageWgt::hasInvalidItemRange() const {
-  for (int i = 0; i < m_subItemWgtVect.size(); ++i) {
+  const int activeSubCount = ui->tabWidget->count();
+  for (int i = 0; i < activeSubCount && i < m_subItemWgtVect.size(); ++i) {
     if (!m_subItemWgtVect[i]->rangeIsInvalid())
       return true;
   }
