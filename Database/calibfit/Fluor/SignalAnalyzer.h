@@ -88,9 +88,14 @@ private:
   void resetSignal();
   void resetWindowsRuntime();
 
+  // 统一的“在 m_rawBuffer 上找所有窗口的峰”的实现
+  bool findPeaksOnRawBuffer();
+
+  // 基线估计 & 采样访问
   static uint16_t baselineFromFlat(const uint16_t *data, std::size_t count);
   double sampleAt(std::size_t index, bool removeBaseline) const;
 
+  // 各种峰值算法
   double peakMethod(const Window &w, bool removeBaseline) const;
   double areaMethod(const Window &w, bool removeBaseline) const;
   double halfAreaMethod(const Window &w, bool removeBaseline) const;

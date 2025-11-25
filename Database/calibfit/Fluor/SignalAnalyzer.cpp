@@ -102,6 +102,66 @@ bool SignalAnalyzer::loadSamples(const T *src, std::size_t count) {
   return true;
 }
 
+// === 在 m_rawBuffer 上根据各个窗口找峰（支持平顶峰）===
+bool SignalAnalyzer::findPeaksOnRawBuffer() {
+  bool anyPeak = false;
+
+  for (auto &w : m_windows) {
+    if (!w.valid)
+      continue;
+
+    if (m_rawSize == 0) {
+      w.peakIndex = 0;
+      w.peakValueRaw = 0;
+      w.peakValueBL = 0;
+      w.resultRaw = 0.0;
+      w.resultBL = 0.0;
+      continue;
+    }
+
+    std::size_t l = std::min<std::size_t>(w.start, m_rawSize - 1);
+    std::size_t r = std::min<std::size_t>(w.end, m_rawSize - 1);
+    if (l > r)
+      std::swap(l, r);
+
+    uint16_t maxVal = 0;
+    std::size_t maxIdx = l;
+
+    // 1) 先在窗口内找到最大值
+    for (std::size_t i = l; i <= r; ++i) {
+      const uint16_t v = m_rawBuffer[i];
+      if (i == l || v > maxVal) {
+        maxVal = v;
+        maxIdx = i;
+      }
+    }
+
+    // 2) 如果峰顶是平顶，向左右扩展，取平顶中点作为峰位置
+    std::size_t leftFlat = maxIdx;
+    while (leftFlat > l && m_rawBuffer[leftFlat - 1] == maxVal) {
+      --leftFlat;
+    }
+
+    std::size_t rightFlat = maxIdx;
+    while (rightFlat < r && m_rawBuffer[rightFlat + 1] == maxVal) {
+      ++rightFlat;
+    }
+
+    maxIdx = (leftFlat + rightFlat) / 2;
+
+    w.peakIndex = maxIdx;
+    w.peakValueRaw = maxVal;
+    w.peakValueBL = 0;
+    w.resultRaw = 0.0;
+    w.resultBL = 0.0;
+
+    anyPeak = true;
+  }
+
+  return anyPeak;
+}
+
+// === 找峰Pos：uint8_t 原始字节流版本 ===
 bool SignalAnalyzer::findPeaksPos(const uint8_t *samplesRaw,
                                   std::size_t byteCount) {
   // 至少要有 2 个字节才能组成一个 16bit 采样
@@ -124,58 +184,7 @@ bool SignalAnalyzer::findPeaksPos(const uint8_t *samplesRaw,
   if (!loadSamples(samples.data(), sampleCnt))
     return false;
 
-  // ===== 下面保持和 uint16_t 版本一致的找峰逻辑 =====
-
-  bool anyPeak = false;
-  for (auto &w : m_windows) {
-    if (!w.valid)
-      continue;
-    if (m_rawSize == 0) {
-      w.peakIndex = 0;
-      w.peakValueRaw = 0;
-      w.peakValueBL = 0;
-      w.resultRaw = 0.0;
-      w.resultBL = 0.0;
-      continue;
-    }
-
-    std::size_t l = std::min<std::size_t>(w.start, m_rawSize - 1);
-    std::size_t r = std::min<std::size_t>(w.end, m_rawSize - 1);
-    if (l > r)
-      std::swap(l, r);
-
-    uint16_t maxVal = 0;
-    std::size_t maxIdx = l;
-    for (std::size_t i = l; i <= r; ++i) {
-      const uint16_t v = m_rawBuffer[i];
-      if (i == l || v > maxVal) {
-        maxVal = v;
-        maxIdx = i;
-      }
-    }
-
-    // 如果峰顶是平顶，则把峰位置改成平顶中心
-    std::size_t leftFlat = maxIdx;
-    while (leftFlat > l && m_rawBuffer[leftFlat - 1] == maxVal) {
-      --leftFlat;
-    }
-
-    std::size_t rightFlat = maxIdx;
-    while (rightFlat < r && m_rawBuffer[rightFlat + 1] == maxVal) {
-      ++rightFlat;
-    }
-
-    maxIdx = (leftFlat + rightFlat) / 2;
-    w.peakIndex = maxIdx;
-
-    w.peakIndex = maxIdx;
-    w.peakValueRaw = maxVal;
-    w.peakValueBL = 0;
-    w.resultRaw = 0.0;
-    w.resultBL = 0.0;
-
-    anyPeak = true;
-  }
+  bool anyPeak = findPeaksOnRawBuffer();
 
   // 每次重新找位置后，之前的 baseline 配置失效
   m_baseline = 0;
@@ -185,46 +194,12 @@ bool SignalAnalyzer::findPeaksPos(const uint8_t *samplesRaw,
   return anyPeak;
 }
 
+// === 找峰Pos：uint16_t 数组版本（同样支持平顶峰）===
 bool SignalAnalyzer::findPeaksPos(const uint16_t *samples, std::size_t count) {
   if (!loadSamples(samples, count))
     return false;
 
-  bool anyPeak = false;
-  for (auto &w : m_windows) {
-    if (!w.valid)
-      continue;
-    if (m_rawSize == 0) {
-      w.peakIndex = 0;
-      w.peakValueRaw = 0;
-      w.peakValueBL = 0;
-      w.resultRaw = 0.0;
-      w.resultBL = 0.0;
-      continue;
-    }
-
-    std::size_t l = std::min<std::size_t>(w.start, m_rawSize - 1);
-    std::size_t r = std::min<std::size_t>(w.end, m_rawSize - 1);
-    if (l > r)
-      std::swap(l, r);
-
-    uint16_t maxVal = 0;
-    std::size_t maxIdx = l;
-    for (std::size_t i = l; i <= r; ++i) {
-      const uint16_t v = m_rawBuffer[i];
-      if (i == l || v > maxVal) {
-        maxVal = v;
-        maxIdx = i;
-      }
-    }
-
-    w.peakIndex = maxIdx;
-    w.peakValueRaw = maxVal;
-    w.peakValueBL = 0;
-    w.resultRaw = 0.0;
-    w.resultBL = 0.0;
-
-    anyPeak = true;
-  }
+  bool anyPeak = findPeaksOnRawBuffer();
 
   m_baseline = 0;
   m_hasBaseline = false;
@@ -244,7 +219,7 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
   // 1) 估计基线
   if (removeBaseline) {
 
-    // 1) 先看两端基线是否存在明显坡度
+    // 1.1 先看两端基线是否存在明显坡度
     const uint16_t baseLeft =
         edgeMedian(m_rawBuffer.data(), m_rawSize, /*fromLeft=*/true);
     const uint16_t baseRight =
@@ -256,7 +231,7 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
     constexpr uint16_t kSlopeTolerance = 4; // 认为“近似水平”的阈值，可调
 
     if (diff <= kSlopeTolerance) {
-      // ---- 基线近似水平：沿用原来的平坦基线算法 ----
+      // ---- 基线近似水平：沿用平坦段本底算法 ----
       m_baseline = baselineFromFlat(m_rawBuffer.data(), m_rawSize);
       m_hasBaseline = true;
 
@@ -274,28 +249,17 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
 
       const std::size_t n = m_rawSize;
       for (std::size_t i = 0; i < n; ++i) {
-        double t = (n > 1) ? (static_cast<double>(i) / (n - 1)) : 0.0;
-        double b = static_cast<double>(baseLeft) +
-                   (static_cast<double>(baseRight) - baseLeft) * t;
+        const double t =
+            (n > 1) ? (static_cast<double>(i) / static_cast<double>(n - 1))
+                    : 0.0;
+        const double b = static_cast<double>(baseLeft) +
+                         (static_cast<double>(baseRight) - baseLeft) * t;
 
-        int v =
+        const int v =
             static_cast<int>(m_rawBuffer[i]) - static_cast<int>(std::lround(b));
         m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
       }
     }
-
-#if 0
-
-    m_baseline = baselineFromFlat(m_rawBuffer.data(), m_rawSize);
-    m_hasBaseline = true;
-
-    // 生成去本底信号（截断到 >= 0）
-    for (std::size_t i = 0; i < m_rawSize; ++i) {
-      const int v =
-          static_cast<int>(m_rawBuffer[i]) - static_cast<int>(m_baseline);
-      m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
-    }
-#endif
 
   } else {
     m_baseline = 0;
