@@ -102,7 +102,6 @@ bool SignalAnalyzer::loadSamples(const T *src, std::size_t count) {
   return true;
 }
 
-// === 在 m_rawBuffer 上根据各个窗口找峰（支持平顶峰）===
 bool SignalAnalyzer::findPeaksOnRawBuffer() {
   bool anyPeak = false;
 
@@ -136,7 +135,17 @@ bool SignalAnalyzer::findPeaksOnRawBuffer() {
       }
     }
 
-    // 2) 如果峰顶是平顶，向左右扩展，取平顶中点作为峰位置
+    // 如果整段数据全是 0，就直接认为没有峰
+    if (maxVal == 0) {
+      w.peakIndex = 0;
+      w.peakValueRaw = 0;
+      w.peakValueBL = 0;
+      w.resultRaw = 0.0;
+      w.resultBL = 0.0;
+      continue;
+    }
+
+    // 2) 处理平顶峰：向左右扩展，把所有等于 maxVal 的点找出来
     std::size_t leftFlat = maxIdx;
     while (leftFlat > l && m_rawBuffer[leftFlat - 1] == maxVal) {
       --leftFlat;
@@ -147,8 +156,41 @@ bool SignalAnalyzer::findPeaksOnRawBuffer() {
       ++rightFlat;
     }
 
+    // 取平顶区间的中心作为最终峰位置
     maxIdx = (leftFlat + rightFlat) / 2;
 
+    // ========= 方案 C：梯度 / 振幅过滤噪声峰 =========
+    constexpr std::size_t kGradSpan = 3; // 峰顶左右各看 3 个点
+    constexpr uint16_t kMinSlope = 10; // 峰顶相对于左右至少高出 10 AD
+    constexpr uint16_t kMinAmplitude = 20; // 峰顶整体振幅至少 20 AD
+
+    std::size_t leftIdx = (maxIdx > kGradSpan) ? (maxIdx - kGradSpan) : l;
+    if (leftIdx < l)
+      leftIdx = l;
+
+    std::size_t rightIdx = std::min<std::size_t>(maxIdx + kGradSpan, r);
+
+    const uint16_t leftVal = m_rawBuffer[leftIdx];
+    const uint16_t rightVal = m_rawBuffer[rightIdx];
+
+    const int leftDiff = static_cast<int>(maxVal) - static_cast<int>(leftVal);
+    const int rightDiff = static_cast<int>(maxVal) - static_cast<int>(rightVal);
+    const uint16_t amplitude =
+        static_cast<uint16_t>(maxVal - std::min<uint16_t>(leftVal, rightVal));
+
+    // 左右都要有明显“上坡 / 下坡”，且总体振幅要够大，否则认为是噪声
+    if (leftDiff < static_cast<int>(kMinSlope) ||
+        rightDiff < static_cast<int>(kMinSlope) || amplitude < kMinAmplitude) {
+      // 标记为“无可靠峰”
+      w.peakIndex = 0;
+      w.peakValueRaw = 0;
+      w.peakValueBL = 0;
+      w.resultRaw = 0.0;
+      w.resultBL = 0.0;
+      continue;
+    }
+
+    // 通过梯度过滤，认定为有效峰
     w.peakIndex = maxIdx;
     w.peakValueRaw = maxVal;
     w.peakValueBL = 0;
@@ -216,32 +258,104 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
   m_algo = algo;
   m_lastRemoveBL = removeBaseline;
 
-  // 1) 估计基线
   if (removeBaseline) {
-
-    // 1.1 先看两端基线是否存在明显坡度
+    // === 1) 先根据两端中值判断是否有明显坡度 ===
     const uint16_t baseLeft =
         edgeMedian(m_rawBuffer.data(), m_rawSize, /*fromLeft=*/true);
     const uint16_t baseRight =
         edgeMedian(m_rawBuffer.data(), m_rawSize, /*fromLeft=*/false);
 
-    const uint16_t diff = (baseLeft > baseRight) ? (baseLeft - baseRight)
-                                                 : (baseRight - baseLeft);
+    const uint16_t diff = (baseLeft > baseRight)
+                              ? static_cast<uint16_t>(baseLeft - baseRight)
+                              : static_cast<uint16_t>(baseRight - baseLeft);
 
-    constexpr uint16_t kSlopeTolerance = 4; // 认为“近似水平”的阈值，可调
+    constexpr uint16_t kSlopeTolerance = 4; // 认为“近似水平”的阈值
 
     if (diff <= kSlopeTolerance) {
-      // ---- 基线近似水平：沿用平坦段本底算法 ----
-      m_baseline = baselineFromFlat(m_rawBuffer.data(), m_rawSize);
-      m_hasBaseline = true;
+      // ========= 近似水平基线：排除峰区 + 低分位数估计 =========
 
+      // 1) 先算全局 min/max（用于保护）
+      uint16_t globalMin = std::numeric_limits<uint16_t>::max();
+      uint16_t globalMax = 0;
+      for (std::size_t i = 0; i < m_rawSize; ++i) {
+        const uint16_t v = m_rawBuffer[i];
+        if (v < globalMin)
+          globalMin = v;
+        if (v > globalMax)
+          globalMax = v;
+      }
+
+      // 2) 收集“非峰区”的候选样本
+      std::vector<uint16_t> candidates;
+      candidates.reserve(m_rawSize);
+
+      auto isInPeakRegion = [this](std::size_t idx) -> bool {
+        if (idx >= m_rawSize)
+          return false;
+        // 峰区前后各留 margin，防止吃掉峰肩
+        constexpr std::size_t kMargin = 10;
+        for (const auto &win : m_windows) {
+          if (!win.valid)
+            continue;
+          std::size_t l = (win.start > kMargin) ? (win.start - kMargin) : 0;
+          std::size_t r =
+              std::min<std::size_t>(win.end + kMargin, m_rawSize - 1);
+          if (idx >= l && idx <= r)
+            return true;
+        }
+        return false;
+      };
+
+      for (std::size_t i = 0; i < m_rawSize; ++i) {
+        if (isInPeakRegion(i))
+          continue; // 不要峰区附近的点
+        candidates.push_back(m_rawBuffer[i]);
+      }
+
+      // 如果非峰区样本太少，就退化为全局所有点
+      if (candidates.size() < 20) {
+        candidates.clear();
+        candidates.reserve(m_rawSize);
+        for (std::size_t i = 0; i < m_rawSize; ++i) {
+          candidates.push_back(m_rawBuffer[i]);
+        }
+      }
+
+      if (candidates.empty()) {
+        // 极端情况，实在没得选，就用 globalMin
+        m_baseline = globalMin;
+        m_hasBaseline = true;
+      } else {
+        // 3) 使用“较低部分”的分位数作为基线（例如 10% 分位数）
+        std::sort(candidates.begin(), candidates.end());
+        const std::size_t n = candidates.size();
+        std::size_t qIndex =
+            static_cast<std::size_t>(static_cast<double>(n) * 0.10);
+        if (qIndex >= n)
+          qIndex = n - 1;
+
+        uint16_t baseline = candidates[qIndex];
+
+        // 防止分位数太高，接近 globalMax
+        if (baseline >
+            static_cast<uint16_t>(globalMin + (globalMax - globalMin) / 2u)) {
+          baseline =
+              static_cast<uint16_t>(globalMin + (globalMax - globalMin) / 4u);
+        }
+
+        m_baseline = baseline;
+        m_hasBaseline = true;
+      }
+
+      // 4) 按基线做去本底（负数截断为 0）
       for (std::size_t i = 0; i < m_rawSize; ++i) {
         const int v =
             static_cast<int>(m_rawBuffer[i]) - static_cast<int>(m_baseline);
         m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
       }
+
     } else {
-      // ---- 基线有明显坡度：用线性基线 baseLeft -> baseRight ----
+      // ========= 有明显坡度：仍然用线性基线 baseLeft -> baseRight =========
       m_baseline =
           static_cast<uint16_t>((static_cast<uint32_t>(baseLeft) + baseRight) /
                                 2u); // 给外部一个代表值
@@ -262,12 +376,14 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
     }
 
   } else {
+    // 不去本底：直接用原始信号
     m_baseline = 0;
     m_hasBaseline = false;
     std::fill(m_blBuffer.begin(), m_blBuffer.end(), 0);
   }
 
-  // 2) 根据算法计算各峰结果（Raw / 去本底）
+  // === 2) 根据算法计算各峰结果（Raw / 去本底）===
+
   for (auto &w : m_windows) {
     if (!w.valid)
       continue;
@@ -278,7 +394,7 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
       continue;
     }
 
-    // Raw
+    // Raw 结果
     switch (m_algo) {
     case PeakAlgor::PCM_Peak:
       w.resultRaw = peakMethod(w, /*removeBaseline=*/false);
@@ -294,7 +410,7 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
       break;
     }
 
-    // 去本底
+    // 去本底结果
     if (removeBaseline && m_hasBaseline) {
       switch (m_algo) {
       case PeakAlgor::PCM_Peak:
