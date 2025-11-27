@@ -3,9 +3,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include "PoDef.h"
-#include "item.pb.h"
 
 // 最大峰个数（X1~X4）
 const std::size_t kMaxPeaks = 4;
@@ -53,13 +53,6 @@ public:
   std::size_t peakNumber() const;
   uint16_t baselineValue() const;
 
-  // ==== 组内“本底对齐”工具（可选，用于同溶度多条曲线）====
-  // curves: 每条曲线一个 std::vector<uint16_t>，长度一致
-  // peaks:  与 setPeakInfo 一致的峰区配置，用于排除峰区
-  static void unifyBaselineForGroup(std::vector<std::vector<uint16_t>> &curves,
-                                    const std::vector<PeakInfo> &peaks,
-                                    std::size_t margin = 10);
-
 private:
   struct Window {
     bool valid = false;
@@ -90,19 +83,14 @@ private:
   void resetSignal();
   void resetWindowsRuntime();
 
-  // 在 m_rawBuffer 上根据窗口找峰（支持平顶峰）
-  bool findPeaksOnRawBuffer();
-
   // 基线估计 & 采样访问
   static uint16_t baselineFromFlat(const uint16_t *data, std::size_t count);
-  uint16_t estimateBaselineNonPeak() const; // ★ 新增：排除峰区的基线估计
+
   double sampleAt(std::size_t index, bool removeBaseline) const;
 
-  // 各种峰值算法
   double peakMethod(const Window &w, bool removeBaseline) const;
   double areaMethod(const Window &w, bool removeBaseline) const;
   double halfAreaMethod(const Window &w, bool removeBaseline) const;
-
   double convolve(std::size_t center, std::size_t radius,
                   bool removeBaseline) const;
 
@@ -119,5 +107,4 @@ private:
   std::size_t m_rawSize = 0;
   uint16_t m_baseline = 0;
   bool m_hasBaseline = false;
-  bool m_lastRemoveBL = false;
 };
