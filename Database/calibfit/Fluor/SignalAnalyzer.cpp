@@ -222,30 +222,66 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
   if (m_rawSize == 0 || m_peakCount == 0)
     return false;
 
-  m_algo = algo;
-  m_hasBaseline = removeBaseline;
-
-  // 1) 估计基线
-  if (removeBaseline) {
-    m_baseline = baselineFromFlat(m_rawBuffer.data(), m_rawSize);
-    m_hasBaseline = true;
-
-    // 生成去本底信号（截断到 >= 0）
-    for (std::size_t i = 0; i < m_rawSize; ++i) {
-      const int v =
-          static_cast<int>(m_rawBuffer[i]) - static_cast<int>(m_baseline);
-      m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
-    }
-  } else {
-    m_baseline = 0;
-    m_hasBaseline = false;
-    std::fill(m_blBuffer.begin(), m_blBuffer.end(), 0);
+  switch (algo) {
+  case PeakAlgor::PCM_Peak:
+  case PeakAlgor::PCM_Area:
+  case PeakAlgor::PCM_HalfArea:
+    m_algo = algo;
+    break;
+  default:
+    m_algo = PeakAlgor::PCM_Peak;
+    break;
   }
 
-  // 2) 根据算法计算各峰结果（Raw / 去本底）
+  // 1) 去本底缓冲：默认全部为 0（区间外显示为 0）
+  std::fill(m_blBuffer.begin(), m_blBuffer.end(), 0);
+
+  m_baseline = 0;
+  m_hasBaseline = removeBaseline;
+
+  if (removeBaseline) {
+    for (auto &w : m_windows) {
+      if (!w.valid)
+        continue;
+
+      std::size_t l = w.start, r = w.end;
+      if (l > r)
+        std::swap(l, r);
+      if (l >= m_rawSize) {
+        w.baseline = 0;
+        w.hasBaseline = false;
+        continue;
+      }
+      r = std::min<std::size_t>(r, m_rawSize - 1);
+
+      const std::size_t len = (r >= l) ? (r - l + 1) : 0;
+      if (len == 0) {
+        w.baseline = 0;
+        w.hasBaseline = false;
+        continue;
+      }
+
+      const uint16_t B = baselineFromFlat(m_rawBuffer.data() + l, len);
+      w.baseline = B;
+      w.hasBaseline = true;
+
+      for (std::size_t i = l; i <= r; ++i) {
+        const int v = static_cast<int>(m_rawBuffer[i]) - static_cast<int>(B);
+        m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
+      }
+    }
+  } else {
+    for (auto &w : m_windows) {
+      w.baseline = 0;
+      w.hasBaseline = false;
+    }
+  }
+
+  // 3) 根据算法计算各峰结果（Raw / 去本底）
   for (auto &w : m_windows) {
     if (!w.valid)
       continue;
+
     if (w.peakIndex >= m_rawSize) {
       w.resultRaw = 0.0;
       w.resultBL = 0.0;
@@ -269,8 +305,8 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algo, bool removeBaseline) {
       break;
     }
 
-    // 去本底
-    if (removeBaseline && m_hasBaseline) {
+    // 去本底（注意：现在是“窗口级本底”，因此以 w.hasBaseline 为准）
+    if (removeBaseline && m_hasBaseline && w.hasBaseline) {
       switch (m_algo) {
       case PeakAlgor::PCM_Peak:
         w.resultBL = peakMethod(w, /*removeBaseline=*/true);
@@ -365,6 +401,13 @@ double SignalAnalyzer::peakResultBy(PeakType x) const {
     return 0.0;
 
   return m_hasBaseline ? w->resultBL : w->resultRaw;
+}
+
+uint16_t SignalAnalyzer::baselineValueBy(PeakType x) const {
+  const Window *w = windowBy(x);
+  if (!w || !w->hasBaseline)
+    return 0;
+  return w->baseline;
 }
 
 void SignalAnalyzer::signalData(uint16_t *&signal, std::size_t &size) {
@@ -525,16 +568,69 @@ double SignalAnalyzer::areaMethod(const Window &w, bool removeBaseline) const {
   return sum;
 }
 
-// half-area 算法：在指定半径内做对称卷积平滑
+// half-area 算法：在窗口内取峰顶半高以上的面积
 double SignalAnalyzer::halfAreaMethod(const Window &w,
                                       bool removeBaseline) const {
   if (m_rawSize == 0)
     return 0.0;
 
-  std::size_t center =
+  const std::size_t center =
       (w.peakIndex < m_rawSize) ? w.peakIndex : (m_rawSize - 1);
   const std::size_t radius = w.width / 2;
-  return convolve(center, radius, removeBaseline);
+
+  std::size_t left = (center > radius) ? (center - radius) : 0;
+  std::size_t right = std::min<std::size_t>(center + radius, m_rawSize - 1);
+
+  auto sample = [&](std::size_t idx) { return sampleAt(idx, removeBaseline); };
+
+  // 基线用去本底后曲线的 0，或 Raw 下的窗口基线
+  double baseLevel = 0.0;
+  if (!removeBaseline && w.hasBaseline)
+    baseLevel = static_cast<double>(w.baseline);
+
+  // 1) 找窗口内最大值位置
+  double maxVal = sample(left);
+  std::size_t maxIdx = left;
+  for (std::size_t i = left; i <= right; ++i) {
+    const double v = sample(i);
+    if (v > maxVal) {
+      maxVal = v;
+      maxIdx = i;
+    }
+  }
+
+  if (maxVal <= baseLevel + kEps)
+    return 0.0;
+
+  // 2) 半高阈值
+  const double halfThr = baseLevel + (maxVal - baseLevel) * 0.5;
+
+  // 3) 以 maxIdx 为中心，扩展出连续的 >= halfThr 区间
+  std::size_t segL = maxIdx;
+  while (segL > left) {
+    const double v = sample(segL - 1);
+    if (v < halfThr)
+      break;
+    --segL;
+  }
+
+  std::size_t segR = maxIdx;
+  while (segR < right) {
+    const double v = sample(segR + 1);
+    if (v < halfThr)
+      break;
+    ++segR;
+  }
+
+  // 4) 只取“半高以上”的面积
+  double area = 0.0;
+  for (std::size_t i = segL; i <= segR; ++i) {
+    const double v = sample(i);
+    if (v > halfThr)
+      area += (v - halfThr);
+  }
+
+  return area;
 }
 
 double SignalAnalyzer::convolve(std::size_t center, std::size_t radius,

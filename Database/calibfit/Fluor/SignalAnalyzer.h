@@ -42,7 +42,8 @@ public:
   // === 查询单峰信息 ===
   double peakIndexBy(PeakType x) const; // 采样点索引
   double peakValueBy(PeakType x) const; // 当前模式下峰值（去本底或 Raw）
-  double peakResultBy(PeakType x) const; // 当前模式下峰结果
+  double peakResultBy(PeakType x) const;      // 当前模式下峰结果
+  uint16_t baselineValueBy(PeakType x) const; // 窗口本底值
 
   // === 信号数据 ===
   // 最近一次 calcPeaksResult(removeBaseline = false)：返回 Raw 信号
@@ -71,6 +72,10 @@ private:
     // 算法计算结果（Raw / 去本底）
     double resultRaw = 0.0;
     double resultBL = 0.0;
+
+    // 每个区间自己的本底（Raw 基础上估计）
+    uint16_t baseline = 0;
+    bool hasBaseline = false;
   };
 
   // === 内部工具函数 ===

@@ -28,7 +28,8 @@ public:
 
   // 2) 追加一条原始数据 + 峰位置（rawSignal: y 值，peakPos: 峰索引）
   void appendRawData(const std::vector<uint16_t> &rawSignal,
-                     const std::vector<uint16_t> &peakPos);
+                     const std::vector<uint16_t> &peakPos,
+                     bool removeBaseline = false);
 
   // 4) 设置峰值算法显示效果：0 峰值法(斜线填充)，1/2 面积法(纯红填充)
   void setPeakAlgor(int algor);
@@ -65,6 +66,7 @@ private:
   struct SerialDat {
     std::vector<uint16_t> rawSignal;
     std::vector<uint16_t> peakPos;
+    bool removeBaseline = false;
 
     QLineSeries *wave = nullptr;     // 蓝色原始波形
     QVector<QAreaSeries *> fills;    // 峰区填充（每个峰一个 area）
@@ -72,6 +74,8 @@ private:
   };
   QVector<SerialDat> m_seriesDatVect;
   QMap<QLegendMarker *, int> m_markerToRow; // marker -> 行号
+
+  void rebuildPeakFills(SerialDat &dat);
 
   ThemeMode m_themeMode = ThemeMode::VsDark;
   int m_peakAlgor = 0;   // 0:峰值法 1:全面积 2:半高面积

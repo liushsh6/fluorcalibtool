@@ -354,7 +354,7 @@ void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
       for (int i = 0; i < m_peakVect.size(); ++i)
         peakPosVect.push_back(static_cast<quint16>(
             m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
-      ui->chartWgt->appendRawData(signalVect, peakPosVect);
+      ui->chartWgt->appendRawData(signalVect, peakPosVect, removeBL);
 
       // 缓存“原始信号” + 结果一行（原始信号用 rawSignal）
       m_allRawSignals.push_back(rawSignal);
@@ -1201,7 +1201,7 @@ void DebugPageWgt::rebuildRawViewAndChartByRemoveBL(bool removeBL) {
       peakPosVect.push_back(static_cast<quint16>(
           m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
     }
-    ui->chartWgt->appendRawData(disp, peakPosVect);
+    ui->chartWgt->appendRawData(disp, peakPosVect, removeBL);
   };
 
   if (!m_allRawSignals.isEmpty()) {

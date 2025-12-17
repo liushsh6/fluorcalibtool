@@ -582,7 +582,7 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
     if (peakPosVect.size() >= kMaxUiPeaks)
       break;
   }
-  ui->chartWgt->appendRawData(signalVect, peakPosVect);
+  ui->chartWgt->appendRawData(signalVect, peakPosVect, removeBL);
 }
 
 QString MeasPageWgt::rawDataIndex(int subIndex, int sampIndex) {
