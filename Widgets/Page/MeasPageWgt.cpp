@@ -950,6 +950,7 @@ void MeasPageWgt::on_btnExport_clicked() {
   QString tableStr;
   // 结果标签：第 0 个位置后面会根据子项公式动态替换
   QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
+  const QString serialLabel = tr("序列号");
 
   // 遍历所有 [子项目-样本类型]
   for (int siIdx = 0; siIdx < ptr->m_subItemPtrVect.size(); ++siIdx) {
@@ -992,14 +993,17 @@ void MeasPageWgt::on_btnExport_clicked() {
           continue;
 
         // === 标题：子项目-样本类型 (溶液N) + "原始数据" ===
-        tableStr += QString("%1-%2 (%3)\n%4\n,")
+        tableStr += QString("%1-%2 (%3)\n%4\n%5\n")
                         .arg(siPtr->m_name)
                         .arg(EnumMappings::toText(stPtr->m_sampType))
                         .arg(tr("溶液%1").arg(solubIdx + 1))
-                        .arg(tr("原始数据"));
+                        .arg(tr("原始数据"))
+                        .arg(serialLabel);
 
         // 当前溶度下每次测量的计算结果：一行= [最终结果, X1, X2, X3, X4]
         QVector<std::array<double, 5>> resultRows;
+        QVector<int> resultSerials;
+        resultSerials.reserve(rawVect.size());
 
         // === 原始数据 + 计算结果 ===
         for (const auto &rdPtr : rawVect) {
@@ -1022,17 +1026,22 @@ void MeasPageWgt::on_btnExport_clicked() {
           if (!analyzer.calcPeaksResult(ptr->m_peakAlgor, ptr->m_isRemoveBase))
             continue;
 
+          const int serialNumber =
+              (rdPtr->m_id > 0) ? static_cast<int>(rdPtr->m_id)
+                                : (resultRows.size() + 1);
+
           // 1) 导出当前这次的“原始信号”（已经按 removeBase 处理）
           uint16_t *sig = nullptr;
           std::size_t sigSize = 0;
           analyzer.signalData(sig, sigSize);
           if (sig && sigSize > 0) {
             QStringList parts;
-            parts.reserve(static_cast<int>(sigSize));
+            parts.reserve(static_cast<int>(sigSize) + 1);
+            parts << QString::number(serialNumber);
             for (std::size_t i = 0; i < sigSize; ++i)
               parts << QString::number(sig[i]);
             tableStr += parts.join(",");
-            tableStr += "\n,";
+            tableStr += "\n";
           }
 
           // 2) 计算本次的结果向量：[公式结果, X1, X2, X3, X4]
@@ -1044,34 +1053,32 @@ void MeasPageWgt::on_btnExport_clicked() {
           oneRow[3] = analyzer.peakResultBy(PeakType::PT_X3);
           oneRow[4] = analyzer.peakResultBy(PeakType::PT_X4);
           resultRows.append(oneRow);
+          resultSerials.append(serialNumber);
         }
 
-        // 去掉“原始数据”部分最后一个多余的逗号
-        if (tableStr.endsWith(","))
-          tableStr.chop(1);
-
         // === 计算结果表 ===
-        tableStr += tr("计算结果\n,");
+        tableStr += tr("计算结果\n");
+        tableStr += serialLabel;
+        tableStr += ",";
         tableStr += resultLabelList.join(",");
-        tableStr += "\n,";
+        tableStr += "\n";
 
         for (int r = 0; r < resultRows.size(); ++r) {
           const auto &row = resultRows.at(r);
+          QStringList rowParts;
+          rowParts.reserve(1 + 5);
+          rowParts << QString::number(resultSerials.value(r, r + 1));
           for (int c = 0; c < 5; ++c) {
-            tableStr += QString::number(row[c], 'f', 5);
-            tableStr += ",";
+            rowParts << QString::number(row[c], 'f', 5);
           }
-          tableStr.chop(1);
-          tableStr += "\n,";
+          tableStr += rowParts.join(",");
+          tableStr += "\n";
         }
-
-        if (tableStr.endsWith(","))
-          tableStr.chop(1);
 
         // === 统计结果（对当前“溶度”的所有重复测量做统计） ===
         const int nRows = resultRows.size();
         if (nRows > 0) {
-          tableStr += tr("统计结果\n,");
+          tableStr += tr("统计结果\n");
           tableStr += tr("项目,平均值,标准差,变异系数\n");
 
           for (int col = 0; col < 5; ++col) {
