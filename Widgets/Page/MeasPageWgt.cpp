@@ -1026,9 +1026,8 @@ void MeasPageWgt::on_btnExport_clicked() {
           if (!analyzer.calcPeaksResult(ptr->m_peakAlgor, ptr->m_isRemoveBase))
             continue;
 
-          const int serialNumber =
-              (rdPtr->m_id > 0) ? static_cast<int>(rdPtr->m_id)
-                                : (resultRows.size() + 1);
+          // 序列号按表格行序号递增，保证与界面显示一致
+          const int serialNumber = resultRows.size() + 1;
 
           // 1) 导出当前这次的“原始信号”（已经按 removeBase 处理）
           uint16_t *sig = nullptr;
