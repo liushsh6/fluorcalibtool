@@ -69,8 +69,13 @@ void ItemPageWgt::onEnter(EPageModel) {
 }
 
 bool ItemPageWgt::onLeave(EPageModel next) {
-  if (!ensureValidOrWarn())
+  const auto validation = ensureValidOrPrompt();
+  if (validation == ValidationResult::ContinueEdit)
     return false;
+  if (validation == ValidationResult::DiscardChanges) {
+    this->giveUp();
+    return true;
+  }
 
   // 3.没有修改数据可直接退出
   if (!isChangeData()) {
@@ -104,8 +109,14 @@ bool ItemPageWgt::onLeave(EPageModel next) {
 }
 
 void ItemPageWgt::save() {
-  if (!ensureValidOrWarn())
+  const auto validation = ensureValidOrPrompt();
+  if (validation == ValidationResult::ContinueEdit)
     return;
+  if (validation == ValidationResult::DiscardChanges) {
+    this->giveUp();
+    this->onEnter(EItem);
+    return;
+  }
   this->doSave();
 }
 
@@ -525,33 +536,46 @@ void ItemPageWgt::doSave() {
   IPageWidget::save();
 }
 
-bool ItemPageWgt::ensureValidOrWarn() {
+ItemPageWgt::ValidationResult ItemPageWgt::ensureValidOrPrompt() {
+  const QString message = firstInvalidMessage();
+  if (message.isEmpty())
+    return ValidationResult::Valid;
+
+  QMessageBox msgBox(this);
+  msgBox.setIcon(QMessageBox::Warning);
+  msgBox.setWindowTitle(tr("提示"));
+  msgBox.setText(message);
+  QPushButton *btnEdit =
+      msgBox.addButton(tr("继续编辑"), QMessageBox::DestructiveRole);
+  QPushButton *btnExit =
+      msgBox.addButton(tr("放弃更改"), QMessageBox::RejectRole);
+
+  msgBox.setDefaultButton(btnEdit);
+  msgBox.exec();
+
+  if (msgBox.clickedButton() == btnExit)
+    return ValidationResult::DiscardChanges;
+  return ValidationResult::ContinueEdit;
+}
+
+QString ItemPageWgt::firstInvalidMessage() const {
   // 1.样本类型不能重复
-  if (hasDuplicateSampType()) {
-    QMessageBox::warning(this, tr("提示"), tr("不能出现重复样本类型！"));
-    return false;
-  }
+  if (hasDuplicateSampType())
+    return tr("不能出现重复样本类型！");
 
   // 2.峰值区间必须起点大于终点
-  if (hasInvalidPeakRange()) {
-    QMessageBox::warning(this, tr("提示"), tr("峰值区间终点必须大于起点！"));
-    return false;
-  }
+  if (hasInvalidPeakRange())
+    return tr("峰值区间终点必须大于起点！");
 
   // 3.项目名称必须不能相同
-  if (hasSampItemName()) {
-    QMessageBox::warning(this, tr("提示"),
-                         tr("注意项目名称、项目代号和试剂批号！！"));
-    return false;
-  }
+  if (hasSampItemName())
+    return tr("注意项目名称、项目代号和试剂批号！！");
 
   // 4.子项目区间终点必须大于起点！
-  if (hasInvalidItemRange()) {
-    QMessageBox::warning(this, tr("提示"), tr("子项目区间终点必须大于起点！"));
-    return false;
-  }
+  if (hasInvalidItemRange())
+    return tr("子项目区间终点必须大于起点！");
 
-  return true;
+  return QString();
 }
 
 bool ItemPageWgt::hasDuplicateSampType() const {

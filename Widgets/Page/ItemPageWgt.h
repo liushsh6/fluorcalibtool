@@ -2,6 +2,7 @@
 #define ITEMPAGEWGT_H
 
 #include <QStandardItemModel>
+#include <QString>
 #include <QWidget>
 
 #include "Database/Po/ItemPo.h"
@@ -54,7 +55,13 @@ private:
   void adjustSubItemCount(int newCount);
 
   void doSave();
-  bool ensureValidOrWarn();
+  enum class ValidationResult {
+    Valid,
+    ContinueEdit,
+    DiscardChanges,
+  };
+  ValidationResult ensureValidOrPrompt();
+  QString firstInvalidMessage() const;
   bool hasDuplicateSampType() const;
   bool hasInvalidPeakRange() const;
   bool hasSampItemName() const;
