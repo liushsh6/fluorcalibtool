@@ -13,6 +13,7 @@
 #include "Middle/Service/DataSrv.h"
 #include "Widgets/Widget/SubItemWgt.h"
 #include "ui_ItemPageWgt.h"
+#include "Database/Po/ItemPo.h"
 
 #include "Public/Widgets/RoundedItemDelegate.hpp"
 
@@ -604,6 +605,8 @@ bool ItemPageWgt::hasInvalidPeakRange() const {
 }
 
 bool ItemPageWgt::hasSampItemName() const {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+
   qx_query query;
   query.where("t_item.batch_number")
       .isEqualTo(ui->letBatch->text())
@@ -611,8 +614,14 @@ bool ItemPageWgt::hasSampItemName() const {
       .isEqualTo(ui->letCode->text())
       .or_("t_item.name")
       .isEqualTo(ui->letName->text())
-      .closeParenthesis();
-  if (qx::dao::count<ItemPo>(query) > 1) {
+      .closeParenthesis()
+      .and_("t_item.id")
+      .isNotEqualTo(static_cast<qlonglong>(ptr->m_id));
+
+  LOG_INFO << ui->letBatch->text() << ui->letCode->text() << ui->letName->text()
+           << qx::dao::count<ItemPo>(query);
+
+  if (qx::dao::count<ItemPo>(query) >= 1) {
     return true;
   }
   return false;

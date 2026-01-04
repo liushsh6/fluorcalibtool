@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>998</width>
-    <height>612</height>
+    <width>966</width>
+    <height>537</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -31,6 +31,9 @@
      <layout class="QGridLayout" name="gridLayout_4">
       <item row="0" column="1">
        <widget class="QComboBox" name="cbbDevType">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
         <item>
          <property name="text">
           <string>半自动荧光</string>
@@ -45,6 +48,9 @@
       </item>
       <item row="3" column="1">
        <widget class="QLineEdit" name="letCode">
+        <property name="focusPolicy">
+         <enum>Qt::ClickFocus</enum>
+        </property>
         <property name="text">
          <string notr="true">(code)</string>
         </property>
@@ -122,6 +128,9 @@
       </item>
       <item row="2" column="1">
        <widget class="QLineEdit" name="letName">
+        <property name="focusPolicy">
+         <enum>Qt::ClickFocus</enum>
+        </property>
         <property name="text">
          <string notr="true">(IdOnly)</string>
         </property>
@@ -551,6 +560,31 @@
    </item>
   </layout>
  </widget>
+ <tabstops>
+  <tabstop>cbbDevType</tabstop>
+  <tabstop>letBatch</tabstop>
+  <tabstop>letName</tabstop>
+  <tabstop>letCode</tabstop>
+  <tabstop>detExpire</tabstop>
+  <tabstop>sbxSerial</tabstop>
+  <tabstop>sbxColle</tabstop>
+  <tabstop>cbbPeakType</tabstop>
+  <tabstop>cbxIsRmBottom</tabstop>
+  <tabstop>sbxHatch</tabstop>
+  <tabstop>cbxIsTop</tabstop>
+  <tabstop>cbbTopType</tabstop>
+  <tabstop>sbxTopThreshold</tabstop>
+  <tabstop>cbxIsBootom</tabstop>
+  <tabstop>cbbBottomType</tabstop>
+  <tabstop>sbxBottomThreshold</tabstop>
+  <tabstop>cbbPeakSize</tabstop>
+  <tabstop>tableView</tabstop>
+  <tabstop>listViewSamp</tabstop>
+  <tabstop>btnAddSt</tabstop>
+  <tabstop>btnDelSt</tabstop>
+  <tabstop>cbbSubItemSize</tabstop>
+  <tabstop>tabWidget</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
 </ui>
