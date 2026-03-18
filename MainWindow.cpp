@@ -11,6 +11,9 @@
 #include <QPainter>
 #include <QPalette>
 #include <QSignalBlocker>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QSqlRecord>
 #include <QStandardPaths>
 #include <QSvgRenderer>
 #include <QToolButton>
@@ -47,6 +50,67 @@
 #include "Database/calibfit/models/1.LinearModel.hpp"
 
 Logger *MainWindow::g_log = new Logger();
+
+namespace {
+
+bool hasColumn(QSqlDatabase db, const QString &tableName,
+               const QString &columnName) {
+  if (!db.isValid() || !db.isOpen()) {
+    qCritical() << "database invalid or not open when check column:" << tableName
+                << columnName;
+    return false;
+  }
+
+  QSqlQuery query(db);
+  if (!query.exec(QString("PRAGMA table_info(%1)").arg(tableName))) {
+    qCritical() << "query table info fail:" << tableName
+                << query.lastError().text();
+    return false;
+  }
+
+  while (query.next()) {
+    if (query.value("name").toString().compare(columnName,
+                                                Qt::CaseInsensitive) == 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+void addColumnIfMissing(QSqlDatabase db, const QString &tableName,
+                        const QString &columnName,
+                        const QString &columnDef) {
+  if (!db.tables().contains(tableName)) {
+    return;
+  }
+
+  if (hasColumn(db, tableName, columnName)) {
+    return;
+  }
+
+  const QString sql =
+      QString("ALTER TABLE %1 ADD COLUMN %2 %3")
+          .arg(tableName, columnName, columnDef);
+
+  QSqlQuery query(db);
+  if (!query.exec(sql)) {
+    qCritical() << "alter table add column fail:" << sql
+                << query.lastError().text();
+    return;
+  }
+
+  qInfo() << "add column success:" << tableName << columnName;
+}
+
+void upgradeItemTable(QSqlDatabase db) {
+  addColumnIfMissing(db, "t_item", "top_peak_type",
+                     "INTEGER NOT NULL DEFAULT 0");
+  addColumnIfMissing(db, "t_item", "bottom_peak_type",
+                     "INTEGER NOT NULL DEFAULT 0");
+}
+
+} // namespace
 
 #ifdef Q_OS_WIN
 #include <dwmapi.h>
@@ -219,6 +283,7 @@ void MainWindow::createDb() {
   qx::dao::create_table<FittPointPo>();
 
   QSqlDatabase db = qx::QxSqlDatabase::getSingleton()->getDatabase();
+  upgradeItemTable(db);
   QSqlQuery query(db);
   // 1) 创建 trg_item_delete ⇒ 连锁删除 t_sub_item t_samp_type d_peak
   if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_item_delete "

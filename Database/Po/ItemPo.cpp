@@ -34,6 +34,8 @@ template <> void register_class(QxClass<ItemPo> &t) {
   t.data(&ItemPo::m_topThreshold, "top_threshold");
   t.data(&ItemPo::m_isToBottom, "is_to_bottom");
   t.data(&ItemPo::m_bottomThreshold, "bottom_threshold");
+  t.data(&ItemPo::m_topPeakType, "top_peak_type");
+  t.data(&ItemPo::m_bottomPeakType, "bottom_peak_type");
 
   t.data(&ItemPo::m_collectingPoints, "collecting_points");
 

@@ -507,8 +507,8 @@ bool calcons_l4p(double *para, double *x, double y) {
   //}
 
   // 无效结果
-  if ((para[0] < para[3]) && (y > para[3]) ||
-      (para[0] > para[3]) && (y < para[3])) {
+  if (((para[0] < para[3]) && (y > para[3])) ||
+      ((para[0] > para[3]) && (y < para[3]))) {
     *x = 0;
     return true;
   }
@@ -2002,8 +2002,6 @@ bool GetReferParasVal_Exponential5p(double *a, int m, double *fArrC,
   double *fValidC, *fValidR;
   int lValidDataNum;
 
-  bool flag = false;
-
   int inc = (fArrR[1] - fArrR[0]) * (fArrC[1] - fArrC[0]) > 0 ? 1 : -1;
 
   lValidDataNum = lDataNum - 1;
@@ -2137,8 +2135,6 @@ bool GetReferParasVal_Polynomial5p(double *a, int m, double *fArrC,
   double *fValidC, *fValidR;
   int lValidDataNum;
 
-  bool flag = false;
-
   // 确定参考点浓度为0的点
   a[4] = fArrR[0];
   lValidDataNum = lDataNum - 1;
@@ -2232,6 +2228,7 @@ bool DoGausEquation(int lRabkNum, double *A, double *B, double *X) {
 
   for (k = 0; k < lRabkNum - 1; k++) {
     d = 0;
+    lIs = k;
     for (i = k; i < lRabkNum; i++) {
       for (j = k; j < lRabkNum; j++) {
         t = abs(A[i * lRabkNum + j]);
@@ -2273,7 +2270,7 @@ bool DoGausEquation(int lRabkNum, double *A, double *B, double *X) {
       }
     }
 
-    if (l = 0) {
+    if (l == 0) {
       // 列主接近0，退出
       return false;
     }
@@ -2697,8 +2694,6 @@ bool GetReferParasVal_MultiLine(int lDataNum, double *fArrR, double *fArrC,
       fb == NULL) {
     return false;
   }
-
-  bool flag = false;
 
   for (int i = 0; i < lDataNum - 1; i++) {
     fk[i] = fabs(fArrC[i] - fArrC[i + 1]) > DBL_EPSILON
