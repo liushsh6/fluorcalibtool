@@ -31,7 +31,7 @@ ItemPtr NewItemDlg::getData() {
   // 创建项目
   ItemPtr itemPtr(new ItemPo);
   itemPtr->m_id = -1;
-  itemPtr->m_deviceType = DeviceType::DT_Fluor;
+  itemPtr->m_deviceType = DeviceType(ui->cbbDevType->currentIndex());
   itemPtr->m_batchNumber = ui->letBatch->text();
   itemPtr->m_expiration = ui->detExpire->date();
   itemPtr->m_code = ui->letCode->text();

@@ -5,8 +5,8 @@
 
 // 适用机型
 enum class DeviceType : uint32_t {
-  DT_Fluor = 0, // 半自动荧光
-  DT_Handle = 1 // 手持荧光
+  DT_Fluor = 0, // 免疫荧光
+  DT_Animal = 1 // 免疫荧光宠物
 };
 
 // 峰值算法

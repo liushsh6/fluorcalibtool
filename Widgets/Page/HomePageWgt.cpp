@@ -37,9 +37,9 @@ void HomePageWgt::initTable() {
     hHeader->resizeSection(col, 140);
   }
 
-  auto *delegateDevType =
-      new EnumDelegate({{(int)DeviceType::DT_Fluor, tr("半自动荧光")},
-                        {(int)DeviceType::DT_Handle, tr("手持荧光")}});
+  auto *delegateDevType = new EnumDelegate(
+      {{(int)DeviceType::DT_Fluor, tr("免疫荧光分析仪")},
+       {(int)DeviceType::DT_Animal, tr("免疫荧光分析仪(宠物)")}});
 
   ui->tableView->setEditTriggers(QTableView::NoEditTriggers);
 
