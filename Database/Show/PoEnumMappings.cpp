@@ -41,42 +41,40 @@ QString EnumMappings::toText(PeakType v) {
 
 QString EnumMappings::toText(SampType v) {
   switch (v) {
-    case (SampType)0:
+    case SampType::WholeBlood:
       return tr("全血");  // WholeBlood
-    case (SampType)1:
+    case SampType::Serum:
       return tr("血清");  // Serum
-    case (SampType)2:
+    case SampType::Plasma:
       return tr("血浆");  // Plasma
-    case (SampType)3:
+    case SampType::Hair:
       return tr("毛发");  // Hair
-    case (SampType)4:
+    case SampType::Urine:
       return tr("尿液");  // Urine
-    case (SampType)5:
+    case SampType::Feces:
       return tr("粪便");  // Feces
-    case (SampType)6:
+    case SampType::CerebrospinalFluid:
       return tr("脑脊液");  // CerebrospinalFluid
-    case (SampType)7:
+    case SampType::JointFluid:
       return tr("关节液");  // JointFluid
-    case (SampType)8:
+    case SampType::Tears:
       return tr("泪液");  // Tears
-    case (SampType)9:
+    case SampType::Semen:
       return tr("精液");  // Semen
-    case (SampType)10:
+    case SampType::ProstateFluid:
       return tr("前列腺液");  // ProstateFluid
-    case (SampType)11:
+    case SampType::VaginalSecretions:
       return tr("阴道分泌物");  // VaginalSecretions
-    case (SampType)12:
+    case SampType::Sputum:
       return tr("痰液");  // Sputum
-    case (SampType)13:
+    case SampType::Saliva:
       return tr("唾液");  // Saliva
-    case (SampType)14:
+    case SampType::SerosalFluid:
       return tr("浆膜腔积液");  // SerosalFluid
-    case (SampType)15:
-      return tr("其他");  // Others
-    case (SampType)16:
-      return tr("猫");  // Cat
-    case (SampType)17:
-      return tr("狗");  // Dog
+    case SampType::Secretions:
+      return tr("分泌物");  // Secretions
+    case SampType::Other:
+      return tr("其他");  // Other
   }
   return QString();
 }
@@ -212,19 +210,26 @@ QVector<QPair<int, QString>> EnumMappings::allPeakType() {
 
 QVector<QPair<int, QString>> EnumMappings::allSampType() {
   QVector<QPair<int, QString>> v;
-  v << qMakePair(0, toText((SampType)0)) << qMakePair(1, toText((SampType)1))
-    << qMakePair(2, toText((SampType)2)) << qMakePair(3, toText((SampType)3))
-    << qMakePair(4, toText((SampType)4)) << qMakePair(5, toText((SampType)5))
-    << qMakePair(6, toText((SampType)6)) << qMakePair(7, toText((SampType)7))
-    << qMakePair(8, toText((SampType)8)) << qMakePair(9, toText((SampType)9))
-    << qMakePair(10, toText((SampType)10))
-    << qMakePair(11, toText((SampType)11))
-    << qMakePair(12, toText((SampType)12))
-    << qMakePair(13, toText((SampType)13))
-    << qMakePair(14, toText((SampType)14))
-    << qMakePair(15, toText((SampType)15))
-    << qMakePair(16, toText((SampType)16))
-    << qMakePair(17, toText((SampType)17));
+  v << qMakePair((int)SampType::WholeBlood, toText(SampType::WholeBlood))
+    << qMakePair((int)SampType::Serum, toText(SampType::Serum))
+    << qMakePair((int)SampType::Plasma, toText(SampType::Plasma))
+    << qMakePair((int)SampType::Hair, toText(SampType::Hair))
+    << qMakePair((int)SampType::Urine, toText(SampType::Urine))
+    << qMakePair((int)SampType::Feces, toText(SampType::Feces))
+    << qMakePair((int)SampType::CerebrospinalFluid,
+                 toText(SampType::CerebrospinalFluid))
+    << qMakePair((int)SampType::JointFluid, toText(SampType::JointFluid))
+    << qMakePair((int)SampType::Tears, toText(SampType::Tears))
+    << qMakePair((int)SampType::Semen, toText(SampType::Semen))
+    << qMakePair((int)SampType::ProstateFluid,
+                 toText(SampType::ProstateFluid))
+    << qMakePair((int)SampType::VaginalSecretions,
+                 toText(SampType::VaginalSecretions))
+    << qMakePair((int)SampType::Sputum, toText(SampType::Sputum))
+    << qMakePair((int)SampType::Saliva, toText(SampType::Saliva))
+    << qMakePair((int)SampType::SerosalFluid, toText(SampType::SerosalFluid))
+    << qMakePair((int)SampType::Secretions, toText(SampType::Secretions))
+    << qMakePair((int)SampType::Other, toText(SampType::Other));
   return v;
 }
 

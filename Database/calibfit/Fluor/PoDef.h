@@ -41,9 +41,9 @@ enum class SampType : uint32_t {
   Sputum = 12,            // 痰液
   Saliva = 13,            // 唾液
   SerosalFluid = 14,      // 浆膜腔积液
-  Others = 15,            // 其他
-  Cat = 16,               // 猫
-  Dog = 17,               // 狗
+  Secretions = 15,        // 分泌物
+
+  Other = 100, // 其他
 };
 
 enum class FormulaType : uint8_t {

@@ -8,6 +8,7 @@
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/RangePo.h"
 #include "Database/Po/SampTypePo.h"
+#include "Database/Show/PoEnumMappings.h"
 #include "Middle/Delegate/ComboBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
@@ -407,26 +408,10 @@ void ItemPageWgt::initTable() {
 
   m_sampTypeModel = new QStandardItemModel(m_sampTypeMax, 1, this);
 
-  QMap<QVariant, QString> sampleItems = {
-      {(int)SampType::WholeBlood, tr("全血")},
-      {(int)SampType::Serum, tr("血清")},
-      {(int)SampType::Plasma, tr("血浆")},
-      {(int)SampType::Hair, tr("毛发")},
-      {(int)SampType::Urine, tr("尿液")},
-      {(int)SampType::Feces, tr("粪便")},
-      {(int)SampType::CerebrospinalFluid, tr("脑脊液")},
-      {(int)SampType::JointFluid, tr("关节液")},
-      {(int)SampType::Tears, tr("泪液")},
-      {(int)SampType::Semen, tr("精液")},
-      {(int)SampType::ProstateFluid, tr("前列腺液")},
-      {(int)SampType::VaginalSecretions, tr("阴道分泌物")},
-      {(int)SampType::Sputum, tr("痰液")},
-      {(int)SampType::Saliva, tr("唾液")},
-      {(int)SampType::SerosalFluid, tr("浆膜腔积液")},
-      {(int)SampType::Others, tr("其他")},
-      {(int)SampType::Cat, tr("猫")},
-      {(int)SampType::Dog, tr("狗")},
-  };
+  QMap<QVariant, QString> sampleItems;
+  for (const auto &[value, text] : EnumMappings::allSampType())
+    sampleItems.insert(value, text);
+
   auto *listDeleg =
       new ComboBoxDelegate(sampleItems, ui->listViewSamp, /*minRowHeight=*/25);
   ui->listViewSamp->setItemDelegateForColumn(0, listDeleg);

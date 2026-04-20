@@ -1024,81 +1024,76 @@
     </message>
     <message>
         <location filename="../../Database/Show/PoEnumMappings.cpp" line="75"/>
+        <source>分泌物</source>
+        <translation>Secretions</translation>
+    </message>
+    <message>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="77"/>
         <source>其他</source>
         <translation>Other</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="77"/>
-        <source>猫</source>
-        <translation>Cat</translation>
-    </message>
-    <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="79"/>
-        <source>狗</source>
-        <translation>Dog</translation>
-    </message>
-    <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="115"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="113"/>
         <source>直线拟合</source>
         <translation>Linear fit</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="117"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="115"/>
         <source>多项式</source>
         <translation>Polynomial</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="119"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="117"/>
         <source>三次样条</source>
         <translation>Cubic spline</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="121"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="119"/>
         <source>逻辑斯蒂4参数</source>
         <translation>Logistic 4P</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="123"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="121"/>
         <source>逻辑斯蒂5参数</source>
         <translation>Logistic 5P</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="125"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="123"/>
         <source>指数5参数</source>
         <translation>Exponential 5P</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="127"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="125"/>
         <source>分段线性</source>
         <translation>Piecewise linear</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="129"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="127"/>
         <source>逻辑斯蒂3参数</source>
         <translation>Logistic 3P</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="131"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="129"/>
         <source>四参数增长模型</source>
         <translation>4-param growth</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="133"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="131"/>
         <source>对数拟合</source>
         <translation>Log fit</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="135"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="133"/>
         <source>幂函数拟合</source>
         <translation>Power fit</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="137"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="135"/>
         <source>指数拟合</source>
         <translation>Exponential fit</translation>
     </message>
     <message>
-        <location filename="../../Database/Show/PoEnumMappings.cpp" line="139"/>
+        <location filename="../../Database/Show/PoEnumMappings.cpp" line="137"/>
         <source>希尔曲线拟合</source>
         <translation>Hill curve fit</translation>
     </message>
@@ -1167,14 +1162,6 @@
         <location filename="../../Widgets/Page/HomePageWgt.ui" line="127"/>
         <source>跳转</source>
         <translation>Go</translation>
-    </message>
-    <message>
-        <source>半自动荧光</source>
-        <translation type="vanished">Semi-auto fluorescence</translation>
-    </message>
-    <message>
-        <source>手持荧光</source>
-        <translation type="vanished">Handheld fluorescence</translation>
     </message>
     <message>
         <location filename="../../Widgets/Page/HomePageWgt.cpp" line="41"/>
@@ -1503,14 +1490,6 @@
         <translation>Basic params</translation>
     </message>
     <message>
-        <source>半自动荧光</source>
-        <translation type="vanished">Semi-auto fluorescence</translation>
-    </message>
-    <message>
-        <source>手持荧光</source>
-        <translation type="vanished">Handheld fluorescence</translation>
-    </message>
-    <message>
         <location filename="../../Widgets/Page/ItemPageWgt.ui" line="39"/>
         <source>免疫荧光分析仪</source>
         <translation>Fluorescence Immunoassay Analyzer</translation>
@@ -1656,167 +1635,77 @@
         <translation>Reducing sub-items deletes related data.</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="57"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="63"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="58"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="64"/>
         <source>错误</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="57"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="63"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="58"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="64"/>
         <source>数据库错误！</source>
         <translation>Database error!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="89"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="547"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="90"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="532"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="90"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="91"/>
         <source>是否保存更改？</source>
         <translation>Save changes?</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="92"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="550"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="93"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="535"/>
         <source>继续编辑</source>
         <translation>Continue</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="94"/>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="552"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="95"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="537"/>
         <source>放弃更改</source>
         <translation>Discard</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="96"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="97"/>
         <source>保存更改</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="400"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="401"/>
         <source>起点</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="401"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="402"/>
         <source>终点</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="402"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="403"/>
         <source>取值</source>
         <translation>Value</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="411"/>
-        <source>全血</source>
-        <translation>Whole blood</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="412"/>
-        <source>血清</source>
-        <translation>Serum</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="413"/>
-        <source>血浆</source>
-        <translation>Plasma</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="414"/>
-        <source>毛发</source>
-        <translation>Hair</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="415"/>
-        <source>尿液</source>
-        <translation>Urine</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="416"/>
-        <source>粪便</source>
-        <translation>Stool</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="417"/>
-        <source>脑脊液</source>
-        <translation>Cerebrospinal fluid</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="418"/>
-        <source>关节液</source>
-        <translation>Synovial fluid</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="419"/>
-        <source>泪液</source>
-        <translation>Tear fluid</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="420"/>
-        <source>精液</source>
-        <translation>Semen</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="421"/>
-        <source>前列腺液</source>
-        <translation>Prostatic fluid</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="422"/>
-        <source>阴道分泌物</source>
-        <translation>Vaginal discharge</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="423"/>
-        <source>痰液</source>
-        <translation>Sputum</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="424"/>
-        <source>唾液</source>
-        <translation>Saliva</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="425"/>
-        <source>浆膜腔积液</source>
-        <translation>Serous effusion</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="426"/>
-        <source>其他</source>
-        <translation>Other</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="427"/>
-        <source>猫</source>
-        <translation>Cat</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="428"/>
-        <source>狗</source>
-        <translation>Dog</translation>
-    </message>
-    <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="565"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="550"/>
         <source>不能出现重复样本类型！</source>
         <translation>Sample types must be unique!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="569"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="554"/>
         <source>峰值区间终点必须大于起点！</source>
         <translation>Peak range end must &gt; start!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="573"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="558"/>
         <source>注意项目名称、项目代号和试剂批号！！</source>
         <translation>Check item name, code and reagent lot!!</translation>
     </message>
     <message>
-        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="577"/>
+        <location filename="../../Widgets/Page/ItemPageWgt.cpp" line="562"/>
         <source>子项目区间终点必须大于起点！</source>
         <translation>Sub-item range end must be greater than start!</translation>
     </message>
@@ -2271,18 +2160,6 @@
 </translation>
     </message>
     <message>
-        <source>计算结果
-,</source>
-        <translation type="vanished">Result
-,</translation>
-    </message>
-    <message>
-        <source>统计结果
-,</source>
-        <translation type="vanished">Statistics
-,</translation>
-    </message>
-    <message>
         <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="1081"/>
         <source>项目,平均值,标准差,变异系数
 </source>
@@ -2301,14 +2178,6 @@
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="22"/>
         <source>适用机型</source>
         <translation>Model</translation>
-    </message>
-    <message>
-        <source>半自动荧光</source>
-        <translation type="vanished">Semi-auto fluorescence</translation>
-    </message>
-    <message>
-        <source>手持荧光</source>
-        <translation type="vanished">Handheld fluorescence</translation>
     </message>
     <message>
         <location filename="../../Widgets/Dialog/NewItemDlg.ui" line="33"/>
