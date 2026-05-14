@@ -924,13 +924,13 @@
     <name>EnumMappings</name>
     <message>
         <location filename="../../Database/Show/PoEnumMappings.cpp" line="9"/>
-        <source>半自动荧光</source>
-        <translation>Semi-auto fluorescence</translation>
+        <source>免疫荧光分析仪</source>
+        <translation>Fluorescence Immunoassay Analyzer</translation>
     </message>
     <message>
         <location filename="../../Database/Show/PoEnumMappings.cpp" line="11"/>
-        <source>手持荧光</source>
-        <translation>Handheld fluorescence</translation>
+        <source>免疫荧光分析仪(宠物)</source>
+        <translation>Fluorescence Immunoassay Analyzer (Pet)</translation>
     </message>
     <message>
         <location filename="../../Database/Show/PoEnumMappings.cpp" line="19"/>

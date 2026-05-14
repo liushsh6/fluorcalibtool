@@ -135,7 +135,7 @@
          <string notr="true">(IdOnly)</string>
         </property>
         <property name="maxLength">
-         <number>10</number>
+         <number>30</number>
         </property>
        </widget>
       </item>

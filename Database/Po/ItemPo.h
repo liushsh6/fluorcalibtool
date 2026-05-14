@@ -28,7 +28,7 @@ public:
 
 public:
   /*-------- 基本参数 --------*/
-  DeviceType m_deviceType;    /** 适用机型 **/
+  DeviceType m_deviceType = DeviceType::DT_Fluor; /** 适用机型 **/
   QString m_name;             /** 项目名称 **/
   QString m_code;             /** 项目代号 **/
   QString m_batchNumber;      /** 批次号 **/

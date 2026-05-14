@@ -67,7 +67,7 @@
         <string notr="true">name</string>
        </property>
        <property name="maxLength">
-        <number>10</number>
+        <number>30</number>
        </property>
        <property name="placeholderText">
         <string>name</string>

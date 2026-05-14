@@ -203,7 +203,7 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
             .arg(EnumMappings::toText(sitPtr->m_formulaType))
             .arg(EnumMappings::peakMappingStr(sitPtr->m_p1, sitPtr->m_p2,
                                               sitPtr->m_p3));
-    r += kv(esc(tr("幅值公式")), esc(ampText), 12, 36);
+    r += kv(tr("幅值公式"), ampText, 12, 36);
 
     h += trrow(r);
     h += "</table>\n";

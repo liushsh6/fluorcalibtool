@@ -5,10 +5,10 @@
 
 QString EnumMappings::toText(DeviceType v) {
   switch (v) {
-    case (DeviceType)0:
-      return tr("半自动荧光");  // DT_Fluor
-    case (DeviceType)1:
-      return tr("手持荧光");  // DT_Handle
+    case DeviceType::DT_Fluor:
+      return tr("免疫荧光分析仪");
+    case DeviceType::DT_Animal:
+      return tr("免疫荧光分析仪(宠物)");
   }
   return QString();
 }
@@ -189,8 +189,10 @@ QString EnumMappings::peakMappingStr(PeakType p1, PeakType p2, PeakType p3) {
 
 QVector<QPair<int, QString>> EnumMappings::allDeviceType() {
   QVector<QPair<int, QString>> v;
-  v << qMakePair(0, toText((DeviceType)0))
-    << qMakePair(1, toText((DeviceType)1));
+  v << qMakePair(static_cast<int>(DeviceType::DT_Fluor),
+                 toText(DeviceType::DT_Fluor))
+    << qMakePair(static_cast<int>(DeviceType::DT_Animal),
+                 toText(DeviceType::DT_Animal));
   return v;
 }
 
