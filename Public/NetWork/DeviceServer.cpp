@@ -193,7 +193,7 @@ void DeviceServer::onDisconnected(QTcpSocket *socket) {
 void DeviceServer::onSocketError(QTcpSocket *socket,
                                  QAbstractSocket::SocketError error) {
   Q_UNUSED(error)
-  emit deviceError(DeviceError::Other);
+  // emit deviceError(DeviceError::Other);
 }
 
 void DeviceServer::onSocketStateChanged(QTcpSocket *socket,

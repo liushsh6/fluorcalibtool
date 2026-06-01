@@ -515,8 +515,7 @@ void DebugPageWgt::initFormula() {
 void DebugPageWgt::on_btnTest_clicked() {
   const auto client = ClientOnlineDlg::selectedClient();
   if (!client) {
-    QMessageBox::warning(this, tr("警告"),
-                         tr("未连接到仪器！请点击右下角红色方块去连接设备"));
+    QMessageBox::warning(this, tr("警告"), tr("正在等待仪器主动连接..."));
     return;
   }
 

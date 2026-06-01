@@ -843,7 +843,7 @@
     </message>
     <message>
         <location filename="../../Widgets/Page/DebugPageWgt.cpp" line="512"/>
-        <source>未连接到仪器！请点击右下角红色方块去连接设备</source>
+        <source>正在等待仪器主动连接...</source>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
@@ -2082,7 +2082,7 @@
     </message>
     <message>
         <location filename="../../Widgets/Page/MeasPageWgt.cpp" line="645"/>
-        <source>未连接到仪器！请点击右下角红色方块去连接设备</source>
+        <source>正在等待仪器主动连接...</source>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>

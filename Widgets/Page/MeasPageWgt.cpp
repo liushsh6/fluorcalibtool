@@ -362,7 +362,8 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   QByteArray encoded;
   encoded.resize(nbytes + 4);
   encoded[0] = encoded[1] = encoded[2] = encoded[3] = 0;
-  std::memcpy(encoded.data() + 4, data.constData(), static_cast<size_t>(nbytes));
+  std::memcpy(encoded.data() + 4, data.constData(),
+              static_cast<size_t>(nbytes));
 
   const QString key = rawDataIndex(subItemRow, sampTypeRow);
   auto &rawDataVect = rawDataCache()[key];
@@ -645,8 +646,7 @@ void MeasPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
 void MeasPageWgt::on_btnMeasure_clicked() {
   const auto client = ClientOnlineDlg::selectedClient();
   if (!client) {
-    QMessageBox::warning(this, tr("警告"),
-                         tr("未连接到仪器！请点击右下角红色方块去连接设备"));
+    QMessageBox::warning(this, tr("警告"), tr("正在等待仪器主动连接..."));
     return;
   }
 
