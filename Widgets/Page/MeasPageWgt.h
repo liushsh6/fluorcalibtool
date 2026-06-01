@@ -6,11 +6,11 @@
 #include <QLegendMarker>
 #include <QStandardItemModel>
 #include <QWidget>
+#include <cstdint>
 
 #include "Database/Po/RawDataPo.h"
 #include "Database/calibfit/Fluor/SignalAnalyzer.h"
-#include "Public/NetWork/InstrDef.h"
-#include "Public/NetWork/TcpSocket.h"
+#include "Public/NetWork/DeviceServer.h"
 #include "Widgets/Widget/IPageWidget.h"
 
 QT_CHARTS_USE_NAMESPACE
@@ -39,7 +39,9 @@ private slots:
   void onSelectModel(const QItemSelection &selected,
                      const QItemSelection &deselected);
 
-  void frameReady(TcpSocket::EventType e, Instruction instr, QByteArray dat);
+  void onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
+                           bool compressed);
+  void onDeviceError(DeviceServer::DeviceError err);
 
   void on_btnMeasure_clicked();
   void on_btnClearAll_clicked();

@@ -7,7 +7,6 @@
         <file>Res/theme/light/nav/measure.svg</file>
         <file>Res/theme/light/nav/debug.svg</file>
         <file>Res/theme/light/nav/test.svg</file>
-
         <file>Res/theme/light/nav/calib_disabled.svg</file>
         <file>Res/theme/light/nav/card_disabled.svg</file>
         <file>Res/theme/light/nav/edit_disabled.svg</file>
@@ -16,12 +15,9 @@
         <file>Res/theme/light/nav/debug_disabled.svg</file>
         <file>Res/theme/light/nav/test_disabled.svg</file>
         <file>Res/theme/light/nav/fitting_disabled.svg</file>
-
         <file>Res/theme/light/other/refresh.svg</file>
         <file>Res/theme/light/other/down.svg</file>
         <file>Res/theme/light/other/down_disable.svg</file>
-
-
         <file>Res/theme/dark/nav/calib.svg</file>
         <file>Res/theme/dark/nav/card.svg</file>
         <file>Res/theme/dark/nav/edit.svg</file>
@@ -29,8 +25,6 @@
         <file>Res/theme/dark/nav/measure.svg</file>
         <file>Res/theme/dark/nav/debug.svg</file>
         <file>Res/theme/dark/nav/test.svg</file>
-
-
         <file>Res/theme/dark/nav/calib_disabled.svg</file>
         <file>Res/theme/dark/nav/card_disabled.svg</file>
         <file>Res/theme/dark/nav/edit_disabled.svg</file>
@@ -38,11 +32,9 @@
         <file>Res/theme/dark/nav/measure_disabled.svg</file>
         <file>Res/theme/dark/nav/debug_disabled.svg</file>
         <file>Res/theme/dark/nav/test_disabled.svg</file>
-
         <file>Res/theme/dark/other/refresh.svg</file>
         <file>Res/theme/dark/other/down.svg</file>
         <file>Res/theme/dark/other/down_disable.svg</file>
-
         <file>Res/calibfit/1.line.svg</file>
         <file>Res/calibfit/2.poly.svg</file>
         <file>Res/calibfit/3.spline.svg</file>
@@ -57,15 +49,12 @@
         <file>Res/calibfit/12.power.svg</file>
         <file>Res/calibfit/13.exponentail.svg</file>
         <file>Res/calibfit/14.hill.svg</file>
-
         <file>Res/theme/vs2017_dark.qss</file>
         <file>Res/theme/vs2017_light.qss</file>
-
         <file>Res/csszxsw.png</file>
-
         <file>Res/html/itemInfo.html</file>
         <file>Res/html/itemInfo_en.html</file>
-
         <file>Res/lan/en_US.qm</file>
+        <file>Res/icon/deviceOnline.svg</file>
     </qresource>
 </RCC>

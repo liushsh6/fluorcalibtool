@@ -7,14 +7,12 @@
 #include <QStandardItemModel>
 #include <QString>
 #include <QTableView>
-#include <QTcpSocket>
 #include <QVector>
 #include <QWidget>
 
 #include "Database/Po/FittingPo.h"
 #include "Database/Po/SubItemPo.h"
 #include "Database/calibfit/iface/ModelAdapters.hpp"
-#include "NetWork/InstrDef.h"
 #include "Widgets/Widget/CurveChartView.h"
 #include "Widgets/Widget/IPageWidget.h"
 

@@ -8,18 +8,19 @@
 #include <QScrollBar>
 #include <QStandardItem>
 #include <QValueAxis>
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstring>
 
 #include "Database/Po/SampTypePo.h"
 #include "Database/Show/PoEnumMappings.h"
 #include "Database/calibfit/Fluor/SignalAnalyzer.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Service/DataSrv.h"
-#include "Public/NetWork/TcpSocket.h"
+#include "Public/NetWork/DeviceServer.h"
+#include "Widgets/Dialog/ClientOnlineDlg.h"
 #include "ui_MeasPageWgt.h"
-
-#include "signal.pb.h"
 
 namespace {
 
@@ -129,8 +130,10 @@ void MeasPageWgt::applyTheme(ThemeMode theme) {
 }
 
 void MeasPageWgt::onEnter(EPageModel) {
-  connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
-          &MeasPageWgt::frameReady);
+  connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceived, this,
+          &MeasPageWgt::onSignalAcqReceived);
+  connect(&DeviceServer::instance(), &DeviceServer::deviceError, this,
+          &MeasPageWgt::onDeviceError);
 
   // 1.初始化界面选择
   ItemPtr ptr = DataSrv::instance().itemPtr();
@@ -170,8 +173,7 @@ bool MeasPageWgt::onLeave(EPageModel next) {
   Q_UNUSED(next)
 
   auto cleanUp = [this]() {
-    disconnect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
-               &MeasPageWgt::frameReady);
+    disconnect(&DeviceServer::instance(), nullptr, this, nullptr);
     rawDataCache().clear();
     m_delRawDataVect.clear();
   };
@@ -320,19 +322,13 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
     ui->chartWgt->setCurrentRow(row);
 }
 
-void MeasPageWgt::frameReady(TcpSocket::EventType event,
-                             Instruction instruction, QByteArray data) {
-  if (event == TcpSocket::DE_Timeout) {
-    LOG_INFO << "timeout";
+void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
+                                      bool compressed) {
+  if (compressed) {
+    QMessageBox::warning(this, tr("警告"), tr("暂不支持压缩采样数据"));
     emit changeEnable(true);
     return;
   }
-
-  if (event != TcpSocket::DE_Received)
-    return;
-
-  if (instruction != Instruction::ContinuousMeasure)
-    return;
 
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
   if (itemPtr.isNull())
@@ -351,41 +347,23 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
 
   const int solubIdx = ui->cbbSolNo->currentIndex();
 
-  fluor::signalRpy rpy;
-  if (!rpy.ParseFromArray(data.constData(), data.size())) {
-    QMessageBox::warning(this, tr("警告"), tr("仪器回复错误！"));
-    return;
+  int nbytes = std::min(data.size(), static_cast<int>(kMaxRawBytes));
+  if (sampleCount > 0) {
+    const int declaredBytes =
+        static_cast<int>(std::min<uint32_t>(sampleCount, kMaxRawBytes / 2) * 2);
+    nbytes = std::min(nbytes, declaredBytes);
   }
-
-  // 1) 从 data_le() 串里解析出 16bit 原始信号（兼容 DebugPage 的写法）
-  const std::string raw = rpy.data_le();
-  const size_t rawSize = raw.size();
-  const size_t offset = (rawSize >= 2) ? 2 : 0; // 协议前导2字节长度/保留
-  if (rawSize <= offset) {
+  nbytes -= nbytes % 2;
+  if (nbytes <= 0) {
     QMessageBox::warning(this, tr("警告"), tr("数据长度异常"));
     return;
   }
-  const size_t nbytes = std::min(rawSize - offset, kMaxRawBytes);
-  const size_t sampleCount = nbytes / 2;
-  if (sampleCount == 0) {
-    QMessageBox::warning(this, tr("警告"), tr("采样点数为0"));
-    return;
-  }
 
-  // 2) 把设备格式转成旧 ContiMeasRpy.m_data 的格式：
-  //    [4字节保留全0] + hi,lo,hi,lo,... 方便 decodeRawSignal 复用
   QByteArray encoded;
-  encoded.resize(int((sampleCount + 2) * 2));
+  encoded.resize(nbytes + 4);
   encoded[0] = encoded[1] = encoded[2] = encoded[3] = 0;
-  for (size_t i = 0; i < sampleCount; ++i) {
-    const uint8_t hi = static_cast<uint8_t>(raw[offset + i * 2]);
-    const uint8_t lo = static_cast<uint8_t>(raw[offset + i * 2 + 1]);
-    const int byteIdx = int((i + 2) * 2);
-    encoded[byteIdx] = static_cast<char>(hi);
-    encoded[byteIdx + 1] = static_cast<char>(lo);
-  }
+  std::memcpy(encoded.data() + 4, data.constData(), static_cast<size_t>(nbytes));
 
-  // 3) 放入 RawData 缓存
   const QString key = rawDataIndex(subItemRow, sampTypeRow);
   auto &rawDataVect = rawDataCache()[key];
 
@@ -400,16 +378,41 @@ void MeasPageWgt::frameReady(TcpSocket::EventType event,
 
   emit valueChange();
 
-  // 4) 如果当前溶液需要显示，则追加到表格 + 曲线
   if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
       ui->cbxSlobShowAll->isChecked()) {
     this->appendRawData(rdPtr->m_rawData, rawDataVect.size() - 1);
   }
 
-  // 5) 计数 & 解锁按钮
   m_runTimes++;
   if (m_runTimes == ui->sbxCount->value())
     emit changeEnable(true);
+}
+
+void MeasPageWgt::onDeviceError(DeviceServer::DeviceError err) {
+  QString message;
+  switch (err) {
+  case DeviceServer::DeviceError::Timeout:
+    LOG_INFO << "timeout";
+    break;
+  case DeviceServer::DeviceError::Busy:
+    message = tr("仪器忙，请稍后再试");
+    break;
+  case DeviceServer::DeviceError::FrameError:
+    message = tr("帧错误");
+    break;
+  case DeviceServer::DeviceError::ResponseError:
+    message = tr("仪器回复错误！");
+    break;
+  case DeviceServer::DeviceError::Other:
+    message = tr("仪器通信错误！");
+    break;
+  case DeviceServer::DeviceError::None:
+    break;
+  }
+
+  if (!message.isEmpty())
+    QMessageBox::warning(this, tr("警告"), message);
+  emit changeEnable(true);
 }
 
 void MeasPageWgt::initUi() {
@@ -640,7 +643,8 @@ void MeasPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
 }
 
 void MeasPageWgt::on_btnMeasure_clicked() {
-  if (!TcpSocket::instance().isConnection()) {
+  const auto client = ClientOnlineDlg::selectedClient();
+  if (!client) {
     QMessageBox::warning(this, tr("警告"),
                          tr("未连接到仪器！请点击右下角红色方块去连接设备"));
     return;
@@ -656,21 +660,13 @@ void MeasPageWgt::on_btnMeasure_clicked() {
     return;
   }
 
-  fluor::signalRqs rqs;
-  rqs.set_point(static_cast<uint32_t>(igPtr->m_collectingPoints));
-  rqs.set_count(static_cast<uint32_t>(ui->sbxCount->value()));
-  rqs.set_interval(static_cast<uint32_t>(ui->sbxInterval->value()));
-
-  std::string out;
-  out.resize(rqs.ByteSizeLong());
-  if (!rqs.SerializeToArray(out.data(), static_cast<int>(out.size()))) {
-    QMessageBox::warning(this, tr("警告"), tr("帧错误"));
+  if (!DeviceServer::instance().sendSignalAcq(
+          client->ip, static_cast<uint32_t>(igPtr->m_collectingPoints),
+          static_cast<uint32_t>(ui->sbxCount->value()),
+          static_cast<uint32_t>(ui->sbxInterval->value()))) {
+    QMessageBox::warning(this, tr("警告"), tr("发送测量命令失败"));
     emit changeEnable(true);
-    return;
   }
-
-  TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure,
-                                  QByteArray::fromStdString(out));
 }
 
 void MeasPageWgt::on_btnClearAll_clicked() {

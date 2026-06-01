@@ -19,10 +19,8 @@
 #include <QToolButton>
 #include <QUrl>
 
-// PAGE
-#include "Public/NetWork/TcpSocket.h"
-
-#include "Widgets/Dialog/InstrConnDlg.h"
+#include "Public/NetWork/DeviceServer.h"
+#include "Widgets/Dialog/ClientOnlineDlg.h"
 #include "Widgets/Dialog/LoginDlg.h"
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/CardPageWgt.h"
@@ -56,8 +54,8 @@ namespace {
 bool hasColumn(QSqlDatabase db, const QString &tableName,
                const QString &columnName) {
   if (!db.isValid() || !db.isOpen()) {
-    qCritical() << "database invalid or not open when check column:" << tableName
-                << columnName;
+    qCritical() << "database invalid or not open when check column:"
+                << tableName << columnName;
     return false;
   }
 
@@ -70,7 +68,7 @@ bool hasColumn(QSqlDatabase db, const QString &tableName,
 
   while (query.next()) {
     if (query.value("name").toString().compare(columnName,
-                                                Qt::CaseInsensitive) == 0) {
+                                               Qt::CaseInsensitive) == 0) {
       return true;
     }
   }
@@ -79,8 +77,7 @@ bool hasColumn(QSqlDatabase db, const QString &tableName,
 }
 
 void addColumnIfMissing(QSqlDatabase db, const QString &tableName,
-                        const QString &columnName,
-                        const QString &columnDef) {
+                        const QString &columnName, const QString &columnDef) {
   if (!db.tables().contains(tableName)) {
     return;
   }
@@ -89,9 +86,8 @@ void addColumnIfMissing(QSqlDatabase db, const QString &tableName,
     return;
   }
 
-  const QString sql =
-      QString("ALTER TABLE %1 ADD COLUMN %2 %3")
-          .arg(tableName, columnName, columnDef);
+  const QString sql = QString("ALTER TABLE %1 ADD COLUMN %2 %3")
+                          .arg(tableName, columnName, columnDef);
 
   QSqlQuery query(db);
   if (!query.exec(sql)) {
@@ -502,16 +498,15 @@ void MainWindow::initStatusBar() {
   connect(m_netLed, &ClickableLabel::clicked, this,
           &MainWindow::on_actionNet_triggered);
 
-  connect(&TcpSocket::instance(), &TcpSocket::stateChanged, this,
-          [&](QAbstractSocket::SocketState sta) {
-            if (QAbstractSocket::ConnectedState == sta) {
-              m_netLed->setStatus(true);
-            } else if (QAbstractSocket::UnconnectedState == sta) {
-              m_netLed->setStatus(false);
-            }
-          });
+  auto refreshNetLed = [this]() {
+    m_netLed->setStatus(ClientOnlineDlg::hasSelectedClient());
+  };
+  connect(&DeviceServer::instance(), &DeviceServer::clientsChanged, this,
+          refreshNetLed);
+  DeviceServer::instance().start();
+  refreshNetLed();
 
-  ui->statusBar->addPermanentWidget(new QLabel(tr("设备:")));
+  ui->statusBar->addPermanentWidget(new QLabel(tr("附近设备:")));
   ui->statusBar->addPermanentWidget(m_netLed);
 }
 
@@ -633,7 +628,7 @@ void MainWindow::on_actionSave_triggered() {
 }
 
 void MainWindow::on_actionNet_triggered() {
-  InstrConnDlg dlg(this);
+  ClientOnlineDlg dlg(this);
   dlg.exec();
 }
 
@@ -661,9 +656,9 @@ void MainWindow::on_actionItemInfoDoc_triggered() {
 
   QDir dir(tempDir);
   if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
-    QMessageBox::warning(this, tr("提示"),
-                         tr("无法创建临时目录：%1")
-                             .arg(QDir::toNativeSeparators(tempDir)));
+    QMessageBox::warning(
+        this, tr("提示"),
+        tr("无法创建临时目录：%1").arg(QDir::toNativeSeparators(tempDir)));
     return;
   }
 
@@ -682,9 +677,8 @@ void MainWindow::on_actionItemInfoDoc_triggered() {
   source.close();
 
   if (!QDesktopServices::openUrl(QUrl::fromLocalFile(targetPath))) {
-    QMessageBox::warning(
-        this, tr("提示"),
-        tr("无法在默认浏览器中打开：%1")
-            .arg(QDir::toNativeSeparators(targetPath)));
+    QMessageBox::warning(this, tr("提示"),
+                         tr("无法在默认浏览器中打开：%1")
+                             .arg(QDir::toNativeSeparators(targetPath)));
   }
 }

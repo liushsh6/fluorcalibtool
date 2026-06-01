@@ -6,16 +6,17 @@
 #include <QSaveFile>
 #include <QScrollBar>
 #include <QTextStream>
+#include <algorithm>
 #include <array>
 #include <cmath>
 
 #include "Middle/Delegate/ComboBoxDelegate.h"
 #include "Middle/Delegate/DoubleSpinBoxDelegate.h"
 #include "Middle/Delegate/SpinBoxDelegate.h"
+#include "Public/NetWork/DeviceServer.h"
 #include "Settings/DbgCfg.h"
+#include "Widgets/Dialog/ClientOnlineDlg.h"
 #include "ui_DebugPageWgt.h"
-
-#include "signal.pb.h"
 
 namespace {
 constexpr int kMaxUiPeaks = 4;     // UI 至多4个峰窗口
@@ -41,8 +42,10 @@ void DebugPageWgt::applyTheme(ThemeMode theme) {
 }
 
 void DebugPageWgt::onEnter(EPageModel) {
-  connect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
-          &DebugPageWgt::frameReady);
+  connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceived, this,
+          &DebugPageWgt::onSignalAcqReceived);
+  connect(&DeviceServer::instance(), &DeviceServer::deviceError, this,
+          &DebugPageWgt::onDeviceError);
 
   loadConfig();
 
@@ -52,8 +55,7 @@ void DebugPageWgt::onEnter(EPageModel) {
 }
 
 bool DebugPageWgt::onLeave(EPageModel) {
-  disconnect(&TcpSocket::instance(), &TcpSocket::frameReady, this,
-             &DebugPageWgt::frameReady);
+  disconnect(&DeviceServer::instance(), nullptr, this, nullptr);
   saveConfig();
   return true;
 }
@@ -266,8 +268,9 @@ void DebugPageWgt::onSelectModel(const QItemSelection &selected,
     ui->chartWgt->setCurrentRow(row);
 }
 
-void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
-                              QByteArray buf) {
+void DebugPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
+                                       bool compressed) {
+
   auto finishOneFrame = [&]() {
     m_runTimes++;
     if (m_runTimes >= ui->sbxCount->value()) {
@@ -275,108 +278,111 @@ void DebugPageWgt::frameReady(TcpSocket::EventType ev, Instruction instr,
     }
   };
 
-  if (ev == TcpSocket::DE_Timeout) {
-    LOG_INFO << "timeout";
+  if (compressed) {
     finishOneFrame();
+    QMessageBox::warning(this, tr("警告"), tr("暂不支持压缩采样数据"));
     return;
   }
 
-  if (ev == TcpSocket::DE_Received) {
-    switch (instr) {
-    case Instruction::ContinuousMeasure: {
-      fluor::signalRpy rpy;
-      if (!rpy.ParseFromArray(buf.constData(), buf.size())) {
-        finishOneFrame();
-        QMessageBox::warning(this, tr("警告"), tr("仪器回复错误！"));
-        return;
-      }
-
-      // —— 关键修复：严格处理 data_le() 的前导偏移与长度 ——
-      const std::string raw = rpy.data_le();
-      const size_t rawSize = raw.size();
-      const size_t offset = (rawSize >= 2) ? 2 : 0; // 若协议含2字节长度/保留
-      if (rawSize <= offset) {
-        finishOneFrame();
-        QMessageBox::warning(this, tr("警告"), tr("数据长度异常"));
-        return;
-      }
-      const size_t nbytes = std::min(rawSize - offset, kMaxRawBytes);
-
-      // 1) 解码为 16bit 原始信号（按旧协议：高字节在前）
-      const size_t sampleCount = nbytes / 2;
-      std::vector<uint16_t> rawSignal(sampleCount);
-      for (size_t i = 0; i < sampleCount; ++i) {
-        const uint8_t hi = static_cast<uint8_t>(raw[offset + i * 2]);
-        const uint8_t lo = static_cast<uint8_t>(raw[offset + i * 2 + 1]);
-        rawSignal[i] =
-            static_cast<uint16_t>((uint16_t(hi) << 8) | uint16_t(lo));
-      }
-
-      // 2) analyzer：找峰 + 计算峰结果
-      setAnalyzerPeakInfo();
-      const PeakAlgor algo =
-          static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
-      const bool removeBL = ui->cbxIsRemove->isChecked();
-
-      if (!m_analyzer.findPeaksPos(rawSignal.data(), rawSignal.size())) {
-        finishOneFrame();
-        QMessageBox::warning(this, tr("警告"), tr("峰位计算失败"));
-        return;
-      }
-      if (!m_analyzer.calcPeaksResult(algo, removeBL)) {
-        finishOneFrame();
-        QMessageBox::warning(this, tr("警告"), tr("峰结果计算失败"));
-        return;
-      }
-
-      // 3) 取回“用于显示的信号”（已受 removeBaseline 影响）
-      uint16_t *signal = nullptr;
-      std::size_t signal_size = 0;
-      m_analyzer.signalData(signal, signal_size);
-      std::vector<uint16_t> signalVect(signal, signal + signal_size);
-
-      // 原始数据表
-      QList<QStandardItem *> dataItems;
-      dataItems.reserve(int(signalVect.size()));
-      for (uint16_t v : signalVect) {
-        auto *it = new QStandardItem();
-        it->setData(v, Qt::EditRole);
-        dataItems.append(it);
-      }
-      if (m_dataModel->columnCount() < dataItems.size())
-        m_dataModel->setColumnCount(dataItems.size());
-      m_dataModel->appendRow(dataItems);
-      applyPeakRangesToRawView();
-
-      // 峰位置 & 曲线
-      std::vector<quint16> peakPosVect;
-      peakPosVect.reserve(m_peakVect.size());
-      for (int i = 0; i < m_peakVect.size(); ++i)
-        peakPosVect.push_back(static_cast<quint16>(
-            m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
-      ui->chartWgt->appendRawData(signalVect, peakPosVect, removeBL);
-
-      // 缓存“原始信号” + 结果一行（原始信号用 rawSignal）
-      m_allRawSignals.push_back(rawSignal);
-      auto items = computeOneRow(rawSignal);
-      m_resultModel->appendRow(items);
-
-      // 兼容旧导出
-      std::vector<double> lastResults;
-      lastResults.reserve(items.size());
-      for (auto *it : items)
-        lastResults.push_back(it->data(Qt::EditRole).toString().toDouble());
-      m_rawDataVect.append({rawSignal, lastResults});
-
-    } break;
-    default:
-      break;
-    }
+  int nbytes = std::min(data.size(), static_cast<int>(kMaxRawBytes));
+  if (sampleCount > 0) {
+    const int declaredBytes =
+        static_cast<int>(std::min<uint32_t>(sampleCount, kMaxRawBytes / 2) * 2);
+    nbytes = std::min(nbytes, declaredBytes);
+  }
+  nbytes -= nbytes % 2;
+  if (nbytes <= 0) {
+    finishOneFrame();
+    QMessageBox::warning(this, tr("警告"), tr("数据长度异常"));
+    return;
   }
 
-  m_runTimes++;
-  if (m_runTimes == ui->sbxCount->value())
+  std::vector<uint16_t> rawSignal(static_cast<size_t>(nbytes / 2));
+  for (int i = 0; i < rawSignal.size(); ++i) {
+    const auto hi = static_cast<uint8_t>(data.at(i * 2));
+    const auto lo = static_cast<uint8_t>(data.at(i * 2 + 1));
+    rawSignal[static_cast<size_t>(i)] =
+        static_cast<uint16_t>((uint16_t(hi) << 8) | uint16_t(lo));
+  }
+
+  setAnalyzerPeakInfo();
+  const PeakAlgor algo =
+      static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
+  const bool removeBL = ui->cbxIsRemove->isChecked();
+
+  if (!m_analyzer.findPeaksPos(rawSignal.data(), rawSignal.size())) {
     finishOneFrame();
+    QMessageBox::warning(this, tr("警告"), tr("峰位计算失败"));
+    return;
+  }
+  if (!m_analyzer.calcPeaksResult(algo, removeBL)) {
+    finishOneFrame();
+    QMessageBox::warning(this, tr("警告"), tr("峰结果计算失败"));
+    return;
+  }
+
+  uint16_t *signal = nullptr;
+  std::size_t signal_size = 0;
+  m_analyzer.signalData(signal, signal_size);
+  std::vector<uint16_t> signalVect(signal, signal + signal_size);
+
+  QList<QStandardItem *> dataItems;
+  dataItems.reserve(int(signalVect.size()));
+  for (uint16_t v : signalVect) {
+    auto *it = new QStandardItem();
+    it->setData(v, Qt::EditRole);
+    dataItems.append(it);
+  }
+  if (m_dataModel->columnCount() < dataItems.size())
+    m_dataModel->setColumnCount(dataItems.size());
+  m_dataModel->appendRow(dataItems);
+  applyPeakRangesToRawView();
+
+  std::vector<quint16> peakPosVect;
+  peakPosVect.reserve(m_peakVect.size());
+  for (int i = 0; i < m_peakVect.size(); ++i)
+    peakPosVect.push_back(
+        static_cast<quint16>(m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
+  ui->chartWgt->appendRawData(signalVect, peakPosVect, removeBL);
+
+  m_allRawSignals.push_back(rawSignal);
+  auto items = computeOneRow(rawSignal);
+  m_resultModel->appendRow(items);
+
+  std::vector<double> lastResults;
+  lastResults.reserve(items.size());
+  for (auto *it : items)
+    lastResults.push_back(it->data(Qt::EditRole).toString().toDouble());
+  m_rawDataVect.append({rawSignal, lastResults});
+
+  finishOneFrame();
+}
+
+void DebugPageWgt::onDeviceError(DeviceServer::DeviceError err) {
+  QString message;
+  switch (err) {
+  case DeviceServer::DeviceError::Timeout:
+    message = tr("请求超时，请重试！");
+    break;
+  case DeviceServer::DeviceError::Busy:
+    message = tr("仪器忙，请稍后再试！");
+    break;
+  case DeviceServer::DeviceError::FrameError:
+    message = tr("帧错误");
+    break;
+  case DeviceServer::DeviceError::ResponseError:
+    message = tr("仪器回复错误！");
+    break;
+  case DeviceServer::DeviceError::Other:
+    message = tr("仪器通信错误！");
+    break;
+  case DeviceServer::DeviceError::None:
+    break;
+  }
+
+  if (!message.isEmpty())
+    QMessageBox::warning(this, tr("警告"), message);
+  emit changeEnable(true);
 }
 
 void DebugPageWgt::initModel() {
@@ -507,7 +513,8 @@ void DebugPageWgt::initFormula() {
 }
 
 void DebugPageWgt::on_btnTest_clicked() {
-  if (!TcpSocket::instance().isConnection()) {
+  const auto client = ClientOnlineDlg::selectedClient();
+  if (!client) {
     QMessageBox::warning(this, tr("警告"),
                          tr("未连接到仪器！请点击右下角红色方块去连接设备"));
     return;
@@ -516,23 +523,12 @@ void DebugPageWgt::on_btnTest_clicked() {
   m_runTimes = 0;
   emit changeEnable(false);
 
-  fluor::signalRqs rqs;
-  rqs.set_point(kDefaultPoint);
-  rqs.set_count(ui->sbxCount->value());
-  rqs.set_interval(ui->sbxInterval->value());
-
-  std::string out;
-  out.resize(rqs.ByteSizeLong());
-  if (!rqs.SerializeToArray(out.data(), static_cast<int>(out.size()))) {
+  if (!DeviceServer::instance().sendSignalAcq(
+          client->ip, kDefaultPoint,
+          static_cast<uint32_t>(ui->sbxCount->value()),
+          static_cast<uint32_t>(ui->sbxInterval->value()))) {
+    QMessageBox::warning(this, tr("警告"), tr("发送测量命令失败"));
     emit changeEnable(true);
-    QMessageBox::warning(this, tr("警告"), tr("帧错误"));
-    return;
-  }
-
-  if (!TcpSocket::instance().sendFrame(Instruction::ContinuousMeasure,
-                                       QByteArray::fromStdString(out))) {
-    emit changeEnable(true);
-    return;
   }
 }
 

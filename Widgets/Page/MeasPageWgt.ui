@@ -297,10 +297,41 @@
       <string>数据采集</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
+      <item row="2" column="0" colspan="4">
+       <widget class="QPushButton" name="btnMeasure">
+        <property name="text">
+         <string>测试</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="2" colspan="2">
+       <widget class="QPushButton" name="btnClearAllData">
+        <property name="text">
+         <string>清除所有实验数据</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="0">
+       <widget class="QLabel" name="label_5">
+        <property name="text">
+         <string>重复次数：</string>
+        </property>
+       </widget>
+      </item>
       <item row="6" column="0" colspan="4">
        <widget class="QCommandLinkButton" name="commandLinkButton">
         <property name="text">
          <string>去拟合当前子项目的当前样本</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1" colspan="3">
+       <widget class="QSpinBox" name="sbxCount">
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
+        <property name="minimum">
+         <number>1</number>
         </property>
        </widget>
       </item>
@@ -311,12 +342,18 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="0">
-       <widget class="QLabel" name="label_5">
-        <property name="text">
-         <string>重复次数：</string>
+      <item row="4" column="0" colspan="4">
+       <spacer name="verticalSpacer_2">
+        <property name="orientation">
+         <enum>Qt::Vertical</enum>
         </property>
-       </widget>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>20</width>
+          <height>86</height>
+         </size>
+        </property>
+       </spacer>
       </item>
       <item row="1" column="1" colspan="3">
        <widget class="QSpinBox" name="sbxInterval">
@@ -334,47 +371,10 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="1" colspan="3">
-       <widget class="QSpinBox" name="sbxCount">
-        <property name="buttonSymbols">
-         <enum>QAbstractSpinBox::NoButtons</enum>
-        </property>
-        <property name="minimum">
-         <number>1</number>
-        </property>
-       </widget>
-      </item>
-      <item row="4" column="0" colspan="4">
-       <spacer name="verticalSpacer_2">
-        <property name="orientation">
-         <enum>Qt::Vertical</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>20</width>
-          <height>86</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
       <item row="3" column="0" colspan="2">
        <widget class="QPushButton" name="btnExport">
         <property name="text">
          <string>导出为表格</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="2" colspan="2">
-       <widget class="QPushButton" name="btnClearAllData">
-        <property name="text">
-         <string>清除所有实验数据</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="0" colspan="4">
-       <widget class="QPushButton" name="btnMeasure">
-        <property name="text">
-         <string>测试</string>
         </property>
        </widget>
       </item>
