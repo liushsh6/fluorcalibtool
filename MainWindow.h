@@ -56,9 +56,7 @@ private slots:
 
 private slots:
   void on_actionSave_triggered();
-
   void on_actionNet_triggered();
-
   void on_actionItemInfoDoc_triggered();
 
 private:

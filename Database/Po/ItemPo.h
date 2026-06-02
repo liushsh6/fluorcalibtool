@@ -29,12 +29,12 @@ public:
 public:
   /*-------- 基本参数 --------*/
   DeviceType m_deviceType = DeviceType::DT_Fluor; /** 适用机型 **/
-  QString m_name;             /** 项目名称 **/
-  QString m_code;             /** 项目代号 **/
-  QString m_batchNumber;      /** 批次号 **/
-  quint32 m_serialNumber;     /** 试剂序列 **/
-  QDate m_expiration;         /** 过期时间 **/
-  quint32 m_collectingPoints; /** 采集点数 **/
+  QString m_name;                                 /** 项目名称 **/
+  QString m_code;                                 /** 项目代号 **/
+  QString m_batchNumber;                          /** 批次号 **/
+  quint32 m_serialNumber;                         /** 试剂序列 **/
+  QDate m_expiration;                             /** 过期时间 **/
+  quint32 m_collectingPoints;                     /** 采集点数 **/
 
   /*-------- 测试参数 --------*/
   bool m_isRemoveBase = true;                  /** 是否去除本底 **/
@@ -42,10 +42,10 @@ public:
   PeakAlgor m_peakAlgor = PeakAlgor::PCM_Area; /** 峰值算法 **/
 
   bool m_isToTop = false;                      /** 是否冲顶 **/
-  quint32 m_topThreshold = 6000;               /** 冲顶阈值 **/
+  quint32 m_topThreshold = 60000;              /** 冲顶阈值 **/
   PeakType m_topPeakType = PeakType::PT_X1;    /** 冲顶峰值类别 **/
   bool m_isToBottom = false;                   /** 是否加样 **/
-  quint32 m_bottomThreshold = 0;               /** 加样阈值 **/
+  quint32 m_bottomThreshold = 100;             /** 加样阈值 **/
   PeakType m_bottomPeakType = PeakType::PT_X1; /** 加样峰值类别 **/
 
   /*-------- 关联参数 --------*/

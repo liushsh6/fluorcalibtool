@@ -20,6 +20,7 @@ class QUdpSocket;
 struct ClientInfo {
   quint16 sendPort = 0;
   QHostAddress ip;
+  QString deviceType;
   QString serialNumber;
 
   bool operator==(const ClientInfo &other) const { return ip == other.ip; }
@@ -86,7 +87,7 @@ private:
   QTcpServer *m_tcpServer = nullptr;
   QTimer m_requestTimer;
 
-  QHash<QHostAddress, QString> m_serialByAddr;
+  QHash<QHostAddress, QPair<QString, QString>> m_serialByAddr;
   QHash<QHostAddress, DeviceInfo> m_deviceByAddr;
 };
 

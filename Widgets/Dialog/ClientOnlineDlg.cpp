@@ -79,7 +79,7 @@ void ClientOnlineDlg::refreshClients() {
 
     ui->comboBox->addItem(clientComboText(client), key);
     auto *item = new QListWidgetItem(clientListText(client));
-    item->setIcon(QIcon(QStringLiteral(":/Res/icon/deviceOnline.svg")));
+    item->setIcon(QIcon(QString(":/Res/icon/%1.svg").arg(client.deviceType)));
     item->setData(Qt::UserRole, key);
     ui->listWidget->addItem(item);
   }

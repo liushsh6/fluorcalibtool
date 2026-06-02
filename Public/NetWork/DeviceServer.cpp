@@ -149,7 +149,8 @@ void DeviceServer::onUdpReadyRead() {
     LOG_INFO << senderAddress.toString() << senderPort
              << QString::fromStdString(probe.serial_number());
     m_serialByAddr.insert(senderAddress,
-                          QString::fromStdString(probe.serial_number()));
+                          {QString::fromStdString(probe.serial_number()),
+                           QString::fromStdString(probe.device())});
 
     fluor::Server::UdpProbe probeReply;
     probeReply.set_version(1);
@@ -176,13 +177,15 @@ void DeviceServer::onNewConnection() {
 
     socket->setSocketOption(QAbstractSocket::KeepAliveOption, 1);
 
-    QString serial = m_serialByAddr.value(socket->peerAddress());
+    QString serial = m_serialByAddr.value(socket->peerAddress()).first;
+    QString deviceType = m_serialByAddr.value(socket->peerAddress()).second;
     DeviceInfo &dInfo = m_deviceByAddr[socket->peerAddress()];
     dInfo.m_socket = socket;
     dInfo.m_rxBuffer.clear();
     dInfo.m_client.ip = socket->peerAddress();
     dInfo.m_client.sendPort = socket->peerPort();
     dInfo.m_client.serialNumber = serial;
+    dInfo.m_client.deviceType = deviceType;
 
     connect(socket, &QTcpSocket::readyRead, this,
             [this, socket]() { onReadyRead(socket); });
