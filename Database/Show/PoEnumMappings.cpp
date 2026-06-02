@@ -73,6 +73,22 @@ QString EnumMappings::toText(SampType v) {
       return tr("浆膜腔积液");  // SerosalFluid
     case SampType::Secretions:
       return tr("分泌物");  // Secretions
+    case SampType::PeripheralBlood:
+      return tr("末梢血");  // PeripheralBlood
+    case SampType::OropharyngealSwab:
+      return tr("咽拭子");  // OropharyngealSwab
+    case SampType::NasopharyngealSwab:
+      return tr("鼻拭子");  // NasopharyngealSwab
+    case SampType::EyeNasalOralSecretions:
+      return tr("眼鼻口分泌物");  // EyeNasalOralSecretions
+    case SampType::AsciticFluid:
+      return tr("腹水");  // AsciticFluid
+    case SampType::Vomitus:
+      return tr("呕吐物");  // Vomitus
+    case SampType::TissueEluate:
+      return tr("组织洗脱液");  // TissueEluate
+    case SampType::ConjunctivalSecretions:
+      return tr("结膜分泌物");  // ConjunctivalSecretions
     case SampType::Other:
       return tr("其他");  // Other
   }
@@ -231,6 +247,19 @@ QVector<QPair<int, QString>> EnumMappings::allSampType() {
     << qMakePair((int)SampType::Saliva, toText(SampType::Saliva))
     << qMakePair((int)SampType::SerosalFluid, toText(SampType::SerosalFluid))
     << qMakePair((int)SampType::Secretions, toText(SampType::Secretions))
+    << qMakePair((int)SampType::PeripheralBlood,
+                 toText(SampType::PeripheralBlood))
+    << qMakePair((int)SampType::OropharyngealSwab,
+                 toText(SampType::OropharyngealSwab))
+    << qMakePair((int)SampType::NasopharyngealSwab,
+                 toText(SampType::NasopharyngealSwab))
+    << qMakePair((int)SampType::EyeNasalOralSecretions,
+                 toText(SampType::EyeNasalOralSecretions))
+    << qMakePair((int)SampType::AsciticFluid, toText(SampType::AsciticFluid))
+    << qMakePair((int)SampType::Vomitus, toText(SampType::Vomitus))
+    << qMakePair((int)SampType::TissueEluate, toText(SampType::TissueEluate))
+    << qMakePair((int)SampType::ConjunctivalSecretions,
+                 toText(SampType::ConjunctivalSecretions))
     << qMakePair((int)SampType::Other, toText(SampType::Other));
   return v;
 }
