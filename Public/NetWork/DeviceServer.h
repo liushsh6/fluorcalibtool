@@ -67,7 +67,6 @@ private:
   struct DeviceInfo {
     QTcpSocket *m_socket = nullptr;
     QByteArray m_rxBuffer;
-
     ClientInfo m_client;
   };
 
@@ -79,6 +78,8 @@ private:
 
   bool tryParseOneFrame(QTcpSocket *socket);
   bool sendPayload(QTcpSocket *socket, const QByteArray &payload);
+  void sendUdpPayload(const QByteArray &payload, const QHostAddress &address,
+                      quint16 port);
 
 private:
   QUdpSocket *m_udp = nullptr;

@@ -1,11 +1,18 @@
 syntax = "proto3";
 package fluor;
 
+enum Status {
+  ok = 0;
+  busy = 1;
+  error = 2;
+}
+
 message Server {
-  enum Status {
-    ok = 0;
-    busy = 1;
-    error = 2;
+  message UdpProbe{
+    uint32 version = 1;
+    string device  = 2; // Desktop/Handheld
+    string serial_number = 3;
+    uint32 tcp_port = 4;
   }
 
   message SignalAcq {
@@ -26,11 +33,12 @@ message Server {
 }
 
 message Client {
-  enum Status {
-    ok = 0;
-    busy = 1;
-    error = 2;
+  message UdpProbe{
+    uint32 version = 1;
+    string device  = 2; // Desktop/Handheld
+    string serial_number = 3;
   }
+
 
   message SignalAcq {
     uint32 sample_count = 1;

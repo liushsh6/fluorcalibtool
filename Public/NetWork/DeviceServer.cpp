@@ -105,7 +105,7 @@ bool DeviceServer::sendSignalAcq(QHostAddress client, uint32_t pointCount,
   if (!sendPayload(it.value().m_socket, payload))
     return false;
 
-  // m_requestTimer.start(10 * 1000);
+  m_requestTimer.start(10 * 1000);
   return true;
 }
 
@@ -118,28 +118,53 @@ void DeviceServer::onUdpReadyRead() {
     m_udp->readDatagram(datagram.data(), datagram.size(), &senderAddress,
                         &senderPort);
 
-    const QList<QByteArray> parts = datagram.trimmed().split(';');
-    if (parts.size() < 5)
+    // 解析完整帧
+    CmdFrame frame;
+    int consumedLen = datagram.size();
+    if (!frame.setCobsStream(datagram.constData(), &consumedLen) ||
+        consumedLen != datagram.size()) {
       continue;
-    if (parts.at(0) != "1" || parts.at(1) != "send" ||
-        parts.at(2) != "discover" || parts.at(3) != "fluor")
+    }
+
+    char payloadBuf[CmdFrame::MAX_PAYLOAD_LEN];
+    int payloadLen = CmdFrame::MAX_PAYLOAD_LEN;
+    if (!frame.payload(payloadBuf, &payloadLen)) {
       continue;
+    }
 
-    // ClientInfo cInfo;
-    // cInfo.ip = senderAddress;
-    // cInfo.tcpPort = senderPort;
-    // cInfo.serialNumber = QString::fromUtf8(parts.at(4));
+    LOG_DEBUG << "upd recv:" << QByteArray(payloadBuf, payloadLen).toHex();
 
-    LOG_INFO << senderAddress.toString() << senderPort << parts.at(4);
+    // 解析完整消息
+    fluor::Client::UdpProbe probe;
+    if (!probe.ParseFromArray(payloadBuf, payloadLen)) {
+      LOG_INFO << "parse udp probe reply failed";
+      continue;
+    }
 
-    m_serialByAddr.insert(senderAddress, QString::fromUtf8(parts.at(4)));
+    if (probe.version() != 1 ||
+        (probe.device() != "Desktop" && probe.device() != "Handheld")) {
+      continue;
+    }
 
-    // if (!m_deviceByAddr.contains(senderAddress))
-    //   m_deviceByAddr.insert(senderAddress, DeviceInfo());
-    // m_deviceByAddr[senderAddress].m_client = cInfo;
+    LOG_INFO << senderAddress.toString() << senderPort
+             << QString::fromStdString(probe.serial_number());
+    m_serialByAddr.insert(senderAddress,
+                          QString::fromStdString(probe.serial_number()));
 
-    static const QByteArray reply = "1;recv;discover;fluor";
-    m_udp->writeDatagram(reply, senderAddress, senderPort);
+    fluor::Server::UdpProbe probeReply;
+    probeReply.set_version(1);
+    probeReply.set_device("PC");
+    probeReply.set_serial_number(probe.serial_number());
+    probeReply.set_tcp_port(kConnectPort);
+
+    QByteArray payload;
+    payload.resize(probeReply.ByteSizeLong());
+    if (!probeReply.SerializeToArray(payload.data(), payload.size())) {
+      return;
+    }
+
+    sendUdpPayload(payload, senderAddress, senderPort);
+    LOG_DEBUG << "UDP send:" << payload.toHex();
   }
 }
 
@@ -249,8 +274,11 @@ bool DeviceServer::tryParseOneFrame(QTcpSocket *socket) {
   // 处理具体的payload
   fluor::Client::Msg msg;
   if (!msg.ParseFromArray(payloadBuf, payloadLen)) {
-    return false;
+    emit deviceError(DeviceError::ResponseError);
+    return true;
   }
+
+  m_requestTimer.stop();
 
   switch (msg.body_case()) {
   case fluor::Client::Msg::kSignalAcq: {
@@ -267,9 +295,9 @@ bool DeviceServer::tryParseOneFrame(QTcpSocket *socket) {
     break;
   }
   case fluor::Client::Msg::kStatus: {
-    if (msg.status() == fluor::Client::busy)
+    if (msg.status() == fluor::busy)
       emit deviceError(DeviceError::Busy);
-    else if (msg.status() == fluor::Client::error)
+    else if (msg.status() == fluor::error)
       emit deviceError(DeviceError::ResponseError);
     break;
   }
@@ -298,4 +326,22 @@ bool DeviceServer::sendPayload(QTcpSocket *socket, const QByteArray &payload) {
 
   const qint64 n = socket->write(buf, len);
   return n == len;
+}
+
+void DeviceServer::sendUdpPayload(const QByteArray &payload,
+                                  const QHostAddress &address, quint16 port) {
+  CmdFrame frame;
+  if (!frame.setPayload(payload.constData(), payload.size())) {
+    LOG_INFO << "setPayload failed, payload size:" << payload.size();
+    return;
+  }
+
+  char buf[CmdFrame::MAX_FRAME_LEN];
+  int len = CmdFrame::MAX_FRAME_LEN;
+  if (!frame.cobsStream(buf, &len)) {
+    LOG_INFO << "cobsStream failed!";
+    return;
+  }
+
+  m_udp->writeDatagram(buf, len, address, port);
 }

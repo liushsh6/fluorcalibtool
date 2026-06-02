@@ -4,9 +4,9 @@
 #include <stdint.h>
 
 class CmdFrame {
- public:
+public:
   enum {
-    MAX_PAYLOAD_LEN = 2048,
+    MAX_PAYLOAD_LEN = 2560 + 100,
     CRC_LEN = 4,
     MAX_RAW_LEN = MAX_PAYLOAD_LEN + CRC_LEN,
 
@@ -14,7 +14,7 @@ class CmdFrame {
     MAX_FRAME_LEN = MAX_COBS_LEN + 1
   };
 
- public:
+public:
   void clear();
   int payloadLen() const;
   uint32_t crc32() const;
@@ -25,13 +25,13 @@ class CmdFrame {
   bool cobsStream(char *out, int *len) const;
   bool setCobsStream(const char *cobsStream, int *len);
 
- private:
+private:
   uint32_t m_crc32 = 0;
 
   int m_len = 0;
   char m_payload[MAX_PAYLOAD_LEN];
 
- private:
+private:
   static uint32_t crc32Calc(const char *data, int len);
   static void writeU32BE(char *out, uint32_t v);
   static uint32_t readU32BE(const char *in);
@@ -41,4 +41,4 @@ class CmdFrame {
                             int outputCap);
 };
 
-#endif  // CMDFRAME_H
+#endif // CMDFRAME_H
