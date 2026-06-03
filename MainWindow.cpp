@@ -695,6 +695,11 @@ void MainWindow::on_actionItemInfoDoc_triggered() {
 }
 
 void MainWindow::onDeviceError(DeviceServer::DeviceError err) {
+  static QSet<int> m_deviceErrorQueuedKeys;
+  if (m_deviceErrorQueuedKeys.contains((int)err))
+    return;
+  m_deviceErrorQueuedKeys.insert((int)err);
+
   QString message;
   switch (err) {
   case DeviceServer::DeviceError::Timeout:
@@ -726,6 +731,7 @@ void MainWindow::onDeviceError(DeviceServer::DeviceError err) {
   if (!message.isEmpty())
     QMessageBox::warning(this, tr("警告"), message);
 
+  m_deviceErrorQueuedKeys.remove((int)err);
+
   this->setEnabled(true);
-  // emit changeEnable(true);
 }

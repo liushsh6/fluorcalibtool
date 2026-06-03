@@ -2,16 +2,15 @@
 
 #include <QFileDialog>
 #include <QHeaderView>
-#include <QLegendMarker>
-#include <QLineSeries>
 #include <QMessageBox>
 #include <QScrollBar>
 #include <QStandardItem>
-#include <QValueAxis>
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <limits>
+#include <vector>
 
 #include "Database/Po/SampTypePo.h"
 #include "Database/Show/PoEnumMappings.h"
@@ -24,77 +23,15 @@
 
 namespace {
 
-constexpr int kMaxUiPeaks = 4;             // UI 最多显示 4 个峰
+constexpr int kMaxUiPeaks = 4;         // UI 最多显示 4 个峰
+constexpr int kMaxDisplaySubItems = 3; // 测量页最多显示 3 个子项目结果
+constexpr int kPeakResultOffset = kMaxDisplaySubItems;
+constexpr int kResultColumnCount = kMaxDisplaySubItems + kMaxUiPeaks;
 constexpr std::size_t kMaxRawBytes = 2560; // 与协议对齐的最大原始字节数
-
-QString mappedFormulaExpr(FormulaType type, PeakType p1, PeakType p2,
-                          PeakType p3) {
-  QString s = EnumMappings::toText(type); // "P1/(P2+P3)" 这种
-  s.replace(QStringLiteral("P1"), EnumMappings::toText(p1));
-  s.replace(QStringLiteral("P2"), EnumMappings::toText(p2));
-  s.replace(QStringLiteral("P3"), EnumMappings::toText(p3));
-  s.replace(" ", "");
-  return s;
-}
-
-// 根据 SubItem 的公式配置生成一个可显示的标签
-QString subItemFormulaLabel(const SubItemPtr &subItem) {
-  if (subItem.isNull())
-    return QStringLiteral("--");
-  return mappedFormulaExpr(subItem->m_formulaType, subItem->m_p1, subItem->m_p2,
-                           subItem->m_p3);
-}
-
-inline QMap<QString, QVector<RawDataPtr>> &rawDataCache() {
-  return DataSrv::instance().rawDataMap();
-}
-
-inline const QMap<QString, QVector<RawDataPtr>> &rawDataCacheConst() {
-  return DataSrv::instance().rawDataMap();
-}
-
-QString makeIndexKey(int subIndex, int sampIndex) {
-  return QStringLiteral("%1-%2").arg(subIndex).arg(sampIndex);
-}
-
-int findSubItemIndex(const ItemPtr &item, const SubItemPtr &subItem) {
-  if (item.isNull() || subItem.isNull())
-    return -1;
-
-  const auto &subs = item->m_subItemPtrVect;
-  for (int idx = 0; idx < subs.size(); ++idx) {
-    const auto &ptr = subs.at(idx);
-    if (ptr.isNull())
-      continue;
-    if (ptr == subItem || ptr->m_id == subItem->m_id)
-      return idx;
-  }
-  return -1;
-}
-
-int findSampTypeIndex(const ItemPtr &item, const SampTypePtr &sampType) {
-  if (item.isNull() || sampType.isNull())
-    return -1;
-
-  const auto &sampTypes = item->m_sampTypePtrVect;
-  for (int idx = 0; idx < sampTypes.size(); ++idx) {
-    const auto &ptr = sampTypes.at(idx);
-    if (ptr.isNull())
-      continue;
-    if (ptr == sampType || ptr->m_id == sampType->m_id)
-      return idx;
-  }
-  return -1;
-}
 
 // 用 Item 的峰配置刷新 SignalAnalyzer 的峰窗口
 void setAnalyzerPeakInfoFromItem(SignalAnalyzer &analyzer,
                                  const ItemPtr &item) {
-  if (item.isNull()) {
-    analyzer.setPeakInfo(nullptr, 0);
-    return;
-  }
-
   std::array<PeakInfo, kMaxPeaks> infos{};
   std::size_t sz = 0;
   const auto &peaks = item->m_peakPtrVect;
@@ -132,32 +69,66 @@ void MeasPageWgt::applyTheme(ThemeMode theme) {
 void MeasPageWgt::onEnter(EPageModel) {
   connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceivedFromDevice,
           this, &MeasPageWgt::onSignalAcqReceived);
-  // 1.初始化界面选择
   ItemPtr ptr = DataSrv::instance().itemPtr();
-  rawDataCache().clear();
-  populateSubItemList(ptr, 0);
-  populateSampTypeList(ptr, 0);
+  if (ptr.isNull()) {
+    this->setEnabled(false);
+    return;
+  }
 
-  // 2.初始化数据
+  auto &rawDataMap = DataSrv::instance().rawDataMap();
+  rawDataMap.clear();
+
+  QStringList resultLabels;
+  resultLabels.reserve(kResultColumnCount);
+  const int subCount =
+      std::min(kMaxDisplaySubItems, ptr->m_subItemPtrVect.size());
+  for (int i = 0; i < kMaxDisplaySubItems; ++i) {
+    if (i < subCount) {
+      const auto &sub = ptr->m_subItemPtrVect.at(i);
+      QString rstStr =
+          EnumMappings::toText(sub->m_formulaType); // "P1/(P2+P3)" 这种
+      rstStr.replace(QStringLiteral("P1"), EnumMappings::toText(sub->m_p1));
+      rstStr.replace(QStringLiteral("P2"), EnumMappings::toText(sub->m_p2));
+      rstStr.replace(QStringLiteral("P3"), EnumMappings::toText(sub->m_p3));
+      rstStr.replace(" ", "");
+      resultLabels << rstStr;
+    }
+    ui->tableViewResult->setColumnHidden(i, i >= subCount);
+    ui->tableViewStatis->setRowHidden(i, i >= subCount);
+  }
+  resultLabels << QStringLiteral("X1") << QStringLiteral("X2")
+               << QStringLiteral("X3") << QStringLiteral("X4");
+  m_resultModel->setHorizontalHeaderLabels(resultLabels);
+  m_statisModel->setVerticalHeaderLabels(resultLabels);
+  for (int i = kPeakResultOffset; i < kResultColumnCount; ++i) {
+    ui->tableViewResult->setColumnHidden(i, false);
+    ui->tableViewStatis->setRowHidden(i, false);
+  }
+
+  ui->listSlobIndex->blockSignals(true);
+  ui->listSlobIndex->setCurrentRow(0);
+  ui->listSlobIndex->blockSignals(false);
+
+  ui->listSampType->blockSignals(true);
+  ui->listSampType->clear();
+  QMap<qint64, int> sampIndexById;
+  for (int i = 0; i < ptr->m_sampTypePtrVect.size(); ++i) {
+    const auto &stPtr = ptr->m_sampTypePtrVect.at(i);
+    ui->listSampType->addItem(EnumMappings::toText(stPtr->m_sampType));
+    sampIndexById.insert(stPtr->m_id, i);
+  }
+  ui->listSampType->setCurrentRow(ptr->m_sampTypePtrVect.isEmpty() ? -1 : 0);
+  ui->listSampType->blockSignals(false);
+
   qx_query query;
   query.where("item_id").isEqualTo((int)ptr->m_id);
   QVector<RawDataPtr> rawDataVect;
   qx::dao::fetch_by_query(query, rawDataVect);
-  auto &rawDataMap = rawDataCache();
   for (const auto &rdPtr : rawDataVect) {
-    if (rdPtr.isNull() || rdPtr->m_subItemPtr.isNull() ||
-        rdPtr->m_sampTypePtr.isNull())
+    const int sampIndex = sampIndexById.value(rdPtr->m_sampTypePtr->m_id, -1);
+    if (sampIndex < 0)
       continue;
-    const int subIndex = findSubItemIndex(ptr, rdPtr->m_subItemPtr);
-    const int sampIndex = findSampTypeIndex(ptr, rdPtr->m_sampTypePtr);
-    if (subIndex < 0 || sampIndex < 0)
-      continue;
-    const QString idx = rawDataIndex(subIndex, sampIndex);
-    if (rawDataMap.contains(idx)) {
-      rawDataMap[idx].append(rdPtr);
-    } else {
-      rawDataMap[idx] = {rdPtr};
-    }
+    rawDataMap[QString::number(sampIndex)].append(rdPtr);
   }
 
   ui->chartWgt->setPeakVect(ptr->m_peakPtrVect);
@@ -171,7 +142,7 @@ bool MeasPageWgt::onLeave(EPageModel next) {
 
   auto cleanUp = [this]() {
     disconnect(&DeviceServer::instance(), nullptr, this, nullptr);
-    rawDataCache().clear();
+    DataSrv::instance().rawDataMap().clear();
     m_delRawDataVect.clear();
   };
 
@@ -219,7 +190,7 @@ void MeasPageWgt::save() {
   }
 
   QVector<RawDataPtr> saveRawDataVect;
-  for (auto rdPtrVect : rawDataCacheConst().values()) {
+  for (auto rdPtrVect : DataSrv::instance().rawDataMap().values()) {
     saveRawDataVect.append(rdPtrVect);
   }
 
@@ -239,32 +210,15 @@ void MeasPageWgt::giveUp() {
 
 void MeasPageWgt::onSwitchRawData() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
-  int subItemRow = ui->listSubItem->currentRow();
-  int sampTypeRow = ui->listSampType->currentRow();
-  if (subItemRow == -1 || sampTypeRow == -1) {
+  const int sampTypeRow = ui->listSampType->currentRow();
+  const int solubIdx = ui->listSlobIndex->currentRow();
+  if (ptr.isNull() || sampTypeRow < 0 ||
+      sampTypeRow >= ptr->m_sampTypePtrVect.size() || solubIdx < 0) {
     QMessageBox::critical(this, tr("错误"), tr("数据库错误！"));
     this->setEnabled(false);
     return;
   }
   this->setEnabled(true);
-
-  auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
-  // int solubIdx = ui->cbbSolNo->currentIndex() ;
-
-  // 根据 SubItemPo 的 m_p1/m_p2/m_p3 + m_formulaType 自适应公式名字
-  if (!subItem.isNull()) {
-    const QString expr = mappedFormulaExpr(
-        subItem->m_formulaType, subItem->m_p1, subItem->m_p2, subItem->m_p3);
-    if (subItem->m_formulaType == FormulaType::P1OverP1PlusP2PlusP3) {
-      updateResultHeaderLabel(expr, true);
-    } else {
-      m_resultModel->setHeaderData(0, Qt::Horizontal, expr);
-    }
-
-  } else {
-    m_resultModel->setHeaderData(0, Qt::Horizontal, QStringLiteral("--"));
-  }
 
   // 移除老的数据
   m_dataModel->removeRows(0, m_dataModel->rowCount());
@@ -273,12 +227,11 @@ void MeasPageWgt::onSwitchRawData() {
   ui->chartWgt->removeAllRawData();
 
   // 设置新的数据
-  const QString key = rawDataIndex(subItemRow, sampTypeRow);
-  const auto rawDataVect = rawDataCacheConst().value(key);
+  const auto rawDataVect =
+      DataSrv::instance().rawDataMap().value(QString::number(sampTypeRow));
   for (int i = 0; i < rawDataVect.size(); i++) {
     auto rdPtr = rawDataVect[i];
-    if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
-        ui->cbxSlobShowAll->isChecked())
+    if (rdPtr->m_solubIdx == solubIdx || ui->cbxSlobShowAll->isChecked())
       this->appendRawData(rdPtr->m_rawData, i);
   }
 }
@@ -320,7 +273,13 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
 }
 
 void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
-                                      bool compressed, QString) {
+                                      bool compressed, QString serialNumber) {
+
+  if (serialNumber !=
+      ClientOnlineDlg::selectedClient().value_or(ClientInfo{}).serialNumber) {
+    return;
+  }
+
   if (compressed) {
     QMessageBox::warning(this, tr("警告"), tr("暂不支持压缩采样数据"));
     emit changeEnable(true);
@@ -331,18 +290,11 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   if (itemPtr.isNull())
     return;
 
-  const int subItemRow = ui->listSubItem->currentRow();
   const int sampTypeRow = ui->listSampType->currentRow();
-  if (subItemRow < 0 || subItemRow >= itemPtr->m_subItemPtrVect.size() ||
-      sampTypeRow < 0 || sampTypeRow >= itemPtr->m_sampTypePtrVect.size())
+  const int solubIdx = ui->listSlobIndex->currentRow();
+  if (sampTypeRow < 0 || sampTypeRow >= itemPtr->m_sampTypePtrVect.size() ||
+      solubIdx < 0)
     return;
-
-  SubItemPtr subItem = itemPtr->m_subItemPtrVect.at(subItemRow);
-  SampTypePtr sampType = itemPtr->m_sampTypePtrVect.at(sampTypeRow);
-  if (subItem.isNull() || sampType.isNull())
-    return;
-
-  const int solubIdx = ui->cbbSolNo->currentIndex();
 
   int nbytes = std::min(data.size(), static_cast<int>(kMaxRawBytes));
   if (sampleCount > 0) {
@@ -362,21 +314,21 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   std::memcpy(encoded.data() + 4, data.constData(),
               static_cast<size_t>(nbytes));
 
-  const QString key = rawDataIndex(subItemRow, sampTypeRow);
-  auto &rawDataVect = rawDataCache()[key];
+  auto &rawDataVect =
+      DataSrv::instance().rawDataMap()[QString::number(sampTypeRow)];
 
   RawDataPtr rdPtr(new RawDataPo);
   rdPtr->m_id = -1;
   rdPtr->m_rawData = encoded;
   rdPtr->m_itemPtr = itemPtr;
   rdPtr->m_solubIdx = solubIdx;
-  rdPtr->m_subItemPtr = subItem;
-  rdPtr->m_sampTypePtr = sampType;
+  rdPtr->m_subItemPtr.clear();
+  rdPtr->m_sampTypePtr = itemPtr->m_sampTypePtrVect.at(sampTypeRow);
   rawDataVect.append(rdPtr);
 
   emit valueChange();
 
-  if (rdPtr->m_solubIdx == ui->cbbSolNo->currentIndex() ||
+  if (rdPtr->m_solubIdx == ui->listSlobIndex->currentRow() ||
       ui->cbxSlobShowAll->isChecked()) {
     this->appendRawData(rdPtr->m_rawData, rawDataVect.size() - 1);
   }
@@ -387,11 +339,15 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
 }
 
 void MeasPageWgt::initUi() {
-  connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
+  for (int i = 0; i < 16; ++i) {
+    auto *item = new QListWidgetItem(QString::number(i + 1));
+    item->setSizeHint(QSize(0, 27));
+    ui->listSlobIndex->addItem(item);
+  }
+
+  connect(ui->listSlobIndex, &QListWidget::currentRowChanged, this,
           &MeasPageWgt::onSwitchRawData);
   connect(ui->listSampType, &QListWidget::currentRowChanged, this,
-          &MeasPageWgt::onSwitchRawData);
-  connect(ui->cbbSolNo, qOverload<int>(&QComboBox::currentIndexChanged), this,
           &MeasPageWgt::onSwitchRawData);
   connect(ui->cbxSlobShowAll, &QCheckBox::clicked, this,
           &MeasPageWgt::onSwitchRawData);
@@ -399,18 +355,16 @@ void MeasPageWgt::initUi() {
 
 void MeasPageWgt::initModel() {
   m_dataModel = new QStandardItemModel(0, 600, this);
-  m_resultModel = new QStandardItemModel(0, 5, this);
-  m_statisModel = new QStandardItemModel(5, 3, this);
+  m_resultModel = new QStandardItemModel(0, kResultColumnCount, this);
+  m_statisModel = new QStandardItemModel(kResultColumnCount, 3, this);
 
-  m_resultModel->setHorizontalHeaderLabels({"--", "X1", "X2", "X3", "X4"});
-  m_statisModel->setVerticalHeaderLabels({"--", "X1", "X2", "X3", "X4"});
+  m_resultModel->setHorizontalHeaderLabels(
+      {"--", "--", "--", "X1", "X2", "X3", "X4"});
+  m_statisModel->setVerticalHeaderLabels(
+      {"--", "--", "--", "X1", "X2", "X3", "X4"});
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 
-  // ui->tableViewData->horizontalHeader()->setSectionResizeMode(
-  //     QHeaderView::ResizeToContents);
-  // ui->tableViewResult->horizontalHeader()->setSectionResizeMode(
-  //     QHeaderView::Stretch);
   ui->tableViewStatis->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 
@@ -428,15 +382,6 @@ void MeasPageWgt::initModel() {
 
   ui->tableViewData->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   ui->tableViewResult->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
-
-  // int columnCount = ui->tableViewData->model()->columnCount();
-  // for (int col = 0; col < columnCount; ++col) {
-  //   ui->tableViewData->setColumnWidth(col, 40);
-  // }
-  // columnCount = ui->tableViewResult->model()->columnCount();
-  // for (int col = 0; col < columnCount; ++col) {
-  //   ui->tableViewResult->setColumnWidth(col, 60);
-  // }
 
   // 同步选中
   auto *selectionModel = ui->tableViewData->selectionModel();
@@ -464,17 +409,6 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
   if (itemPtr.isNull())
     return;
 
-  const int subItemRow = ui->listSubItem->currentRow();
-  const int sampTypeRow = ui->listSampType->currentRow();
-  if (subItemRow < 0 || subItemRow >= itemPtr->m_subItemPtrVect.size() ||
-      sampTypeRow < 0 || sampTypeRow >= itemPtr->m_sampTypePtrVect.size())
-    return;
-
-  SubItemPtr subItem = itemPtr->m_subItemPtrVect.at(subItemRow);
-  SampTypePtr sampType = itemPtr->m_sampTypePtrVect.at(sampTypeRow);
-  if (subItem.isNull() || sampType.isNull())
-    return;
-
   // 1) 设置峰信息（从 Item 的峰配置）
   setAnalyzerPeakInfoFromItem(m_signalAnalyzer, itemPtr);
 
@@ -498,17 +432,22 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
     return;
 
   // 4) 计算“最终结果 + X1~X4”
-  std::array<double, 5> results{};
-  results[0] = m_signalAnalyzer.calcFinalResult(
-      subItem->m_p1, subItem->m_p2, subItem->m_p3, subItem->m_formulaType);
-  results[1] = m_signalAnalyzer.peakResultBy(PeakType::PT_X1);
-  results[2] = m_signalAnalyzer.peakResultBy(PeakType::PT_X2);
-  results[3] = m_signalAnalyzer.peakResultBy(PeakType::PT_X3);
-  results[4] = m_signalAnalyzer.peakResultBy(PeakType::PT_X4);
+  std::array<double, kResultColumnCount> results{};
+  const int subCount =
+      std::min(kMaxDisplaySubItems, itemPtr->m_subItemPtrVect.size());
+  for (int i = 0; i < subCount; ++i) {
+    auto ptr = itemPtr->m_subItemPtrVect.at(i);
+    results[i] = m_signalAnalyzer.calcFinalResult(
+        ptr->m_p1, ptr->m_p2, ptr->m_p3, ptr->m_formulaType);
+  }
 
-  // 5) 根据 SubItem 的公式更新表头
-  const QString formulaLabel = subItemFormulaLabel(subItem);
-  updateResultHeaderLabel(formulaLabel);
+  results[kPeakResultOffset] = m_signalAnalyzer.peakResultBy(PeakType::PT_X1);
+  results[kPeakResultOffset + 1] =
+      m_signalAnalyzer.peakResultBy(PeakType::PT_X2);
+  results[kPeakResultOffset + 2] =
+      m_signalAnalyzer.peakResultBy(PeakType::PT_X3);
+  results[kPeakResultOffset + 3] =
+      m_signalAnalyzer.peakResultBy(PeakType::PT_X4);
 
   // 6) 取回“用于显示的信号”（是否去本底由 itemPtr->m_isRemoveBase 控制）
   uint16_t *signalPtr = nullptr;
@@ -534,8 +473,8 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
 
   // ---- 结果表：第0列=最终结果，其后 X1..X4 ----
   QList<QStandardItem *> resultItems;
-  resultItems.reserve(5);
-  for (int c = 0; c < 5; ++c) {
+  resultItems.reserve(kResultColumnCount);
+  for (int c = 0; c < kResultColumnCount; ++c) {
     auto *it = new QStandardItem();
     it->setData(results[std::size_t(c)], Qt::EditRole);
     it->setData(row, Qt::UserRole); // 同步删除时用
@@ -557,60 +496,6 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
       break;
   }
   ui->chartWgt->appendRawData(signalVect, peakPosVect, removeBL);
-}
-
-QString MeasPageWgt::rawDataIndex(int subIndex, int sampIndex) {
-  if (subIndex == -1)
-    subIndex = ui->listSubItem->currentRow();
-  if (sampIndex == -1)
-    sampIndex = ui->listSampType->currentRow();
-
-  if (subIndex < 0)
-    subIndex = 0;
-  if (sampIndex < 0)
-    sampIndex = 0;
-
-  return makeIndexKey(subIndex, sampIndex);
-}
-
-void MeasPageWgt::updateResultHeaderLabel(const QString &label,
-                                          bool adjustColumnWidth) {
-  const QString headerLabel =
-      label.isEmpty() ? QStringLiteral("--") : label.trimmed();
-
-  m_resultModel->setHeaderData(0, Qt::Horizontal, headerLabel);
-  m_statisModel->setHeaderData(0, Qt::Vertical, headerLabel);
-
-  if (adjustColumnWidth && ui && ui->tableViewResult)
-    ui->tableViewResult->resizeColumnToContents(0);
-}
-
-void MeasPageWgt::populateSubItemList(const ItemPtr &ptr, int defaultRow) {
-  ui->listSubItem->blockSignals(true);
-  ui->listSubItem->clear();
-  for (const auto &siPtr : ptr->m_subItemPtrVect) {
-    const QString name = siPtr.isNull() ? QString() : siPtr->m_name;
-    ui->listSubItem->addItem(name);
-  }
-  if (defaultRow < 0 || defaultRow >= ui->listSubItem->count())
-    defaultRow = ui->listSubItem->count() > 0 ? 0 : -1;
-  ui->listSubItem->setCurrentRow(defaultRow);
-  ui->listSubItem->blockSignals(false);
-}
-
-void MeasPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
-  ui->listSampType->blockSignals(true);
-  ui->listSampType->clear();
-  const auto &sampTypes = ptr->m_sampTypePtrVect;
-  for (const auto &stPtr : sampTypes) {
-    const QString label =
-        stPtr.isNull() ? QString() : EnumMappings::toText(stPtr->m_sampType);
-    ui->listSampType->addItem(label);
-  }
-  if (defaultRow < 0 || defaultRow >= ui->listSampType->count())
-    defaultRow = ui->listSampType->count() > 0 ? 0 : -1;
-  ui->listSampType->setCurrentRow(defaultRow);
-  ui->listSampType->blockSignals(false);
 }
 
 void MeasPageWgt::on_btnMeasure_clicked() {
@@ -645,17 +530,19 @@ void MeasPageWgt::on_btnClearAll_clicked() {
   if (rst == QMessageBox::No)
     return;
 
-  // 移除模型
-  auto key = rawDataIndex();
+  const QString key = QString::number(ui->listSampType->currentRow());
+  auto &rawDataMap = DataSrv::instance().rawDataMap();
   if (ui->cbxSlobShowAll->isChecked()) {
-    m_delRawDataVect.append(rawDataCache().take(key));
+    m_delRawDataVect.append(rawDataMap.take(key));
   } else {
-    auto &rdVect = rawDataCache()[key];
+    const int solubIdx = ui->listSlobIndex->currentRow();
+    auto &rdVect = rawDataMap[key];
     for (int i = rdVect.size() - 1; i >= 0; i--) {
-      if (rdVect[i]->m_solubIdx == ui->cbbSolNo->currentIndex()) {
+      if (rdVect[i]->m_solubIdx == solubIdx)
         m_delRawDataVect.append(rdVect.takeAt(i));
-      }
     }
+    if (rdVect.isEmpty())
+      rawDataMap.remove(key);
   }
 
   // 移除表格图表视图
@@ -682,27 +569,18 @@ void MeasPageWgt::on_btnDelRows_clicked() {
   QList<int> rows = rowsSet.values();
   std::sort(rows.begin(), rows.end(), std::greater<int>()); // 降序排列
 
-  // 按逆序删除，避免行号变化影响
-  for (auto row : rows) {
-    // 确保行号有效
-    if (row < 0 || row >= m_dataModel->rowCount())
-      continue;
+  auto &cache = DataSrv::instance().rawDataMap();
+  const QString key = QString::number(ui->listSampType->currentRow());
 
-    // 处理数据模型
-    auto key = rawDataIndex();
+  for (auto row : rows) {
     auto vectIdx =
         m_dataModel->data(m_dataModel->index(row, 0), Qt::UserRole).toInt();
-    auto &cache = rawDataCache();
     m_delRawDataVect.append(cache[key].takeAt(vectIdx));
-    // if (ui->cbxSlobShowAll->isChecked()) {
-    //   m_delRawDataVect.append(m_rawDataMap[key].takeAt(row));
-    // }
-
-    // 移除表格、图表视图
-    m_dataModel->removeRow(row);
-    m_resultModel->removeRow(row);
-    ui->chartWgt->removeOneRawData(row);
   }
+  if (cache[key].isEmpty())
+    cache.remove(key);
+
+  onSwitchRawData();
 
   emit valueChange();
 }
@@ -714,24 +592,10 @@ void MeasPageWgt::on_btnClearAllData_clicked() {
     return;
 
   // 移除模型
-  QVector<RawDataPtr> saveRawDataVect;
-  for (auto key : rawDataCache().keys()) {
-    m_delRawDataVect.append(rawDataCache().take(key));
+  auto &rawDataMap = DataSrv::instance().rawDataMap();
+  for (auto key : rawDataMap.keys()) {
+    m_delRawDataVect.append(rawDataMap.take(key));
   }
-
-  saveRawDataVect.clear();
-
-  // auto key = rawDataIndex();
-  // if (ui->cbxSlobShowAll->isChecked()) {
-  //   m_delRawDataVect.append(m_rawDataMap.take(key));
-  // } else {
-  //   auto &rdVect = m_rawDataMap[key];
-  //   for (int i = rdVect.size() - 1; i >= 0; i--) {
-  //     if (rdVect[i]->m_solubIdx == ui->cbbSolNo->currentIndex()) {
-  //       m_delRawDataVect.append(rdVect.takeAt(i));
-  //     }
-  //   }
-  // }
 
   // 移除表格图表视图
   m_dataModel->removeRows(0, m_dataModel->rowCount());
@@ -743,20 +607,21 @@ void MeasPageWgt::on_btnClearAllData_clicked() {
 }
 
 void MeasPageWgt::on_btnCalcResult_clicked() {
-  const int cols = 5; // X1‥X4
   const int nRowsRes = m_resultModel->rowCount();
-  const int nStatCols = 3; // 平均、标准差、CV
   const auto nan = std::numeric_limits<double>::quiet_NaN();
 
   // 先清空统计表（防止残留）
-  for (int r = 0; r < cols; ++r)
-    for (int c = 0; c < nStatCols; ++c)
+  for (int r = 0; r < kResultColumnCount; ++r)
+    for (int c = 0; c < 3; ++c)
       m_statisModel->setData(m_statisModel->index(r, c), QVariant());
 
   if (nRowsRes == 0)
     return; // 没数据就退
 
-  for (int col = 0; col < cols; ++col) {
+  for (int col = 0; col < kResultColumnCount; ++col) {
+    if (ui->tableViewResult->isColumnHidden(col))
+      continue;
+
     double sum = 0.0, sumSq = 0.0;
     int cnt = 0;
 
@@ -797,86 +662,7 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
   }
 }
 
-void MeasPageWgt::on_commandLinkButton_clicked() {
-  if (isChangeData()) {
-    QMessageBox::warning(this, tr("提示"), tr("请先保存数据后再去拟合！"));
-    return;
-  }
-
-  auto rst = QMessageBox::question(
-      this, tr("提示"), tr("是否执行操作，执行后会覆盖原有的拟合数据"));
-  if (rst != QMessageBox::Yes)
-    return;
-
-  const QString key = rawDataIndex();
-  const auto vect = rawDataCacheConst().value(key);
-  if (vect.isEmpty())
-    return;
-
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (ptr.isNull())
-    return;
-
-  const int subItemRow = ui->listSubItem->currentRow();
-  if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size())
-    return;
-
-  SubItemPtr subItem = ptr->m_subItemPtrVect[subItemRow];
-  if (subItem.isNull())
-    return;
-
-  // 按溶液号累加：<solubIdx, <count, sum>>
-  QMap<int, std::pair<int, double>> stat;
-
-  for (const auto &rPtr : vect) {
-    if (rPtr.isNull())
-      continue;
-
-    const QByteArray &rawData = rPtr->m_rawData;
-    if (rawData.size() <= 4)
-      continue;
-
-    // 设置峰窗口
-    setAnalyzerPeakInfoFromItem(m_signalAnalyzer, ptr);
-
-    const auto *bytes =
-        reinterpret_cast<const uint8_t *>(rawData.constData() + 4);
-    const std::size_t byteCount = static_cast<std::size_t>(rawData.size() - 4);
-
-    if (!m_signalAnalyzer.findPeaksPos(bytes, byteCount))
-      continue;
-
-    const PeakAlgor algor = ptr->m_peakAlgor;
-    const bool removeBL = ptr->m_isRemoveBase;
-    if (!m_signalAnalyzer.calcPeaksResult(algor, removeBL))
-      continue;
-
-    const double val = m_signalAnalyzer.calcFinalResult(
-        subItem->m_p1, subItem->m_p2, subItem->m_p3, subItem->m_formulaType);
-
-    auto &bucket = stat[rPtr->m_solubIdx];
-    bucket.first += 1;
-    bucket.second += val;
-  }
-
-  if (stat.isEmpty())
-    return;
-
-  QVariantList avgList;
-  for (auto it = stat.cbegin(); it != stat.cend(); ++it) {
-    const int cnt = it.value().first;
-    const double sum = it.value().second;
-    const double avg = (cnt > 0) ? (sum / cnt) : 0.0;
-    avgList << avg; // key（溶液序号）按升序遍历
-  }
-
-  avgList << ui->listSubItem->currentRow() << ui->listSampType->currentRow();
-
-  emit switchPage(EFitting, avgList);
-}
-
 void MeasPageWgt::on_btnExport_clicked() {
-  // 选择导出文件
   const QString fileName = QFileDialog::getSaveFileName(
       this, QDir::homePath() + "/fluor_measure_table.csv",
       tr("fluor_measure_table.csv"), "*.csv");
@@ -889,202 +675,155 @@ void MeasPageWgt::on_btnExport_clicked() {
     return;
   }
 
-  const auto &cache = rawDataCacheConst();
+  const auto &cache = DataSrv::instance().rawDataMap();
   if (cache.isEmpty()) {
     QMessageBox::warning(this, tr("提示"), tr("当前没有数据可以导出！"));
     return;
   }
 
-  // 统一配置峰窗口
   SignalAnalyzer analyzer;
-  std::array<PeakInfo, kMaxPeaks> peakInfos{};
-  std::size_t peakCount = 0;
-  const auto &peakVect = ptr->m_peakPtrVect;
-  for (int i = 0; i < peakVect.size() && peakCount < peakInfos.size(); ++i) {
-    const auto &p = peakVect.at(i);
-    if (p.isNull())
-      continue;
-    PeakInfo info;
-    info.type = p->m_peakType;
-    info.startPos = static_cast<uint32_t>(p->m_startPos);
-    info.endPos = static_cast<uint32_t>(p->m_endPos);
-    info.number = static_cast<uint32_t>(p->m_number);
-    peakInfos[peakCount++] = info;
-  }
-  analyzer.setPeakInfo(peakCount ? peakInfos.data() : nullptr, peakCount);
+  setAnalyzerPeakInfoFromItem(analyzer, ptr);
 
   QString tableStr;
-  // 结果标签：第 0 个位置后面会根据子项公式动态替换
-  QStringList resultLabelList{"--", "X1", "X2", "X3", "X4"};
-  const QString serialLabel = tr("序列号");
 
-  // 遍历所有 [子项目-样本类型]
-  for (int siIdx = 0; siIdx < ptr->m_subItemPtrVect.size(); ++siIdx) {
-    const auto &siPtr = ptr->m_subItemPtrVect[siIdx];
-    if (siPtr.isNull())
+  QVector<int> exportCols;
+  const int subCount =
+      std::min(kMaxDisplaySubItems, ptr->m_subItemPtrVect.size());
+  exportCols.reserve(subCount + kMaxUiPeaks);
+  for (int i = 0; i < subCount; ++i)
+    exportCols.append(i);
+  for (int i = kPeakResultOffset; i < kResultColumnCount; ++i)
+    exportCols.append(i);
+
+  QStringList exportResultLabels;
+  exportResultLabels.reserve(exportCols.size());
+  for (int col : exportCols)
+    exportResultLabels
+        << m_resultModel->headerData(col, Qt::Horizontal).toString();
+
+  const auto &sampTypes = ptr->m_sampTypePtrVect;
+  for (int stIdx = 0; stIdx < sampTypes.size(); ++stIdx) {
+    const auto &stPtr = sampTypes[stIdx];
+    const auto rawVectAll = cache.value(QString::number(stIdx));
+    if (rawVectAll.isEmpty())
       continue;
 
-    // 当前子项对应的公式名称（例如 X1/(X2+X3)）
-    resultLabelList[0] = mappedFormulaExpr(siPtr->m_formulaType, siPtr->m_p1,
-                                           siPtr->m_p2, siPtr->m_p3);
+    QMap<int, QVector<RawDataPtr>> groupedBySolub;
+    for (const auto &rdPtr : rawVectAll) {
+      groupedBySolub[rdPtr->m_solubIdx].append(rdPtr);
+    }
 
-    const auto &sampTypes = ptr->m_sampTypePtrVect;
-    for (int stIdx = 0; stIdx < sampTypes.size(); ++stIdx) {
-      const auto &stPtr = sampTypes[stIdx];
-      if (stPtr.isNull())
+    for (auto it = groupedBySolub.cbegin(); it != groupedBySolub.cend(); ++it) {
+      const int solubIdx = it.key();
+      const auto &rawVect = it.value();
+      if (rawVect.isEmpty())
         continue;
 
-      const QString key = rawDataIndex(siIdx, stIdx);
-      if (!cache.contains(key))
-        continue;
+      tableStr += QString("%1 (%2)\n%3\n")
+                      .arg(EnumMappings::toText(stPtr->m_sampType))
+                      .arg(tr("溶液%1").arg(solubIdx + 1))
+                      .arg(tr("原始数据"));
 
-      const auto rawVectAll = cache.value(key);
-      if (rawVectAll.isEmpty())
-        continue;
+      QVector<std::array<double, kResultColumnCount>> resultRows;
+      QVector<int> resultSerials;
+      resultSerials.reserve(rawVect.size());
 
-      // 按溶度（溶液序号）分组：m_solubIdx -> 多个 RawData
-      QMap<int, QVector<RawDataPtr>> groupedBySolub;
-      for (const auto &rdPtr : rawVectAll) {
-        if (rdPtr.isNull())
-          continue;
-        groupedBySolub[rdPtr->m_solubIdx].append(rdPtr);
-      }
-
-      // 遍历该 [子项目-样本类型] 下的每一个溶度
-      for (auto it = groupedBySolub.cbegin(); it != groupedBySolub.cend();
-           ++it) {
-        const int solubIdx = it.key(); // 溶度序号，从 0 开始
-        const auto &rawVect = it.value();
-        if (rawVect.isEmpty())
+      for (const auto &rdPtr : rawVect) {
+        const QByteArray &rawData = rdPtr->m_rawData;
+        if (rawData.size() <= 4)
           continue;
 
-        // === 标题：子项目-样本类型 (溶液N) + "原始数据" ===
-        tableStr += QString("%1-%2 (%3)\n%4\n%5\n")
-                        .arg(siPtr->m_name)
-                        .arg(EnumMappings::toText(stPtr->m_sampType))
-                        .arg(tr("溶液%1").arg(solubIdx + 1))
-                        .arg(tr("原始数据"))
-                        .arg(serialLabel);
+        const auto *bytes =
+            reinterpret_cast<const uint8_t *>(rawData.constData() + 4);
+        const std::size_t byteCount =
+            static_cast<std::size_t>(rawData.size() - 4);
 
-        // 当前溶度下每次测量的计算结果：一行= [最终结果, X1, X2, X3, X4]
-        QVector<std::array<double, 5>> resultRows;
-        QVector<int> resultSerials;
-        resultSerials.reserve(rawVect.size());
+        if (!analyzer.findPeaksPos(bytes, byteCount))
+          continue;
+        if (!analyzer.calcPeaksResult(ptr->m_peakAlgor, ptr->m_isRemoveBase))
+          continue;
 
-        // === 原始数据 + 计算结果 ===
-        for (const auto &rdPtr : rawVect) {
-          if (rdPtr.isNull())
-            continue;
+        const int serialNumber = resultRows.size() + 1;
 
-          const QByteArray &rawData = rdPtr->m_rawData;
-          if (rawData.size() <= 4)
-            continue;
-
-          // 跳过前 4 字节保留区，从后面的 hi,lo,hi,lo,... 开始
-          const auto *bytes =
-              reinterpret_cast<const uint8_t *>(rawData.constData() + 4);
-          const std::size_t byteCount =
-              static_cast<std::size_t>(rawData.size() - 4);
-
-          // 找峰 + 计算峰结果（是否去本底由 Item 控制）
-          if (!analyzer.findPeaksPos(bytes, byteCount))
-            continue;
-          if (!analyzer.calcPeaksResult(ptr->m_peakAlgor, ptr->m_isRemoveBase))
-            continue;
-
-          // 序列号按表格行序号递增，保证与界面显示一致
-          const int serialNumber = resultRows.size() + 1;
-
-          // 1) 导出当前这次的“原始信号”（已经按 removeBase 处理）
-          uint16_t *sig = nullptr;
-          std::size_t sigSize = 0;
-          analyzer.signalData(sig, sigSize);
-          if (sig && sigSize > 0) {
-            QStringList parts;
-            parts.reserve(static_cast<int>(sigSize) + 1);
-            parts << QString::number(serialNumber);
-            for (std::size_t i = 0; i < sigSize; ++i)
-              parts << QString::number(sig[i]);
-            tableStr += parts.join(",");
-            tableStr += "\n";
-          }
-
-          // 2) 计算本次的结果向量：[公式结果, X1, X2, X3, X4]
-          std::array<double, 5> oneRow{};
-          oneRow[0] = analyzer.calcFinalResult(
-              siPtr->m_p1, siPtr->m_p2, siPtr->m_p3, siPtr->m_formulaType);
-          oneRow[1] = analyzer.peakResultBy(PeakType::PT_X1);
-          oneRow[2] = analyzer.peakResultBy(PeakType::PT_X2);
-          oneRow[3] = analyzer.peakResultBy(PeakType::PT_X3);
-          oneRow[4] = analyzer.peakResultBy(PeakType::PT_X4);
-          resultRows.append(oneRow);
-          resultSerials.append(serialNumber);
+        uint16_t *sig = nullptr;
+        std::size_t sigSize = 0;
+        analyzer.signalData(sig, sigSize);
+        if (sig && sigSize > 0) {
+          QStringList parts;
+          parts.reserve(static_cast<int>(sigSize) + 1);
+          parts << QString::number(serialNumber);
+          for (std::size_t i = 0; i < sigSize; ++i)
+            parts << QString::number(sig[i]);
+          tableStr += parts.join(",");
+          tableStr += "\n";
         }
 
-        // === 计算结果表 ===
+        std::array<double, kResultColumnCount> oneRow{};
+        for (int siIdx = 0; siIdx < subCount; ++siIdx) {
+          const auto &siPtr = ptr->m_subItemPtrVect[siIdx];
+          oneRow[siIdx] = analyzer.calcFinalResult(
+              siPtr->m_p1, siPtr->m_p2, siPtr->m_p3, siPtr->m_formulaType);
+        }
+        oneRow[kPeakResultOffset] = analyzer.peakResultBy(PeakType::PT_X1);
+        oneRow[kPeakResultOffset + 1] = analyzer.peakResultBy(PeakType::PT_X2);
+        oneRow[kPeakResultOffset + 2] = analyzer.peakResultBy(PeakType::PT_X3);
+        oneRow[kPeakResultOffset + 3] = analyzer.peakResultBy(PeakType::PT_X4);
+        resultRows.append(oneRow);
+        resultSerials.append(serialNumber);
+      }
+
+      if (!resultRows.isEmpty()) {
         tableStr += tr("计算结果\n");
-        tableStr += serialLabel;
         tableStr += ",";
-        tableStr += resultLabelList.join(",");
+        tableStr += exportResultLabels.join(",");
         tableStr += "\n";
 
         for (int r = 0; r < resultRows.size(); ++r) {
           const auto &row = resultRows.at(r);
           QStringList rowParts;
-          rowParts.reserve(1 + 5);
+          rowParts.reserve(1 + exportCols.size());
           rowParts << QString::number(resultSerials.value(r, r + 1));
-          for (int c = 0; c < 5; ++c) {
-            rowParts << QString::number(row[c], 'f', 5);
+          for (int col : exportCols) {
+            rowParts << QString::number(row[col], 'f', 5);
           }
           tableStr += rowParts.join(",");
           tableStr += "\n";
         }
 
-        // === 统计结果（对当前“溶度”的所有重复测量做统计） ===
+        tableStr += tr("统计结果\n");
+        tableStr += tr("项目,平均值,标准差,变异系数\n");
+
         const int nRows = resultRows.size();
-        if (nRows > 0) {
-          tableStr += tr("统计结果\n");
-          tableStr += tr("项目,平均值,标准差,变异系数\n");
-
-          for (int col = 0; col < 5; ++col) {
-            double sum = 0.0;
-            double sumSq = 0.0;
-            int cnt = 0;
-            for (int r = 0; r < nRows; ++r) {
-              const double v = resultRows[r][col];
-              sum += v;
-              sumSq += v * v;
-              ++cnt;
-            }
-
-            double mean = 0.0;
-            double sd = 0.0;
-            double cv = 0.0;
-            if (cnt > 0) {
-              mean = sum / cnt;
-              double var = 0.0;
-              if (cnt > 1)
-                var = (sumSq - sum * sum / cnt) / (cnt - 1); // 无偏估计
-              if (var > 0.0)
-                sd = std::sqrt(var);
-              if (mean != 0.0)
-                cv = sd / mean;
-            }
-
-            tableStr += resultLabelList[col];
-            tableStr += ",";
-            tableStr += QString::number(mean, 'f', 5);
-            tableStr += ",";
-            tableStr += QString::number(sd, 'f', 5);
-            tableStr += ",";
-            tableStr += QString::number(cv, 'f', 5);
-            tableStr += "\n";
+        for (int col : exportCols) {
+          double sum = 0.0;
+          double sumSq = 0.0;
+          for (int r = 0; r < nRows; ++r) {
+            const double v = resultRows[r][col];
+            sum += v;
+            sumSq += v * v;
           }
-        }
 
-        // 小节之间空一行，方便阅读
-        tableStr += "\n";
+          const double mean = sum / nRows;
+          double var = 0.0;
+          if (nRows > 1)
+            var = (sumSq - sum * sum / nRows) / (nRows - 1);
+          const double sd = std::sqrt(std::max(0.0, var));
+          const double cv = (mean != 0.0)
+                                ? sd / mean
+                                : std::numeric_limits<double>::quiet_NaN();
+
+          tableStr += m_resultModel->headerData(col, Qt::Horizontal).toString();
+          tableStr += ",";
+          tableStr += QString::number(mean, 'f', 5);
+          tableStr += ",";
+          tableStr += QString::number(sd, 'f', 5);
+          tableStr += ",";
+          tableStr += QString::number(cv, 'f', 5);
+          tableStr += "\n";
+        }
       }
+
+      tableStr += "\n";
     }
   }
 
@@ -1093,4 +832,8 @@ void MeasPageWgt::on_btnExport_clicked() {
     file.write(tableStr.toUtf8());
     file.close();
   }
+}
+
+void MeasPageWgt::on_commandLinkButton_clicked() {
+  // todo
 }

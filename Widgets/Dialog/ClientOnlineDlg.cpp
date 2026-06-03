@@ -10,27 +10,6 @@
 
 std::optional<ClientInfo> ClientOnlineDlg::s_selectedClient;
 
-namespace {
-
-QString clientComboText(const ClientInfo &client) {
-  const QString name = client.serialNumber.isEmpty() ? QObject::tr("未知设备")
-                                                     : client.serialNumber;
-  return QStringLiteral("%1(%2:%3)")
-      .arg(name, client.ip.toString())
-      .arg(client.sendPort);
-}
-
-QString clientListText(const ClientInfo &client) {
-  const QString name = client.serialNumber.isEmpty() ? QObject::tr("未知设备")
-                                                     : client.serialNumber;
-  return QStringLiteral("%1:%2\n%3")
-      .arg(client.ip.toString())
-      .arg(client.sendPort)
-      .arg(name);
-}
-
-} // namespace
-
 ClientOnlineDlg::ClientOnlineDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::ClientOnlineDlg) {
   ui->setupUi(this);
@@ -87,8 +66,14 @@ void ClientOnlineDlg::refreshClients() {
   for (const auto &client : clients) {
     const QString key = clientKey(client);
 
-    ui->comboBox->addItem(clientComboText(client), key);
-    auto *item = new QListWidgetItem(clientListText(client));
+    ui->comboBox->addItem(QStringLiteral("%1(%2:%3)")
+                              .arg(client.serialNumber, client.ip.toString())
+                              .arg(client.sendPort),
+                          key);
+    auto *item = new QListWidgetItem(QStringLiteral("%1:%2\n%3")
+                                         .arg(client.ip.toString())
+                                         .arg(client.sendPort)
+                                         .arg(client.serialNumber));
     item->setIcon(QIcon(QString(":/Res/icon/%1.svg").arg(client.deviceType)));
     item->setData(Qt::UserRole, key);
     ui->listWidget->addItem(item);
@@ -147,9 +132,7 @@ void ClientOnlineDlg::syncSelectionWidgets() {
 }
 
 QString ClientOnlineDlg::clientKey(const ClientInfo &client) {
-  if (!client.serialNumber.isEmpty())
-    return QStringLiteral("sn:%1").arg(client.serialNumber);
-  return QStringLiteral("ip:%1").arg(client.ip.toString());
+  return QStringLiteral("sn:%1").arg(client.serialNumber);
 }
 
 void ClientOnlineDlg::normalizeSelection(const QList<ClientInfo> &clients) {
