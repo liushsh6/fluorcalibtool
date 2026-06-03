@@ -130,11 +130,8 @@ void MeasPageWgt::applyTheme(ThemeMode theme) {
 }
 
 void MeasPageWgt::onEnter(EPageModel) {
-  connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceived, this,
-          &MeasPageWgt::onSignalAcqReceived);
-  connect(&DeviceServer::instance(), &DeviceServer::deviceError, this,
-          &MeasPageWgt::onDeviceError);
-
+  connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceivedFromDevice,
+          this, &MeasPageWgt::onSignalAcqReceived);
   // 1.初始化界面选择
   ItemPtr ptr = DataSrv::instance().itemPtr();
   rawDataCache().clear();
@@ -323,7 +320,7 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
 }
 
 void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
-                                      bool compressed) {
+                                      bool compressed, QString) {
   if (compressed) {
     QMessageBox::warning(this, tr("警告"), tr("暂不支持压缩采样数据"));
     emit changeEnable(true);
@@ -387,33 +384,6 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   m_runTimes++;
   if (m_runTimes == ui->sbxCount->value())
     emit changeEnable(true);
-}
-
-void MeasPageWgt::onDeviceError(DeviceServer::DeviceError err) {
-  QString message;
-  switch (err) {
-  case DeviceServer::DeviceError::Timeout:
-    LOG_INFO << "timeout";
-    break;
-  case DeviceServer::DeviceError::Busy:
-    message = tr("仪器忙，请稍后再试");
-    break;
-  case DeviceServer::DeviceError::FrameError:
-    message = tr("帧错误");
-    break;
-  case DeviceServer::DeviceError::ResponseError:
-    message = tr("仪器回复错误！");
-    break;
-  case DeviceServer::DeviceError::Other:
-    message = tr("仪器通信错误！");
-    break;
-  case DeviceServer::DeviceError::None:
-    break;
-  }
-
-  if (!message.isEmpty())
-    QMessageBox::warning(this, tr("警告"), message);
-  emit changeEnable(true);
 }
 
 void MeasPageWgt::initUi() {

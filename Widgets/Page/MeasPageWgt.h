@@ -40,8 +40,7 @@ private slots:
                      const QItemSelection &deselected);
 
   void onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
-                           bool compressed);
-  void onDeviceError(DeviceServer::DeviceError err);
+                           bool compressed, QString);
 
   void on_btnMeasure_clicked();
   void on_btnClearAll_clicked();

@@ -57,6 +57,16 @@ bool ClientOnlineDlg::hasSelectedClient() {
   return selectedClient().has_value();
 }
 
+std::optional<ClientInfo>
+ClientOnlineDlg::clientBySerialNumber(const QString &serialNumber) {
+  const auto clients = DeviceServer::instance().clients();
+  for (const auto &client : clients) {
+    if (client.serialNumber == serialNumber)
+      return client;
+  }
+  return std::nullopt;
+}
+
 void ClientOnlineDlg::showEvent(QShowEvent *e) {
   refreshClients();
   QDialog::showEvent(e);

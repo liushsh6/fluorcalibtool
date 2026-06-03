@@ -19,6 +19,8 @@ public:
 
   static std::optional<ClientInfo> selectedClient();
   static bool hasSelectedClient();
+  static std::optional<ClientInfo>
+  clientBySerialNumber(const QString &serialNumber);
 
   void showEvent(QShowEvent *e) override;
   void hideEvent(QHideEvent *e) override;

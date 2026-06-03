@@ -146,8 +146,26 @@ void DeviceServer::onUdpReadyRead() {
       continue;
     }
 
+    auto serialStr = QString::fromStdString(probe.serial_number());
     LOG_INFO << senderAddress.toString() << senderPort
              << QString::fromStdString(probe.serial_number());
+
+    if (m_addrBySerial.contains(serialStr)) {
+      LOG_WARN << "Duplicate serial number:"
+               << QString::fromStdString(probe.serial_number());
+      if (m_addrBySerial.value(serialStr) != senderAddress)
+        emit deviceError(DeviceError::DuplicateSerialNumber);
+      continue;
+    }
+    if (m_serialByAddr.contains(senderAddress)) {
+      LOG_WARN << "Duplicate host address:" << senderAddress.toString();
+      if (m_serialByAddr.value(senderAddress).first != serialStr)
+        emit deviceError(DeviceError::DuplicateHostAddress);
+      continue;
+    }
+
+    m_addrBySerial.insert(QString::fromStdString(probe.serial_number()),
+                          senderAddress);
     m_serialByAddr.insert(senderAddress,
                           {QString::fromStdString(probe.serial_number()),
                            QString::fromStdString(probe.device())});
@@ -214,7 +232,9 @@ void DeviceServer::onReadyRead(QTcpSocket *socket) {
 }
 
 void DeviceServer::onDisconnected(QTcpSocket *socket) {
+  m_addrBySerial.remove(m_serialByAddr.value(socket->peerAddress()).first);
   m_deviceByAddr.remove(socket->peerAddress());
+  m_serialByAddr.remove(socket->peerAddress());
   emit clientsChanged();
 }
 
@@ -293,8 +313,10 @@ bool DeviceServer::tryParseOneFrame(QTcpSocket *socket) {
     }
 
     const std::string &raw = acq.data_le();
-    emit signalAcqReceived(QByteArray(raw.data(), static_cast<int>(raw.size())),
-                           acq.sample_count(), acq.compressed());
+    const QByteArray rawData(raw.data(), static_cast<int>(raw.size()));
+    emit signalAcqReceivedFromDevice(rawData, acq.sample_count(),
+                                     acq.compressed(),
+                                     info.m_client.serialNumber);
     break;
   }
   case fluor::Client::Msg::kStatus: {

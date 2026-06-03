@@ -1,10 +1,13 @@
 ﻿#include "DebugPageWgt.h"
 
+#include <QDateTime>
+#include <QDir>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QMessageBox>
 #include <QSaveFile>
 #include <QScrollBar>
+#include <QSignalBlocker>
 #include <QTextStream>
 #include <algorithm>
 #include <array>
@@ -42,10 +45,8 @@ void DebugPageWgt::applyTheme(ThemeMode theme) {
 }
 
 void DebugPageWgt::onEnter(EPageModel) {
-  connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceived, this,
-          &DebugPageWgt::onSignalAcqReceived);
-  connect(&DeviceServer::instance(), &DeviceServer::deviceError, this,
-          &DebugPageWgt::onDeviceError);
+  connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceivedFromDevice,
+          this, &DebugPageWgt::onSignalAcqReceivedFromDevice);
 
   loadConfig();
 
@@ -61,6 +62,16 @@ bool DebugPageWgt::onLeave(EPageModel) {
 }
 
 void DebugPageWgt::save() { saveConfig(); }
+
+bool DebugPageWgt::confirmCloseWithCachedData() {
+  if (m_deviceDataBySerial.isEmpty())
+    return true;
+
+  return QMessageBox::question(this, tr("提示"),
+                               tr("退出后数据不再保留，是否确定退出？"),
+                               QMessageBox::Yes | QMessageBox::No,
+                               QMessageBox::No) == QMessageBox::Yes;
+}
 
 void DebugPageWgt::loadConfig() {
   DbgCfg cfg;
@@ -230,8 +241,9 @@ void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
   default:
     break;
   }
-  ui->chartWgt->drawPeakRanges();
-  applyPeakRangesToRawView();
+  setAnalyzerPeakInfo();
+  ui->chartWgt->setPeakVect(m_peakVect);
+  rebuildCurrentDeviceView();
 }
 
 void DebugPageWgt::onSelectModel(const QItemSelection &selected,
@@ -268,9 +280,10 @@ void DebugPageWgt::onSelectModel(const QItemSelection &selected,
     ui->chartWgt->setCurrentRow(row);
 }
 
-void DebugPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
-                                       bool compressed) {
-
+void DebugPageWgt::onSignalAcqReceivedFromDevice(QByteArray data,
+                                                 uint32_t sampleCount,
+                                                 bool compressed,
+                                                 QString serialNumber) {
   auto finishOneFrame = [&]() {
     m_runTimes++;
     if (m_runTimes >= ui->sbxCount->value()) {
@@ -284,6 +297,43 @@ void DebugPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
     return;
   }
 
+  std::vector<uint16_t> rawSignal;
+  QString errorMessage;
+  if (!decodeRawSignal(data, sampleCount, rawSignal, errorMessage)) {
+    finishOneFrame();
+    QMessageBox::warning(this, tr("警告"), errorMessage);
+    return;
+  }
+
+  ComputedSignalRow computedRow;
+  if (!computeSignalRow(rawSignal, computedRow, &errorMessage)) {
+    finishOneFrame();
+    QMessageBox::warning(this, tr("警告"), errorMessage);
+    return;
+  }
+
+  DeviceRawData &deviceData = m_deviceDataBySerial[serialNumber];
+  if (const auto client = ClientOnlineDlg::clientBySerialNumber(serialNumber)) {
+    deviceData.client = *client;
+  } else {
+    deviceData.client.serialNumber = serialNumber;
+  }
+  deviceData.rawSignals.append(rawSignal);
+
+  const QString selectedSerial = ui->cbbDevice->currentData().toString();
+  refreshDeviceCombo(selectedSerial.isEmpty() ? serialNumber : selectedSerial);
+
+  if (ui->cbbDevice->currentData().toString() == serialNumber) {
+    appendComputedRowToView(computedRow);
+    recomputeStatistics();
+  }
+
+  finishOneFrame();
+}
+
+bool DebugPageWgt::decodeRawSignal(const QByteArray &data, uint32_t sampleCount,
+                                   std::vector<uint16_t> &rawSignal,
+                                   QString &errorMessage) const {
   int nbytes = std::min(data.size(), static_cast<int>(kMaxRawBytes));
   if (sampleCount > 0) {
     const int declaredBytes =
@@ -292,43 +342,73 @@ void DebugPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   }
   nbytes -= nbytes % 2;
   if (nbytes <= 0) {
-    finishOneFrame();
-    QMessageBox::warning(this, tr("警告"), tr("数据长度异常"));
-    return;
+    errorMessage = tr("数据长度异常");
+    return false;
   }
 
-  std::vector<uint16_t> rawSignal(static_cast<size_t>(nbytes / 2));
-  for (int i = 0; i < rawSignal.size(); ++i) {
+  rawSignal.resize(static_cast<size_t>(nbytes / 2));
+  for (int i = 0; i < static_cast<int>(rawSignal.size()); ++i) {
     const auto hi = static_cast<uint8_t>(data.at(i * 2));
     const auto lo = static_cast<uint8_t>(data.at(i * 2 + 1));
     rawSignal[static_cast<size_t>(i)] =
         static_cast<uint16_t>((uint16_t(hi) << 8) | uint16_t(lo));
   }
+  return true;
+}
+
+bool DebugPageWgt::computeSignalRow(const std::vector<uint16_t> &raw,
+                                    ComputedSignalRow &row,
+                                    QString *errorMessage) {
+  row = ComputedSignalRow{};
 
   setAnalyzerPeakInfo();
   const PeakAlgor algo =
       static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
   const bool removeBL = ui->cbxIsRemove->isChecked();
 
-  if (!m_analyzer.findPeaksPos(rawSignal.data(), rawSignal.size())) {
-    finishOneFrame();
-    QMessageBox::warning(this, tr("警告"), tr("峰位计算失败"));
-    return;
+  if (!m_analyzer.findPeaksPos(raw.data(), raw.size())) {
+    if (errorMessage)
+      *errorMessage = tr("峰位计算失败");
+    return false;
   }
   if (!m_analyzer.calcPeaksResult(algo, removeBL)) {
-    finishOneFrame();
-    QMessageBox::warning(this, tr("警告"), tr("峰结果计算失败"));
-    return;
+    if (errorMessage)
+      *errorMessage = tr("峰结果计算失败");
+    return false;
   }
 
   uint16_t *signal = nullptr;
-  std::size_t signal_size = 0;
-  m_analyzer.signalData(signal, signal_size);
-  std::vector<uint16_t> signalVect(signal, signal + signal_size);
+  std::size_t signalSize = 0;
+  m_analyzer.signalData(signal, signalSize);
+  if (!signal || signalSize == 0) {
+    if (errorMessage)
+      *errorMessage = tr("数据长度异常");
+    return false;
+  }
 
+  row.displaySignal.assign(signal, signal + signalSize);
+
+  row.peakPos.reserve(m_peakVect.size());
+  for (int i = 0; i < m_peakVect.size(); ++i) {
+    row.peakPos.push_back(
+        static_cast<quint16>(m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
+  }
+
+  row.resultCells << QString::number(
+      static_cast<double>(m_analyzer.baselineValue()), 'f', 7);
+  const auto flist = currentFormulaList();
+  for (const auto &fc : flist) {
+    const double v = m_analyzer.calcFinalResult(fc.p1, fc.p2, fc.p3, fc.type);
+    row.resultCells << QString::number(v, 'f', 7);
+  }
+
+  return true;
+}
+
+void DebugPageWgt::appendComputedRowToView(const ComputedSignalRow &row) {
   QList<QStandardItem *> dataItems;
-  dataItems.reserve(int(signalVect.size()));
-  for (uint16_t v : signalVect) {
+  dataItems.reserve(static_cast<int>(row.displaySignal.size()));
+  for (uint16_t v : row.displaySignal) {
     auto *it = new QStandardItem();
     it->setData(v, Qt::EditRole);
     dataItems.append(it);
@@ -338,57 +418,190 @@ void DebugPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   m_dataModel->appendRow(dataItems);
   applyPeakRangesToRawView();
 
-  std::vector<quint16> peakPosVect;
-  peakPosVect.reserve(m_peakVect.size());
-  for (int i = 0; i < m_peakVect.size(); ++i)
-    peakPosVect.push_back(
-        static_cast<quint16>(m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
-  ui->chartWgt->appendRawData(signalVect, peakPosVect, removeBL);
+  ui->chartWgt->appendRawData(row.displaySignal, row.peakPos,
+                              ui->cbxIsRemove->isChecked());
 
-  m_allRawSignals.push_back(rawSignal);
-  auto items = computeOneRow(rawSignal);
-  m_resultModel->appendRow(items);
-
-  std::vector<double> lastResults;
-  lastResults.reserve(items.size());
-  for (auto *it : items)
-    lastResults.push_back(it->data(Qt::EditRole).toString().toDouble());
-  m_rawDataVect.append({rawSignal, lastResults});
-
-  finishOneFrame();
+  QList<QStandardItem *> resultItems;
+  resultItems.reserve(row.resultCells.size());
+  for (const QString &cell : row.resultCells) {
+    auto *it = new QStandardItem();
+    it->setData(cell, Qt::EditRole);
+    resultItems.append(it);
+  }
+  if (m_resultModel->columnCount() < resultItems.size())
+    m_resultModel->setColumnCount(resultItems.size());
+  m_resultModel->appendRow(resultItems);
 }
 
-void DebugPageWgt::onDeviceError(DeviceServer::DeviceError err) {
-  QString message;
-  switch (err) {
-  case DeviceServer::DeviceError::Timeout:
-    message = tr("请求超时，请重试！");
-    break;
-  case DeviceServer::DeviceError::Busy:
-    message = tr("仪器忙，请稍后再试！");
-    break;
-  case DeviceServer::DeviceError::FrameError:
-    message = tr("帧错误");
-    break;
-  case DeviceServer::DeviceError::ResponseError:
-    message = tr("仪器回复错误！");
-    break;
-  case DeviceServer::DeviceError::Other:
-    message = tr("仪器通信错误！");
-    break;
-  case DeviceServer::DeviceError::None:
-    break;
+void DebugPageWgt::refreshDeviceCombo(const QString &preferredSerial) {
+  const QString selected = preferredSerial.isEmpty()
+                               ? ui->cbbDevice->currentData().toString()
+                               : preferredSerial;
+
+  QSignalBlocker blocker(ui->cbbDevice);
+  ui->cbbDevice->clear();
+
+  for (auto it = m_deviceDataBySerial.cbegin();
+       it != m_deviceDataBySerial.cend(); ++it) {
+    ui->cbbDevice->addItem(it.key(), it.key());
   }
 
-  if (!message.isEmpty())
-    QMessageBox::warning(this, tr("警告"), message);
-  emit changeEnable(true);
+  int index = selected.isEmpty() ? -1 : ui->cbbDevice->findData(selected);
+  if (index < 0 && ui->cbbDevice->count() > 0)
+    index = 0;
+  ui->cbbDevice->setCurrentIndex(index);
+}
+
+void DebugPageWgt::rebuildCurrentDeviceView() {
+  m_dataModel->removeRows(0, m_dataModel->rowCount());
+  m_dataModel->setColumnCount(kDefaultPoint);
+  m_resultModel->removeRows(0, m_resultModel->rowCount());
+  m_statisModel->removeRows(0, m_statisModel->rowCount());
+  ui->chartWgt->removeAllRawData();
+  applyPeakRangesToRawView();
+
+  const QString serial = ui->cbbDevice->currentData().toString();
+  if (serial.isEmpty())
+    return;
+
+  auto it = m_deviceDataBySerial.constFind(serial);
+  if (it == m_deviceDataBySerial.cend())
+    return;
+
+  for (const auto &raw : it.value().rawSignals) {
+    ComputedSignalRow row;
+    if (computeSignalRow(raw, row))
+      appendComputedRowToView(row);
+  }
+
+  recomputeStatistics();
+}
+
+bool DebugPageWgt::writeDeviceCsv(const QString &filePath,
+                                  const DeviceRawData &deviceData,
+                                  QString *errorMessage) {
+  static auto writeCsvRow = [](QTextStream &ts, const QStringList &cells) {
+    for (int i = 0; i < cells.size(); ++i) {
+      QString s = cells[i];
+      s.replace('"', "\"\"");
+      ts << '"' << s << '"';
+      ts << (i + 1 == cells.size() ? '\n' : ',');
+    }
+  };
+
+  QVector<ComputedSignalRow> computedRows;
+  computedRows.reserve(deviceData.rawSignals.size());
+  for (const auto &raw : deviceData.rawSignals) {
+    ComputedSignalRow row;
+    if (computeSignalRow(raw, row))
+      computedRows.append(row);
+  }
+
+  if (computedRows.isEmpty()) {
+    if (errorMessage)
+      *errorMessage = tr("当前没有数据可以导出！");
+    return false;
+  }
+
+  QSaveFile f(filePath);
+  if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    if (errorMessage)
+      *errorMessage = tr("无法写入文件");
+    return false;
+  }
+
+  QTextStream ts(&f);
+  ts.setCodec("UTF-8");
+
+  writeCsvRow(ts, {tr("原始数据")});
+  QStringList rawHeader;
+  rawHeader << tr("测次\\点位");
+  int maxPointCount = 0;
+  for (const auto &row : computedRows)
+    maxPointCount =
+        std::max(maxPointCount, static_cast<int>(row.displaySignal.size()));
+  for (int c = 0; c < maxPointCount; ++c)
+    rawHeader << QString::number(c);
+  writeCsvRow(ts, rawHeader);
+
+  for (int r = 0; r < computedRows.size(); ++r) {
+    QStringList row;
+    row << QString::number(r + 1);
+    for (int c = 0; c < maxPointCount; ++c) {
+      if (c < static_cast<int>(computedRows[r].displaySignal.size()))
+        row << QString::number(
+            computedRows[r].displaySignal[static_cast<size_t>(c)]);
+      else
+        row << QString();
+    }
+    writeCsvRow(ts, row);
+  }
+  ts << '\n';
+
+  QVector<QStringList> resultRows;
+  resultRows.reserve(computedRows.size());
+  for (const auto &row : computedRows)
+    resultRows.append(row.resultCells);
+
+  QStringList resultHeader;
+  resultHeader << QStringLiteral("B");
+  const auto flist = currentFormulaList();
+  for (const auto &fc : flist)
+    resultHeader << formulaExprMapped(fc);
+
+  writeCsvRow(ts, {tr("结果")});
+  writeCsvRow(ts, resultHeader);
+  for (const QStringList &row : resultRows)
+    writeCsvRow(ts, row);
+  ts << '\n';
+
+  const int nFormulas = std::max(0, resultHeader.size() - 1);
+  if (nFormulas > 0 && !resultRows.isEmpty()) {
+    writeCsvRow(ts, {tr("统计结果")});
+    writeCsvRow(ts, {tr("公式"), tr("平均值"), tr("标准差"), tr("变异系数")});
+    for (int c = 0; c < nFormulas; ++c) {
+      const int resCol = c + 1;
+      double sum = 0.0, sumSq = 0.0;
+      int cnt = 0;
+      for (const QStringList &resultRow : resultRows) {
+        bool ok = false;
+        const double v = resultRow.value(resCol).toDouble(&ok);
+        if (!ok)
+          continue;
+        sum += v;
+        sumSq += v * v;
+        ++cnt;
+      }
+
+      const double mean = (cnt ? sum / cnt : 0.0);
+      double sd = 0.0;
+      QString sdText = QStringLiteral("N/A");
+      QString cvText = QStringLiteral("N/A");
+      if (cnt > 1) {
+        const double var = (sumSq - sum * sum / cnt) / (cnt - 1);
+        sd = std::sqrt(std::max(0.0, var));
+        sdText = QString::number(sd, 'f', 5);
+        const double cv = (std::abs(mean) > 1e-12) ? (sd / mean) : 0.0;
+        cvText = QString::number(cv, 'f', 5);
+      }
+      writeCsvRow(ts, {resultHeader.value(resCol),
+                       QString::number(mean, 'f', 5), sdText, cvText});
+    }
+  }
+
+  if (!f.commit()) {
+    if (errorMessage)
+      *errorMessage = tr("保存失败");
+    return false;
+  }
+
+  return true;
 }
 
 void DebugPageWgt::initModel() {
   m_dataModel = new QStandardItemModel(0, kDefaultPoint, this);
-  m_resultModel = new QStandardItemModel(1, 1, this);
-  m_statisModel = new QStandardItemModel(1, 3, this);
+  m_resultModel = new QStandardItemModel(0, 1, this);
+  m_statisModel = new QStandardItemModel(0, 3, this);
 
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
@@ -562,6 +775,11 @@ void DebugPageWgt::initPeak() {
           &DebugPageWgt::onPeakItemChanged, Qt::UniqueConnection);
 }
 
+void DebugPageWgt::on_cbbDevice_currentIndexChanged(int index) {
+  Q_UNUSED(index)
+  rebuildCurrentDeviceView();
+}
+
 void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
   const int newCount = index + 2;
   const int oldCount = m_peakVect.size();
@@ -596,15 +814,21 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
 
   setAnalyzerPeakInfo();
   ui->chartWgt->setPeakVect(m_peakVect);
-  recomputeAllResults();
-  applyPeakRangesToRawView();
+  rebuildCurrentDeviceView();
 }
 
 void DebugPageWgt::on_btnCalcResult_clicked() { recomputeStatistics(); }
 
 void DebugPageWgt::recomputeStatistics() {
+  static auto setStatisticCell = [&](int row, int column, const QString &text) {
+    const QModelIndex index = m_statisModel->index(row, column);
+    m_statisModel->setData(index, text, Qt::EditRole);
+    m_statisModel->setData(index, text, Qt::ToolTipRole);
+  };
+
   const int nFormulas = std::max(0, m_resultModel->columnCount() - 1);
   const int nRows = m_resultModel->rowCount();
+  m_statisModel->removeRows(0, m_statisModel->rowCount());
   if (nFormulas == 0 || nRows == 0)
     return;
 
@@ -612,7 +836,12 @@ void DebugPageWgt::recomputeStatistics() {
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 
+  const auto flist = currentFormulaList();
   for (int c = 0; c < nFormulas; ++c) {
+    if (c < flist.size())
+      m_statisModel->setHeaderData(c, Qt::Vertical,
+                                   formulaExprMapped(flist[c]));
+
     const int resCol = c + 1; // 跳过本底列
     double sum = 0.0, sumSq = 0.0;
     int cnt = 0;
@@ -628,22 +857,28 @@ void DebugPageWgt::recomputeStatistics() {
     }
     const double mean = (cnt ? sum / cnt : 0.0);
     double sd = 0.0;
+    QString sdText = QStringLiteral("N/A");
+    QString cvText = QStringLiteral("N/A");
     if (cnt > 1) {
       const double var = (sumSq - sum * sum / cnt) / (cnt - 1);
       sd = std::sqrt(std::max(0.0, var));
+      sdText = QString::number(sd, 'f', 5);
+      const double cv = (std::abs(mean) > 1e-12) ? (sd / mean) : 0.0;
+      cvText = QString::number(cv, 'f', 5);
     }
-    const double cv = (std::abs(mean) > 1e-12) ? (sd / mean) : 0.0;
 
-    m_statisModel->setData(m_statisModel->index(c, 0),
-                           QString::number(mean, 'f', 5));
-    m_statisModel->setData(m_statisModel->index(c, 1),
-                           QString::number(sd, 'f', 5));
-    m_statisModel->setData(m_statisModel->index(c, 2),
-                           QString::number(cv, 'f', 5));
+    setStatisticCell(c, 0, QString::number(mean, 'f', 5));
+    setStatisticCell(c, 1, sdText);
+    setStatisticCell(c, 2, cvText);
   }
 }
 
 void DebugPageWgt::on_btnDelRows_clicked() {
+  const QString serial = ui->cbbDevice->currentData().toString();
+  auto deviceIt = m_deviceDataBySerial.find(serial);
+  if (deviceIt == m_deviceDataBySerial.end())
+    return;
+
   if (QMessageBox::question(this, tr(""), tr("你真的要删除选中行的数据吗?")) ==
       QMessageBox::No)
     return;
@@ -656,127 +891,86 @@ void DebugPageWgt::on_btnDelRows_clicked() {
   std::sort(rows.begin(), rows.end(), std::greater<int>());
 
   for (int row : rows) {
-    if (row < 0 || row >= m_dataModel->rowCount())
-      continue;
     m_dataModel->removeRow(row);
     m_resultModel->removeRow(row);
     ui->chartWgt->removeOneRawData(row);
-    if (row >= 0 && row < m_allRawSignals.size())
-      m_allRawSignals.removeAt(row);
-    if (row >= 0 && row < m_rawDataVect.size())
-      m_rawDataVect.removeAt(row);
+    deviceIt.value().rawSignals.removeAt(row);
+  }
+
+  if (deviceIt.value().rawSignals.isEmpty()) {
+    m_deviceDataBySerial.remove(serial);
+    refreshDeviceCombo();
+    rebuildCurrentDeviceView();
+    return;
   }
 
   recomputeStatistics();
 }
 
 void DebugPageWgt::on_btnClearAll_clicked() {
+  const QString serial = ui->cbbDevice->currentData().toString();
+  if (serial.isEmpty())
+    return;
+
   if (QMessageBox::question(this, tr(""),
                             tr("你真的要删除当前表格的全部数据吗?")) ==
       QMessageBox::No)
     return;
 
-  m_dataModel->removeRows(0, m_dataModel->rowCount());
-  m_resultModel->removeRows(0, m_resultModel->rowCount());
-  m_statisModel->removeRows(0, m_statisModel->rowCount());
-  ui->chartWgt->removeAllRawData();
-  m_allRawSignals.clear();
-  m_rawDataVect.clear();
+  m_deviceDataBySerial.remove(serial);
+  refreshDeviceCombo();
+  rebuildCurrentDeviceView();
 }
 
 void DebugPageWgt::on_btnExport_clicked() {
-  // 允许只导出已有部分，但三块都尝试输出
-  if (m_dataModel->rowCount() == 0 && m_resultModel->rowCount() == 0 &&
-      m_statisModel->rowCount() == 0) {
+  if (m_deviceDataBySerial.isEmpty()) {
     QMessageBox::warning(this, tr("提示"), tr("当前没有数据可以导出！"));
     return;
   }
 
-  // 先确保统计是最新的
-  recomputeStatistics();
-
-  const QString fileName = QFileDialog::getSaveFileName(
-      this, tr("导出"), QDir::homePath() + "/fluor_debug_table.csv", "*.csv");
-  if (fileName.isEmpty())
-    return;
-
-  QSaveFile f(fileName);
-  if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-    QMessageBox::warning(this, tr("提示"), tr("无法写入文件"));
-    return;
-  }
-  QTextStream ts(&f);
-  ts.setCodec("UTF-8");
-
-  auto writeCsvRow = [&](const QStringList &cells) {
-    for (int i = 0; i < cells.size(); ++i) {
-      QString s = cells[i];
-      s.replace('"', "\"\""); // CSV 转义 "
-      ts << '"' << s << '"';
-      ts << (i + 1 == cells.size() ? '\n' : ',');
+  static auto safeFileNamePart = [](QString s) -> QString {
+    s = s.trimmed();
+    const QString invalid = QStringLiteral("<>:\"/\\|?*");
+    for (int i = 0; i < s.size(); ++i) {
+      const QChar ch = s.at(i);
+      if (invalid.contains(ch) || ch.unicode() < 0x20)
+        s[i] = QChar('_');
     }
+    return s;
   };
 
-  // ===================== 1) 原始数据 =====================
-  if (m_dataModel->rowCount() > 0) {
-    writeCsvRow({tr("原始数据")});
-    // 表头：测次/点位0..N-1
-    QStringList rawHeader;
-    rawHeader << tr("测次\\点位");
-    for (int c = 0; c < m_dataModel->columnCount(); ++c)
-      rawHeader << QString::number(c);
-    writeCsvRow(rawHeader);
+  recomputeStatistics();
 
-    for (int r = 0; r < m_dataModel->rowCount(); ++r) {
-      QStringList row;
-      row << QString::number(r + 1); // 测次序号
-      for (int c = 0; c < m_dataModel->columnCount(); ++c)
-        row << m_dataModel->index(r, c).data(Qt::EditRole).toString();
-      writeCsvRow(row);
-    }
-    ts << '\n';
+  const QString dirPath =
+      QFileDialog::getExistingDirectory(this, tr("导出"), QDir::homePath());
+  if (dirPath.isEmpty())
+    return;
+
+  const QString timestamp =
+      QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_hhmmss"));
+  QStringList failedFiles;
+
+  QDir dir(dirPath);
+  for (auto it = m_deviceDataBySerial.begin(); it != m_deviceDataBySerial.end();
+       ++it) {
+    const QString serial = it.key();
+    DeviceRawData &deviceData = it.value();
+    if (const auto client = ClientOnlineDlg::clientBySerialNumber(serial))
+      deviceData.client = *client;
+
+    const QString fileName = QStringLiteral("%1Fluor_%2_%3.csv")
+                                 .arg(deviceData.client.deviceType,
+                                      safeFileNamePart(serial), timestamp);
+    QString errorMessage;
+    if (!writeDeviceCsv(dir.filePath(fileName), deviceData, &errorMessage))
+      failedFiles << QStringLiteral("%1: %2").arg(fileName, errorMessage);
   }
 
-  // ===================== 2) 结果 =====================
-  if (m_resultModel->rowCount() > 0 || m_resultModel->columnCount() > 0) {
-    writeCsvRow({tr("结果")});
-    // 表头：各公式名字（来自 m_resultModel 水平表头）
-    QStringList resHeader;
-    for (int c = 0; c < m_resultModel->columnCount(); ++c)
-      resHeader << m_resultModel->headerData(c, Qt::Horizontal).toString();
-    writeCsvRow(resHeader);
-
-    for (int r = 0; r < m_resultModel->rowCount(); ++r) {
-      QStringList row;
-      for (int c = 0; c < m_resultModel->columnCount(); ++c)
-        row << m_resultModel->index(r, c).data(Qt::EditRole).toString();
-      writeCsvRow(row);
-    }
-    ts << '\n';
+  if (!failedFiles.isEmpty()) {
+    QMessageBox::warning(this, tr("提示"),
+                         tr("部分文件导出失败：\n%1")
+                             .arg(failedFiles.join(QStringLiteral("\n"))));
   }
-
-  // ===================== 3) 统计结果 =====================
-  if (m_statisModel->rowCount() > 0) {
-    writeCsvRow({tr("统计结果")});
-    // 表头："公式", 平均值, 标准差, 变异系数（来自水平表头）
-    QStringList stHeader;
-    stHeader << tr("公式");
-    for (int c = 0; c < m_statisModel->columnCount(); ++c)
-      stHeader << m_statisModel->headerData(c, Qt::Horizontal).toString();
-    writeCsvRow(stHeader);
-
-    for (int r = 0; r < m_statisModel->rowCount(); ++r) {
-      // 竖直表头已被设置为公式名
-      QStringList row;
-      row << m_statisModel->headerData(r, Qt::Vertical).toString();
-      for (int c = 0; c < m_statisModel->columnCount(); ++c)
-        row << m_statisModel->index(r, c).data(Qt::EditRole).toString();
-      writeCsvRow(row);
-    }
-  }
-
-  if (!f.commit())
-    QMessageBox::warning(this, tr("提示"), tr("保存失败"));
 }
 
 void DebugPageWgt::on_btnAddFormula_clicked() {
@@ -977,97 +1171,13 @@ void DebugPageWgt::setAnalyzerPeakInfo() {
   m_analyzer.setPeakInfo((sz ? &infos[0] : nullptr), sz);
 }
 
-QList<QStandardItem *>
-DebugPageWgt::computeOneRow(const std::vector<uint16_t> &raw) {
-  QList<QStandardItem *> items;
-  if (raw.empty())
-    return items;
-
-  setAnalyzerPeakInfo();
-
-  const PeakAlgor algo =
-      static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
-  const bool removeBL = ui->cbxIsRemove->isChecked();
-
-  // 1) 找峰位置
-  if (!m_analyzer.findPeaksPos(raw.data(), raw.size()))
-    return items;
-
-  // 2) 计算各峰结果（是否去本底由 UI 控制）
-  if (!m_analyzer.calcPeaksResult(algo, removeBL))
-    return items;
-
-  // 3) 根据当前公式表，算出一行结果（前置本底 B）
-  const auto flist = currentFormulaList();
-  items.reserve(flist.size() + 1);
-
-  auto makeItem = [](double v) {
-    auto *it = new QStandardItem();
-    it->setData(QString::number(v, 'f', 7), Qt::EditRole);
-    return it;
-  };
-
-  items.push_back(makeItem(static_cast<double>(m_analyzer.baselineValue())));
-  for (const auto &fc : flist) {
-    const double v = m_analyzer.calcFinalResult(fc.p1, fc.p2, fc.p3, fc.type);
-    items.push_back(makeItem(v));
-  }
-  return items;
-}
-
-void DebugPageWgt::recomputeAllResults() {
-  m_resultModel->removeRows(0, m_resultModel->rowCount());
-
-  const auto flist = currentFormulaList();
-  const PeakAlgor algo =
-      static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
-  const bool removeBL = ui->cbxIsRemove->isChecked();
-
-  auto addRowByRaw = [&](const std::vector<uint16_t> &raw) {
-    if (raw.empty())
-      return;
-
-    setAnalyzerPeakInfo();
-
-    if (!m_analyzer.findPeaksPos(raw.data(), raw.size()))
-      return;
-    if (!m_analyzer.calcPeaksResult(algo, removeBL))
-      return;
-
-    QList<QStandardItem *> items;
-    items.reserve(flist.size() + 1);
-    auto makeItem = [](double v) {
-      auto *it = new QStandardItem();
-      it->setData(QString::number(v, 'f', 7), Qt::EditRole);
-      return it;
-    };
-
-    items.push_back(makeItem(static_cast<double>(m_analyzer.baselineValue())));
-    for (const auto &fc : flist) {
-      const double v = m_analyzer.calcFinalResult(fc.p1, fc.p2, fc.p3, fc.type);
-      items.push_back(makeItem(v));
-    }
-    m_resultModel->appendRow(items);
-  };
-
-  if (!m_allRawSignals.isEmpty()) {
-    for (const auto &raw : m_allRawSignals)
-      addRowByRaw(raw);
-  } else {
-    for (const auto &pr : m_rawDataVect)
-      addRowByRaw(pr.first);
-  }
-
-  recomputeStatistics();
-}
-
 void DebugPageWgt::onFormulaItemChanged(QStandardItem * /*item*/) {
   if (m_loadingFormula)
     return;
 
   ensureFormulaRowConstraints();
   syncModelsToFormula();
-  recomputeAllResults();
+  rebuildCurrentDeviceView();
 }
 
 void DebugPageWgt::onFormulaRowsChanged() {
@@ -1087,7 +1197,7 @@ void DebugPageWgt::onFormulaRowsChanged() {
     setIfInvalid(3, int(PeakType::PT_X3));
   }
   syncModelsToFormula();
-  recomputeAllResults();
+  rebuildCurrentDeviceView();
   ui->tableViewResult->viewport()->update();
 }
 
@@ -1095,13 +1205,11 @@ void DebugPageWgt::on_cbbCalcType_currentIndexChanged(int index) {
   ui->chartWgt->setPeakAlgor(index);
 
   setAnalyzerPeakInfo();
-  recomputeAllResults();
+  rebuildCurrentDeviceView();
 }
 
 void DebugPageWgt::on_cbxIsRemove_stateChanged(int) {
-  const bool removeBL = ui->cbxIsRemove->isChecked();
-  rebuildRawViewAndChartByRemoveBL(removeBL);
-  recomputeAllResults();
+  rebuildCurrentDeviceView();
 }
 
 void DebugPageWgt::applyPeakRangesToRawView() {
@@ -1135,77 +1243,4 @@ void DebugPageWgt::applyPeakRangesToRawView() {
     for (int c = L; c <= R; ++c)
       view->setColumnHidden(c, false);
   }
-}
-
-// 按“去本底”重建 m_dataModel + 图表
-void DebugPageWgt::rebuildRawViewAndChartByRemoveBL(bool removeBL) {
-
-  if (!m_dataModel || !ui || !ui->chartWgt)
-    return;
-
-  // 清空原始表与图表
-  {
-    QSignalBlocker blk(m_dataModel);
-    m_dataModel->removeRows(0, m_dataModel->rowCount());
-  }
-  ui->chartWgt->removeAllRawData();
-
-  const PeakAlgor algo =
-      static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
-
-  auto addOneRow = [&](const std::vector<uint16_t> &raw) {
-    if (raw.empty())
-      return;
-
-    // 1) 用 analyzer 重新计算（峰位 + 去本底）
-    setAnalyzerPeakInfo();
-    if (!m_analyzer.findPeaksPos(raw.data(), raw.size()))
-      return;
-    if (!m_analyzer.calcPeaksResult(algo, removeBL))
-      return;
-
-    // 2) 取回“用于显示的信号”：未去本底 or 已去本底
-    uint16_t *signal = nullptr;
-    std::size_t signalSize = 0;
-    m_analyzer.signalData(signal, signalSize);
-    if (!signal || signalSize == 0)
-      return;
-
-    std::vector<uint16_t> disp(signal, signal + signalSize);
-
-    // 3) 原始数据表填充
-    {
-      QSignalBlocker blk(m_dataModel);
-      if (m_dataModel->columnCount() < static_cast<int>(disp.size()))
-        m_dataModel->setColumnCount(static_cast<int>(disp.size()));
-
-      QList<QStandardItem *> items;
-      items.reserve(static_cast<int>(disp.size()));
-      for (uint16_t v : disp) {
-        auto *it = new QStandardItem();
-        it->setData(v, Qt::EditRole);
-        items.append(it);
-      }
-      m_dataModel->appendRow(items);
-    }
-
-    // 4) 峰位 + 曲线
-    std::vector<quint16> peakPosVect;
-    peakPosVect.reserve(m_peakVect.size());
-    for (int i = 0; i < m_peakVect.size(); ++i) {
-      peakPosVect.push_back(static_cast<quint16>(
-          m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
-    }
-    ui->chartWgt->appendRawData(disp, peakPosVect, removeBL);
-  };
-
-  if (!m_allRawSignals.isEmpty()) {
-    for (const auto &raw : m_allRawSignals)
-      addOneRow(raw);
-  } else {
-    for (const auto &pr : m_rawDataVect)
-      addOneRow(pr.first);
-  }
-
-  applyPeakRangesToRawView();
 }

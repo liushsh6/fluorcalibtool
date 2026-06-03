@@ -189,6 +189,8 @@ MainWindow::MainWindow(QWidget *parent)
   this->createPages();
   this->initStatusBar();
 
+  return;
+
   LOG_INFO << "=============";
 
   // ItemPtr itemPtr(new ItemPo);
@@ -508,12 +510,21 @@ void MainWindow::initStatusBar() {
 
   ui->statusBar->addPermanentWidget(new QLabel(tr("附近设备:")));
   ui->statusBar->addPermanentWidget(m_netLed);
+
+  connect(&DeviceServer::instance(), &DeviceServer::deviceError, this,
+          &MainWindow::onDeviceError);
 }
 
 void MainWindow::closeEvent(QCloseEvent *e) {
   bool isSwitch = true;
   if (auto exitPage =
           dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
+    if (auto debugPage = qobject_cast<DebugPageWgt *>(exitPage)) {
+      if (!debugPage->confirmCloseWithCachedData()) {
+        e->ignore();
+        return;
+      }
+    }
     if (4 != ui->stackedWidget->currentIndex())
       isSwitch = exitPage->onLeave(EPageModel::EHome);
     else
@@ -681,4 +692,40 @@ void MainWindow::on_actionItemInfoDoc_triggered() {
                          tr("无法在默认浏览器中打开：%1")
                              .arg(QDir::toNativeSeparators(targetPath)));
   }
+}
+
+void MainWindow::onDeviceError(DeviceServer::DeviceError err) {
+  QString message;
+  switch (err) {
+  case DeviceServer::DeviceError::Timeout:
+    message = tr("请求超时，请重试！");
+    break;
+  case DeviceServer::DeviceError::Busy:
+    message = tr("仪器忙，请稍后再试！");
+    break;
+  case DeviceServer::DeviceError::FrameError:
+    message = tr("帧错误");
+    break;
+  case DeviceServer::DeviceError::ResponseError:
+    message = tr("仪器回复错误！");
+    break;
+  case DeviceServer::DeviceError::Other:
+    message = tr("仪器通信错误！");
+    break;
+  case DeviceServer::DeviceError::DuplicateHostAddress:
+    message = tr("发现重复的设备地址，请检查网络中是否有多个相同地址的设备！");
+    break;
+  case DeviceServer::DeviceError::DuplicateSerialNumber:
+    message =
+        tr("发现重复的设备序列号，请检查网络中是否有多个相同序列号的设备！");
+    break;
+  case DeviceServer::DeviceError::None:
+    break;
+  }
+
+  if (!message.isEmpty())
+    QMessageBox::warning(this, tr("警告"), message);
+
+  this->setEnabled(true);
+  // emit changeEnable(true);
 }

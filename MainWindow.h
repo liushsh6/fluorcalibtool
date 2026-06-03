@@ -16,6 +16,8 @@
 #include "Widgets/Page/CalibPageWgt.h"
 #include "Widgets/Page/ItemPageWgt.h"
 
+#include "NetWork/DeviceServer.h"
+
 #include "Settings/AppConfig.h"
 #include "Settings/DbgCfg.h"
 #include "Settings/LogCfg.h"
@@ -55,6 +57,8 @@ private slots:
   void switchPage(int pageId, QVariant var = QVariant());
 
 private slots:
+  void onDeviceError(DeviceServer::DeviceError err);
+
   void on_actionSave_triggered();
   void on_actionNet_triggered();
   void on_actionItemInfoDoc_triggered();

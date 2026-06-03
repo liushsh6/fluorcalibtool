@@ -3,9 +3,12 @@
 
 #include <QChartGlobal>
 #include <QItemSelection>
+#include <QMap>
 #include <QStandardItemModel>
+#include <QStringList>
 #include <QWidget>
 #include <cstdint>
+#include <vector>
 
 #include "Database/Po/PeakPo.h"
 #include "Database/calibfit/Fluor/SignalAnalyzer.h"
@@ -31,6 +34,7 @@ public:
 
   void save() override;
   void applyTheme(ThemeMode theme) override;
+  bool confirmCloseWithCachedData();
 
 private:
   // —— 生命周期内私有流程 ——
@@ -50,6 +54,17 @@ private:
     PeakType p3 = PeakType::PT_X3;
   };
 
+  struct ComputedSignalRow {
+    std::vector<uint16_t> displaySignal;
+    std::vector<uint16_t> peakPos;
+    QStringList resultCells;
+  };
+
+  struct DeviceRawData {
+    ClientInfo client;
+    QVector<std::vector<uint16_t>> rawSignals;
+  };
+
   QVector<FormulaCfg> currentFormulaList() const; // 从表格读取当前公式
   QString formulaExpr(FormulaType t) const;       // 简洁标题
 
@@ -61,24 +76,33 @@ private:
 
   // Analyzer <-> UI 峰参数
   void setAnalyzerPeakInfo(); // 用 UI 峰参数刷新 analyzer
-  QList<QStandardItem *> computeOneRow(const std::vector<uint16_t> &raw);
-  void recomputeAllResults(); // 用缓存的原始信号整体重算
+  bool decodeRawSignal(const QByteArray &data, uint32_t sampleCount,
+                       std::vector<uint16_t> &rawSignal,
+                       QString &errorMessage) const;
+  bool computeSignalRow(const std::vector<uint16_t> &raw,
+                        ComputedSignalRow &row,
+                        QString *errorMessage = nullptr);
+  void appendComputedRowToView(const ComputedSignalRow &row);
   void recomputeStatistics(); // 根据结果表刷新统计
 
   void applyPeakRangesToRawView();
   void updateResultHeaderLabel(int row, const QString &label,
                                bool adjustColumnWidth = false);
+  void refreshDeviceCombo(const QString &preferredSerial = QString());
+  void rebuildCurrentDeviceView();
+  bool writeDeviceCsv(const QString &filePath, const DeviceRawData &deviceData,
+                      QString *errorMessage = nullptr);
 
 private slots:
-  // —— 交互 ——
   void onPeakItemChanged(QStandardItem *item);
   void onSelectModel(const QItemSelection &selected,
                      const QItemSelection &deselected);
-  void onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
-                           bool compressed);
-  void onDeviceError(DeviceServer::DeviceError err);
+  void onSignalAcqReceivedFromDevice(QByteArray data, uint32_t sampleCount,
+                                     bool compressed, QString serialNumber);
 
+  // —— 交互 ——
   void on_btnTest_clicked();
+  void on_cbbDevice_currentIndexChanged(int index);
   void on_cbbPeak_currentIndexChanged(int index);
   void on_btnCalcResult_clicked();
   void on_btnDelRows_clicked();
@@ -90,9 +114,6 @@ private slots:
   void on_cbxIsRemove_stateChanged(int);
   void onFormulaItemChanged(QStandardItem *item);
   void onFormulaRowsChanged();
-
-private:
-  void rebuildRawViewAndChartByRemoveBL(bool removeBL);
 
 private:
   Ui::DebugPageWgt *ui = nullptr;
@@ -113,9 +134,7 @@ private:
   // 数据处理
   int m_runTimes = 0;
   SignalAnalyzer m_analyzer;
-  QVector<std::vector<uint16_t>> m_allRawSignals; // 原始信号缓存，用于重算
-  QVector<QPair<std::vector<uint16_t>, std::vector<double>>>
-      m_rawDataVect; // 兼容原有导出
+  QMap<QString, DeviceRawData> m_deviceDataBySerial;
 };
 
 #endif // DEBUGPAGEWGT_H

@@ -37,6 +37,8 @@ public:
     Busy,
     FrameError,
     ResponseError,
+    DuplicateHostAddress,
+    DuplicateSerialNumber,
 
     Other,
   };
@@ -54,8 +56,8 @@ signals:
   void clientsChanged();
 
   void deviceError(DeviceError err);
-  void signalAcqReceived(QByteArray data, uint32_t sampleCount,
-                         bool compressed);
+  void signalAcqReceivedFromDevice(QByteArray data, uint32_t sampleCount,
+                                   bool compressed, QString serialNumber);
 
 private slots:
   void onUdpReadyRead();
@@ -87,6 +89,7 @@ private:
   QTcpServer *m_tcpServer = nullptr;
   QTimer m_requestTimer;
 
+  QHash<QString, QHostAddress> m_addrBySerial;
   QHash<QHostAddress, QPair<QString, QString>> m_serialByAddr;
   QHash<QHostAddress, DeviceInfo> m_deviceByAddr;
 };
