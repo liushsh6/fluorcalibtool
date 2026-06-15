@@ -35,8 +35,7 @@ void SubItemWgt::initRangeTable() {
   ui->tableVRange->setItemDelegateForColumn(
       2,
       new LineEditDelegate(
-          20, QStringLiteral("^[-\\p{L}\\p{N}_+=%*/><\u2191\u2193\u2190\u2192"
-                             "\u4e00-\u9fa5]+$")));
+          20, QStringLiteral("^[-\\p{L}\\p{N}_+=%*/>< ↑↓←→\u4e00-\u9fa5]+$")));
   ui->tableVRange->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 }

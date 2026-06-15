@@ -738,7 +738,7 @@ void DebugPageWgt::on_btnTest_clicked() {
   if (!DeviceServer::instance().sendSignalAcq(
           client->ip, kDefaultPoint,
           static_cast<uint32_t>(ui->sbxCount->value()),
-          static_cast<uint32_t>(ui->sbxInterval->value()))) {
+          static_cast<uint32_t>(ui->sbxInterval->value() * 1000))) {
     QMessageBox::warning(this, tr("警告"), tr("发送测量命令失败"));
     emit changeEnable(true);
   }

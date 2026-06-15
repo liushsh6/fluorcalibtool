@@ -92,6 +92,8 @@ void MeasPageWgt::onEnter(EPageModel) {
       rstStr.replace(QStringLiteral("P3"), EnumMappings::toText(sub->m_p3));
       rstStr.replace(" ", "");
       resultLabels << rstStr;
+    } else {
+      resultLabels << QStringLiteral("--");
     }
     ui->tableViewResult->setColumnHidden(i, i >= subCount);
     ui->tableViewStatis->setRowHidden(i, i >= subCount);
@@ -518,7 +520,7 @@ void MeasPageWgt::on_btnMeasure_clicked() {
   if (!DeviceServer::instance().sendSignalAcq(
           client->ip, static_cast<uint32_t>(igPtr->m_collectingPoints),
           static_cast<uint32_t>(ui->sbxCount->value()),
-          static_cast<uint32_t>(ui->sbxInterval->value()))) {
+          static_cast<uint32_t>(ui->sbxInterval->value() * 1000))) {
     QMessageBox::warning(this, tr("警告"), tr("发送测量命令失败"));
     emit changeEnable(true);
   }
