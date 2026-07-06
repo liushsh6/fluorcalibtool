@@ -255,6 +255,8 @@ bool DeviceServer::tryParseOneFrame(QTcpSocket *socket) {
   QByteArray &rxBuf = info.m_rxBuffer;
   rxBuf.append(socket->readAll());
 
+  LOG_DEBUG << "tcp recv:" << rxBuf.toHex();
+
   const int frameEnd = rxBuf.indexOf('\0');
 
   if (frameEnd < 0) {
