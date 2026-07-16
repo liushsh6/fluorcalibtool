@@ -123,6 +123,7 @@ set(SRCS
     Public/Settings/LogCfg.cpp
     Public/Settings/SysCfg.cpp
     Public/Utils/Logger.cpp
+    Public/Utils/TableViewClipboard.cpp
     Public/Utils/Util.cpp
     Public/Widgets/ClickableLabel.cpp
     Public/Widgets/NetWorkEdit.cpp
@@ -206,6 +207,7 @@ set(HDRS
     Public/Utils/CharCode.h
     Public/Utils/EnumString.h
     Public/Utils/Logger.h
+    Public/Utils/TableViewClipboard.h
     Public/Utils/MacrosLog.h
     Public/Utils/Singleton.h
     Public/Utils/Util.h

@@ -1,17 +1,13 @@
 #include "CalibPageWgt.h"
 
-#include <QApplication>
 #include <QBuffer>
-#include <QClipboard>
 #include <QColor>
 #include <QDataStream>
 #include <QImage>
-#include <QKeySequence>
 #include <QLegendMarker>
 #include <QLineSeries>
 #include <QMessageBox>
 #include <QPalette>
-#include <QShortcut>
 #include <QSignalBlocker>
 #include <QSortFilterProxyModel>
 #include <QValueAxis>
@@ -158,73 +154,6 @@ void ensureFittingCache(const ItemPtr &item) {
   }
 }
 
-QString selectionToPlainText(QTableView *view) {
-  if (!view)
-    return QString();
-  QItemSelectionModel *selection = view->selectionModel();
-  if (!selection || !selection->hasSelection())
-    return QString();
-
-  QModelIndexList indexes = selection->selectedIndexes();
-  if (indexes.isEmpty())
-    return QString();
-
-  std::sort(indexes.begin(), indexes.end(),
-            [](const QModelIndex &lhs, const QModelIndex &rhs) {
-              if (lhs.row() == rhs.row())
-                return lhs.column() < rhs.column();
-              return lhs.row() < rhs.row();
-            });
-
-  QMap<int, QMap<int, QString>> rowData;
-  for (QModelIndexList::const_iterator it = indexes.constBegin();
-       it != indexes.constEnd(); ++it) {
-    const QModelIndex &idx = *it;
-    rowData[idx.row()].insert(idx.column(),
-                              idx.data(Qt::DisplayRole).toString());
-  }
-
-  QStringList rows;
-  for (QMap<int, QMap<int, QString>>::const_iterator it = rowData.constBegin();
-       it != rowData.constEnd(); ++it) {
-    const QMap<int, QString> &cols = it.value();
-    if (cols.isEmpty())
-      continue;
-    QStringList pieces;
-    int lastColumn = cols.firstKey() - 1;
-    for (QMap<int, QString>::const_iterator colIt = cols.constBegin();
-         colIt != cols.constEnd(); ++colIt) {
-      const int colIndex = colIt.key();
-      while (lastColumn + 1 < colIndex) {
-        pieces.append(QString());
-        ++lastColumn;
-      }
-      pieces.append(colIt.value());
-      lastColumn = colIndex;
-    }
-    rows.append(pieces.join(QChar('\t')));
-  }
-
-  return rows.join(QChar('\n'));
-}
-
-void installCopyShortcut(QTableView *view) {
-  if (!view)
-    return;
-  view->setSelectionMode(QAbstractItemView::ExtendedSelection);
-  view->setSelectionBehavior(QAbstractItemView::SelectItems);
-
-  QShortcut *copyShortcut = new QShortcut(QKeySequence::Copy, view);
-  copyShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-  auto copyHandler = [view]() {
-    const QString text = selectionToPlainText(view);
-    if (!text.isEmpty())
-      QApplication::clipboard()->setText(text);
-  };
-  QObject::connect(copyShortcut, &QShortcut::activated, view, copyHandler);
-  QObject::connect(copyShortcut, &QShortcut::activatedAmbiguously, view,
-                   copyHandler);
-}
 } // namespace
 
 CalibPageWgt::CalibPageWgt(QWidget *parent)
@@ -524,6 +453,7 @@ void CalibPageWgt::initModel() {
   m_solubilityModel->setHeaderData(2, Qt::Horizontal, tr("计算浓度"));
   m_solubilityModel->setHeaderData(3, Qt::Horizontal, tr("偏差%"));
   ui->tableViewSolubility->setModel(m_solubilityModel);
+  ui->tableViewSolubility->setEditTriggers(QAbstractItemView::NoEditTriggers);
   ui->tableViewSolubility->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
   ui->tableViewSolubility->setItemDelegateForColumn(
@@ -542,6 +472,7 @@ void CalibPageWgt::initModel() {
   m_reactivityModel->setHeaderData(2, Qt::Horizontal, tr("计算反应度"));
   m_reactivityModel->setHeaderData(3, Qt::Horizontal, tr("偏差%"));
   ui->tableViewReactivity->setModel(m_reactivityModel);
+  ui->tableViewReactivity->setEditTriggers(QAbstractItemView::NoEditTriggers);
   ui->tableViewReactivity->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
   ui->tableViewReactivity->setItemDelegateForColumn(
@@ -553,11 +484,6 @@ void CalibPageWgt::initModel() {
   ui->tableViewReactivity->setItemDelegateForColumn(
       2, delegate = new DoubleSpinBoxDelegate(6, this));
   delegate->setRange(-1e9, 1e9);
-
-  installCopyShortcut(ui->tableViewCalib);
-  installCopyShortcut(ui->tableViewVerify);
-  installCopyShortcut(ui->tableViewSolubility);
-  installCopyShortcut(ui->tableViewReactivity);
 
   // ui->sbxLineMin->setRange(0, 1000000);
   // ui->sbxLineMax->setRange(0, 1000000);

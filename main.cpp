@@ -7,9 +7,11 @@
 #include "Settings/DbgCfg.h"
 #include "Settings/LogCfg.h"
 #include "Settings/SysCfg.h"
+#include "Utils/TableViewClipboard.h"
 
 int main(int argc, char *argv[]) {
   QApplication app(argc, argv);
+  TableViewClipboard::install(&app);
 
   QApplication::setStyle(QStyleFactory::create("Fusion"));
 
