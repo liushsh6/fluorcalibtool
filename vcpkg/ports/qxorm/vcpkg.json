@@ -1,0 +1,18 @@
+{
+  "name": "qxorm",
+  "version": "1.5.0",
+  "description": "Qt C++ ORM library",
+  "homepage": "https://www.qxorm.com/",
+  "license": "GPL-3.0-only OR LicenseRef-QxOrm-Commercial",
+  "supports": "!uwp",
+  "dependencies": [
+    {
+      "name": "qt5-base",
+      "default-features": false
+    },
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    }
+  ]
+}

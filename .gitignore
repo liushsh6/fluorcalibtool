@@ -1,4 +1,6 @@
 build
+.tools/
+vcpkg_installed/
 .vscode/launch.json
 Doc
 FluorCalibTool.pro.user

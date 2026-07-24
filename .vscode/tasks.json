@@ -2,166 +2,143 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Configure (Debug)",
-      "type": "shell",
+      "label": "Prepare Environment",
+      "type": "process",
       "command": "cmake",
       "args": [
-        "--preset",
-        "ubuntu-gcc-debug"
+        "-P",
+        "${workspaceFolder}/cmake/PrepareVcpkg.cmake"
       ],
-      "windows": {
-        "args": [
-          "--preset",
-          "win-msvc-debug"
-        ]
-      },
       "problemMatcher": []
     },
     {
-      "label": "Build (Debug)",
-      "type": "shell",
-      "command": "cmake",
-      "args": [
-        "--build",
-        "${workspaceFolder}/build/ubuntu-gcc-debug",
-        "--parallel",
-        "8"
-      ],
-      "windows": {
-        "args": [
-          "--build",
-          "${workspaceFolder}\\build\\win-msvc-debug",
-          "--config",
-          "Debug",
-          "--parallel",
-          "8"
-        ]
-      },
-      "dependsOn": "Configure (Debug)",
+      "label": "Configure(Debug)",
+      "type": "cmake",
+      "command": "configure",
+      "preset": "linux-debug",
+      "windows": { "preset": "windows-debug" },
+      "osx": { "preset": "macos-debug" },
+      "dependsOn": "Environment | Prepare",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build(Debug)",
+      "type": "cmake",
+      "command": "build",
+      "preset": "linux-debug",
+      "windows": { "preset": "windows-debug" },
+      "osx": { "preset": "macos-debug" },
+      "dependsOn": "Configure(Debug)",
       "dependsOrder": "sequence",
       "group": {
-        "kind": "build"
+        "kind": "build",
+        "isDefault": true
       },
-      "problemMatcher": [
-        "$gcc"
-      ]
+      "problemMatcher": [ "$gcc" ]
     },
     {
-      "label": "Run (Debug)",
-      "type": "shell",
-      "command": "${workspaceFolder}//build//ubuntu-gcc-debug//FluorCalibTool",
-      "dependsOn": "Build (Debug)",
+      "label": "Test(Debug)",
+      "type": "cmake",
+      "command": "test",
+      "preset": "linux-debug",
+      "windows": { "preset": "windows-debug" },
+      "osx": { "preset": "macos-debug" },
+      "dependsOn": "Build(Debug)",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run(Debug)",
+      "type": "process",
+      "command": "${command:cmake.launchTargetPath}",
+      "dependsOn": "Build(Debug)",
       "dependsOrder": "sequence",
       "options": {
-        "cwd": "${workspaceFolder}//build",
-        "env": {
-          "QT_QPA_PLATFORM": "xcb",
-          "LD_LIBRARY_PATH": "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}",
-          "QT_PLUGIN_PATH": "/opt/Qt/5.15.2/gcc_64/plugins"
-        }
-      },
-      "windows": {
-        "command": "${workspaceFolder}\\build\\win-msvc-debug\\Debug\\FluorCalibTool.exe",
-        "options": {
-          "cwd": "${workspaceFolder}\\build",
-          "env": {
-            "PATH": "D:\\Qt\\5.15.2\\msvc2019_64\\bin;${workspaceFolder}\\ThirdParty\\QxOrm\\lib\\win64;${env:PATH}",
-            "QT_QPA_PLATFORM_PLUGIN_PATH": "D:\\Qt\\5.15.2\\msvc2019_64\\plugins\\platforms",
-            "QT_QPA_PLATFORM": "windows",
-            "QT_DEBUG_PLUGINS": "1"
-          }
-        }
+        "cwd": "${command:cmake.launchTargetDirectory}"
       },
       "problemMatcher": []
     },
     {
-      "label": "Configure (Release)",
-      "type": "shell",
-      "command": "cmake",
-      "args": [
-        "--preset",
-        "ubuntu-gcc-release"
-      ],
-      "windows": {
-        "args": [
-          "--preset",
-          "win-msvc-release"
-        ]
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Build (Release)",
-      "type": "shell",
-      "command": "cmake",
-      "args": [
-        "--build",
-        "${workspaceFolder}/build/ubuntu-gcc-release",
-        "--parallel",
-        "8"
-      ],
-      "dependsOn": "Configure (Release)",
+      "label": "Configure(Release)",
+      "type": "cmake",
+      "command": "configure",
+      "preset": "linux-release",
+      "windows": { "preset": "windows-release" },
+      "osx": { "preset": "macos-release" },
+      "dependsOn": "Environment | Prepare",
       "dependsOrder": "sequence",
-      "group": {
-        "kind": "build"
-      },
-      "windows": {
-        "args": [
-          "--build",
-          "${workspaceFolder}\\build\\win-msvc-release",
-          "--config",
-          "Release",
-          "--parallel",
-          "8"
-        ]
-      },
-      "problemMatcher": [
-        "$gcc"
-      ]
+      "problemMatcher": []
     },
     {
-      "label": "Run (Release)",
-      "type": "shell",
-      "command": "${workspaceFolder}//build//ubuntu-gcc-release//FluorCalibTool",
-      "dependsOn": "Build (Release)",
+      "label": "Build(Release)",
+      "type": "cmake",
+      "command": "build",
+      "preset": "linux-release",
+      "windows": { "preset": "windows-release" },
+      "osx": { "preset": "macos-release" },
+      "dependsOn": "Configure(Release)",
+      "dependsOrder": "sequence",
+      "problemMatcher": [ "$gcc" ]
+    },
+    {
+      "label": "Test(Release)",
+      "type": "cmake",
+      "command": "test",
+      "preset": "linux-release",
+      "windows": { "preset": "windows-release" },
+      "osx": { "preset": "macos-release" },
+      "dependsOn": "Build(Release)",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run(Release)",
+      "type": "process",
+      "command": "${command:cmake.launchTargetPath}",
+      "dependsOn": "Build(Release)",
       "dependsOrder": "sequence",
       "options": {
-        "cwd": "${workspaceFolder}/build",
-        "env": {
-          "QT_QPA_PLATFORM": "xcb",
-          "LD_LIBRARY_PATH": "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}",
-          "QT_PLUGIN_PATH": "/opt/Qt/5.15.2/gcc_64/plugins"
-        }
-      },
-      "windows": {
-        "command": "${workspaceFolder}\\build\\win-msvc-release\\Release\\FluorCalibTool.exe",
-        "options": {
-          "cwd": "${workspaceFolder}\\build",
-          "env": {
-            "PATH": "D:\\Qt\\5.15.2\\msvc2019_64\\bin;${workspaceFolder}\\ThirdParty\\QxOrm\\lib\\win64;${workspaceFolder}\\ThirdParty\\zlib\\win64\\bin;${env:PATH}",
-            "QT_QPA_PLATFORM_PLUGIN_PATH": "D:\\Qt\\5.15.2\\msvc2019_64\\plugins\\platforms",
-            "QT_QPA_PLATFORM": "windows"
-          }
-        }
+        "cwd": "${command:cmake.launchTargetDirectory}"
       },
       "problemMatcher": []
     },
     {
-      "label": "Clean",
-      "type": "shell",
-      "command": "bash",
-      "args": [
-        "-lc",
-        "rm -rf '${workspaceFolder}/build/*-*'"
-      ],
-      "windows": {
-        "command": "powershell",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Get-ChildItem -Path \"${workspaceFolder}\\build\" -Directory -Filter '*-*' | Remove-Item -Recurse -Force"
-        ]
-      }
+      "label": "Package(Release)",
+      "type": "cmake",
+      "command": "package",
+      "preset": "linux-release",
+      "windows": { "preset": "windows-release" },
+      "osx": { "preset": "macos-release" },
+      "dependsOn": "Test(Release)",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Pipeline(Release)",
+      "dependsOn": "Package(Release)",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Clean(Debug)",
+      "type": "cmake",
+      "command": "clean",
+      "preset": "linux-debug",
+      "windows": { "preset": "windows-debug" },
+      "osx": { "preset": "macos-debug" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Clean&Rebuild(Debug)",
+      "type": "cmake",
+      "command": "cleanRebuild",
+      "preset": "linux-debug",
+      "windows": { "preset": "windows-debug" },
+      "osx": { "preset": "macos-debug" },
+      "dependsOn": "Environment | Prepare",
+      "dependsOrder": "sequence",
+      "problemMatcher": [ "$gcc" ]
     }
   ]
 }

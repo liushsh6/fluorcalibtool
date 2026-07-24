@@ -1,0 +1,66 @@
+set(_install_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+
+if(WIN32)
+    set(_app "${_install_root}/@CMAKE_INSTALL_BINDIR@/FluorCalibTool.exe")
+    execute_process(
+        COMMAND "@QT_INSTALL_BINS@/windeployqt.exe"
+            --no-translations --no-system-d3d-compiler --compiler-runtime
+            --dir "${_install_root}/@CMAKE_INSTALL_BINDIR@" "${_app}"
+        RESULT_VARIABLE _deploy_result
+    )
+elseif(APPLE)
+    set(_app "${_install_root}/FluorCalibTool.app")
+    execute_process(
+        COMMAND "@QT_INSTALL_BINS@/macdeployqt" "${_app}" -always-overwrite
+        RESULT_VARIABLE _deploy_result
+    )
+else()
+    set(_runtime_dir "$ENV{DESTDIR}/opt/FluorCalibTool")
+    set(_bin_dir "${_runtime_dir}/bin")
+    set(_lib_dir "${_runtime_dir}/lib")
+    set(_plugin_dir "${_runtime_dir}/plugins")
+    file(MAKE_DIRECTORY "${_lib_dir}")
+
+    foreach(_plugin_group platforms sqldrivers imageformats iconengines)
+        if(EXISTS "@QT_INSTALL_PLUGINS@/${_plugin_group}")
+            file(COPY "@QT_INSTALL_PLUGINS@/${_plugin_group}"
+                DESTINATION "${_plugin_dir}")
+        endif()
+    endforeach()
+
+    # Bundle the complete Release runtime from the selected vcpkg triplet.
+    # Runtime dependency discovery alone can otherwise select a same-SONAME
+    # library installed on the build host and silently omit the vcpkg copy.
+    file(GLOB _vcpkg_runtime_libraries
+        "@VCPKG_INSTALLED_DIR@/@VCPKG_TARGET_TRIPLET@/lib/*.so"
+        "@VCPKG_INSTALLED_DIR@/@VCPKG_TARGET_TRIPLET@/lib/*.so.*")
+    foreach(_dependency IN LISTS _vcpkg_runtime_libraries)
+        file(COPY "${_dependency}" DESTINATION "${_lib_dir}"
+            FOLLOW_SYMLINK_CHAIN)
+    endforeach()
+
+    file(GLOB_RECURSE _plugin_libraries "${_plugin_dir}/*.so")
+    file(GET_RUNTIME_DEPENDENCIES
+        EXECUTABLES "${_bin_dir}/FluorCalibTool"
+        LIBRARIES ${_plugin_libraries}
+        DIRECTORIES "@VCPKG_INSTALLED_DIR@/@VCPKG_TARGET_TRIPLET@/lib"
+        RESOLVED_DEPENDENCIES_VAR _resolved
+        UNRESOLVED_DEPENDENCIES_VAR _unresolved
+        PRE_EXCLUDE_REGEXES "^lib(c|m|pthread|dl|rt|gcc_s|stdc\\+\\+|X|xcb|GL|EGL|drm|fontconfig|freetype)"
+        POST_EXCLUDE_REGEXES "^/lib/" "^/usr/lib/"
+    )
+    foreach(_dependency IN LISTS _resolved)
+        file(COPY "${_dependency}" DESTINATION "${_lib_dir}"
+            FOLLOW_SYMLINK_CHAIN)
+    endforeach()
+    file(WRITE "${_bin_dir}/qt.conf"
+        "[Paths]\nPlugins=../plugins\nLibraries=../lib\n")
+    if(_unresolved)
+        message(FATAL_ERROR "Unresolved application runtime dependencies: ${_unresolved}")
+    endif()
+    set(_deploy_result 0)
+endif()
+
+if(NOT _deploy_result EQUAL 0)
+    message(FATAL_ERROR "Qt runtime deployment failed: ${_deploy_result}")
+endif()

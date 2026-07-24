@@ -1,94 +1,142 @@
 {
-  "version": 3,
+  "version": 6,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 20,
+    "minor": 24,
     "patch": 0
   },
   "configurePresets": [
     {
-      "name": "base-desktop",
+      "name": "base",
       "hidden": true,
       "binaryDir": "${sourceDir}/build/${presetName}",
+      "environment": {
+        "VCPKG_FORCE_SYSTEM_BINARIES": "1"
+      },
       "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/.tools/vcpkg/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_OVERLAY_PORTS": "${sourceDir}/vcpkg/ports",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/vcpkg/triplets",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "CMAKE_POLICY_DEFAULT_CMP0144": "NEW",
-        "Protobuf_ROOT": "${sourceDir}/ThirdParty/protobuf",
-        "CMAKE_PREFIX_PATH": "$env{QT_ROOT}"
+        "BUILD_TESTING": "ON"
       }
     },
     {
-      "name": "ubuntu-gcc-debug",
-      "displayName": "Ubuntu GCC + Qt Debug",
-      "inherits": "base-desktop",
-      "generator": "Unix Makefiles",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_PREFIX_PATH": "/opt/Qt/5.15.2/gcc_64",
-        "Qt5_DIR": "/opt/Qt/5.15.2/gcc_64/lib/cmake/Qt5"
-      }
+      "name": "ninja",
+      "hidden": true,
+      "inherits": "base",
+      "generator": "Ninja"
     },
     {
-      "name": "ubuntu-gcc-release",
-      "displayName": "Ubuntu GCC + Qt Release",
-      "inherits": "base-desktop",
-      "generator": "Unix Makefiles",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_PREFIX_PATH": "/opt/Qt/5.15.2/gcc_64",
-        "Qt5_DIR": "/opt/Qt/5.15.2/gcc_64/lib/cmake/Qt5"
-      }
-    },
-    {
-      "name": "win-msvc-debug",
-      "displayName": "Windows MSVC + Qt Debug",
-      "inherits": "base-desktop",
-      "generator": "Visual Studio 17 2022",
-      "architecture": {
-        "value": "x64"
+      "name": "linux-debug",
+      "displayName": "Linux x64 Debug",
+      "inherits": "ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreadedDLL",
-        "CMAKE_PREFIX_PATH": "D:/Qt/5.15.2/msvc2019_64",
-        "Qt5_DIR": "D:/Qt/5.15.2/msvc2019_64/lib/cmake/Qt5"
+        "VCPKG_HOST_TRIPLET": "x64-linux-dynamic",
+        "VCPKG_TARGET_TRIPLET": "x64-linux-dynamic"
       }
     },
     {
-      "name": "win-msvc-release",
-      "displayName": "Windows MSVC + Qt Release",
-      "inherits": "base-desktop",
-      "generator": "Visual Studio 17 2022",
-      "architecture": {
-        "value": "x64"
+      "name": "linux-release",
+      "displayName": "Linux x64 Release",
+      "inherits": "ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreadedDLL",
-        "CMAKE_PREFIX_PATH": "D:/Qt/5.15.2/msvc2019_64",
-        "Qt5_DIR": "D:/Qt/5.15.2/msvc2019_64/lib/cmake/Qt5"
+        "VCPKG_HOST_TRIPLET": "x64-linux-dynamic",
+        "VCPKG_TARGET_TRIPLET": "x64-linux-dynamic"
+      }
+    },
+    {
+      "name": "windows-debug",
+      "displayName": "Windows x64 Debug",
+      "inherits": "ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
+      "name": "windows-release",
+      "displayName": "Windows x64 Release",
+      "inherits": "ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
+      "name": "macos-debug",
+      "displayName": "macOS Apple Silicon Debug",
+      "inherits": "ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "13.0",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx"
+      }
+    },
+    {
+      "name": "macos-release",
+      "displayName": "macOS Apple Silicon Release",
+      "inherits": "ninja",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "13.0",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx"
       }
     }
   ],
   "buildPresets": [
-    {
-      "name": "ubuntu-gcc-debug",
-      "configurePreset": "ubuntu-gcc-debug",
-      "jobs": 8
-    },
-    {
-      "name": "ubuntu-gcc-release",
-      "configurePreset": "ubuntu-gcc-release",
-      "jobs": 8
-    },
-    {
-      "name": "win-msvc-debug",
-      "configurePreset": "win-msvc-debug"
-    },
-    {
-      "name": "win-msvc-release",
-      "configurePreset": "win-msvc-release"
-    }
+    { "name": "linux-debug", "configurePreset": "linux-debug" },
+    { "name": "linux-release", "configurePreset": "linux-release" },
+    { "name": "windows-debug", "configurePreset": "windows-debug" },
+    { "name": "windows-release", "configurePreset": "windows-release" },
+    { "name": "macos-debug", "configurePreset": "macos-debug" },
+    { "name": "macos-release", "configurePreset": "macos-release" }
   ],
-  "testPresets": []
+  "testPresets": [
+    { "name": "linux-debug", "configurePreset": "linux-debug", "output": { "outputOnFailure": true } },
+    { "name": "linux-release", "configurePreset": "linux-release", "output": { "outputOnFailure": true } },
+    { "name": "windows-debug", "configurePreset": "windows-debug", "output": { "outputOnFailure": true } },
+    { "name": "windows-release", "configurePreset": "windows-release", "output": { "outputOnFailure": true } },
+    { "name": "macos-debug", "configurePreset": "macos-debug", "output": { "outputOnFailure": true } },
+    { "name": "macos-release", "configurePreset": "macos-release", "output": { "outputOnFailure": true } }
+  ],
+  "packagePresets": [
+    { "name": "linux-release", "configurePreset": "linux-release" },
+    { "name": "windows-release", "configurePreset": "windows-release" },
+    { "name": "macos-release", "configurePreset": "macos-release" }
+  ]
 }

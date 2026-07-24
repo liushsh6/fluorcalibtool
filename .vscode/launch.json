@@ -1,75 +1,53 @@
 {
-  "version" : "0.2.0", "configurations" : [ {
-    "name" : "Debug FluorCalibTool (gdb)",
-    "type" : "cppdbg",
-    "request" : "launch",
-    "program" : "${workspaceFolder}/build/ubuntu-gcc-debug/FluorCalibTool",
-    "args" : [],
-    "stopAtEntry" : false,
-    "cwd" : "${workspaceFolder}/build",
-    "environment" : [
-      {"name" : "QT_QPA_PLATFORM", "value" : "xcb"}, {
-        "name" : "LD_LIBRARY_PATH",
-        "value" : "/opt/Qt/5.15.2/gcc_64/lib:${env:LD_LIBRARY_PATH}"
-      },
-      {"name" : "QT_PLUGIN_PATH", "value" : "/opt/Qt/5.15.2/gcc_64/plugins"}
-    ],
-    "externalConsole" : false,
-    "MIMode" : "gdb",
-    "miDebuggerPath" : "/usr/bin/gdb",
-    "setupCommands" : [
-      {
-        "description" : "Enable pretty-printing for gdb",
-        "text" : "-enable-pretty-printing",
-        "ignoreFailures" : true
-      },
-      {
-        "description" : "Load libstdc++ printers",
-        "text" : "-interpreter-exec console \"python import sys, glob; "
-                 "sys.path[:0] = glob.glob('/usr/share/gcc-*/python'); from "
-                 "libstdcxx.v6.printers import register_libstdcxx_printers; "
-                 "register_libstdcxx_printers(gdb)\"",
-        "ignoreFailures" : true
-      },
-      {
-        "description" : "Load Qt Creator dumper stack",
-        "text" :
-            "-interpreter-exec console \"python import sys; sys.path.insert(0, "
-            "'/opt/Qt/Tools/QtCreator/share/qtcreator/debugger'); import "
-            "gdbbridge\"",
-        "ignoreFailures" : true
-      },
-      {
-        "description" : "Enable pretty output",
-        "text" : "set print pretty on",
-        "ignoreFailures" : true
-      }
-    ],
-    "preLaunchTask" : "Build (Debug)",
-    "logging" : {
-      "moduleLoad" : false,
-      "programOutput" : true,
-      "trace" : false,
-      "engineLogging" : false
-    },
-    "windows" : {
-      "environment" : [
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug FluorCalibTool (Linux)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${command:cmake.launchTargetDirectory}",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "preLaunchTask": "Debug | Build",
+      "setupCommands": [
         {
-          "name" : "PATH",
-          "value" : "D:/Qt/5.15.2/msvc2019_64/bin;${workspaceFolder}/"
-                    "ThirdParty/QxOrm/lib/win64;${env:PATH}"
-        },
-        {
-          "name" : "QT_QPA_PLATFORM_PLUGIN_PATH",
-          "value" : "D:/Qt/5.15.2/msvc2019_64/plugins/platforms"
-        },
-        {"name" : "QT_QPA_PLATFORM", "value" : "windows"}
+          "description": "Enable GDB pretty printing",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
       ],
-      "cwd" : "${workspaceFolder}/build/win-msvc-debug"
+      "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
     },
-    "visualizerFile" :
-        "c:"
-        "\\Users\\27426\\AppData\\Roaming\\Code\\User\\workspaceStorage\\0c5a68"
-        "fd93318368b3b6e2f143d20685\\tonka3000.qtvsctools\\qt.natvis.xml"
-  } ]
+    {
+      "name": "Debug FluorCalibTool (Windows)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${command:cmake.launchTargetDirectory}",
+      "environment": [],
+      "console": "internalConsole",
+      "preLaunchTask": "Debug | Build",
+      "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
+    },
+    {
+      "name": "Debug FluorCalibTool (macOS)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${command:cmake.launchTargetDirectory}",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "lldb",
+      "preLaunchTask": "Debug | Build",
+      "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
+    }
+  ]
 }

@@ -1,0 +1,166 @@
+name: Build and package
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            preset: linux-release
+            artifact: linux-x64
+          - os: windows-2022
+            preset: windows-release
+            artifact: windows-x64
+          - os: macos-15
+            preset: macos-release
+            artifact: macos-arm64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+
+      - name: Install host tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build nasm libgl1-mesa-dev libxkbcommon-x11-0 libxkbcommon-dev libxcb-xinerama0-dev libxcb-xinput-dev libxcb-cursor-dev
+
+      - name: Install host tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja nasm
+
+      - name: Install host tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+
+      - name: Prepare pinned vcpkg
+        run: cmake -P cmake/PrepareVcpkg.cmake
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+      - name: Sign Windows application when credentials are present
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:WINDOWS_CERTIFICATE_BASE64)) {
+            Write-Host "Windows signing credentials are not configured; keeping unsigned application."
+            exit 0
+          }
+          $certificate = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64))
+          Get-ChildItem "build/windows-release" -Recurse -Filter "FluorCalibTool.exe" | ForEach-Object {
+            & signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $certificate /p $env:WINDOWS_CERTIFICATE_PASSWORD $_.FullName
+          }
+
+      - name: Package
+        shell: bash
+        run: |
+          if [ "${RUNNER_OS}" = "Windows" ]; then
+            cpack --config "build/${{ matrix.preset }}/CPackConfig.cmake" -C Release
+          else
+            cpack --config "build/${{ matrix.preset }}/CPackConfig.cmake"
+          fi
+
+      - name: Sign Windows installer when credentials are present
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:WINDOWS_CERTIFICATE_BASE64)) {
+            Write-Host "Windows signing credentials are not configured; keeping unsigned package."
+            exit 0
+          }
+          $certificate = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64))
+          Get-ChildItem "build/windows-release/*.exe" | ForEach-Object {
+            & signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $certificate /p $env:WINDOWS_CERTIFICATE_PASSWORD $_.FullName
+            if ($_.Name.Contains("-unsigned")) {
+              Rename-Item $_.FullName ($_.Name.Replace("-unsigned", ""))
+            }
+          }
+
+      - name: Sign and notarize macOS DMG when credentials are present
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE_BASE64" ]; then
+            echo "Apple signing credentials are not configured; keeping unsigned package."
+            exit 0
+          fi
+          CERTIFICATE="$RUNNER_TEMP/developer.p12"
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          echo "$APPLE_CERTIFICATE_BASE64" | base64 --decode > "$CERTIFICATE"
+          security create-keychain -p actions "$KEYCHAIN"
+          security unlock-keychain -p actions "$KEYCHAIN"
+          security import "$CERTIFICATE" -k "$KEYCHAIN" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k actions "$KEYCHAIN"
+          UNSIGNED_DMG=$(find build/macos-release -maxdepth 1 -name '*.dmg' -print -quit)
+          MOUNT="$RUNNER_TEMP/dmg"
+          SIGNED_ROOT="$RUNNER_TEMP/signed"
+          mkdir -p "$MOUNT" "$SIGNED_ROOT"
+          hdiutil attach "$UNSIGNED_DMG" -nobrowse -mountpoint "$MOUNT"
+          ditto "$MOUNT/FluorCalibTool.app" "$SIGNED_ROOT/FluorCalibTool.app"
+          hdiutil detach "$MOUNT"
+          codesign --force --deep --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$SIGNED_ROOT/FluorCalibTool.app"
+          SIGNED_DMG="${UNSIGNED_DMG%-unsigned.dmg}.dmg"
+          hdiutil create -volname FluorCalibTool -srcfolder "$SIGNED_ROOT" -ov -format UDZO "$SIGNED_DMG"
+          rm "$UNSIGNED_DMG"
+          xcrun notarytool submit "$SIGNED_DMG" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "$SIGNED_DMG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FluorCalibTool-${{ matrix.artifact }}
+          path: |
+            build/${{ matrix.preset }}/*.exe
+            build/${{ matrix.preset }}/*.dmg
+            build/${{ matrix.preset }}/*.deb
+          if-no-files-found: error
+
+      - name: Publish tagged release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/${{ matrix.preset }}/*.exe
+            build/${{ matrix.preset }}/*.dmg
+            build/${{ matrix.preset }}/*.deb

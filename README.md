@@ -1,92 +1,120 @@
 # FluorCalibTool
 
-荧光定标工具
+荧光定标桌面工具。工程使用 CMake、Qt 5.15 和 vcpkg，可在 Windows x64、Linux x64 与 Apple Silicon macOS 上构建和打包。
 
-## Getting started
+## 前置条件
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- CMake 3.24 或更新版本
+- Git、Ninja（所有平台均使用 Ninja generator）
+- Windows：Visual Studio 2022，安装“使用 C++ 的桌面开发”；从 Developer PowerShell 启动 VS Code，以便 Ninja 使用 MSVC
+- Linux：GCC，以及 Qt/XCB 构建所需系统开发包
+- macOS：Xcode Command Line Tools；最低运行版本 macOS 13
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+依赖不需要手动编译。准备任务会把固定版本的 vcpkg 下载到工程内的 `.tools/vcpkg` 并完成 bootstrap；CMake 配置时，vcpkg manifest 会自动获取并构建 Qt 5.15、QxOrm、ZXing、Protobuf、zlib 和 Eigen。QxOrm 使用仓库中的 overlay port。
 
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin http://192.168.3.168/sjl/fluorcalibtool.git
-git branch -M main
-git push -uf origin main
+```bash
+cmake -P cmake/PrepareVcpkg.cmake
 ```
 
-## Integrate with your tools
+该命令在 Windows、Linux 和 macOS 通用，不要求设置 `VCPKG_ROOT`。工程固定使用 Ninja，并设置 `VCPKG_FORCE_SYSTEM_BINARIES=1`，使 vcpkg 使用系统安装的 CMake、Ninja 等构建工具，而不再另外下载这些工具；缺少必需工具时，准备或配置任务会立即给出明确错误。
 
-- [ ] [Set up project integrations](http://192.168.3.168/sjl/fluorcalibtool/-/settings/integrations)
+## 工程目录
 
-## Collaborate with your team
+```text
+src/
+  app/          应用入口和主窗口
+  database/     数据库、数据对象和定标算法
+  middle/       模型、委托和服务
+  public/       公共组件、设备通信和配置
+    utils/
+      base45/   随应用 target 编译的 base45 C 源码
+  widgets/      页面、对话框和复合控件
+resources/      Qt 资源、图标、主题、翻译和 Windows 资源
+cmake/          CMake 依赖和安装打包模块
+  templates/    配置阶段生成文件使用的模板
+packaging/      平台安装元数据
+vcpkg/
+  ports/        overlay ports（当前包含 QxOrm）
+  triplets/     项目自定义目标构建配置
+tests/          CTest 测试
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+根 `CMakeLists.txt` 只负责工程配置、依赖、子目录和打包，应用 target 定义位于 `src/CMakeLists.txt`。
 
-## Test and Deploy
+## VS Code
 
-Use the built-in continuous integration in GitLab.
+安装工作区推荐的 CMake Tools 与 C/C++ 扩展。无需为 VS Code 单独配置 Qt、vcpkg 路径或 `VCPKG_ROOT`。
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+通过“终端 → 运行任务”可直接使用：
 
-***
+- `Environment | Prepare`
+- `Debug | Configure、Build、Test、Run`
+- `Release | Configure、Build、Test、Run、Package`
+- `Release | Full Pipeline`
+- `Clean | Debug、Rebuild Debug`
 
-# Editing this README
+Configure、Build 和完整流水线会先自动执行环境准备任务，然后根据当前操作系统选择 Linux、Windows 或 macOS preset。调试面板中选择本平台的 `Debug FluorCalibTool` 配置；三个配置都使用 CMake Tools 返回的实际目标路径，不需要配置 Qt 或动态库目录。
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!).  Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 配置、构建与测试
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Linux：
 
-## Name
-Choose a self-explaining name for your project.
+```bash
+cmake --preset linux-release
+cmake --build --preset linux-release
+ctest --preset linux-release
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Windows：
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```powershell
+cmake --preset windows-release
+cmake --build --preset windows-release
+ctest --preset windows-release
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Apple Silicon macOS：
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```bash
+cmake --preset macos-release
+cmake --build --preset macos-release
+ctest --preset macos-release
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+首次配置会从源码构建 Qt，耗时较长；后续构建会复用 vcpkg 缓存。
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## 打包
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```bash
+cmake --build --preset linux-release
+cpack --preset linux-release
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+Windows 和 macOS 分别使用 `windows-release`、`macos-release`。默认产物：
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+- Windows x64：NSIS `.exe`
+- Linux x64：`.deb`
+- macOS arm64：`.dmg`
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+安装阶段会收集 Qt 插件、SQLite 驱动、QxOrm、ZXing 及其他运行库。无签名凭据时 Windows/macOS 文件名带 `unsigned`。
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## 应用数据
 
-## License
-For open source projects, say how it is licensed.
+配置和数据库存放在 Qt 的标准用户数据目录：
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- Windows：`%LOCALAPPDATA%/Fluor/FluorCalibTool`
+- macOS：`~/Library/Application Support/Fluor/FluorCalibTool`
+- Linux：`${XDG_DATA_HOME:-~/.local/share}/Fluor/FluorCalibTool`
+
+首次启动时，如果新目录中没有 `config.ini` 或 `database.db`，程序会从当前工作目录迁移旧文件。已有新文件不会被覆盖。
+
+## CI 与签名
+
+GitHub Actions 在 Ubuntu 22.04、Windows Server 2022 和 Apple Silicon macOS 上构建、测试并打包。标签 `v*` 会发布安装包到 GitHub Release。
+
+可选签名 secrets：
+
+- Windows：`WINDOWS_CERTIFICATE_BASE64`、`WINDOWS_CERTIFICATE_PASSWORD`
+- macOS：`APPLE_CERTIFICATE_BASE64`、`APPLE_CERTIFICATE_PASSWORD`、`APPLE_SIGNING_IDENTITY`、`APPLE_ID`、`APPLE_TEAM_ID`、`APPLE_APP_PASSWORD`
+
+凭据缺失不会阻止生成未签名安装包。

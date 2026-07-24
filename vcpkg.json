@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "fluor-calib-tool",
+  "version-semver": "3.0.1",
+  "builtin-baseline": "7989da9b9a6a900415682b47d1232dbbf60f9dfb",
+  "dependencies": [
+    {
+      "name": "qt5-base",
+      "default-features": false
+    },
+    "qt5-charts",
+    "qt5-serialport",
+    "qt5-svg",
+    "qt5-tools",
+    "protobuf",
+    "zlib",
+    "eigen3",
+    "nu-book-zxing-cpp",
+    "qxorm"
+  ],
+  "overrides": [
+    { "name": "qxorm", "version": "1.5.0" },
+    { "name": "nu-book-zxing-cpp", "version": "2.1.0" },
+    { "name": "protobuf", "version": "3.21.12" },
+    { "name": "eigen3", "version": "3.4.0" }
+  ]
+}

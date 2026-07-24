@@ -1,0 +1,33 @@
+include(CMakeFindDependencyMacro)
+find_dependency(Qt5 COMPONENTS Core Sql)
+
+get_filename_component(PACKAGE_PREFIX_DIR "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+
+if(NOT TARGET QxOrm::QxOrm)
+    add_library(QxOrm::QxOrm SHARED IMPORTED)
+    set_target_properties(QxOrm::QxOrm PROPERTIES
+        INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/include;${PACKAGE_PREFIX_DIR}/inl"
+        INTERFACE_LINK_LIBRARIES "Qt5::Core;Qt5::Sql"
+        IMPORTED_CONFIGURATIONS "DEBUG;RELEASE"
+    )
+    if(WIN32)
+        set_target_properties(QxOrm::QxOrm PROPERTIES
+            IMPORTED_IMPLIB_RELEASE "${PACKAGE_PREFIX_DIR}/lib/QxOrm.lib"
+            IMPORTED_IMPLIB_DEBUG "${PACKAGE_PREFIX_DIR}/debug/lib/QxOrmd.lib"
+            IMPORTED_LOCATION_RELEASE "${PACKAGE_PREFIX_DIR}/bin/QxOrm.dll"
+            IMPORTED_LOCATION_DEBUG "${PACKAGE_PREFIX_DIR}/debug/bin/QxOrmd.dll"
+        )
+    elseif(APPLE)
+        set_target_properties(QxOrm::QxOrm PROPERTIES
+            IMPORTED_LOCATION_RELEASE "${PACKAGE_PREFIX_DIR}/lib/libQxOrm.dylib"
+            IMPORTED_LOCATION_DEBUG "${PACKAGE_PREFIX_DIR}/debug/lib/libQxOrmd.dylib"
+        )
+    else()
+        set_target_properties(QxOrm::QxOrm PROPERTIES
+            IMPORTED_LOCATION_RELEASE "${PACKAGE_PREFIX_DIR}/lib/libQxOrm.so"
+            IMPORTED_LOCATION_DEBUG "${PACKAGE_PREFIX_DIR}/debug/lib/libQxOrmd.so"
+        )
+    endif()
+    set_property(TARGET QxOrm::QxOrm PROPERTY MAP_IMPORTED_CONFIG_RELWITHDEBINFO RELEASE)
+    set_property(TARGET QxOrm::QxOrm PROPERTY MAP_IMPORTED_CONFIG_MINSIZEREL RELEASE)
+endif()

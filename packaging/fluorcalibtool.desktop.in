@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=FluorCalibTool
+Comment=Fluorescence calibration tool
+Exec=FluorCalibTool
+Icon=fluorcalibtool
+Terminal=false
+Categories=Science;Utility;
