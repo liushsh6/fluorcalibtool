@@ -12,7 +12,6 @@
 
 #include "MacrosLog.h"
 
-#if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
 #include <ZXing/BarcodeFormat.h>
 #include <ZXing/BitMatrix.h>
 #include <ZXing/BitMatrixIO.h>
@@ -23,8 +22,6 @@
 #include <ZXing/ReadBarcode.h>
 
 using namespace ZXing;
-
-#endif
 
 const QString QrCodeSrv::g_dateFormat = "yyyyMMdd";
 
@@ -260,7 +257,6 @@ bool QrCodeSrv::pkg(const QrCodeCombo& head, const QList<QrCodeItem>& samp,
   return true;
 }
 
-#if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
 static bool ParseSize(std::string str, int* width, int* height) {
   std::transform(str.begin(), str.end(), str.begin(),
                  [](char c) { return (char)std::tolower(c); });
@@ -368,5 +364,3 @@ std::optional<std::string> QrCodeSrv::decodeQrImageFile(
 
   return payload;
 }
-
-#endif

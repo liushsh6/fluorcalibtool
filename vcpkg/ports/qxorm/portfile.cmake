@@ -12,12 +12,20 @@ vcpkg_replace_string(
     "install(TARGETS QxOrm RUNTIME DESTINATION bin LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)"
 )
 
+if(VCPKG_LIBRARY_LINKAGE STREQUAL "static")
+    set(QXORM_STATIC_BUILD ON)
+    set(QXORM_LIBRARY_TYPE STATIC)
+else()
+    set(QXORM_STATIC_BUILD OFF)
+    set(QXORM_LIBRARY_TYPE SHARED)
+endif()
+
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
         -D_QX_ENABLE_QT_GUI=OFF
         -D_QX_ENABLE_QT_NETWORK=OFF
-        -D_QX_STATIC_BUILD=OFF
+        -D_QX_STATIC_BUILD=${QXORM_STATIC_BUILD}
 )
 vcpkg_cmake_install()
 vcpkg_copy_pdbs()

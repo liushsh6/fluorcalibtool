@@ -252,8 +252,13 @@ add_executable(${TARGET_NAME}
 
 if(BUILD_TESTING)
   add_test(NAME AppSmokeTest COMMAND ${TARGET_NAME} --smoke-test)
+  if(APPLE)
+    set(_smoke_test_platform "cocoa")
+  else()
+    set(_smoke_test_platform "offscreen")
+  endif()
   set_tests_properties(AppSmokeTest PROPERTIES
-      ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+      ENVIRONMENT "QT_QPA_PLATFORM=${_smoke_test_platform}"
       TIMEOUT 20
   )
 endif()

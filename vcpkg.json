@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "fluor-calib-tool",
   "version-semver": "3.0.1",
-  "builtin-baseline": "7989da9b9a6a900415682b47d1232dbbf60f9dfb",
+  "builtin-baseline": "d015e31e90838a4c9dfa3eed45979bc70d9357fc",
   "dependencies": [
     {
       "name": "qt5-base",

@@ -34,7 +34,6 @@ class QrCodeSrv {
   static bool pkg(const QrCodeCombo& head, const QList<QrCodeItem>& samp,
                   QString& bytes);
 
-#if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
   /** writeQrCode **/
   static int writeQrCode(std::string text, std::string filePath,
                          std::string& errStr);
@@ -42,7 +41,6 @@ class QrCodeSrv {
   static std::optional<std::string> decodeQrImageFile(
       const QString &filePath, QString *error = nullptr,
       std::function<void(const QImage &)> rawImageCallback = {});
-#endif
 };
 
 #endif  // QRCODESRV_H

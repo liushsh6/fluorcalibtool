@@ -1,6 +1,9 @@
 set(_install_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
 
-if(WIN32)
+if(@QT_IS_STATIC@)
+    # Qt and its selected plugins are already linked into the application.
+    set(_deploy_result 0)
+elseif(WIN32)
     set(_app "${_install_root}/@CMAKE_INSTALL_BINDIR@/FluorCalibTool.exe")
     execute_process(
         COMMAND "@QT_INSTALL_BINS@/windeployqt.exe"

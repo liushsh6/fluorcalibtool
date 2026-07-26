@@ -81,7 +81,13 @@ jobs:
       - name: Install host tools (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install ninja nasm
+          brew install \
+            ninja \
+            nasm \
+            autoconf \
+            autoconf-archive \
+            automake \
+            libtool
 
       # ----------------------------------------------------------------------
       # Windows host dependencies

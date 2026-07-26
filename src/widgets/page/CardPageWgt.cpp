@@ -626,7 +626,6 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
   if (fileName.isEmpty())
     return;
 
-#if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
   QImage decodedImage;
   QString error;
   auto payloadOpt = QrCodeSrv::decodeQrImageFile(
@@ -638,11 +637,6 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
     return;
   }
   const std::string &payload = *payloadOpt;
-#else
-  Q_UNUSED(fileName);
-  QMessageBox::warning(this, tr("提示"), tr("当前平台不支持二维码识别"));
-  return;
-#endif
 
   ItemPtr ptr;
   QVector<FittingPtr> fittings;
@@ -661,9 +655,7 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
 
   ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
 
-#if defined(_WIN64) || defined(_M_X64) || defined(__x86_64__)
   setQrCodePixmap(QPixmap::fromImage(decodedImage));
-#endif
   // appendMsg(tr("读到二维码(%1): %2").arg(payloadBytes.size()).arg(fileName));
 
   QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);

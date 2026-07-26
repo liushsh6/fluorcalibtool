@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-set(VCPKG_BASELINE "7989da9b9a6a900415682b47d1232dbbf60f9dfb")
+set(VCPKG_BASELINE "d015e31e90838a4c9dfa3eed45979bc70d9357fc")
 cmake_path(SET VCPKG_ROOT NORMALIZE
     "${CMAKE_CURRENT_LIST_DIR}/../.tools/vcpkg")
 
@@ -26,12 +26,45 @@ if(EXISTS "${VCPKG_ROOT}" AND NOT EXISTS "${VCPKG_ROOT}/.git")
         "Please remove or rename this directory and run the task again.")
 endif()
 
-if(NOT EXISTS "${VCPKG_ROOT}/.git")
-    file(MAKE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../.tools")
-    message(STATUS "Cloning pinned vcpkg into ${VCPKG_ROOT}")
+set(VCPKG_CHECKOUT_VALID FALSE)
+if(EXISTS "${VCPKG_ROOT}/.git")
     execute_process(
-        COMMAND "${GIT_EXECUTABLE}" clone --filter=blob:none
-                https://github.com/microsoft/vcpkg.git "${VCPKG_ROOT}"
+        COMMAND "${GIT_EXECUTABLE}" rev-parse --verify HEAD
+        WORKING_DIRECTORY "${VCPKG_ROOT}"
+        RESULT_VARIABLE VCPKG_HEAD_RESULT
+        OUTPUT_QUIET
+        ERROR_QUIET
+    )
+    if(VCPKG_HEAD_RESULT EQUAL 0)
+        set(VCPKG_CHECKOUT_VALID TRUE)
+    else()
+        message(STATUS "Removing incomplete vcpkg checkout: ${VCPKG_ROOT}")
+        file(REMOVE_RECURSE "${VCPKG_ROOT}")
+    endif()
+endif()
+
+if(NOT VCPKG_CHECKOUT_VALID)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../.tools")
+    message(STATUS "Fetching pinned vcpkg into ${VCPKG_ROOT}")
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" init "${VCPKG_ROOT}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" remote add origin
+                https://github.com/microsoft/vcpkg.git
+        WORKING_DIRECTORY "${VCPKG_ROOT}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" fetch --depth=1 --filter=blob:none
+                origin "${VCPKG_BASELINE}"
+        WORKING_DIRECTORY "${VCPKG_ROOT}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" checkout --detach FETCH_HEAD
+        WORKING_DIRECTORY "${VCPKG_ROOT}"
         COMMAND_ERROR_IS_FATAL ANY
     )
 endif()
@@ -55,7 +88,8 @@ if(NOT VCPKG_HEAD STREQUAL VCPKG_BASELINE)
     )
     if(NOT CHECKOUT_RESULT EQUAL 0)
         execute_process(
-            COMMAND "${GIT_EXECUTABLE}" fetch --depth=1 origin "${VCPKG_BASELINE}"
+            COMMAND "${GIT_EXECUTABLE}" fetch --depth=1 --filter=blob:none
+                    origin "${VCPKG_BASELINE}"
             WORKING_DIRECTORY "${VCPKG_ROOT}"
             COMMAND_ERROR_IS_FATAL ANY
         )

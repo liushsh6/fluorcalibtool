@@ -49,6 +49,11 @@ if(UNIX AND NOT APPLE)
 endif()
 
 get_target_property(_qt_qmake Qt5::qmake IMPORTED_LOCATION)
+get_target_property(_qt_core_type Qt5::Core TYPE)
+set(QT_IS_STATIC OFF)
+if(_qt_core_type STREQUAL "STATIC_LIBRARY")
+    set(QT_IS_STATIC ON)
+endif()
 execute_process(
     COMMAND "${_qt_qmake}" -query QT_INSTALL_BINS
     OUTPUT_VARIABLE QT_INSTALL_BINS

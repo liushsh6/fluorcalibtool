@@ -8,7 +8,8 @@
 - Git、Ninja（所有平台均使用 Ninja generator）
 - Windows：Visual Studio 2022，安装“使用 C++ 的桌面开发”；从 Developer PowerShell 启动 VS Code，以便 Ninja 使用 MSVC
 - Linux：GCC，以及 Qt/XCB 构建所需系统开发包
-- macOS：Xcode Command Line Tools；最低运行版本 macOS 13
+- macOS：Xcode Command Line Tools，以及 Homebrew 安装的 `ninja nasm
+  autoconf autoconf-archive automake libtool`；最低运行版本 macOS 13
 
 依赖不需要手动编译。准备任务会把固定版本的 vcpkg 下载到工程内的 `.tools/vcpkg` 并完成 bootstrap；CMake 配置时，vcpkg manifest 会自动获取并构建 Qt 5.15、QxOrm、ZXing、Protobuf、zlib 和 Eigen。QxOrm 使用仓库中的 overlay port。
 
