@@ -57,7 +57,7 @@ if(NOT VCPKG_CHECKOUT_VALID)
         COMMAND_ERROR_IS_FATAL ANY
     )
     execute_process(
-        COMMAND "${GIT_EXECUTABLE}" fetch --filter=blob:none
+        COMMAND "${GIT_EXECUTABLE}" fetch
                 origin "${VCPKG_BASELINE}"
         WORKING_DIRECTORY "${VCPKG_ROOT}"
         COMMAND_ERROR_IS_FATAL ANY
@@ -88,7 +88,7 @@ if(NOT VCPKG_HEAD STREQUAL VCPKG_BASELINE)
     )
     if(NOT CHECKOUT_RESULT EQUAL 0)
         execute_process(
-            COMMAND "${GIT_EXECUTABLE}" fetch --filter=blob:none
+            COMMAND "${GIT_EXECUTABLE}" fetch
                     origin "${VCPKG_BASELINE}"
             WORKING_DIRECTORY "${VCPKG_ROOT}"
             COMMAND_ERROR_IS_FATAL ANY
