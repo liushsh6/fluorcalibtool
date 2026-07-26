@@ -66,6 +66,10 @@ jobs:
             build-essential \
             ninja-build \
             nasm \
+            autoconf \
+            autoconf-archive \
+            automake \
+            libtool \
             pkg-config \
             libgl1-mesa-dev \
             libx11-xcb-dev \
@@ -210,6 +214,10 @@ jobs:
             cpack \
               --config "build/${{ matrix.preset }}/CPackConfig.cmake" \
               -C Release
+          elif [ "${RUNNER_OS}" = "macOS" ]; then
+            cpack \
+              --config "build/${{ matrix.preset }}/CPackConfig.cmake" \
+              -B "build/${{ matrix.preset }}"
           else
             cpack \
               --config "build/${{ matrix.preset }}/CPackConfig.cmake"
