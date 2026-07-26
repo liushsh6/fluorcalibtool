@@ -20,14 +20,17 @@ jobs:
         include:
           - os: ubuntu-22.04
             preset: linux-release
+            triplet: x64-linux-dynamic-release
             artifact: linux-x64
 
           - os: windows-2022
             preset: windows-release
+            triplet: x64-windows-release
             artifact: windows-x64
 
           - os: macos-15
             preset: macos-release
+            triplet: arm64-osx-release
             artifact: macos-arm64
 
     runs-on: ${{ matrix.os }}
@@ -99,6 +102,12 @@ jobs:
         run: |
           choco install ninja nsis -y --no-progress
 
+      - name: Set up MSVC x64
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        with:
+          arch: x64
+
       # ----------------------------------------------------------------------
       # 检查基础构建环境
       # ----------------------------------------------------------------------
@@ -135,6 +144,10 @@ jobs:
           where.exe cmake
           where.exe ninja
           where.exe git
+          where.exe cl
+
+          Write-Host "=== MSVC ==="
+          cl
 
       # ----------------------------------------------------------------------
       # Prepare pinned vcpkg
@@ -146,7 +159,10 @@ jobs:
       # Configure
       # ----------------------------------------------------------------------
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        run: >-
+          cmake --preset ${{ matrix.preset }}
+          -DVCPKG_HOST_TRIPLET=${{ matrix.triplet }}
+          -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }}
 
       # ----------------------------------------------------------------------
       # Build
