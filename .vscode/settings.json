@@ -4,6 +4,7 @@
   "cmake.buildBeforeRun": true,
   "cmake.exportCompileCommandsFile": true,
   "cmake.copyCompileCommands": "${workspaceFolder}/build/compile_commands.json",
+  "cmake.useVsDeveloperEnvironment": "always",
   "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
   "C_Cpp.errorSquiggles": "enabled"
 }

@@ -1,16 +1,381 @@
 set(_install_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
 
 if(@QT_IS_STATIC@)
-    # Qt and its selected plugins are already linked into the application.
     set(_deploy_result 0)
 elseif(WIN32)
-    set(_app "${_install_root}/@CMAKE_INSTALL_BINDIR@/FluorCalibTool.exe")
-    execute_process(
-        COMMAND "@QT_INSTALL_BINS@/windeployqt.exe"
-            --no-translations --no-system-d3d-compiler --compiler-runtime
-            --dir "${_install_root}/@CMAKE_INSTALL_BINDIR@" "${_app}"
-        RESULT_VARIABLE _deploy_result
+
+    # =========================================================================
+    # Windows
+    #
+    # 1. Packaging.cmake 已经安装 FluorCalibTool.exe
+    #
+    # 2. vcpkg 自己的 windeployqt：
+    #       Qt5Core.dll
+    #       Qt5Gui.dll
+    #       Qt5Widgets.dll
+    #       platforms/qwindows.dll
+    #       imageformats/...
+    #       sqldrivers/...
+    #
+    # 3. dumpbin 查看已经进入发布目录的 EXE/DLL 的实际 Import Table。
+    #
+    # 4. 某个 DLL 如果存在于：
+    #
+    #       vcpkg_installed/x64-windows/bin
+    #
+    #    才复制并继续递归。
+    #
+    # 因此：
+    #
+    #     protobuf / zlib / libpng / QxOrm ... → 会复制
+    #
+    #     kernel32 / user32 / AzureAttest...  → 根本不会进入递归
+    #
+    # 同时不要求系统另外安装 Qt。
+    # =========================================================================
+
+    set(_bin_dir "${_install_root}/@CMAKE_INSTALL_BINDIR@")
+
+    set(_app
+        "${_bin_dir}/FluorCalibTool.exe"
     )
+
+    set(
+        _windeployqt
+        "@QT_WINDEPLOYQT_EXECUTABLE@"
+    )
+
+    set(
+        _vcpkg_bin
+        "@VCPKG_INSTALLED_DIR@/@VCPKG_TARGET_TRIPLET@/bin"
+    )
+
+    # -------------------------------------------------------------------------
+    # 基本检查
+    # -------------------------------------------------------------------------
+
+    if(NOT EXISTS "${_app}")
+        message(FATAL_ERROR
+            "Application does not exist before deployment: "
+            "${_app}"
+        )
+    endif()
+
+    if(NOT EXISTS "${_windeployqt}")
+        message(FATAL_ERROR
+            "vcpkg windeployqt does not exist: "
+            "${_windeployqt}"
+        )
+    endif()
+
+    if(NOT IS_DIRECTORY "${_vcpkg_bin}")
+        message(FATAL_ERROR
+            "vcpkg runtime directory does not exist: "
+            "${_vcpkg_bin}"
+        )
+    endif()
+
+    # Package(Release) 已经通过 RunWithMsvc.cmd 执行，
+    # 所以这里应该能从 VS Developer Environment 找到 dumpbin。
+    find_program(
+        _dumpbin
+        NAMES
+            dumpbin.exe
+            dumpbin
+    )
+
+    if(NOT _dumpbin)
+        message(FATAL_ERROR
+            "dumpbin.exe was not found. "
+            "Run Windows packaging inside the Visual Studio "
+            "developer environment (RunWithMsvc.cmd)."
+        )
+    endif()
+
+    message(STATUS "Windows runtime deployment:")
+    message(STATUS "  app:         ${_app}")
+    message(STATUS "  windeployqt: ${_windeployqt}")
+    message(STATUS "  dumpbin:     ${_dumpbin}")
+    message(STATUS "  vcpkg bin:   ${_vcpkg_bin}")
+
+    # =========================================================================
+    # Step 1
+    # 使用与编译完全相同的 vcpkg Qt 进行 Qt runtime 部署
+    # =========================================================================
+
+    execute_process(
+        COMMAND
+            "${_windeployqt}"
+
+            --release
+            --no-translations
+            --no-system-d3d-compiler
+            --no-angle
+            --compiler-runtime
+
+            --dir
+            "${_bin_dir}"
+
+            "${_app}"
+
+        RESULT_VARIABLE
+            _deploy_result
+
+        OUTPUT_VARIABLE
+            _deploy_output
+
+        ERROR_VARIABLE
+            _deploy_error
+    )
+
+    if(NOT _deploy_result EQUAL 0)
+
+        message(FATAL_ERROR
+            "Qt runtime deployment failed: ${_deploy_result}\n"
+            "stdout:\n${_deploy_output}\n"
+            "stderr:\n${_deploy_error}"
+        )
+
+    endif()
+
+    # =========================================================================
+    # Step 2
+    # 收集当前发布目录中所有 PE DLL。
+    #
+    # 这里包括：
+    #
+    # bin/
+    #   Qt5Core.dll
+    #   Qt5Gui.dll
+    #
+    # bin/platforms/
+    #   qwindows.dll
+    #
+    # bin/imageformats/
+    #   ...
+    #
+    # 插件自己的第三方依赖同样需要继续检查。
+    # =========================================================================
+
+    file(
+        GLOB_RECURSE
+        _staged_dlls
+
+        LIST_DIRECTORIES FALSE
+
+        "${_bin_dir}/*.dll"
+    )
+
+    # 待检查队列。
+    set(
+        _queue
+        "${_app}"
+    )
+
+    list(
+        APPEND
+        _queue
+        ${_staged_dlls}
+    )
+
+    set(_visited "")
+    set(_copied_vcpkg_dlls "")
+
+    # =========================================================================
+    # Step 3
+    # 递归读取 PE Import Table。
+    #
+    # 关键限制：
+    #
+    #   只有 dependency 同名 DLL 确实存在于 vcpkg/bin，
+    #   才进入我们的依赖闭包。
+    #
+    # 所以不会扫描 Windows System32。
+    # =========================================================================
+
+    while(_queue)
+
+        list(
+            POP_FRONT
+            _queue
+            _current_binary
+        )
+
+        if(NOT EXISTS "${_current_binary}")
+            continue()
+        endif()
+
+        file(
+            TO_CMAKE_PATH
+            "${_current_binary}"
+            _current_normalized
+        )
+
+        string(
+            TOLOWER
+            "${_current_normalized}"
+            _current_key
+        )
+
+        list(
+            FIND
+            _visited
+            "${_current_key}"
+            _visited_index
+        )
+
+        if(NOT _visited_index EQUAL -1)
+            continue()
+        endif()
+
+        list(
+            APPEND
+            _visited
+            "${_current_key}"
+        )
+
+        # ---------------------------------------------------------------------
+        # 读取当前 EXE/DLL 的直接依赖
+        # ---------------------------------------------------------------------
+
+        execute_process(
+            COMMAND
+                "${_dumpbin}"
+                /DEPENDENTS
+                "${_current_binary}"
+
+            RESULT_VARIABLE
+                _dumpbin_result
+
+            OUTPUT_VARIABLE
+                _dumpbin_output
+
+            ERROR_VARIABLE
+                _dumpbin_error
+        )
+
+        if(NOT _dumpbin_result EQUAL 0)
+
+            message(FATAL_ERROR
+                "dumpbin failed for: ${_current_binary}\n"
+                "stdout:\n${_dumpbin_output}\n"
+                "stderr:\n${_dumpbin_error}"
+            )
+
+        endif()
+
+        # dumpbin 会输出：
+        #
+        #     Qt5Core.dll
+        #     libprotobuf.dll
+        #     KERNEL32.dll
+        #
+        # 这里只提取 DLL 名。
+        string(
+            REGEX MATCHALL
+            "[A-Za-z0-9_+.-]+\\.[dD][lL][lL]"
+            _imported_dlls
+            "${_dumpbin_output}"
+        )
+
+        list(
+            REMOVE_DUPLICATES
+            _imported_dlls
+        )
+
+        foreach(_dll_name IN LISTS _imported_dlls)
+
+            # ---------------------------------------------------------------
+            # 只关心当前 vcpkg triplet 编译出来的 DLL。
+            # ---------------------------------------------------------------
+
+            set(
+                _vcpkg_candidate
+                "${_vcpkg_bin}/${_dll_name}"
+            )
+
+            if(EXISTS "${_vcpkg_candidate}")
+
+                set(
+                    _staged_candidate
+                    "${_bin_dir}/${_dll_name}"
+                )
+
+                # -----------------------------------------------------------
+                # 发布目录还没有 → 从 vcpkg copy。
+                # -----------------------------------------------------------
+
+                if(NOT EXISTS "${_staged_candidate}")
+
+                    file(
+                        COPY
+                        "${_vcpkg_candidate}"
+
+                        DESTINATION
+                        "${_bin_dir}"
+                    )
+
+                    list(
+                        APPEND
+                        _copied_vcpkg_dlls
+                        "${_dll_name}"
+                    )
+
+                endif()
+
+                # -----------------------------------------------------------
+                # 新 DLL 自己可能还依赖另一个 vcpkg DLL，所以继续递归。
+                # -----------------------------------------------------------
+
+                list(
+                    APPEND
+                    _queue
+                    "${_staged_candidate}"
+                )
+
+            endif()
+
+        endforeach()
+
+    endwhile()
+
+    # =========================================================================
+    # 输出最终从 vcpkg 补了哪些 DLL，便于 CI / 本地检查。
+    # =========================================================================
+
+    list(
+        REMOVE_DUPLICATES
+        _copied_vcpkg_dlls
+    )
+
+    list(
+        SORT
+        _copied_vcpkg_dlls
+    )
+
+    list(
+        LENGTH
+        _copied_vcpkg_dlls
+        _copied_count
+    )
+
+    message(
+        STATUS
+        "Added ${_copied_count} additional vcpkg runtime DLL(s):"
+    )
+
+    foreach(_dll_name IN LISTS _copied_vcpkg_dlls)
+
+        message(
+            STATUS
+            "  + ${_dll_name}"
+        )
+
+    endforeach()
+
+    set(_deploy_result 0)
+ 
+  
 elseif(APPLE)
     set(_app "${_install_root}/FluorCalibTool.app")
     execute_process(
@@ -65,5 +430,9 @@ else()
 endif()
 
 if(NOT _deploy_result EQUAL 0)
-    message(FATAL_ERROR "Qt runtime deployment failed: ${_deploy_result}")
+    message(FATAL_ERROR
+        "Qt runtime deployment failed: ${_deploy_result}\n"
+        "stdout:\n${_deploy_output}\n"
+        "stderr:\n${_deploy_error}"
+    )
 endif()

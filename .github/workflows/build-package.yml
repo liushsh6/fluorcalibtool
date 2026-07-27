@@ -100,7 +100,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          choco install ninja nsis -y --no-progress
+          choco install ninja innosetup -y --no-progress
 
       - name: Set up MSVC x64
         if: runner.os == 'Windows'
@@ -148,6 +148,15 @@ jobs:
 
           Write-Host "=== MSVC ==="
           cl
+
+          Write-Host "=== Inno Setup ==="
+          where.exe ISCC
+
+          Write-Host "=== CPack INNOSETUP generator ==="
+          $cpackHelp = cpack --help | Out-String
+          if ($cpackHelp -notmatch "INNOSETUP") {
+            throw "This CMake/CPack is too old: INNOSETUP generator is unavailable (requires CMake 3.27+)."
+          }
 
       # ----------------------------------------------------------------------
       # Prepare pinned vcpkg

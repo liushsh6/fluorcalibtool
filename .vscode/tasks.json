@@ -15,9 +15,28 @@
       "label": "Configure(Debug)",
       "type": "process",
       "command": "cmake",
-      "args": [ "--preset", "linux-debug" ],
-      "windows": { "args": [ "--preset", "windows-debug" ] },
-      "osx": { "args": [ "--preset", "macos-debug" ] },
+      "args": [
+        "--preset",
+        "linux-debug"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "call",
+          "${workspaceFolder}\\cmake\\RunWithMsvc.cmd",
+          "cmake",
+          "--preset",
+          "windows-debug"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--preset",
+          "macos-debug"
+        ]
+      },
       "dependsOn": "Prepare Environment",
       "dependsOrder": "sequence",
       "problemMatcher": []
@@ -26,24 +45,64 @@
       "label": "Build(Debug)",
       "type": "process",
       "command": "cmake",
-      "args": [ "--build", "--preset", "linux-debug" ],
-      "windows": { "args": [ "--build", "--preset", "windows-debug" ] },
-      "osx": { "args": [ "--build", "--preset", "macos-debug" ] },
+      "args": [
+        "--build",
+        "--preset",
+        "linux-debug"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "call",
+          "${workspaceFolder}\\cmake\\RunWithMsvc.cmd",
+          "cmake",
+          "--build",
+          "--preset",
+          "windows-debug"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--build",
+          "--preset",
+          "macos-debug"
+        ]
+      },
       "dependsOn": "Configure(Debug)",
       "dependsOrder": "sequence",
       "group": {
         "kind": "build",
         "isDefault": true
       },
-      "problemMatcher": [ "$gcc" ]
+      "problemMatcher": [
+        "$gcc"
+      ]
     },
     {
       "label": "Test(Debug)",
       "type": "process",
       "command": "ctest",
-      "args": [ "--preset", "linux-debug", "--output-on-failure" ],
-      "windows": { "args": [ "--preset", "windows-debug", "--output-on-failure" ] },
-      "osx": { "args": [ "--preset", "macos-debug", "--output-on-failure" ] },
+      "args": [
+        "--preset",
+        "linux-debug",
+        "--output-on-failure"
+      ],
+      "windows": {
+        "args": [
+          "--preset",
+          "windows-debug",
+          "--output-on-failure"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--preset",
+          "macos-debug",
+          "--output-on-failure"
+        ]
+      },
       "dependsOn": "Build(Debug)",
       "dependsOrder": "sequence",
       "problemMatcher": []
@@ -54,6 +113,13 @@
       "command": "${command:cmake.launchTargetPath}",
       "dependsOn": "Build(Debug)",
       "dependsOrder": "sequence",
+      "windows": {
+        "type": "shell",
+        "command": "${command:cmake.launchTargetPath}",
+        "options": {
+          "cwd": "${command:cmake.launchTargetDirectory}"
+        }
+      },
       "options": {
         "cwd": "${command:cmake.launchTargetDirectory}"
       },
@@ -63,9 +129,28 @@
       "label": "Configure(Release)",
       "type": "process",
       "command": "cmake",
-      "args": [ "--preset", "linux-release" ],
-      "windows": { "args": [ "--preset", "windows-release" ] },
-      "osx": { "args": [ "--preset", "macos-release" ] },
+      "args": [
+        "--preset",
+        "linux-release"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "call",
+          "${workspaceFolder}\\cmake\\RunWithMsvc.cmd",
+          "cmake",
+          "--preset",
+          "windows-release"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--preset",
+          "macos-release"
+        ]
+      },
       "dependsOn": "Prepare Environment",
       "dependsOrder": "sequence",
       "problemMatcher": []
@@ -74,20 +159,60 @@
       "label": "Build(Release)",
       "type": "process",
       "command": "cmake",
-      "args": [ "--build", "--preset", "linux-release" ],
-      "windows": { "args": [ "--build", "--preset", "windows-release" ] },
-      "osx": { "args": [ "--build", "--preset", "macos-release" ] },
+      "args": [
+        "--build",
+        "--preset",
+        "linux-release"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "call",
+          "${workspaceFolder}\\cmake\\RunWithMsvc.cmd",
+          "cmake",
+          "--build",
+          "--preset",
+          "windows-release"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--build",
+          "--preset",
+          "macos-release"
+        ]
+      },
       "dependsOn": "Configure(Release)",
       "dependsOrder": "sequence",
-      "problemMatcher": [ "$gcc" ]
+      "problemMatcher": [
+        "$gcc"
+      ]
     },
     {
       "label": "Test(Release)",
       "type": "process",
       "command": "ctest",
-      "args": [ "--preset", "linux-release", "--output-on-failure" ],
-      "windows": { "args": [ "--preset", "windows-release", "--output-on-failure" ] },
-      "osx": { "args": [ "--preset", "macos-release", "--output-on-failure" ] },
+      "args": [
+        "--preset",
+        "linux-release",
+        "--output-on-failure"
+      ],
+      "windows": {
+        "args": [
+          "--preset",
+          "windows-release",
+          "--output-on-failure"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--preset",
+          "macos-release",
+          "--output-on-failure"
+        ]
+      },
       "dependsOn": "Build(Release)",
       "dependsOrder": "sequence",
       "problemMatcher": []
@@ -98,6 +223,13 @@
       "command": "${command:cmake.launchTargetPath}",
       "dependsOn": "Build(Release)",
       "dependsOrder": "sequence",
+      "windows": {
+        "type": "shell",
+        "command": "${command:cmake.launchTargetPath}",
+        "options": {
+          "cwd": "${command:cmake.launchTargetDirectory}"
+        }
+      },
       "options": {
         "cwd": "${command:cmake.launchTargetDirectory}"
       },
@@ -107,9 +239,25 @@
       "label": "Package(Release)",
       "type": "process",
       "command": "cpack",
-      "args": [ "--preset", "linux-release" ],
-      "windows": { "args": [ "--preset", "windows-release" ] },
-      "osx": { "args": [ "--preset", "macos-release" ] },
+      "args": [
+        "--preset",
+        "linux-release"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "call",
+          "${workspaceFolder}\\cmake\\PackageWindows.cmd"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--preset",
+          "macos-release"
+        ]
+      },
       "dependsOn": "Test(Release)",
       "dependsOrder": "sequence",
       "problemMatcher": []
@@ -124,41 +272,139 @@
       "label": "Clean(Debug)",
       "type": "process",
       "command": "cmake",
-      "args": [ "--build", "--preset", "linux-debug", "--target", "clean" ],
-      "windows": { "args": [ "--build", "--preset", "windows-debug", "--target", "clean" ] },
-      "osx": { "args": [ "--build", "--preset", "macos-debug", "--target", "clean" ] },
+      "args": [
+        "--build",
+        "--preset",
+        "linux-debug",
+        "--target",
+        "clean"
+      ],
+      "windows": {
+        "args": [
+          "--build",
+          "--preset",
+          "windows-debug",
+          "--target",
+          "clean"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--build",
+          "--preset",
+          "macos-debug",
+          "--target",
+          "clean"
+        ]
+      },
       "problemMatcher": []
     },
     {
       "label": "Clean&Rebuild(Debug)",
       "type": "process",
       "command": "cmake",
-      "args": [ "--build", "--preset", "linux-debug", "--clean-first" ],
-      "windows": { "args": [ "--build", "--preset", "windows-debug", "--clean-first" ] },
-      "osx": { "args": [ "--build", "--preset", "macos-debug", "--clean-first" ] },
+      "args": [
+        "--build",
+        "--preset",
+        "linux-debug",
+        "--clean-first"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "call",
+          "${workspaceFolder}\\cmake\\RunWithMsvc.cmd",
+          "cmake",
+          "--build",
+          "--preset",
+          "windows-debug",
+          "--clean-first"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--build",
+          "--preset",
+          "macos-debug",
+          "--clean-first"
+        ]
+      },
       "dependsOn": "Configure(Debug)",
       "dependsOrder": "sequence",
-      "problemMatcher": [ "$gcc" ]
+      "problemMatcher": [
+        "$gcc"
+      ]
     },
     {
       "label": "Clean(Release)",
       "type": "process",
       "command": "cmake",
-      "args": [ "--build", "--preset", "linux-release", "--target", "clean" ],
-      "windows": { "args": [ "--build", "--preset", "windows-release", "--target", "clean" ] },
-      "osx": { "args": [ "--build", "--preset", "macos-release", "--target", "clean" ] },
+      "args": [
+        "--build",
+        "--preset",
+        "linux-release",
+        "--target",
+        "clean"
+      ],
+      "windows": {
+        "args": [
+          "--build",
+          "--preset",
+          "windows-release",
+          "--target",
+          "clean"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--build",
+          "--preset",
+          "macos-release",
+          "--target",
+          "clean"
+        ]
+      },
       "problemMatcher": []
     },
     {
       "label": "Clean&Rebuild(Release)",
       "type": "process",
       "command": "cmake",
-      "args": [ "--build", "--preset", "linux-release", "--clean-first" ],
-      "windows": { "args": [ "--build", "--preset", "windows-release", "--clean-first" ] },
-      "osx": { "args": [ "--build", "--preset", "macos-release", "--clean-first" ] },
+      "args": [
+        "--build",
+        "--preset",
+        "linux-release",
+        "--clean-first"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "call",
+          "${workspaceFolder}\\cmake\\RunWithMsvc.cmd",
+          "cmake",
+          "--build",
+          "--preset",
+          "windows-release",
+          "--clean-first"
+        ]
+      },
+      "osx": {
+        "args": [
+          "--build",
+          "--preset",
+          "macos-release",
+          "--clean-first"
+        ]
+      },
       "dependsOn": "Configure(Release)",
       "dependsOrder": "sequence",
-      "problemMatcher": [ "$gcc" ]
+      "problemMatcher": [
+        "$gcc"
+      ]
     }
   ]
 }

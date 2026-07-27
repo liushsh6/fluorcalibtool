@@ -251,19 +251,25 @@ add_executable(${TARGET_NAME}
 )
 
 if(BUILD_TESTING)
-  add_test(NAME AppSmokeTest COMMAND ${TARGET_NAME} --smoke-test)
-  if(APPLE)
-    set(_smoke_test_platform "cocoa")
-  else()
-    set(_smoke_test_platform "offscreen")
-  endif()
-  set_tests_properties(AppSmokeTest PROPERTIES
-      ENVIRONMENT "QT_QPA_PLATFORM=${_smoke_test_platform}"
-      TIMEOUT 20
-  )
+    add_test(
+        NAME AppSmokeTest
+        COMMAND ${TARGET_NAME} --smoke-test
+    )
+
+    if(APPLE)
+        set(_smoke_test_platform "cocoa")
+    elseif(WIN32)
+        set(_smoke_test_platform "windows")
+    else()
+        set(_smoke_test_platform "offscreen")
+    endif()
+
+    set_tests_properties(AppSmokeTest PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=${_smoke_test_platform}"
+        TIMEOUT 20
+    )
 endif()
 
-# 只有在 Windows 上才把它变成 GUI 程序
 if (WIN32)
     set_target_properties(${TARGET_NAME} PROPERTIES
         WIN32_EXECUTABLE TRUE

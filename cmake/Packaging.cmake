@@ -28,13 +28,6 @@ else()
     )
 endif()
 
-if(WIN32)
-    install(FILES $<TARGET_RUNTIME_DLLS:${TARGET_NAME}>
-        DESTINATION "${CMAKE_INSTALL_BINDIR}"
-        OPTIONAL
-    )
-endif()
-
 if(UNIX AND NOT APPLE)
     configure_file(
         "${PROJECT_SOURCE_DIR}/packaging/fluorcalibtool.desktop.in"
@@ -50,20 +43,59 @@ endif()
 
 get_target_property(_qt_qmake Qt5::qmake IMPORTED_LOCATION)
 get_target_property(_qt_core_type Qt5::Core TYPE)
+
 set(QT_IS_STATIC OFF)
 if(_qt_core_type STREQUAL "STATIC_LIBRARY")
     set(QT_IS_STATIC ON)
 endif()
+
+# Qt 标准目录，Linux/macOS 原逻辑继续使用。
 execute_process(
     COMMAND "${_qt_qmake}" -query QT_INSTALL_BINS
     OUTPUT_VARIABLE QT_INSTALL_BINS
     OUTPUT_STRIP_TRAILING_WHITESPACE
 )
+
 execute_process(
     COMMAND "${_qt_qmake}" -query QT_INSTALL_PLUGINS
     OUTPUT_VARIABLE QT_INSTALL_PLUGINS
     OUTPUT_STRIP_TRAILING_WHITESPACE
 )
+
+# Windows 下不要假设 windeployqt 与 Qt DLL 位于同一目录。
+# vcpkg 会把 host tools 放到 tools 目录，因此单独查找。
+if(WIN32 AND NOT QT_IS_STATIC)
+    get_filename_component(_qt_qmake_dir "${_qt_qmake}" DIRECTORY)
+
+    find_program(QT_WINDEPLOYQT_EXECUTABLE
+        NAMES
+            windeployqt.exe
+            windeployqt
+        HINTS
+            "${_qt_qmake_dir}"
+            "${_qt_qmake_dir}/bin"
+            "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/Qt5/bin"
+            "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/qt5/bin"
+        NO_DEFAULT_PATH
+    )
+
+    if(NOT QT_WINDEPLOYQT_EXECUTABLE)
+        message(FATAL_ERROR
+            "The vcpkg windeployqt executable was not found.\n"
+            "Qt qmake: ${_qt_qmake}\n"
+            "VCPKG_INSTALLED_DIR: ${VCPKG_INSTALLED_DIR}\n"
+            "VCPKG_TARGET_TRIPLET: ${VCPKG_TARGET_TRIPLET}\n"
+            "Windows packaging intentionally does not use a separately "
+            "installed system Qt."
+        )
+    endif()
+
+    message(
+        STATUS
+        "Windows Qt deploy tool: ${QT_WINDEPLOYQT_EXECUTABLE}"
+    )
+endif()
+
 configure_file(
     "${PROJECT_SOURCE_DIR}/cmake/DeployQt.cmake.in"
     "${PROJECT_BINARY_DIR}/DeployQt.cmake"
@@ -80,17 +112,56 @@ set(CPACK_PACKAGE_FILE_NAME
     "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 
 if(WIN32)
-    set(CPACK_GENERATOR "NSIS")
-    set(CPACK_NSIS_DISPLAY_NAME "FluorCalibTool")
-    set(CPACK_NSIS_PACKAGE_NAME "FluorCalibTool")
-    set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
-    set(CPACK_NSIS_MODIFY_PATH OFF)
-    set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_FILE_NAME}-unsigned")
+    # CPack gained the native Inno Setup generator in CMake 3.27.
+    # Keep the project's global minimum unchanged so Linux/macOS behavior is
+    # unaffected, but fail clearly when Windows packaging uses an older CMake.
+    if(CMAKE_VERSION VERSION_LESS "3.27")
+        message(FATAL_ERROR
+            "Windows packaging requires CMake 3.27+ for the INNOSETUP generator")
+    endif()
+
+    set(CPACK_GENERATOR "INNOSETUP")
+
+    # Preserve the behavior of the legacy FluorCalibTool.iss without any
+    # machine-specific paths. CPack supplies version, staging paths and files
+    # from the project's install() rules.
+    set(CPACK_PACKAGE_VENDOR "zxsw")
+    set(CPACK_PACKAGE_INSTALL_DIRECTORY "FluorCalibTool")
+    set(CPACK_PACKAGE_FILE_NAME
+        "FluorCalibTool_V${PROJECT_VERSION}_setup")
+
+    set(CPACK_INNOSETUP_ARCHITECTURE "x64")
+    set(CPACK_INNOSETUP_INSTALL_ROOT "{autopf}")
+    set(CPACK_INNOSETUP_ALLOW_CUSTOM_DIRECTORY ON)
+    set(CPACK_INNOSETUP_LANGUAGES "english")
+    set(CPACK_INNOSETUP_USE_MODERN_WIZARD ON)
+    set(CPACK_INNOSETUP_IGNORE_LICENSE_PAGE ON)
+    set(CPACK_INNOSETUP_IGNORE_README_PAGE ON)
+    set(CPACK_INNOSETUP_ICON_FILE
+        "${PROJECT_SOURCE_DIR}/resources/res/app_icon.ico")
+
+    # Inno Setup [Setup] directives retained from the old installer.
+    set(CPACK_INNOSETUP_SETUP_AppId
+        "{{8760574B-BD1E-4552-AD0B-9539B253FE3F}")
+    set(CPACK_INNOSETUP_SETUP_AppPublisher "zxsw")
+    set(CPACK_INNOSETUP_SETUP_ArchitecturesAllowed "x64compatible")
+    set(CPACK_INNOSETUP_SETUP_ArchitecturesInstallIn64BitMode "x64compatible")
+    set(CPACK_INNOSETUP_SETUP_ChangesAssociations ON)
+    set(CPACK_INNOSETUP_SETUP_DisableProgramGroupPage ON)
+    set(CPACK_INNOSETUP_SETUP_PrivilegesRequired "admin")
+    set(CPACK_INNOSETUP_SETUP_Compression "lzma")
+    set(CPACK_INNOSETUP_SETUP_SolidCompression ON)
+
+    # File association, optional desktop shortcut and post-install launch.
+    # This script contains only Inno constants such as {app}; it has no local
+    # absolute paths and works both locally and on GitHub-hosted runners.
+    set(CPACK_INNOSETUP_EXTRA_SCRIPTS
+        "${PROJECT_SOURCE_DIR}/packaging/windows/FluorCalibToolExtra.iss")
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop")
     set(CPACK_DMG_VOLUME_NAME "FluorCalibTool")
     set(CPACK_PACKAGE_FILE_NAME
-        "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-macOS-${CMAKE_SYSTEM_PROCESSOR}-unsigned")
+        "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-macOS-${CMAKE_SYSTEM_PROCESSOR}")
 else()
     set(CPACK_GENERATOR "DEB")
     set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Fluor")

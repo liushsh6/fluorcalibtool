@@ -91,9 +91,9 @@ cmake --build --preset linux-release
 cpack --preset linux-release
 ```
 
-Windows 和 macOS 分别使用 `windows-release`、`macos-release`。默认产物：
+Windows 和 macOS 分别使用 `windows-release`、`macos-release`。Windows 本地打包需要 CMake 3.27+ 和 Inno Setup 6+（`ISCC` 可用）；GitHub Actions 会自动安装 Inno Setup。默认产物：
 
-- Windows x64：NSIS `.exe`
+- Windows x64：Inno Setup `.exe`
 - Linux x64：`.deb`
 - macOS arm64：`.dmg`
 
