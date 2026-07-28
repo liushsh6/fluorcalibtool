@@ -53,8 +53,8 @@
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "VCPKG_HOST_TRIPLET": "x64-linux-dynamic",
-        "VCPKG_TARGET_TRIPLET": "x64-linux-dynamic"
+        "VCPKG_HOST_TRIPLET": "x64-linux-dynamic-release",
+        "VCPKG_TARGET_TRIPLET": "x64-linux-dynamic-release"
       }
     },
     {
@@ -82,7 +82,7 @@
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "VCPKG_TARGET_TRIPLET": "x64-windows"
+        "VCPKG_TARGET_TRIPLET": "x64-windows-release"
       }
     },
     {
@@ -99,7 +99,7 @@
         "CMAKE_OSX_ARCHITECTURES": "arm64",
         "CMAKE_OSX_DEPLOYMENT_TARGET": "14.0",
         "CMAKE_OSX_SYSROOT": "macosx",
-        "VCPKG_TARGET_TRIPLET": "arm64-osx"
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-release"
       }
     },
     {

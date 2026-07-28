@@ -426,6 +426,21 @@ else()
     if(_unresolved)
         message(FATAL_ERROR "Unresolved application runtime dependencies: ${_unresolved}")
     endif()
+
+    if("@CMAKE_BUILD_TYPE@" STREQUAL "Release")
+        file(GLOB_RECURSE _runtime_binaries
+            "${_bin_dir}/FluorCalibTool"
+            "${_lib_dir}/*.so*"
+            "${_plugin_dir}/*.so")
+        foreach(_runtime_binary IN LISTS _runtime_binaries)
+            if(NOT IS_SYMLINK "${_runtime_binary}")
+                execute_process(
+                    COMMAND "@CMAKE_STRIP@" --strip-unneeded "${_runtime_binary}"
+                    COMMAND_ERROR_IS_FATAL ANY)
+            endif()
+        endforeach()
+    endif()
+
     set(_deploy_result 0)
 endif()
 

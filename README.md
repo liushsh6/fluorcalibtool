@@ -7,7 +7,15 @@
 - CMake 3.24 或更新版本
 - Git、Ninja（所有平台均使用 Ninja generator）
 - Windows：Visual Studio 2022，安装“使用 C++ 的桌面开发”；从 Developer PowerShell 启动 VS Code，以便 Ninja 使用 MSVC
-- Linux：GCC，以及 Qt/XCB 构建所需系统开发包
+- Linux：GCC，以及 Qt/XCB 和 vcpkg host tools 所需系统包。Ubuntu 可执行：
+
+  ```bash
+  sudo apt-get update
+  sudo apt-get install -y \
+    build-essential autoconf autoconf-archive automake bison libtool \
+    libgl1-mesa-dev libx11-xcb-dev libxi-dev libxkbcommon-dev \
+    libxkbcommon-x11-dev libxrender-dev libxtst-dev '^libxcb.*-dev'
+  ```
 - macOS：Xcode Command Line Tools，以及 Homebrew 安装的 `ninja nasm
   autoconf autoconf-archive automake libtool`；最低运行版本 macOS 13
 
@@ -17,7 +25,7 @@
 cmake -P cmake/PrepareVcpkg.cmake
 ```
 
-该命令在 Windows、Linux 和 macOS 通用，不要求设置 `VCPKG_ROOT`。工程固定使用 Ninja，并设置 `VCPKG_FORCE_SYSTEM_BINARIES=1`，使 vcpkg 使用系统安装的 CMake、Ninja 等构建工具，而不再另外下载这些工具；缺少必需工具时，准备或配置任务会立即给出明确错误。
+该命令在 Windows、Linux 和 macOS 通用，不要求设置 `VCPKG_ROOT`。工程固定使用 Ninja，并保留 vcpkg 默认的 host-tools 行为，因此 vcpkg 会按需获取与固定 baseline 匹配的构建工具；Windows 编译器仍由 Visual Studio Developer Environment 提供。
 
 ## 工程目录
 

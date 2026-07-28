@@ -7,6 +7,24 @@ cmake_path(SET VCPKG_ROOT NORMALIZE
 find_program(GIT_EXECUTABLE NAMES git REQUIRED)
 find_program(NINJA_EXECUTABLE NAMES ninja ninja-build REQUIRED)
 
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    find_program(BISON_EXECUTABLE NAMES bison)
+    find_file(AUTOCONF_ARCHIVE_PTHREAD
+        NAMES ax_pthread.m4
+        PATHS /usr/share/aclocal /usr/local/share/aclocal
+        NO_DEFAULT_PATH
+    )
+    if(NOT BISON_EXECUTABLE OR NOT AUTOCONF_ARCHIVE_PTHREAD)
+        message(FATAL_ERROR
+            "Linux host tools are incomplete. Install the required Ubuntu "
+            "packages with:\n"
+            "  sudo apt-get install -y autoconf autoconf-archive automake "
+            "bison libtool\n"
+            "Then run Environment | Prepare again."
+        )
+    endif()
+endif()
+
 # CMake keeps the first toolchain path in its cache. Remove only caches created
 # by the former empty VCPKG_ROOT expansion so the corrected preset can take effect.
 file(GLOB OLD_CMAKE_CACHES
