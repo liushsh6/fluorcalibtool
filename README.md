@@ -11,10 +11,15 @@
 
   ```bash
   sudo apt-get update
+  sudo apt-get install -y autoconf autoconf-archive automake bison libtool pkg-config
+  sudo apt install python3.14-venv  # python3-venv
+  sudo apt install libxi-dev libxtst-dev 
   sudo apt-get install -y \
-    build-essential autoconf autoconf-archive automake bison libtool \
-    libgl1-mesa-dev libx11-xcb-dev libxi-dev libxkbcommon-dev \
-    libxkbcommon-x11-dev libxrender-dev libxtst-dev '^libxcb.*-dev'
+    libgl1-mesa-dev libegl1-mesa-dev \
+    libx11-xcb-dev libxi-dev \
+    libxkbcommon-dev libxkbcommon-x11-dev \
+    libxrender-dev libxtst-dev \
+    '^libxcb.*-dev'
   ```
 - macOS：Xcode Command Line Tools，以及 Homebrew 安装的 `ninja nasm
   autoconf autoconf-archive automake libtool`；最低运行版本 macOS 13

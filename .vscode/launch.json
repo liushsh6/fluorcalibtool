@@ -12,7 +12,7 @@
       "environment": [],
       "externalConsole": false,
       "MIMode": "gdb",
-      "preLaunchTask": "Debug | Build",
+      "preLaunchTask": "Build(Debug)",
       "setupCommands": [
         {
           "description": "Enable GDB pretty printing",
@@ -32,7 +32,7 @@
       "cwd": "${command:cmake.launchTargetDirectory}",
       "environment": [],
       "console": "internalConsole",
-      "preLaunchTask": "Debug | Build",
+      "preLaunchTask": "Build(Debug)",
       "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
     },
     {
@@ -46,7 +46,7 @@
       "environment": [],
       "externalConsole": false,
       "MIMode": "lldb",
-      "preLaunchTask": "Debug | Build",
+      "preLaunchTask": "Build(Debug)",
       "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
     }
   ]
