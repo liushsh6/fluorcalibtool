@@ -264,8 +264,24 @@ if(BUILD_TESTING)
         set(_smoke_test_platform "offscreen")
     endif()
 
+    set(_smoke_test_environment
+        "QT_QPA_PLATFORM=${_smoke_test_platform}"
+    )
+
+    if(WIN32)
+        # The test runs before CPack invokes windeployqt. Point it at the
+        # dynamic vcpkg runtime and Qt plugins explicitly so a missing plugin
+        # cannot leave an invisible modal error dialog waiting on CI.
+        list(APPEND _smoke_test_environment
+            "QT_PLUGIN_PATH=${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/plugins"
+        )
+        set_property(TEST AppSmokeTest PROPERTY ENVIRONMENT_MODIFICATION
+            "PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin"
+        )
+    endif()
+
     set_tests_properties(AppSmokeTest PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=${_smoke_test_platform}"
+        ENVIRONMENT "${_smoke_test_environment}"
         TIMEOUT 20
     )
 endif()

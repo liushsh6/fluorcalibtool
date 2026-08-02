@@ -39,13 +39,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Cache vcpkg binaries
-        uses: actions/cache@v4
+      # Qt 5 is built from source by vcpkg and needs considerably more space
+      # than the default hosted runner leaves available. These SDKs are not
+      # used by this project and are safe to remove from the ephemeral runner.
+      - name: Reclaim disk space (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          echo "Disk space before cleanup:"
+          df -h /
+
+          sudo rm -rf \
+            /usr/local/lib/android \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/share/boost
+
+          echo "Disk space after cleanup:"
+          df -h /
+
+      - name: Restore vcpkg binaries
+        id: vcpkg-cache
+        uses: actions/cache/restore@v4
         with:
           path: .vcpkg-cache
-          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
           restore-keys: |
-            vcpkg-${{ runner.os }}-${{ runner.arch }}-
+            vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-
 
       # ----------------------------------------------------------------------
       # Linux host dependencies
@@ -75,6 +95,12 @@ jobs:
             libxkbcommon-dev \
             libxkbcommon-x11-dev \
             '^libxcb.*-dev'
+
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+
+          echo "Disk space before vcpkg build:"
+          df -h /
 
       # ----------------------------------------------------------------------
       # macOS host dependencies
@@ -173,6 +199,15 @@ jobs:
           -DVCPKG_HOST_TRIPLET=${{ matrix.triplet }}
           -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }}
 
+      # Save the expensive vcpkg build as soon as it is complete. A later
+      # application test or packaging failure must not discard this cache.
+      - name: Save vcpkg binaries
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
+
       # ----------------------------------------------------------------------
       # Build
       # ----------------------------------------------------------------------
@@ -232,6 +267,7 @@ jobs:
           if [ "${RUNNER_OS}" = "Windows" ]; then
             cpack \
               --config "build/${{ matrix.preset }}/CPackConfig.cmake" \
+              -B "build/${{ matrix.preset }}" \
               -C Release
           elif [ "${RUNNER_OS}" = "macOS" ]; then
             cpack \
@@ -239,7 +275,8 @@ jobs:
               -B "build/${{ matrix.preset }}"
           else
             cpack \
-              --config "build/${{ matrix.preset }}/CPackConfig.cmake"
+              --config "build/${{ matrix.preset }}/CPackConfig.cmake" \
+              -B "build/${{ matrix.preset }}"
           fi
 
       # ----------------------------------------------------------------------
