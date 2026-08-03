@@ -5,10 +5,10 @@
       "name": "Debug FluorCalibTool (Linux)",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${command:cmake.launchTargetPath}",
+      "program": "${workspaceFolder}/build/linux-debug/src/FluorCalibTool",
       "args": [],
       "stopAtEntry": false,
-      "cwd": "${command:cmake.launchTargetDirectory}",
+      "cwd": "${workspaceFolder}/build/linux-debug/src",
       "environment": [],
       "externalConsole": false,
       "MIMode": "gdb",
@@ -19,35 +19,32 @@
           "text": "-enable-pretty-printing",
           "ignoreFailures": true
         }
-      ],
-      "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
+      ]
     },
     {
       "name": "Debug FluorCalibTool (Windows)",
       "type": "cppvsdbg",
       "request": "launch",
-      "program": "${command:cmake.launchTargetPath}",
+      "program": "${workspaceFolder}\\build\\windows-debug\\src\\FluorCalibTool.exe",
       "args": [],
       "stopAtEntry": false,
-      "cwd": "${command:cmake.launchTargetDirectory}",
+      "cwd": "${workspaceFolder}\\build\\windows-debug\\src",
       "environment": [],
       "console": "internalConsole",
-      "preLaunchTask": "Build(Debug)",
-      "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
+      "preLaunchTask": "Build(Debug)"
     },
     {
       "name": "Debug FluorCalibTool (macOS)",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${command:cmake.launchTargetPath}",
+      "program": "${workspaceFolder}/build/macos-debug/src/FluorCalibTool.app/Contents/MacOS/FluorCalibTool",
       "args": [],
       "stopAtEntry": false,
-      "cwd": "${command:cmake.launchTargetDirectory}",
+      "cwd": "${workspaceFolder}/build/macos-debug/src/FluorCalibTool.app/Contents/MacOS",
       "environment": [],
       "externalConsole": false,
       "MIMode": "lldb",
-      "preLaunchTask": "Build(Debug)",
-      "visualizerFile": "/home/sjl/.config/Code/User/workspaceStorage/cae773d3c5b10fbd3a8287763a02c1b7/tonka3000.qtvsctools/qt.natvis.xml"
+      "preLaunchTask": "Build(Debug)"
     }
   ]
 }
