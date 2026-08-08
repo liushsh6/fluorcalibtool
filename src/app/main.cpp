@@ -2,7 +2,6 @@
 #include <QFontDatabase>
 #include <QStyleFactory>
 #include <QStandardPaths>
-#include <QTimer>
 #include <QTranslator>
 
 #include "MainWindow.h"
@@ -47,7 +46,12 @@ int main(int argc, char *argv[]) {
 
   MainWindow w;
   w.show();
-  if (smokeTest) QTimer::singleShot(0, &app, &QCoreApplication::quit);
+  if (smokeTest) {
+    // Exercise window construction and queued startup work without entering a
+    // long-running event loop. CI has nobody available to close the window.
+    app.processEvents();
+    return 0;
+  }
   // w.showMaximized();
 
   return app.exec();

@@ -110,18 +110,23 @@
     {
       "label": "Run(Debug)",
       "type": "process",
-      "command": "${command:cmake.launchTargetPath}",
+      "command": "${workspaceFolder}/build/linux-debug/src/FluorCalibTool",
       "dependsOn": "Build(Debug)",
       "dependsOrder": "sequence",
       "windows": {
-        "type": "shell",
-        "command": "${command:cmake.launchTargetPath}",
+        "command": "${workspaceFolder}\\build\\windows-debug\\src\\FluorCalibTool.exe",
         "options": {
-          "cwd": "${command:cmake.launchTargetDirectory}"
+          "cwd": "${workspaceFolder}\\build\\windows-debug\\src"
+        }
+      },
+      "osx": {
+        "command": "${workspaceFolder}/build/macos-debug/src/FluorCalibTool.app/Contents/MacOS/FluorCalibTool",
+        "options": {
+          "cwd": "${workspaceFolder}/build/macos-debug/src/FluorCalibTool.app/Contents/MacOS"
         }
       },
       "options": {
-        "cwd": "${command:cmake.launchTargetDirectory}"
+        "cwd": "${workspaceFolder}/build/linux-debug/src"
       },
       "problemMatcher": []
     },
@@ -220,18 +225,23 @@
     {
       "label": "Run(Release)",
       "type": "process",
-      "command": "${command:cmake.launchTargetPath}",
+      "command": "${workspaceFolder}/build/linux-release/src/FluorCalibTool",
       "dependsOn": "Build(Release)",
       "dependsOrder": "sequence",
       "windows": {
-        "type": "shell",
-        "command": "${command:cmake.launchTargetPath}",
+        "command": "${workspaceFolder}\\build\\windows-release\\src\\FluorCalibTool.exe",
         "options": {
-          "cwd": "${command:cmake.launchTargetDirectory}"
+          "cwd": "${workspaceFolder}\\build\\windows-release\\src"
+        }
+      },
+      "osx": {
+        "command": "${workspaceFolder}/build/macos-release/src/FluorCalibTool.app/Contents/MacOS/FluorCalibTool",
+        "options": {
+          "cwd": "${workspaceFolder}/build/macos-release/src/FluorCalibTool.app/Contents/MacOS"
         }
       },
       "options": {
-        "cwd": "${command:cmake.launchTargetDirectory}"
+        "cwd": "${workspaceFolder}/build/linux-release/src"
       },
       "problemMatcher": []
     },
