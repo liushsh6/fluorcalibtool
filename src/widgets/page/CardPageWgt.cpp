@@ -2,10 +2,13 @@
 
 #include <QBuffer>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QImage>
 #include <QMessageBox>
 #include <QPalette>
+#include <QSaveFile>
 #include <QSerialPortInfo>
 #include <QVector>
 #include <cstdint>
@@ -26,6 +29,8 @@
 #include "ui_CardPageWgt.h"
 
 namespace {
+
+const QString kReagentFileName = QStringLiteral("FluorReagent");
 
 ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
   ItemInfoHtmlRenderer::HtmlOptions opt;
@@ -663,6 +668,108 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
                       .arg(payloadBytes.size())
                       .arg(strBuf));
 
+  applyLoadedItem(ptr, fittings);
+}
+
+void CardPageWgt::on_btnExportReagent_clicked() {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  if (ptr.isNull()) {
+    QMessageBox::warning(this, tr("提示"), tr("当前没有可生成的试剂数据！"));
+    return;
+  }
+
+  QByteArray payloadBytes;
+  try {
+    const QVector<FittingPtr> fittings = DataSrv::fetchCalibrations(ptr);
+    if (!qtCodec().toQrBytes(ptr, fittings, payloadBytes))
+      throw std::runtime_error("toQrBytes failed");
+  } catch (const std::exception &ex) {
+    const QString error =
+        tr("试剂文件打包失败：%1").arg(QString::fromUtf8(ex.what()));
+    QMessageBox::warning(this, tr("提示"), error);
+    appendMsg(error);
+    return;
+  }
+
+  const QString dirPath = QFileDialog::getExistingDirectory(
+      this, tr("选择试剂文件保存目录"), QDir::homePath());
+  if (dirPath.isEmpty())
+    return;
+
+  const QString filePath = QDir(dirPath).filePath(kReagentFileName);
+  if (QFileInfo::exists(filePath) &&
+      QMessageBox::question(
+          this, tr("提示"),
+          tr("%1 已存在，是否覆盖？").arg(kReagentFileName)) !=
+          QMessageBox::Yes) {
+    return;
+  }
+
+  QSaveFile file(filePath);
+  if (!file.open(QIODevice::WriteOnly) ||
+      file.write(payloadBytes) != payloadBytes.size() || !file.commit()) {
+    const QString error = tr("生成试剂文件失败：%1").arg(file.errorString());
+    QMessageBox::warning(this, tr("提示"), error);
+    appendMsg(error);
+    return;
+  }
+
+  ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
+  const QString itemName =
+      QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+  appendMsg(tr("生成试剂文件成功：%1byte | %2 | %3")
+                .arg(payloadBytes.size())
+                .arg(itemName, QDir::toNativeSeparators(filePath)));
+}
+
+void CardPageWgt::on_btnImportReagent_clicked() {
+  const QString fileName = QFileDialog::getOpenFileName(
+      this, tr("选择试剂文件"), QDir::homePath(),
+      tr("试剂文件 (FluorReagent);;所有文件 (*)"));
+  if (fileName.isEmpty())
+    return;
+
+  QFile file(fileName);
+  if (!file.open(QIODevice::ReadOnly)) {
+    const QString error = tr("无法读取试剂文件：%1").arg(file.errorString());
+    QMessageBox::warning(this, tr("提示"), error);
+    appendMsg(error);
+    return;
+  }
+
+  const QByteArray payloadBytes = file.readAll();
+  if (file.error() != QFile::NoError) {
+    const QString error = tr("读取试剂文件失败：%1").arg(file.errorString());
+    QMessageBox::warning(this, tr("提示"), error);
+    appendMsg(error);
+    return;
+  }
+  if (payloadBytes.isEmpty()) {
+    const QString error = tr("试剂文件内容为空！");
+    QMessageBox::warning(this, tr("提示"), error);
+    appendMsg(error);
+    return;
+  }
+
+  ItemPtr ptr;
+  QVector<FittingPtr> fittings;
+  try {
+    if (!qtCodec().fromQrBytes(payloadBytes, ptr, fittings))
+      throw std::runtime_error("fromQrBytes failed");
+  } catch (const std::exception &ex) {
+    const QString error =
+        tr("解析试剂文件失败：%1").arg(QString::fromUtf8(ex.what()));
+    QMessageBox::warning(this, tr("提示"), error);
+    appendMsg(error);
+    return;
+  }
+
+  ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
+  const QString itemName =
+      QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+  appendMsg(tr("导入试剂文件成功：%1byte | %2 | %3")
+                .arg(payloadBytes.size())
+                .arg(itemName, QDir::toNativeSeparators(fileName)));
   applyLoadedItem(ptr, fittings);
 }
 

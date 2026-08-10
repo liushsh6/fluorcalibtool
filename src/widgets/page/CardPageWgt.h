@@ -42,6 +42,8 @@ private slots:
   void on_btnGenerateQRcode_clicked();
   void on_btnSaveQRcode_clicked();
   void on_btnLoadQRcode_clicked();
+  void on_btnExportReagent_clicked();
+  void on_btnImportReagent_clicked();
 
   void on_btnSaveReagent_clicked();
 

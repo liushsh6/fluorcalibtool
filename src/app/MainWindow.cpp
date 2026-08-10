@@ -20,6 +20,9 @@
 #include <QUrl>
 
 #include "public/network/DeviceServer.h"
+#include "public/settings/AppPaths.h"
+#include "ui_MainWindow.h"
+#include "version.hpp"
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "widgets/dialog/LoginDlg.h"
 #include "widgets/page/CalibPageWgt.h"
@@ -28,9 +31,6 @@
 #include "widgets/page/HomePageWgt.h"
 #include "widgets/page/ItemPageWgt.h"
 #include "widgets/page/MeasPageWgt.h"
-#include "ui_MainWindow.h"
-#include "public/settings/AppPaths.h"
-#include "version.hpp"
 
 // PO
 #include "database/po/FittPointPo.h"
@@ -240,7 +240,8 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
-  resize(1480, 870);
+  // resize(1480, 920);
+  setMinimumSize(1480, 900);
   setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg(APP_VERSION_STR));
 
 #ifdef Q_OS_WIN
