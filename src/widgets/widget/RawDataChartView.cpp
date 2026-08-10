@@ -16,8 +16,8 @@
 #include <algorithm>
 #include <limits>
 
-#include "database/po/PeakPo.h"
 #include "MacrosLog.h"
+#include "database/po/PeakPo.h"
 
 namespace {
 struct ChartPalette {
@@ -161,6 +161,10 @@ void RawDataChartView::setPeakVect(PeakPtrVect peakVect) {
     m_peakMap[peak->m_peakType] = peak;
   }
   drawPeakRanges();
+}
+
+void RawDataChartView::setPointCount(int pointCount) {
+  m_axisX->setRange(0, std::max(1, pointCount));
 }
 
 void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,

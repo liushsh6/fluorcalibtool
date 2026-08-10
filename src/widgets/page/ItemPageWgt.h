@@ -13,6 +13,7 @@ class ItemPageWgt;
 }
 
 class SubItemWgt;
+class SpinBoxDelegate;
 class ItemPageWgt : public IPageWidget {
   Q_OBJECT
 
@@ -29,6 +30,7 @@ public:
 private slots:
   void onPeakItemChanged(QStandardItem *item);
   void onSampTypeItemChanged(QStandardItem *item);
+  void onCollectingPointsChanged(int pointCount);
 
   void on_cbbSubItemSize_currentIndexChanged(int index);
 
@@ -64,6 +66,7 @@ private:
   QString firstInvalidMessage() const;
   bool hasDuplicateSampType() const;
   bool hasInvalidPeakRange() const;
+  bool hasPeakRangeOutsidePointCount(int pointCount) const;
   bool hasSampItemName() const;
   bool hasInvalidItemRange() const;
 
@@ -73,6 +76,7 @@ private:
 
   QStandardItemModel *m_peakModel = nullptr;
   QStandardItemModel *m_sampTypeModel = nullptr;
+  SpinBoxDelegate *m_peakDelegate = nullptr;
 
   PeakPtrVect m_delPeakVect;
   SubItemPtrVect m_delSubItemVect;

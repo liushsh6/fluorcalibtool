@@ -129,6 +129,26 @@ void DebugPageWgt::loadConfig() {
                          Qt::EditRole);
   }
 
+  int requiredPointCount =
+      std::max(ui->sbxPointCount->minimum(), cfg.m_pointCount);
+  for (const PeakPtr &peak : m_peakVect) {
+    if (!peak)
+      continue;
+    requiredPointCount =
+        std::max(requiredPointCount,
+                 static_cast<int>(std::max(peak->m_startPos, peak->m_endPos)));
+  }
+  requiredPointCount =
+      std::min(requiredPointCount, ui->sbxPointCount->maximum());
+  {
+    QSignalBlocker pointCountBlocker(ui->sbxPointCount);
+    ui->sbxPointCount->setValue(requiredPointCount);
+  }
+  m_pointCount = ui->sbxPointCount->value();
+  if (m_peakDelegate)
+    m_peakDelegate->setMaximum(m_pointCount);
+  ui->chartWgt->setPointCount(m_pointCount);
+
   // 5) 算法 & 去本底
   ui->cbbCalcType->setCurrentIndex(static_cast<int>(cfg.m_peakAlgor));
   ui->cbxIsRemove->setChecked(cfg.m_isRemoveBase);
@@ -186,6 +206,7 @@ void DebugPageWgt::loadConfig() {
 
 void DebugPageWgt::saveConfig() {
   DbgCfg cfg;
+  cfg.m_pointCount = ui->sbxPointCount->value();
   cfg.m_isRemoveBase = ui->cbxIsRemove->isChecked();
   cfg.m_peakAlgor = static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
 
@@ -246,6 +267,25 @@ void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
   rebuildCurrentDeviceView();
 }
 
+void DebugPageWgt::onPointCountChanged(int pointCount) {
+  if (pointCount == m_pointCount)
+    return;
+
+  if (hasPeakRangeOutsidePointCount(pointCount)) {
+    QSignalBlocker blocker(ui->sbxPointCount);
+    ui->sbxPointCount->setValue(m_pointCount);
+    QMessageBox::warning(
+        this, tr("警告"),
+        tr("峰值区间超出采样点数，无法修改采样点数！"));
+    return;
+  }
+
+  m_pointCount = pointCount;
+  if (m_peakDelegate)
+    m_peakDelegate->setMaximum(pointCount);
+  ui->chartWgt->setPointCount(pointCount);
+}
+
 void DebugPageWgt::onSelectModel(const QItemSelection &selected,
                                  const QItemSelection &deselected) {
   // 同步两张表的行选中
@@ -294,6 +334,23 @@ void DebugPageWgt::onSignalAcqReceivedFromDevice(QByteArray data,
   if (compressed) {
     finishOneFrame();
     QMessageBox::warning(this, tr("警告"), tr("暂不支持压缩采样数据"));
+    return;
+  }
+
+  const uint32_t requestedPointCount = static_cast<uint32_t>(m_pointCount);
+  const quint64 expectedByteCount =
+      static_cast<quint64>(requestedPointCount) * sizeof(uint16_t);
+  if (sampleCount != requestedPointCount ||
+      static_cast<quint64>(data.size()) != expectedByteCount) {
+    finishOneFrame();
+    QMessageBox::warning(
+        this, tr("警告"),
+        tr("采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 "
+           "点（%4 字节）。")
+            .arg(requestedPointCount)
+            .arg(expectedByteCount)
+            .arg(sampleCount)
+            .arg(data.size()));
     return;
   }
 
@@ -736,7 +793,7 @@ void DebugPageWgt::on_btnTest_clicked() {
   emit changeEnable(false);
 
   if (!DeviceServer::instance().sendSignalAcq(
-          client->ip, kDefaultPoint,
+          client->ip, static_cast<uint32_t>(ui->sbxPointCount->value()),
           static_cast<uint32_t>(ui->sbxCount->value()),
           static_cast<uint32_t>(ui->sbxInterval->value() * 1000))) {
     QMessageBox::warning(this, tr("警告"), tr("发送测量命令失败"));
@@ -765,14 +822,20 @@ void DebugPageWgt::initPeak() {
   m_peakModel->setHeaderData(2, Qt::Horizontal, tr("取值"));
 
   ui->tableViewPeak->setModel(m_peakModel);
-  ui->tableViewPeak->setItemDelegate(new SpinBoxDelegate());
+  m_pointCount = ui->sbxPointCount->value();
+  m_peakDelegate = new SpinBoxDelegate(ui->tableViewPeak);
+  m_peakDelegate->setMaximum(m_pointCount);
+  ui->tableViewPeak->setItemDelegate(m_peakDelegate);
   ui->tableViewPeak->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
+  ui->chartWgt->setPointCount(m_pointCount);
 
   // evenFill(ui->tableViewPeak);
 
   connect(m_peakModel, &QStandardItemModel::itemChanged, this,
           &DebugPageWgt::onPeakItemChanged, Qt::UniqueConnection);
+  connect(ui->sbxPointCount, qOverload<int>(&QSpinBox::valueChanged), this,
+          &DebugPageWgt::onPointCountChanged, Qt::UniqueConnection);
 }
 
 void DebugPageWgt::on_cbbDevice_currentIndexChanged(int index) {
@@ -1243,4 +1306,16 @@ void DebugPageWgt::applyPeakRangesToRawView() {
     for (int c = L; c <= R; ++c)
       view->setColumnHidden(c, false);
   }
+}
+
+bool DebugPageWgt::hasPeakRangeOutsidePointCount(int pointCount) const {
+  for (const PeakPtr &peak : m_peakVect) {
+    if (!peak)
+      continue;
+    if (static_cast<int>(peak->m_startPos) > pointCount ||
+        static_cast<int>(peak->m_endPos) > pointCount) {
+      return true;
+    }
+  }
+  return false;
 }

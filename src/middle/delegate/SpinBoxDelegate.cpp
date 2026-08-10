@@ -5,11 +5,13 @@
 SpinBoxDelegate::SpinBoxDelegate(QObject *parent)
     : QStyledItemDelegate{parent} {}
 
+void SpinBoxDelegate::setMaximum(int maximum) { m_maximum = maximum; }
+
 QWidget *SpinBoxDelegate::createEditor(QWidget *parent,
                                        const QStyleOptionViewItem &option,
                                        const QModelIndex &index) const {
   QSpinBox *editor = new QSpinBox(parent);
-  editor->setMaximum(600);
+  editor->setMaximum(m_maximum);
   editor->setButtonSymbols(QAbstractSpinBox::NoButtons);
   return editor;
 }

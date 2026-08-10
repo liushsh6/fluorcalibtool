@@ -133,6 +133,7 @@ void MeasPageWgt::onEnter(EPageModel) {
     rawDataMap[QString::number(sampIndex)].append(rdPtr);
   }
 
+  ui->chartWgt->setPointCount(static_cast<int>(ptr->m_collectingPoints));
   ui->chartWgt->setPeakVect(ptr->m_peakPtrVect);
   ui->chartWgt->setPeakAlgor(static_cast<int>(ptr->m_peakAlgor));
   // m_signalAnalyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
@@ -291,6 +292,24 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
   if (itemPtr.isNull())
     return;
+
+  const uint32_t requestedPointCount =
+      static_cast<uint32_t>(itemPtr->m_collectingPoints);
+  const quint64 expectedByteCount =
+      static_cast<quint64>(requestedPointCount) * sizeof(uint16_t);
+  if (sampleCount != requestedPointCount ||
+      static_cast<quint64>(data.size()) != expectedByteCount) {
+    QMessageBox::warning(
+        this, tr("警告"),
+        tr("采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 "
+           "点（%4 字节）。")
+            .arg(requestedPointCount)
+            .arg(expectedByteCount)
+            .arg(sampleCount)
+            .arg(data.size()));
+    emit changeEnable(true);
+    return;
+  }
 
   const int sampTypeRow = ui->listSampType->currentRow();
   const int solubIdx = ui->listSlobIndex->currentRow();

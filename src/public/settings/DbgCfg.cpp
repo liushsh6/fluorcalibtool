@@ -3,6 +3,7 @@
 namespace cfg {
 
 template <> void register_config(CfgClass<DbgCfg> &t) {
+  t.bindItem(&DbgCfg::m_pointCount, "pointCount", 600);
   t.bindItem(&DbgCfg::m_isRemoveBase, "removeBase", true);
   t.bindItem(&DbgCfg::m_peakAlgor, "peakAlgor", PeakAlgor::PCM_Area);
   t.bindItem(&DbgCfg::m_pos1Vect, "pos1Vect", {0, 150, 300, 450});

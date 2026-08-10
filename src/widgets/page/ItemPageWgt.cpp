@@ -6,15 +6,15 @@
 #include <algorithm>
 
 #include "database/po/FittingPo.h"
+#include "database/po/ItemPo.h"
 #include "database/po/RangePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/show/PoEnumMappings.h"
 #include "middle/delegate/ComboBoxDelegate.h"
 #include "middle/delegate/SpinBoxDelegate.h"
 #include "middle/service/DataSrv.h"
-#include "widgets/widget/SubItemWgt.h"
 #include "ui_ItemPageWgt.h"
-#include "database/po/ItemPo.h"
+#include "widgets/widget/SubItemWgt.h"
 
 #include "public/widgets/RoundedItemDelegate.hpp"
 
@@ -160,6 +160,31 @@ void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
   this->setValueChange();
 }
 
+void ItemPageWgt::onCollectingPointsChanged(int pointCount) {
+  ItemPtr ptr = DataSrv::instance().itemPtr();
+  if (!ptr)
+    return;
+
+  ptr->m_collectingPoints = static_cast<quint32>(pointCount);
+  m_peakDelegate->setMaximum(pointCount);
+
+  const int previousPointCount = static_cast<int>(ptr->m_collectingPoints);
+  if (hasPeakRangeOutsidePointCount(pointCount)) {
+    QSignalBlocker blocker(ui->sbxColle);
+    ui->sbxColle->setValue(previousPointCount);
+    QMessageBox::warning(this, tr("警告"),
+                         tr("峰值区间超出采样点数，无法修改采样点数！"));
+    return;
+  }
+
+  m_peakDelegate->setMaximum(pointCount);
+  if (previousPointCount == pointCount)
+    return;
+
+  ptr->m_collectingPoints = static_cast<quint32>(pointCount);
+  this->setValueChange();
+}
+
 void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   if (!item || !ptr)
@@ -240,7 +265,8 @@ void ItemPageWgt::bindUiToItem() {
   bindText(ui->letBatch, &ItemPo::m_batchNumber);
   bindUInt(ui->sbxSerial, &ItemPo::m_serialNumber);
   bindDate(ui->detExpire, &ItemPo::m_expiration);
-  bindUInt(ui->sbxColle, &ItemPo::m_collectingPoints);
+  connect(ui->sbxColle, qOverload<int>(&QSpinBox::valueChanged), this,
+          &ItemPageWgt::onCollectingPointsChanged, Qt::UniqueConnection);
 
   connect(
       ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged), this,
@@ -313,6 +339,8 @@ void ItemPageWgt::loadItemToUi(const ItemPtr &p) {
 
   loadPeakModel(p);
   loadSpTyModel(p);
+
+  m_peakDelegate->setMaximum(ui->sbxColle->value());
 }
 
 void ItemPageWgt::loadPeakModel(const ItemPtr &ptr) {
@@ -403,7 +431,9 @@ void ItemPageWgt::initTable() {
   m_peakModel->setHeaderData(2, Qt::Horizontal, tr("取值"));
 
   ui->tableView->setModel(m_peakModel);
-  ui->tableView->setItemDelegate(new SpinBoxDelegate());
+  m_peakDelegate = new SpinBoxDelegate(ui->tableView);
+  m_peakDelegate->setMaximum(ui->sbxColle->value());
+  ui->tableView->setItemDelegate(m_peakDelegate);
   ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 
   m_sampTypeModel = new QStandardItemModel(m_sampTypeMax, 1, this);
@@ -553,6 +583,9 @@ QString ItemPageWgt::firstInvalidMessage() const {
   if (hasInvalidPeakRange())
     return tr("峰值区间终点必须大于起点！");
 
+  if (hasPeakRangeOutsidePointCount(ui->sbxColle->value()))
+    return tr("峰值区间不能超出采样点数！");
+
   // 3.项目名称必须不能相同
   if (hasSampItemName())
     return tr("注意项目名称、项目代号和试剂批号！！");
@@ -585,6 +618,22 @@ bool ItemPageWgt::hasInvalidPeakRange() const {
     if (m_peakModel->data(m_peakModel->index(i, 0)).toInt() >=
         m_peakModel->data(m_peakModel->index(i, 1)).toInt())
       return true;
+  }
+  return false;
+}
+
+bool ItemPageWgt::hasPeakRangeOutsidePointCount(int pointCount) const {
+  const ItemPtr ptr = DataSrv::instance().itemPtr();
+  if (!ptr)
+    return false;
+
+  for (const PeakPtr &peak : ptr->m_peakPtrVect) {
+    if (!peak)
+      continue;
+    if (static_cast<int>(peak->m_startPos) > pointCount ||
+        static_cast<int>(peak->m_endPos) > pointCount) {
+      return true;
+    }
   }
   return false;
 }

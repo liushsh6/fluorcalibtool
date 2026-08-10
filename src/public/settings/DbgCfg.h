@@ -6,6 +6,7 @@
 
 class DbgCfg {
 public:
+  int m_pointCount;
   bool m_isRemoveBase;
   PeakAlgor m_peakAlgor;
   std::vector<int> m_pos1Vect;

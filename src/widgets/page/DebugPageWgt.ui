@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1023</width>
-    <height>595</height>
+    <width>1109</width>
+    <height>678</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -76,15 +76,24 @@
             <string>峰参数</string>
            </attribute>
            <layout class="QGridLayout" name="gridLayout_2">
-            <item row="0" column="3">
-             <widget class="QCheckBox" name="cbxIsRemove">
-              <property name="text">
-               <string>去本底</string>
-              </property>
+            <item row="2" column="1" colspan="3">
+             <widget class="QComboBox" name="cbbPeak">
+              <item>
+               <property name="text">
+                <string notr="true">2</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string notr="true">3</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string notr="true">4</string>
+               </property>
+              </item>
              </widget>
-            </item>
-            <item row="3" column="0" colspan="4">
-             <widget class="QTableView" name="tableViewPeak"/>
             </item>
             <item row="0" column="1" colspan="2">
              <widget class="QComboBox" name="cbbCalcType">
@@ -115,30 +124,41 @@
               </property>
              </widget>
             </item>
-            <item row="1" column="0">
+            <item row="2" column="0">
              <widget class="QLabel" name="label_3">
               <property name="text">
                <string>峰个数：</string>
               </property>
              </widget>
             </item>
+            <item row="4" column="0" colspan="4">
+             <widget class="QTableView" name="tableViewPeak"/>
+            </item>
+            <item row="0" column="3">
+             <widget class="QCheckBox" name="cbxIsRemove">
+              <property name="text">
+               <string>去本底</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="0">
+             <widget class="QLabel" name="label_6">
+              <property name="text">
+               <string>采样个数：</string>
+              </property>
+             </widget>
+            </item>
             <item row="1" column="1" colspan="3">
-             <widget class="QComboBox" name="cbbPeak">
-              <item>
-               <property name="text">
-                <string notr="true">2</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string notr="true">3</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string notr="true">4</string>
-               </property>
-              </item>
+             <widget class="QSpinBox" name="sbxPointCount">
+              <property name="buttonSymbols">
+               <enum>QAbstractSpinBox::NoButtons</enum>
+              </property>
+              <property name="minimum">
+               <number>600</number>
+              </property>
+              <property name="maximum">
+               <number>700</number>
+              </property>
              </widget>
             </item>
            </layout>
@@ -202,26 +222,6 @@
           </property>
           <property name="minimum">
            <number>1</number>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="0">
-         <widget class="QLabel" name="label_6">
-          <property name="text">
-           <string>采样个数：</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="2" colspan="2">
-         <widget class="QSpinBox" name="spinBox_2">
-          <property name="buttonSymbols">
-           <enum>QAbstractSpinBox::NoButtons</enum>
-          </property>
-          <property name="minimum">
-           <number>600</number>
-          </property>
-          <property name="maximum">
-           <number>700</number>
           </property>
          </widget>
         </item>

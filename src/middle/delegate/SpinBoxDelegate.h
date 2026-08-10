@@ -8,6 +8,8 @@ class SpinBoxDelegate : public QStyledItemDelegate {
  public:
   explicit SpinBoxDelegate(QObject *parent = nullptr);
 
+  void setMaximum(int maximum);
+
   QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option,
                         const QModelIndex &index) const override;
 
@@ -17,7 +19,7 @@ class SpinBoxDelegate : public QStyledItemDelegate {
                     const QModelIndex &index) const override;
 
  private:
-  // int m_maxValue = 2550;
+  int m_maximum = 600;
 };
 
 #endif  // SPINBOXDELEGATE_H

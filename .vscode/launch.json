@@ -19,7 +19,8 @@
           "text": "-enable-pretty-printing",
           "ignoreFailures": true
         }
-      ]
+      ],
+      "visualizerFile": "/home/pi/.config/Code/User/workspaceStorage/e5eb7e176c866c220142b25e6ebe7692/tonka3000.qtvsctools/qt.natvis.xml"
     },
     {
       "name": "Debug FluorCalibTool (Windows)",
@@ -31,7 +32,8 @@
       "cwd": "${workspaceFolder}\\build\\windows-debug\\src",
       "environment": [],
       "console": "internalConsole",
-      "preLaunchTask": "Build(Debug)"
+      "preLaunchTask": "Build(Debug)",
+      "visualizerFile": "/home/pi/.config/Code/User/workspaceStorage/e5eb7e176c866c220142b25e6ebe7692/tonka3000.qtvsctools/qt.natvis.xml"
     },
     {
       "name": "Debug FluorCalibTool (macOS)",
@@ -44,7 +46,8 @@
       "environment": [],
       "externalConsole": false,
       "MIMode": "lldb",
-      "preLaunchTask": "Build(Debug)"
+      "preLaunchTask": "Build(Debug)",
+      "visualizerFile": "/home/pi/.config/Code/User/workspaceStorage/e5eb7e176c866c220142b25e6ebe7692/tonka3000.qtvsctools/qt.natvis.xml"
     }
   ]
 }

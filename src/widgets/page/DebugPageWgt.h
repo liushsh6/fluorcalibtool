@@ -22,6 +22,8 @@ namespace Ui {
 class DebugPageWgt;
 }
 
+class SpinBoxDelegate;
+
 class DebugPageWgt : public IPageWidget {
   Q_OBJECT
 
@@ -86,6 +88,7 @@ private:
   void recomputeStatistics(); // 根据结果表刷新统计
 
   void applyPeakRangesToRawView();
+  bool hasPeakRangeOutsidePointCount(int pointCount) const;
   void updateResultHeaderLabel(int row, const QString &label,
                                bool adjustColumnWidth = false);
   void refreshDeviceCombo(const QString &preferredSerial = QString());
@@ -95,6 +98,7 @@ private:
 
 private slots:
   void onPeakItemChanged(QStandardItem *item);
+  void onPointCountChanged(int pointCount);
   void onSelectModel(const QItemSelection &selected,
                      const QItemSelection &deselected);
   void onSignalAcqReceivedFromDevice(QByteArray data, uint32_t sampleCount,
@@ -123,6 +127,8 @@ private:
   PeakPtrVect m_delPeakVect;
   QStandardItemModel *m_peakModel = nullptr;
   QStandardItemModel *m_formulaModel = nullptr;
+  SpinBoxDelegate *m_peakDelegate = nullptr;
+  int m_pointCount = 600;
 
   // 表格模型
   QStandardItemModel *m_dataModel = nullptr;

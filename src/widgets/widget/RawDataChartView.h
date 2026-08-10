@@ -26,6 +26,9 @@ public:
   // 1) 设置峰区间（X1~X4），用红色虚线隔开
   void setPeakVect(PeakPtrVect peakVect);
 
+  // 设置采样点数，并同步 X 轴显示范围
+  void setPointCount(int pointCount);
+
   // 2) 追加一条原始数据 + 峰位置（rawSignal: y 值，peakPos: 峰索引）
   void appendRawData(const std::vector<uint16_t> &rawSignal,
                      const std::vector<uint16_t> &peakPos,
