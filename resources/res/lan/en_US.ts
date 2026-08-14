@@ -267,355 +267,373 @@
 <context>
     <name>CardPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="20"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="85"/>
         <source>二维码</source>
         <translation>QR code</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="28"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="131"/>
         <source>设备类别：</source>
         <translation>Device type:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="42"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="155"/>
         <source>导入二维码</source>
         <translation>Import QR</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="49"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="169"/>
         <source>另存二维码</source>
         <translation>Save QR as</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="56"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="162"/>
         <source>生成二维码</source>
         <translation>Generate QR</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="93"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="119"/>
         <source>0 byte</source>
         <translation>0 byte</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="106"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="20"/>
         <source>刷卡版</source>
         <translation>Card version</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="114"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="28"/>
         <source>刷卡版端口：</source>
         <translation>Card port:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="133"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="190"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="456"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="47"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="195"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="461"/>
         <source>打开</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="149"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="495"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="529"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="63"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="500"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="534"/>
         <source>开始连续写卡</source>
         <translation>Start cont. write</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="159"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="475"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="542"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="73"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="480"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="547"/>
         <source>开始连续验卡</source>
         <translation>Start cont. verify</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="171"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="148"/>
+        <source>生成试剂文件</source>
+        <translation>Generate reagent file</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="179"/>
+        <source>导入试剂文件</source>
+        <translation>Import reagent file</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="191"/>
         <source>系统消息</source>
         <translation>System message</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="187"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="207"/>
         <source>清除</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="197"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="217"/>
         <source>数据预览</source>
         <translation>Data preview</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="213"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="233"/>
         <source>代号名称：</source>
         <translation>Code name:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="220"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="240"/>
         <source>项目名称：</source>
         <translation>Item name:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="227"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="247"/>
         <source>试剂序号：</source>
         <translation>Reagent No.:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="260"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="280"/>
         <source>试剂批号：</source>
         <translation>Reagent lot:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="267"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="287"/>
         <source>过期时间：</source>
         <translation>Expiry date:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="317"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="337"/>
         <source>预览当前试剂</source>
         <translation>Preview current reagent</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="327"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="347"/>
         <source>预览上次试剂</source>
         <translation>Preview last reagent</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="350"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="370"/>
         <source>写入数据库</source>
         <translation>Write to DB</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="213"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="485"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="218"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="490"/>
         <source>结束连续写卡</source>
         <translation>Stop cont. write</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="215"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="465"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="220"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="470"/>
         <source>结束连续验卡</source>
         <translation>Stop cont. verify</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="231"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="445"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="521"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="236"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="450"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="526"/>
         <source>关闭</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="233"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="238"/>
         <source>结束写卡</source>
         <translation>Stop write</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="235"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="240"/>
         <source>结束验卡</source>
         <translation>Stop verify</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="238"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="243"/>
         <source>串口已经断开...</source>
         <translation>Serial port disconnected...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="243"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="248"/>
         <source>卡无效！请更换卡片后重试...</source>
         <translation>Card invalid! Please change card and retry...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="263"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="268"/>
         <source>解析卡数据失败: %1</source>
         <translation>Parse card data failed: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="265"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="295"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="312"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="355"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="380"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="635"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="651"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="695"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="701"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="706"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="270"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="300"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="317"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="360"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="385"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="640"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="656"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="677"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="689"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="702"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="712"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="735"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="743"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="749"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="762"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="802"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="808"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="813"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="272"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="277"/>
         <source>读到卡项目数据：%1byte | %2</source>
         <translation>Read card item data: %1 bytes | %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="286"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="361"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="291"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="366"/>
         <source>卡ID：</source>
         <translation>Card ID:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="293"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="298"/>
         <source>序列化卡数据失败: 空指针</source>
         <translation>Serialize card data failed: null pointer</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="310"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="315"/>
         <source>序列化卡数据失败: %1</source>
         <translation>Serialize card data failed: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="333"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="338"/>
         <source>生成写卡项目数据：%1byte | %2</source>
         <translation>Gen. write card data: %1 bytes | %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="341"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="369"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="346"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="374"/>
         <source>卡重复</source>
         <translation>Card duplicate</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="351"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="356"/>
         <source>写卡成功</source>
         <translation>Write card OK</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="375"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="380"/>
         <source>读卡成功</source>
         <translation>Read card OK</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="394"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="399"/>
         <source>卡片不存在！</source>
         <translation>Card not found!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="400"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="405"/>
         <source>命令参数错误！</source>
         <translation>Command parameter error!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="403"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="408"/>
         <source>读扇区失败！</source>
         <translation>Read sector failed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="406"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="411"/>
         <source>写扇区失败！</source>
         <translation>Write sector failed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="409"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="414"/>
         <source>验证密码失败，请检查卡大小！</source>
         <translation>Key auth failed, check card size!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="412"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="417"/>
         <source>卡片未注册！</source>
         <translation>Card not registered!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="415"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="420"/>
         <source>钱包初始化地址错误！</source>
         <translation>Wallet init address error!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="418"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="423"/>
         <source>充值超过上限！</source>
         <translation>Recharge exceeds max!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="421"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="426"/>
         <source>卡片余额不足！</source>
         <translation>Insufficient card balance!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="424"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="429"/>
         <source>充值失败！</source>
         <translation>Recharge failed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="427"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="432"/>
         <source>扣费失败！</source>
         <translation>Debit failed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="439"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="444"/>
         <source>串口打开成功...</source>
         <translation>Serial port opened...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="464"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="469"/>
         <source>开始连续验卡...</source>
         <translation>Start cont. verify...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="474"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="479"/>
         <source>结束连续验卡...</source>
         <translation>Stop cont. verify...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="484"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="489"/>
         <source>开始连续写卡...</source>
         <translation>Start cont. write...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="494"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="499"/>
         <source>结束连续写卡...</source>
         <translation>Stop cont. write...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="503"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="508"/>
         <source>荧光信息</source>
         <translation>Fluorescence info</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="504"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="509"/>
         <source>荧光项目</source>
         <translation>Fluorescence item</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="566"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="571"/>
         <source>生成信息二维码：%1byte | %2</source>
         <translation>Info QR code: %1 byte | %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="582"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="588"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="609"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="587"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="593"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="614"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="583"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="588"/>
         <source>二维码打包失败：%1</source>
         <translation>QR pack failed: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="589"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="594"/>
         <source>生成二维码不允许超过2048个字符！</source>
         <translation>QR length cannot exceed 2048 chars!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="594"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="599"/>
         <source>生成项目二维码：%1byte | %2</source>
         <translation>Gen. item QR: %1 bytes | %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="607"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="612"/>
         <source>无法生成二维码！</source>
         <translation>Cannot generate QR!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="624"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="629"/>
         <source>选择二维码</source>
         <translation>Select QR</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="625"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="630"/>
         <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
         <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="636"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="641"/>
         <source>二维码识别失败</source>
         <translation>QR recognition failed</translation>
     </message>
@@ -624,38 +642,103 @@
         <translation type="vanished">QR recognition not supported on this platform</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="650"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="655"/>
         <source>解析二维码失败: %1</source>
         <translation>Parse QR failed: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="662"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="667"/>
         <source>读到二维码数据：%1byte | %2</source>
         <translation>Read QR data: %1 bytes | %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="680"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="731"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="677"/>
+        <source>当前没有可生成的试剂数据！</source>
+        <translation>No reagent data is available to generate!</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="688"/>
+        <source>试剂文件打包失败：%1</source>
+        <translation>Failed to package reagent file: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="695"/>
+        <source>选择试剂文件保存目录</source>
+        <translation>Select reagent file destination</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="703"/>
+        <source>%1 已存在，是否覆盖？</source>
+        <translation>%1 already exists. Overwrite it?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="711"/>
+        <source>生成试剂文件失败：%1</source>
+        <translation>Failed to generate reagent file: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="720"/>
+        <source>生成试剂文件成功：%1byte | %2 | %3</source>
+        <translation>Reagent file generated: %1 bytes | %2 | %3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="727"/>
+        <source>选择试剂文件</source>
+        <translation>Select reagent file</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="728"/>
+        <source>试剂文件 (FluorReagent);;所有文件 (*)</source>
+        <translation>Reagent file (FluorReagent);;All files (*)</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="734"/>
+        <source>无法读取试剂文件：%1</source>
+        <translation>Unable to open reagent file: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="742"/>
+        <source>读取试剂文件失败：%1</source>
+        <translation>Failed to read reagent file: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="748"/>
+        <source>试剂文件内容为空！</source>
+        <translation>Reagent file is empty!</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="761"/>
+        <source>解析试剂文件失败：%1</source>
+        <translation>Failed to parse reagent file: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="770"/>
+        <source>导入试剂文件成功：%1byte | %2 | %3</source>
+        <translation>Reagent file imported: %1 bytes | %2 | %3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="787"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="838"/>
         <source>当前没有读入任何数据！</source>
         <translation>No data loaded!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="694"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="801"/>
         <source>试剂已存在！无法写入数据库...</source>
         <translation>Reagent exists! Cannot write to DB...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="702"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="809"/>
         <source>数据存在问题，样本或子项目不存在！</source>
         <translation>Data error: sample or sub-item missing!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="707"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="814"/>
         <source>是否将项目 %1, [%2, %3] 写入数据库</source>
         <translation>Write item %1, [%2, %3] to DB?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="716"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="823"/>
         <source>已经写入数据库</source>
         <translation>Written to DB</translation>
     </message>
@@ -1886,37 +1969,37 @@
     </message>
     <message>
         <location filename="../../../src/app/MainWindow.ui" line="66"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="347"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="348"/>
         <source>实验</source>
         <translation>Experiment</translation>
     </message>
     <message>
         <location filename="../../../src/app/MainWindow.ui" line="99"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="348"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="349"/>
         <source>拟合</source>
         <translation>Fitting</translation>
     </message>
     <message>
         <location filename="../../../src/app/MainWindow.ui" line="129"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="350"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="351"/>
         <source>调试</source>
         <translation>Debug</translation>
     </message>
     <message>
         <location filename="../../../src/app/MainWindow.ui" line="159"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="345"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="346"/>
         <source>主页</source>
         <translation>Home</translation>
     </message>
     <message>
         <location filename="../../../src/app/MainWindow.ui" line="195"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="346"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="347"/>
         <source>项目</source>
         <translation>Items</translation>
     </message>
     <message>
         <location filename="../../../src/app/MainWindow.ui" line="229"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="349"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="350"/>
         <source>生成</source>
         <translation>Generate</translation>
     </message>
@@ -1985,92 +2068,92 @@
         <translation type="vanished">Device:</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="513"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="514"/>
         <source>附近设备:</source>
         <translation>Nearby devices:</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="601"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="658"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="666"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="673"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="683"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="693"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="602"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="659"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="667"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="674"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="684"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="694"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="601"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="602"/>
         <source>重启软件后语言修改生效</source>
         <translation>Language change takes effect after restart.</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="639"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="640"/>
         <source>保存成功</source>
         <translation>Saved successfully</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="659"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="660"/>
         <source>无法打开内置页面：%1</source>
         <translation>Cannot open built-in page: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="666"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="667"/>
         <source>未找到临时目录，无法打开页面</source>
         <translation>Temporary directory not found, cannot open page.</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="674"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="675"/>
         <source>无法创建临时目录：%1</source>
         <translation>Cannot create temporary directory: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="684"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="685"/>
         <source>无法创建页面文件：%1</source>
         <translation>Cannot create page file: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="694"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="695"/>
         <source>无法在默认浏览器中打开：%1</source>
         <translation>Cannot open in default browser: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="708"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="709"/>
         <source>请求超时，请重试！</source>
         <translation>Request timed out. Please try again.</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="711"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="712"/>
         <source>仪器忙，请稍后再试！</source>
         <translation>Instrument busy. Please try again later.</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="714"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="715"/>
         <source>帧错误</source>
         <translation>Frame error</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="717"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="718"/>
         <source>仪器回复错误！</source>
         <translation>Instrument reply error!</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="720"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="721"/>
         <source>仪器通信错误！</source>
         <translation>Instrument communication error!</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="723"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="724"/>
         <source>发现重复的设备地址，请检查网络中是否有多个相同地址的设备！</source>
         <translation>Duplicate device addresses detected. Check whether multiple devices on the network share the same address!</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="727"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="728"/>
         <source>发现重复的设备序列号，请检查网络中是否有多个相同序列号的设备！</source>
         <translation>Duplicate device serial numbers detected. Check whether multiple devices on the network share the same serial number!</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="734"/>
+        <location filename="../../../src/app/MainWindow.cpp" line="735"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
