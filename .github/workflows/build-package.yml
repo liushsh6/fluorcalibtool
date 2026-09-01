@@ -9,8 +9,15 @@ on:
 permissions:
   contents: write
 
+# Do not waste runner minutes on an older run of the same branch/tag once a
+# newer run has started.
+concurrency:
+  group: build-package-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
+  SCCACHE_GHA_ENABLED: "true"
 
 jobs:
   build:
@@ -38,6 +45,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Cache the pinned vcpkg checkout/bootstrap itself.  The existing
+      # .vcpkg-cache below caches built packages; this avoids cloning and
+      # bootstrapping the vcpkg tool again on every hosted runner.
+      - name: Cache pinned vcpkg tool
+        uses: actions/cache@v4
+        with:
+          path: .tools/vcpkg
+          key: vcpkg-tool-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cmake/PrepareVcpkg.cmake') }}
+
+      # Hosted runners are ephemeral, so Ninja has no previous .obj/.o files.
+      # sccache keeps compiler outputs in the GitHub Actions cache and gives us
+      # incremental-like rebuilds without persisting the fragile CMake build
+      # directory itself.
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        with:
+          version: "v0.16.0"
 
       # Qt 5 is built from source by vcpkg and needs considerably more space
       # than the default hosted runner leaves available. These SDKs are not
@@ -198,6 +223,8 @@ jobs:
           cmake --preset ${{ matrix.preset }}
           -DVCPKG_HOST_TRIPLET=${{ matrix.triplet }}
           -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }}
+          -DCMAKE_C_COMPILER_LAUNCHER=sccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
 
       # Save the expensive vcpkg build as soon as it is complete. A later
       # application test or packaging failure must not discard this cache.
@@ -213,6 +240,11 @@ jobs:
       # ----------------------------------------------------------------------
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Show sccache statistics
+        if: always()
+        shell: bash
+        run: '"${SCCACHE_PATH}" --show-stats'
 
       # ----------------------------------------------------------------------
       # Test
