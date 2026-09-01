@@ -112,6 +112,25 @@ set(CPACK_PACKAGE_FILE_NAME
     "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 
 if(WIN32)
+    # The Windows target uses the dynamic MSVC CRT.  The bootstrapper is
+    # downloaded by CI (or PackageWindows.cmd) into the build tree.
+    # Validate it at install/CPack time so ordinary configure/build remains
+    # usable even when the prerequisite has not been downloaded yet.
+    set(_vc_redist_x64
+        "${PROJECT_BINARY_DIR}/_prereqs/VC_redist.x64.exe")
+
+    install(CODE "
+        if(NOT EXISTS \"${_vc_redist_x64}\")
+            message(FATAL_ERROR
+                \"Missing Windows prerequisite: ${_vc_redist_x64}\\n\"
+                \"Run cmake/PrepareWindowsRedist.ps1 before packaging.\")
+        endif()
+    " COMPONENT Runtime)
+
+    install(FILES "${_vc_redist_x64}"
+        DESTINATION "redist"
+        COMPONENT Runtime)
+
     # CPack gained the native Inno Setup generator in CMake 3.27.
     # Keep the project's global minimum unchanged so Linux/macOS behavior is
     # unaffected, but fail clearly when Windows packaging uses an older CMake.

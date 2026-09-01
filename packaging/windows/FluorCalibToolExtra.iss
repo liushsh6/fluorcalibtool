@@ -17,4 +17,7 @@ Name: "{autoprograms}\FluorCalibTool"; Filename: "{app}\bin\FluorCalibTool.exe"
 Name: "{autodesktop}\FluorCalibTool"; Filename: "{app}\bin\FluorCalibTool.exe"; Tasks: desktopicon
 
 [Run]
+; Install/update Microsoft's supported VC++ runtime before the optional
+; post-install launch.  /quiet + /norestart keeps the prerequisite silent.
+Filename: "{app}\redist\VC_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing Microsoft Visual C++ Runtime..."; Flags: runhidden waituntilterminated
 Filename: "{app}\bin\FluorCalibTool.exe"; Description: "{cm:LaunchProgram,FluorCalibTool}"; Flags: nowait postinstall skipifsilent

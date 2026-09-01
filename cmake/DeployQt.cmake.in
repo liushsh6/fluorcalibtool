@@ -9,7 +9,7 @@ elseif(WIN32)
     #
     # 1. Packaging.cmake 已经安装 FluorCalibTool.exe
     #
-    # 2. vcpkg 自己的 windeployqt：
+    # 2. vcpkg 自己的 windeployqt（不复制 MSVC compiler runtime）：
     #       Qt5Core.dll
     #       Qt5Gui.dll
     #       Qt5Widgets.dll
@@ -111,7 +111,7 @@ elseif(WIN32)
             --no-translations
             --no-system-d3d-compiler
             --no-angle
-            --compiler-runtime
+            --no-compiler-runtime
 
             --dir
             "${_bin_dir}"
@@ -371,6 +371,25 @@ elseif(WIN32)
             "  + ${_dll_name}"
         )
 
+    endforeach()
+
+    # The supported deployment model is now the system-wide Microsoft
+    # redistributable installed by the Inno Setup prerequisite.  App-local
+    # copies can override the updated system runtime and recreate the exact
+    # class of version-mismatch failure we are trying to avoid.
+    foreach(_msvc_runtime
+        MSVCP140.dll
+        MSVCP140_1.dll
+        MSVCP140_2.dll
+        VCRUNTIME140.dll
+        VCRUNTIME140_1.dll
+        CONCRT140.dll)
+        if(EXISTS "${_bin_dir}/${_msvc_runtime}")
+            message(FATAL_ERROR
+                "Unexpected app-local MSVC runtime DLL: "
+                "${_bin_dir}/${_msvc_runtime}. "
+                "Use VC_redist.x64.exe instead.")
+        endif()
     endforeach()
 
     set(_deploy_result 0)

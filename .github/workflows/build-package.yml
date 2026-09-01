@@ -259,6 +259,20 @@ jobs:
           }
 
       # ----------------------------------------------------------------------
+      # Windows installer prerequisite
+      #
+      # The application is built with the dynamic MSVC CRT.  Bundle the
+      # official Microsoft Visual C++ Redistributable and let Inno Setup
+      # install/update it silently before FluorCalibTool is launched.
+      # ----------------------------------------------------------------------
+      - name: Prepare Microsoft VC++ Redistributable (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./cmake/PrepareWindowsRedist.ps1 `
+            -OutputPath "build/${{ matrix.preset }}/_prereqs/VC_redist.x64.exe"
+
+      # ----------------------------------------------------------------------
       # Package
       # ----------------------------------------------------------------------
       - name: Package

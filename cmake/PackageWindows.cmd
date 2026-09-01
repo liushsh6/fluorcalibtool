@@ -15,6 +15,19 @@ if errorlevel 1 (
     exit /b 1
 )
 
+powershell.exe ^
+    -NoLogo ^
+    -NoProfile ^
+    -NonInteractive ^
+    -ExecutionPolicy Bypass ^
+    -File "%SCRIPT_DIR%PrepareWindowsRedist.ps1" ^
+    -OutputPath "%SCRIPT_DIR%..\build\windows-release\_prereqs\VC_redist.x64.exe"
+
+if errorlevel 1 (
+    echo [ERROR] Failed to prepare Microsoft VC++ Redistributable.
+    exit /b 1
+)
+
 call "%SCRIPT_DIR%RunWithMsvc.cmd" cpack --preset windows-release
 set "RESULT=%ERRORLEVEL%"
 
