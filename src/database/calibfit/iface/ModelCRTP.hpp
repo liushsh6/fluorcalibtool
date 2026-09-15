@@ -49,9 +49,15 @@ public:
   }
 
   double inverse(double y) const override {
-    return inverse_impl(
+    const double x = inverse_impl(
         y,
         std::integral_constant<bool, detail::has_eval_inverse<Self>::value>());
+
+    // 所有模型统一处理：仅将有限反算结果截断到有效的线性范围。
+    if (std::isfinite(x) && std::isfinite(m_lowLin) &&
+        std::isfinite(m_highLin) && m_lowLin <= m_highLin)
+      return clamp_value(x, m_lowLin, m_highLin);
+    return x;
   }
 
   bool serialize(uint8_t *buf, size_t cap, size_t *out_len) const override {

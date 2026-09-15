@@ -32,6 +32,7 @@ public:
 
   // 2 正算 & 3 反算（失败一律返回 NaN）
   virtual double forward(double x) const = 0;
+  // 反算得到有限浓度后，统一截断到有效线性范围 [domain_low(), domain_high()]。
   virtual double inverse(double y) const = 0;
 
   // 4/5 序列化/反序列化（使用 proto 承载）
