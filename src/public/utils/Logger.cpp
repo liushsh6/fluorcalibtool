@@ -3,9 +3,9 @@
 // #include "Util.h"  // 不再需要 util::fileByteSize，使用 QFileInfo 即可
 #include <cstdio>
 #include <iostream>
+#include <QStandardPaths>
 
 const std::string Logger::NEW_LINE = "\n";
-const std::string Logger::LOG_DIR = "logs";
 // 仅保留名义上的常量，真正的格式由 QDateTime 生成 "yyyyMMdd_hhmmss"
 const std::string Logger::FILE_NAME_FORMAT = "%04d%02d%02d_%02d%02d%02d.log";
 const std::string Logger::NOW_FILE_NAME = "now.log";
@@ -17,7 +17,9 @@ Logger::Logger()
       mMaxLineSize{3000},
       mMaxStgSize{2 * 1024 * 1024}, /** 2M, about 13500 line **/
       mMaxLogNum{5},
-      mReopenLineSize{100} {
+      mReopenLineSize{100},
+      LOG_DIR{(QStandardPaths::writableLocation(
+                   QStandardPaths::AppLocalDataLocation) + "/logs").toStdString()} {
   // 创建 logs 目录（如果不存在）
   QDir().mkpath(QString::fromStdString(LOG_DIR));
 
@@ -26,9 +28,8 @@ Logger::Logger()
   QFileInfo nowInfo(QString::fromStdString(nowFilePath));
   if (nowInfo.exists() && nowInfo.size() >= static_cast<qint64>(mMaxStgSize)) {
     // 轮转 now.log -> yyyyMMdd_hhmmss.log
-    resetFileName(mFileName, FILE_NAME_SIZE);
-    // 使用 std::rename 以保持与旧版一致
-    std::rename(nowFilePath.c_str(), mFileName);
+    resetFileName();
+    QFile::rename(QString::fromStdString(nowFilePath), mFileName);
   }
 
   adjustLog();
@@ -46,7 +47,13 @@ void Logger::operator()(QtMsgType /*msgType*/, const char* msg) {
 
   const std::string nowPath = LOG_DIR + "/" + NOW_FILE_NAME;
   if (mLogFile == nullptr) {
-    mLogFile = std::fopen(nowPath.c_str(), "a");
+    mLogFile = openLogFile(QString::fromStdString(nowPath));
+  }
+
+  if (!mLogFile) {
+    // Do not use Qt logging here: its handler calls this logger recursively.
+    std::fprintf(stderr, "%s\n", msg);
+    return;
   }
 
   const QDateTime dt = QDateTime::currentDateTime();
@@ -61,15 +68,16 @@ void Logger::operator()(QtMsgType /*msgType*/, const char* msg) {
     std::fclose(mLogFile);
     adjustLog();
 
-    resetFileName(mFileName, FILE_NAME_SIZE);
-    std::rename(nowPath.c_str(), mFileName);
+    resetFileName();
+    QFile::rename(QString::fromStdString(nowPath), mFileName);
 
-    mLogFile = std::fopen(nowPath.c_str(), "a");
+    mLogFile = openLogFile(QString::fromStdString(nowPath));
     mLogLineNum = 0;
   } else if (mReopenLineSize != 0 && (mLogLineNum % mReopenLineSize) == 0) {
     // 定期重开文件句柄，并写入日期分隔
     std::fclose(mLogFile);
-    mLogFile = std::fopen(nowPath.c_str(), "a");
+    mLogFile = openLogFile(QString::fromStdString(nowPath));
+    if (!mLogFile) return;
     const QDate d = dt.date();
     std::fprintf(mLogFile, "[Date:%04d-%02d-%02d]\n", d.year(), d.month(),
                  d.day());
@@ -90,13 +98,19 @@ void Logger::setReopenLineSize(uint reopenLineSize) {
   mReopenLineSize = reopenLineSize;
 }
 
-void Logger::resetFileName(char* fileName, std::size_t size) {
-  // 生成 logs/yyyyMMdd_hhmmss.log
+FILE* Logger::openLogFile(const QString& path) {
+#ifdef Q_OS_WIN
+  // Windows user profile paths may contain characters outside the ANSI codepage.
+  return _wfopen(reinterpret_cast<const wchar_t*>(path.utf16()), L"a");
+#else
+  return std::fopen(QFile::encodeName(path).constData(), "a");
+#endif
+}
+
+void Logger::resetFileName() {
   const QString stamp =
       QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss");
-  const QString full = QString::fromStdString(LOG_DIR) + "/" + stamp + ".log";
-  std::memset(fileName, 0x0, FILE_NAME_SIZE);
-  std::snprintf(fileName, size, "%s", full.toUtf8().constData());
+  mFileName = QString::fromStdString(LOG_DIR) + "/" + stamp + ".log";
 }
 
 void Logger::adjustLog() {

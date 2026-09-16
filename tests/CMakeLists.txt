@@ -1,3 +1,12 @@
+add_executable(LoggerTest
+    LoggerTest.cpp
+    "${PROJECT_SOURCE_DIR}/src/public/utils/Logger.cpp"
+)
+target_link_libraries(LoggerTest PRIVATE Qt5::Core)
+target_include_directories(LoggerTest PRIVATE "${PROJECT_SOURCE_DIR}/src")
+add_test(NAME LoggerUserDirectoryTest COMMAND LoggerTest)
+add_test(NAME LoggerOpenFailureTest COMMAND LoggerTest --blocked)
+
 add_executable(AppPathsTest
     AppPathsTest.cpp
     "${PROJECT_SOURCE_DIR}/src/public/settings/AppPaths.cpp"

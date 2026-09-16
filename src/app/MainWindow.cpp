@@ -48,7 +48,7 @@
 // Algo
 #include "database/calibfit/models/1.LinearModel.hpp"
 
-Logger *MainWindow::g_log = new Logger();
+Logger *MainWindow::g_log = nullptr;
 
 namespace {
 
@@ -255,6 +255,8 @@ void MainWindow::createUi() {
 }
 
 void MainWindow::createSet() {
+  // Resolve the user log path after main() sets the application identity.
+  if (!g_log) g_log = new Logger();
   LogCfg cfg;
   cfg::App::instance().read(cfg);
 

@@ -35,7 +35,8 @@ class Logger {
   void setReopenLineSize(uint reopenLineSize);
 
  private:
-  void resetFileName(char* fileName, std::size_t size);
+  void resetFileName();
+  FILE* openLogFile(const QString& path);
   void adjustLog();
   void cleanLogFile();  // 保留声明（与原版一致，若不需要可留空实现）
 
@@ -53,12 +54,9 @@ class Logger {
   void rm(const std::string& dirPath, const std::vector<std::string>& vec);
 
  private:
-  // @brief file name
-  const static std::size_t FILE_NAME_SIZE = 48;
-
   FILE* mLogFile;
   // @brief file name
-  char mFileName[FILE_NAME_SIZE];
+  QString mFileName;
 
   // @brief line number of logger
   uint mLogLineNum;
@@ -79,7 +77,7 @@ class Logger {
   // @brief: new line string
   const static std::string NEW_LINE;
   // @brief: file name directory
-  const static std::string LOG_DIR;
+  const std::string LOG_DIR;
   // @brief: file name format（不用 strftime，而是与 Qt 格式保持一致）
   const static std::string FILE_NAME_FORMAT;
   // @brief: file name now

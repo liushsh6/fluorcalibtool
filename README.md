@@ -122,6 +122,9 @@ Windows 和 macOS 分别使用 `windows-release`、`macos-release`。Windows 本
 
 首次启动时，如果新目录中没有 `config.ini` 或 `database.db`，程序会从当前工作目录迁移旧文件。已有新文件不会被覆盖。
 
+Windows 日志保存到 `%LOCALAPPDATA%/Fluor/FluorCalibTool/logs/now.log`，
+不依赖安装目录的写入权限；日志文件无法打开时不会中止程序。
+
 ## CI 与签名
 
 GitHub Actions 在 Ubuntu 22.04、Windows Server 2022 和 Apple Silicon macOS 上构建、测试并打包。标签 `v*` 会发布安装包到 GitHub Release。
