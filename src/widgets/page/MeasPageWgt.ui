@@ -60,13 +60,6 @@
       <item row="1" column="0" colspan="2">
        <layout class="QHBoxLayout" name="horizontalLayout">
         <item>
-         <widget class="QCheckBox" name="cbxSlobShowAll">
-          <property name="text">
-           <string>显示全部浓度</string>
-          </property>
-         </widget>
-        </item>
-        <item>
          <spacer name="horizontalSpacer">
           <property name="orientation">
            <enum>Qt::Horizontal</enum>
@@ -175,7 +168,7 @@
       <item row="0" column="0" colspan="2">
        <widget class="QLabel" name="label">
         <property name="text">
-         <string>浓度序号</string>
+         <string>溶液序号</string>
         </property>
        </widget>
       </item>

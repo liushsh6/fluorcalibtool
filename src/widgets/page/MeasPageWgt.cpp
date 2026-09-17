@@ -28,6 +28,7 @@ constexpr int kMaxDisplaySubItems = 3; // 测量页最多显示 3 个子项目�
 constexpr int kPeakResultOffset = kMaxDisplaySubItems;
 constexpr int kResultColumnCount = kMaxDisplaySubItems + kMaxUiPeaks;
 constexpr std::size_t kMaxRawBytes = 2560; // 与协议对齐的最大原始字节数
+constexpr int kAllSolubRow = 0;        // 溶液列表第 0 行表示“全部溶液”
 
 // 用 Item 的峰配置刷新 SignalAnalyzer 的峰窗口
 void setAnalyzerPeakInfoFromItem(SignalAnalyzer &analyzer,
@@ -108,7 +109,7 @@ void MeasPageWgt::onEnter(EPageModel) {
   }
 
   ui->listSlobIndex->blockSignals(true);
-  ui->listSlobIndex->setCurrentRow(0);
+  ui->listSlobIndex->setCurrentRow(kAllSolubRow);
   ui->listSlobIndex->blockSignals(false);
 
   ui->listSampType->blockSignals(true);
@@ -214,9 +215,9 @@ void MeasPageWgt::giveUp() {
 void MeasPageWgt::onSwitchRawData() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   const int sampTypeRow = ui->listSampType->currentRow();
-  const int solubIdx = ui->listSlobIndex->currentRow();
+  const int solubRow = ui->listSlobIndex->currentRow();
   if (ptr.isNull() || sampTypeRow < 0 ||
-      sampTypeRow >= ptr->m_sampTypePtrVect.size() || solubIdx < 0) {
+      sampTypeRow >= ptr->m_sampTypePtrVect.size() || solubRow < 0) {
     QMessageBox::critical(this, tr("错误"), tr("数据库错误！"));
     this->setEnabled(false);
     return;
@@ -230,11 +231,13 @@ void MeasPageWgt::onSwitchRawData() {
   ui->chartWgt->removeAllRawData();
 
   // 设置新的数据
+  const bool showAll = (solubRow == kAllSolubRow);
+  const int solubIdx = solubRow - 1;
   const auto rawDataVect =
       DataSrv::instance().rawDataMap().value(QString::number(sampTypeRow));
   for (int i = 0; i < rawDataVect.size(); i++) {
     auto rdPtr = rawDataVect[i];
-    if (rdPtr->m_solubIdx == solubIdx || ui->cbxSlobShowAll->isChecked())
+    if (showAll || rdPtr->m_solubIdx == solubIdx)
       this->appendRawData(rdPtr->m_rawData, i);
   }
 }
@@ -312,10 +315,15 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   }
 
   const int sampTypeRow = ui->listSampType->currentRow();
-  const int solubIdx = ui->listSlobIndex->currentRow();
+  const int solubRow = ui->listSlobIndex->currentRow();
   if (sampTypeRow < 0 || sampTypeRow >= itemPtr->m_sampTypePtrVect.size() ||
-      solubIdx < 0)
+      solubRow <= kAllSolubRow) {
+    QMessageBox::warning(this, tr("提示"),
+                         tr("请先选择具体的溶液序号再进行测量。"));
+    emit changeEnable(true);
     return;
+  }
+  const int solubIdx = solubRow - 1;
 
   int nbytes = std::min(data.size(), static_cast<int>(kMaxRawBytes));
   if (sampleCount > 0) {
@@ -349,8 +357,8 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
 
   emit valueChange();
 
-  if (rdPtr->m_solubIdx == ui->listSlobIndex->currentRow() ||
-      ui->cbxSlobShowAll->isChecked()) {
+  if (ui->listSlobIndex->currentRow() == kAllSolubRow ||
+      rdPtr->m_solubIdx == ui->listSlobIndex->currentRow() - 1) {
     this->appendRawData(rdPtr->m_rawData, rawDataVect.size() - 1);
   }
 
@@ -360,8 +368,11 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
 }
 
 void MeasPageWgt::initUi() {
+  auto *allItem = new QListWidgetItem(tr("全部溶液"));
+  allItem->setSizeHint(QSize(0, 27));
+  ui->listSlobIndex->addItem(allItem);
   for (int i = 0; i < 16; ++i) {
-    auto *item = new QListWidgetItem(QString::number(i + 1));
+    auto *item = new QListWidgetItem(tr("溶液%1").arg(i + 1));
     item->setSizeHint(QSize(0, 27));
     ui->listSlobIndex->addItem(item);
   }
@@ -369,8 +380,6 @@ void MeasPageWgt::initUi() {
   connect(ui->listSlobIndex, &QListWidget::currentRowChanged, this,
           &MeasPageWgt::onSwitchRawData);
   connect(ui->listSampType, &QListWidget::currentRowChanged, this,
-          &MeasPageWgt::onSwitchRawData);
-  connect(ui->cbxSlobShowAll, &QCheckBox::clicked, this,
           &MeasPageWgt::onSwitchRawData);
 }
 
@@ -526,6 +535,12 @@ void MeasPageWgt::on_btnMeasure_clicked() {
     return;
   }
 
+  if (ui->listSlobIndex->currentRow() <= kAllSolubRow) {
+    QMessageBox::warning(this, tr("提示"),
+                         tr("请先选择具体的溶液序号再进行测量。"));
+    return;
+  }
+
   m_runTimes = 0;
   emit changeEnable(false);
 
@@ -553,10 +568,11 @@ void MeasPageWgt::on_btnClearAll_clicked() {
 
   const QString key = QString::number(ui->listSampType->currentRow());
   auto &rawDataMap = DataSrv::instance().rawDataMap();
-  if (ui->cbxSlobShowAll->isChecked()) {
+  const int solubRow = ui->listSlobIndex->currentRow();
+  if (solubRow == kAllSolubRow) {
     m_delRawDataVect.append(rawDataMap.take(key));
   } else {
-    const int solubIdx = ui->listSlobIndex->currentRow();
+    const int solubIdx = solubRow - 1;
     auto &rdVect = rawDataMap[key];
     for (int i = rdVect.size() - 1; i >= 0; i--) {
       if (rdVect[i]->m_solubIdx == solubIdx)
