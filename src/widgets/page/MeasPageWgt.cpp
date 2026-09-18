@@ -738,6 +738,33 @@ void MeasPageWgt::on_btnExport_clicked() {
     exportResultLabels
         << m_resultModel->headerData(col, Qt::Horizontal).toString();
 
+  // P1~P4 表示对应 X1~X4 峰在“未去本底原始曲线”上的峰顶 Y 值。
+  // 只导出项目实际配置过的峰。
+  std::array<bool, kMaxUiPeaks> configuredPeaks{};
+  for (const auto &peak : ptr->m_peakPtrVect) {
+    if (peak.isNull())
+      continue;
+    const int idx = static_cast<int>(peak->m_peakType);
+    if (idx >= 0 && idx < kMaxUiPeaks)
+      configuredPeaks[static_cast<std::size_t>(idx)] = true;
+  }
+
+  QStringList rawPeakLabels;
+  for (int i = 0; i < kMaxUiPeaks; ++i) {
+    if (configuredPeaks[static_cast<std::size_t>(i)])
+      rawPeakLabels << QStringLiteral("P%1").arg(i + 1);
+  }
+
+  auto makeSignalRow = [](int serialNumber, const uint16_t *signal,
+                          std::size_t signalSize) {
+    QStringList parts;
+    parts.reserve(static_cast<int>(signalSize) + 1);
+    parts << QString::number(serialNumber);
+    for (std::size_t i = 0; i < signalSize; ++i)
+      parts << QString::number(signal[i]);
+    return parts;
+  };
+
   const auto &sampTypes = ptr->m_sampTypePtrVect;
   for (int stIdx = 0; stIdx < sampTypes.size(); ++stIdx) {
     const auto &stPtr = sampTypes[stIdx];
@@ -756,13 +783,15 @@ void MeasPageWgt::on_btnExport_clicked() {
       if (rawVect.isEmpty())
         continue;
 
-      tableStr += QString("%1 (%2)\n%3\n")
-                      .arg(EnumMappings::toText(stPtr->m_sampType))
-                      .arg(tr("溶液%1").arg(solubIdx + 1))
-                      .arg(tr("原始数据"));
-
+      QVector<QStringList> processedSignalRows;
+      QVector<QStringList> rawSignalRows;
       QVector<std::array<double, kResultColumnCount>> resultRows;
+      QVector<std::array<uint16_t, kMaxUiPeaks>> rawPeakRows;
       QVector<int> resultSerials;
+      processedSignalRows.reserve(rawVect.size());
+      rawSignalRows.reserve(rawVect.size());
+      resultRows.reserve(rawVect.size());
+      rawPeakRows.reserve(rawVect.size());
       resultSerials.reserve(rawVect.size());
 
       for (const auto &rdPtr : rawVect) {
@@ -782,18 +811,19 @@ void MeasPageWgt::on_btnExport_clicked() {
 
         const int serialNumber = resultRows.size() + 1;
 
-        uint16_t *sig = nullptr;
-        std::size_t sigSize = 0;
-        analyzer.signalData(sig, sigSize);
-        if (sig && sigSize > 0) {
-          QStringList parts;
-          parts.reserve(static_cast<int>(sigSize) + 1);
-          parts << QString::number(serialNumber);
-          for (std::size_t i = 0; i < sigSize; ++i)
-            parts << QString::number(sig[i]);
-          tableStr += parts.join(",");
-          tableStr += "\n";
-        }
+        uint16_t *processedSignal = nullptr;
+        std::size_t processedSize = 0;
+        analyzer.signalData(processedSignal, processedSize);
+        if (!processedSignal || processedSize == 0)
+          continue;
+        processedSignalRows.append(
+            makeSignalRow(serialNumber, processedSignal, processedSize));
+
+        const uint16_t *rawSignal = nullptr;
+        std::size_t rawSize = 0;
+        analyzer.rawSignalData(rawSignal, rawSize);
+        if (rawSignal && rawSize > 0)
+          rawSignalRows.append(makeSignalRow(serialNumber, rawSignal, rawSize));
 
         std::array<double, kResultColumnCount> oneRow{};
         for (int siIdx = 0; siIdx < subCount; ++siIdx) {
@@ -802,62 +832,106 @@ void MeasPageWgt::on_btnExport_clicked() {
               siPtr->m_p1, siPtr->m_p2, siPtr->m_p3, siPtr->m_formulaType);
         }
         oneRow[kPeakResultOffset] = analyzer.peakResultBy(PeakType::PT_X1);
-        oneRow[kPeakResultOffset + 1] = analyzer.peakResultBy(PeakType::PT_X2);
-        oneRow[kPeakResultOffset + 2] = analyzer.peakResultBy(PeakType::PT_X3);
-        oneRow[kPeakResultOffset + 3] = analyzer.peakResultBy(PeakType::PT_X4);
+        oneRow[kPeakResultOffset + 1] =
+            analyzer.peakResultBy(PeakType::PT_X2);
+        oneRow[kPeakResultOffset + 2] =
+            analyzer.peakResultBy(PeakType::PT_X3);
+        oneRow[kPeakResultOffset + 3] =
+            analyzer.peakResultBy(PeakType::PT_X4);
+
+        std::array<uint16_t, kMaxUiPeaks> rawPeaks{};
+        for (int i = 0; i < kMaxUiPeaks; ++i) {
+          if (!configuredPeaks[static_cast<std::size_t>(i)])
+            continue;
+          rawPeaks[static_cast<std::size_t>(i)] =
+              analyzer.peakRawValueBy(static_cast<PeakType>(i));
+        }
+
         resultRows.append(oneRow);
+        rawPeakRows.append(rawPeaks);
         resultSerials.append(serialNumber);
       }
 
-      if (!resultRows.isEmpty()) {
-        tableStr += tr("计算结果\n");
-        tableStr += ",";
-        tableStr += exportResultLabels.join(",");
+      if (resultRows.isEmpty())
+        continue;
+
+      tableStr += QString("%1 (%2)\n")
+                      .arg(EnumMappings::toText(stPtr->m_sampType))
+                      .arg(tr("溶液%1").arg(solubIdx + 1));
+
+      if (ptr->m_isRemoveBase) {
+        tableStr += tr("原始数据（去本底）\n");
+        for (const auto &row : processedSignalRows) {
+          tableStr += row.join(",");
+          tableStr += "\n";
+        }
+
+        tableStr += tr("原始数据（未去本底）\n");
+        for (const auto &row : rawSignalRows) {
+          tableStr += row.join(",");
+          tableStr += "\n";
+        }
+      } else {
+        tableStr += tr("原始数据\n");
+        for (const auto &row : rawSignalRows) {
+          tableStr += row.join(",");
+          tableStr += "\n";
+        }
+      }
+
+      tableStr += tr("计算结果\n");
+      QStringList resultHeader = exportResultLabels;
+      resultHeader += rawPeakLabels;
+      tableStr += ",";
+      tableStr += resultHeader.join(",");
+      tableStr += "\n";
+
+      for (int r = 0; r < resultRows.size(); ++r) {
+        const auto &row = resultRows.at(r);
+        const auto &rawPeaks = rawPeakRows.at(r);
+        QStringList rowParts;
+        rowParts.reserve(1 + exportCols.size() + rawPeakLabels.size());
+        rowParts << QString::number(resultSerials.value(r, r + 1));
+        for (int col : exportCols)
+          rowParts << QString::number(row[col], 'f', 5);
+        for (int i = 0; i < kMaxUiPeaks; ++i) {
+          if (configuredPeaks[static_cast<std::size_t>(i)])
+            rowParts << QString::number(rawPeaks[static_cast<std::size_t>(i)]);
+        }
+        tableStr += rowParts.join(",");
         tableStr += "\n";
+      }
 
-        for (int r = 0; r < resultRows.size(); ++r) {
-          const auto &row = resultRows.at(r);
-          QStringList rowParts;
-          rowParts.reserve(1 + exportCols.size());
-          rowParts << QString::number(resultSerials.value(r, r + 1));
-          for (int col : exportCols) {
-            rowParts << QString::number(row[col], 'f', 5);
-          }
-          tableStr += rowParts.join(",");
-          tableStr += "\n";
+      tableStr += tr("统计结果\n");
+      tableStr += tr("项目,平均值,标准差,变异系数\n");
+
+      const int nRows = resultRows.size();
+      for (int col : exportCols) {
+        double sum = 0.0;
+        double sumSq = 0.0;
+        for (int r = 0; r < nRows; ++r) {
+          const double v = resultRows[r][col];
+          sum += v;
+          sumSq += v * v;
         }
 
-        tableStr += tr("统计结果\n");
-        tableStr += tr("项目,平均值,标准差,变异系数\n");
+        const double mean = sum / nRows;
+        double var = 0.0;
+        if (nRows > 1)
+          var = (sumSq - sum * sum / nRows) / (nRows - 1);
+        const double sd = std::sqrt(std::max(0.0, var));
+        const double cv = (mean != 0.0)
+                              ? sd / mean
+                              : std::numeric_limits<double>::quiet_NaN();
 
-        const int nRows = resultRows.size();
-        for (int col : exportCols) {
-          double sum = 0.0;
-          double sumSq = 0.0;
-          for (int r = 0; r < nRows; ++r) {
-            const double v = resultRows[r][col];
-            sum += v;
-            sumSq += v * v;
-          }
-
-          const double mean = sum / nRows;
-          double var = 0.0;
-          if (nRows > 1)
-            var = (sumSq - sum * sum / nRows) / (nRows - 1);
-          const double sd = std::sqrt(std::max(0.0, var));
-          const double cv = (mean != 0.0)
-                                ? sd / mean
-                                : std::numeric_limits<double>::quiet_NaN();
-
-          tableStr += m_resultModel->headerData(col, Qt::Horizontal).toString();
-          tableStr += ",";
-          tableStr += QString::number(mean, 'f', 5);
-          tableStr += ",";
-          tableStr += QString::number(sd, 'f', 5);
-          tableStr += ",";
-          tableStr += QString::number(cv, 'f', 5);
-          tableStr += "\n";
-        }
+        tableStr += m_resultModel->headerData(col, Qt::Horizontal).toString();
+        tableStr += ",";
+        tableStr += QString::number(mean, 'f', 5);
+        tableStr += ",";
+        tableStr += QString::number(sd, 'f', 5);
+        tableStr += ",";
+        tableStr += QString::number(cv, 'f', 5);
+        tableStr += "\n";
       }
 
       tableStr += "\n";

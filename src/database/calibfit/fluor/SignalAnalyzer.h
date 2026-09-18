@@ -42,6 +42,7 @@ public:
   // === 查询单峰信息 ===
   double peakIndexBy(PeakType x) const; // 采样点索引
   double peakValueBy(PeakType x) const; // 当前模式下峰值（去本底或 Raw）
+  uint16_t peakRawValueBy(PeakType x) const; // 原始曲线峰顶 Y 值
   double peakResultBy(PeakType x) const;      // 当前模式下峰结果
   uint16_t baselineValueBy(PeakType x) const; // 窗口本底值
 
@@ -49,6 +50,9 @@ public:
   // 最近一次 calcPeaksResult(removeBaseline = false)：返回 Raw 信号
   // 最近一次 calcPeaksResult(removeBaseline = true)：返回去本底信号
   void signalData(uint16_t *&signal, std::size_t &size);
+
+  // 始终返回未去本底的原始信号
+  void rawSignalData(const uint16_t *&signal, std::size_t &size) const;
 
   // 峰个数 & 基线值（最近一次 calcPeaksResult 的 B）
   std::size_t peakNumber() const;

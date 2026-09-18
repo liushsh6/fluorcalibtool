@@ -395,6 +395,11 @@ double SignalAnalyzer::peakValueBy(PeakType x) const {
   return static_cast<double>(w->peakValueRaw);
 }
 
+uint16_t SignalAnalyzer::peakRawValueBy(PeakType x) const {
+  const Window *w = windowBy(x);
+  return w ? w->peakValueRaw : 0;
+}
+
 double SignalAnalyzer::peakResultBy(PeakType x) const {
   const Window *w = windowBy(x);
   if (!w)
@@ -417,6 +422,12 @@ void SignalAnalyzer::signalData(uint16_t *&signal, std::size_t &size) {
   } else {
     signal = m_rawBuffer.data();
   }
+}
+
+void SignalAnalyzer::rawSignalData(const uint16_t *&signal,
+                                   std::size_t &size) const {
+  size = m_rawSize;
+  signal = (m_rawSize > 0) ? m_rawBuffer.data() : nullptr;
 }
 
 std::size_t SignalAnalyzer::peakNumber() const { return m_peakCount; }
