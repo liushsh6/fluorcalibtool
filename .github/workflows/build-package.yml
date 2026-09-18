@@ -1,9 +1,9 @@
 name: Build and package
 
+# Pull requests are reviewed without automatic CI; run this workflow manually when needed.
 on:
   push:
     tags: [ "v*" ]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -46,24 +46,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Cache the pinned vcpkg checkout/bootstrap itself.  The existing
-      # .vcpkg-cache below caches built packages; this avoids cloning and
-      # bootstrapping the vcpkg tool again on every hosted runner.
-      - name: Cache pinned vcpkg tool
-        uses: actions/cache@v4
-        with:
-          path: .tools/vcpkg
-          key: vcpkg-tool-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cmake/PrepareVcpkg.cmake') }}
-
-      # Hosted runners are ephemeral, so Ninja has no previous .obj/.o files.
-      # sccache keeps compiler outputs in the GitHub Actions cache and gives us
-      # incremental-like rebuilds without persisting the fragile CMake build
-      # directory itself.
-      - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.11
-        with:
-          version: "v0.16.0"
-
       # Qt 5 is built from source by vcpkg and needs considerably more space
       # than the default hosted runner leaves available. These SDKs are not
       # used by this project and are safe to remove from the ephemeral runner.
@@ -82,6 +64,15 @@ jobs:
 
           echo "Disk space after cleanup:"
           df -h /
+
+      # Hosted runners are ephemeral, so Ninja has no previous .obj/.o files.
+      # sccache keeps compiler outputs in the GitHub Actions cache and gives us
+      # incremental-like rebuilds without persisting the fragile CMake build
+      # directory itself.
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        with:
+          version: "v0.16.0"
 
       - name: Restore vcpkg binaries
         id: vcpkg-cache
