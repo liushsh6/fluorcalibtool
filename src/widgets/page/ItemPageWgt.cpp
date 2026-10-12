@@ -575,6 +575,12 @@ ItemPageWgt::ValidationResult ItemPageWgt::ensureValidOrPrompt() {
 }
 
 QString ItemPageWgt::firstInvalidMessage() const {
+  if (ui->letBatch->text().trimmed().isEmpty() ||
+      ui->letName->text().trimmed().isEmpty() ||
+      ui->letCode->text().trimmed().isEmpty()) {
+    return tr("试剂批号、项目名称和项目代号不能为空！");
+  }
+
   // 1.样本类型不能重复
   if (hasDuplicateSampType())
     return tr("不能出现重复样本类型！");
