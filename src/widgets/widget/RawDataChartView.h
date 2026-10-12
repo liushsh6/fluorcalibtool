@@ -5,6 +5,8 @@
 #include <QChartView>
 #include <QLineSeries>
 #include <QWidget>
+#include <QPair>
+class QGraphicsSimpleTextItem;
 
 #include "database/po/ItemPo.h"
 #include "settings/SysCfg.h"
@@ -23,7 +25,7 @@ class RawDataChartView : public QWidget {
 public:
   explicit RawDataChartView(QWidget *parent = nullptr);
 
-  // 1) 设置峰区间（X1~X4），用红色虚线隔开
+  // 1) 设置峰区间（C、T1、T2、T3），用红色虚线隔开
   void setPeakVect(PeakPtrVect peakVect);
 
   // 设置采样点数，并同步 X 轴显示范围
@@ -31,7 +33,7 @@ public:
 
   // 2) 追加一条原始数据 + 峰位置（rawSignal: y 值，peakPos: 峰索引）
   void appendRawData(const std::vector<uint16_t> &rawSignal,
-                     const std::vector<uint16_t> &peakPos,
+                     const QVector<QPair<PeakType, uint16_t>> &peakPos,
                      bool removeBaseline = false);
 
   // 4) 设置峰值算法显示效果：0 峰值法(斜线填充)，1/2 面积法(纯红填充)
@@ -65,10 +67,12 @@ private:
 
   QVector<QLineSeries *> m_rangeSeries; // 峰区间红色虚线
   QMap<PeakType, PeakPtr> m_peakMap;
+  QVector<QPair<PeakType, QGraphicsSimpleTextItem *>> m_rangeLabels;
+  void refreshPeakLabels();
 
   struct SerialDat {
     std::vector<uint16_t> rawSignal;
-    std::vector<uint16_t> peakPos;
+    QVector<QPair<PeakType, uint16_t>> peakPos;
     bool removeBaseline = false;
 
     QLineSeries *wave = nullptr;     // 蓝色原始波形

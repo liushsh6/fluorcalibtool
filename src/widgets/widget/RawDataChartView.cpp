@@ -1,4 +1,4 @@
-﻿#include "RawDataChartView.h"
+#include "RawDataChartView.h"
 
 #include <QAbstractAxis>
 #include <QAreaSeries>
@@ -6,6 +6,8 @@
 #include <QColor>
 #include <QCursor>
 #include <QHBoxLayout>
+#include <QGraphicsSimpleTextItem>
+#include "database/show/PoEnumMappings.h"
 #include <QLegend>
 #include <QLegendMarker>
 #include <QPen>
@@ -141,6 +143,8 @@ RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
   m_axisY->setTickCount(9);
 
   m_chartView->setChart(chart);
+  connect(chart, &QChart::plotAreaChanged, this, [this]() { refreshPeakLabels(); });
+  connect(m_axisX, &QValueAxis::rangeChanged, this, [this]() { refreshPeakLabels(); });
   applyChartPalette();
 
   setShowOnlySelectedArea(true);
@@ -150,15 +154,16 @@ void RawDataChartView::applyTheme(ThemeMode theme) {
   m_themeMode = theme;
   applyChartPalette();
   refreshSeriesStyles(); // 主题变更后重刷线条 / 填充颜色
+  refreshPeakLabels();
 }
 
 void RawDataChartView::setPeakVect(PeakPtrVect peakVect) {
-  m_peakMap = {{PeakType::PT_X1, nullptr},
-               {PeakType::PT_X2, nullptr},
-               {PeakType::PT_X3, nullptr},
-               {PeakType::PT_X4, nullptr}};
+  m_peakMap = {{PeakType::PT_C, nullptr},
+               {PeakType::PT_T1, nullptr},
+               {PeakType::PT_T2, nullptr},
+               {PeakType::PT_T3, nullptr}};
   for (auto peak : peakVect) {
-    m_peakMap[peak->m_peakType] = peak;
+    if (peak) m_peakMap[peak->m_peakType] = peak;
   }
   drawPeakRanges();
 }
@@ -168,7 +173,7 @@ void RawDataChartView::setPointCount(int pointCount) {
 }
 
 void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
-                                     const std::vector<uint16_t> &peakPos,
+                                     const QVector<QPair<PeakType, uint16_t>> &peakPos,
                                      bool removeBaseline) {
   if (rawSignal.empty())
     return;
@@ -491,6 +496,8 @@ void RawDataChartView::drawPeakRanges() {
     delete s;
   }
   m_rangeSeries.clear();
+  for (const auto &entry : m_rangeLabels) delete entry.second;
+  m_rangeLabels.clear();
 
   if (!axisX || !axisY)
     return;
@@ -522,8 +529,12 @@ void RawDataChartView::drawPeakRanges() {
 
     makeLine(peak->m_startPos);
     makeLine(peak->m_endPos);
+    auto *label = new QGraphicsSimpleTextItem(EnumMappings::toText(peak->m_peakType), chart);
+    label->setZValue(10);
+    m_rangeLabels.append(qMakePair(peak->m_peakType, label));
   }
 
+  refreshPeakLabels();
   cleanupLegend();
 }
 
@@ -802,12 +813,12 @@ void RawDataChartView::rebuildPeakFills(SerialDat &dat) {
   // 2) 重新生成 fills（完全沿用你 appendRawData 的逻辑）
   const int peakCount = static_cast<int>(peakPos.size());
   for (int i = 0; i < peakCount; ++i) {
-    PeakType t = static_cast<PeakType>(i);
+    const auto t = peakPos[i].first;
     PeakPtr peak = m_peakMap.value(t);
     if (!peak)
       continue;
 
-    const int center = static_cast<int>(peakPos[static_cast<size_t>(i)]);
+    const int center = static_cast<int>(peakPos[i].second);
     if (center < 0 || center >= N)
       continue;
 
@@ -863,5 +874,21 @@ void RawDataChartView::rebuildPeakFills(SerialDat &dat) {
     } else {
       addAreaSegment(left, right, baseForArea);
     }
+  }
+}
+
+void RawDataChartView::refreshPeakLabels() {
+  const auto area = m_chartView->chart()->plotArea();
+  const qreal span = m_axisX->max() - m_axisX->min();
+  for (const auto &entry : m_rangeLabels) {
+    const auto peak = m_peakMap.value(entry.first);
+    auto *label = entry.second;
+    if (!peak || span <= 0 || area.isEmpty()) { label->hide(); continue; }
+    const qreal center = (qreal(peak->m_startPos) + peak->m_endPos) / 2;
+    if (center < m_axisX->min() || center > m_axisX->max()) { label->hide(); continue; }
+    label->show();
+    label->setBrush(paletteForTheme(m_themeMode).axisLabel);
+    const qreal x = area.left() + (center - m_axisX->min()) / span * area.width();
+    label->setPos(x - label->boundingRect().width() / 2, area.top() + 4);
   }
 }

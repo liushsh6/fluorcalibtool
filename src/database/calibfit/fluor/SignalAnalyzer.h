@@ -7,7 +7,7 @@
 
 #include "PoDef.h"
 
-// 最大峰个数（X1~X4）
+// 最大峰个数（C/T1/T2/T3）
 const std::size_t kMaxPeaks = 4;
 // 用于基线估计时可采集的“平坦段”最大数量
 const std::size_t kMaxFlatSamples = 600;
@@ -15,7 +15,7 @@ const std::size_t kMaxFlatSamples = 600;
 const std::size_t kMaxSignalSamples = 2560;
 
 struct PeakInfo {
-  PeakType type;     // X1~X4
+  PeakType type;     // C/T1/T2/T3
   uint32_t startPos; // 起始位（含）
   uint32_t endPos;   // 结束位（含）
   uint32_t number;   // 窗口宽度/取值数量（>=1，建议奇数）
@@ -35,7 +35,7 @@ public:
   // === 计算峰结果 ===
   bool calcPeaksResult(PeakAlgor algo, bool removeBaseline);
 
-  // === 公式计算：Pn <- 指定的三个峰（X1~X4 任意映射） ===
+  // === 公式计算：Pn <- 指定的三个峰（C/T1/T2/T3 任意映射） ===
   double calcFinalResult(PeakType p1, PeakType p2, PeakType p3,
                          FormulaType formulaType) const;
 

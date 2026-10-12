@@ -1,4 +1,4 @@
-﻿#include "CardPageWgt.h"
+#include "CardPageWgt.h"
 
 #include <QBuffer>
 #include <QDir>
@@ -806,7 +806,7 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
     if (m_tempItemPtr->m_subItemPtrVect.size() == 0 ||
         m_tempItemPtr->m_sampTypePtrVect.size() == 0) {
       QMessageBox::warning(this, tr("提示"),
-                           QString(tr("数据存在问题，样本或子项目不存在！")));
+                           QString(tr("数据存在问题，样本或检测项目不存在！")));
       return;
     } else {
       auto rst = QMessageBox::question(

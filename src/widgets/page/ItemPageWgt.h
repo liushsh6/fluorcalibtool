@@ -54,6 +54,7 @@ private:
   void loadSpTyModel(const ItemPtr &ptr);
 
   void adjustPeakCount(int newCount);
+  void refreshProjectTitles();
   void adjustSubItemCount(int newCount);
 
   void doSave();
@@ -82,10 +83,10 @@ private:
   SubItemPtrVect m_delSubItemVect;
   SampTypePtrVect m_delSampTypeVect;
 
-  // 删除子项目&样本类型时，删除内存中的拟合项
+  // 删除检测项目&样本类型时，删除内存中的拟合项
   // FittingPtrVect m_delFittingPtrVect;
 
-  const int m_peakMax = 6;
+  const int m_peakMax = 4;
   const int m_sampTypeMax = 6;
 };
 

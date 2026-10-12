@@ -30,23 +30,24 @@ FormulaCfgWgt::FormulaCfgWgt(QWidget *parent)
   ui->cbbFormulaType->addItem("P1 / P2 / P3",
                               static_cast<int>(FormulaType::P1OverP2OverP3));
 
-  ui->cbbP1->addItem("X1", static_cast<int>(PeakType::PT_X1));
-  ui->cbbP2->addItem("X1", static_cast<int>(PeakType::PT_X1));
-  ui->cbbP3->addItem("X1", static_cast<int>(PeakType::PT_X1));
+  ui->cbbP1->addItem("C", static_cast<int>(PeakType::PT_C));
+  ui->cbbP2->addItem("C", static_cast<int>(PeakType::PT_C));
+  ui->cbbP3->addItem("C", static_cast<int>(PeakType::PT_C));
 
-  ui->cbbP1->addItem("X2", static_cast<int>(PeakType::PT_X2));
-  ui->cbbP2->addItem("X2", static_cast<int>(PeakType::PT_X2));
-  ui->cbbP3->addItem("X2", static_cast<int>(PeakType::PT_X2));
+  ui->cbbP1->addItem("T1", static_cast<int>(PeakType::PT_T1));
+  ui->cbbP2->addItem("T1", static_cast<int>(PeakType::PT_T1));
+  ui->cbbP3->addItem("T1", static_cast<int>(PeakType::PT_T1));
 
-  ui->cbbP1->addItem("X3", static_cast<int>(PeakType::PT_X3));
-  ui->cbbP2->addItem("X3", static_cast<int>(PeakType::PT_X3));
-  ui->cbbP3->addItem("X3", static_cast<int>(PeakType::PT_X3));
+  ui->cbbP1->addItem("T2", static_cast<int>(PeakType::PT_T2));
+  ui->cbbP2->addItem("T2", static_cast<int>(PeakType::PT_T2));
+  ui->cbbP3->addItem("T2", static_cast<int>(PeakType::PT_T2));
 
-  ui->cbbP1->addItem("X4", static_cast<int>(PeakType::PT_X4));
-  ui->cbbP2->addItem("X4", static_cast<int>(PeakType::PT_X4));
-  ui->cbbP3->addItem("X4", static_cast<int>(PeakType::PT_X4));
+  ui->cbbP1->addItem("T3", static_cast<int>(PeakType::PT_T3));
+  ui->cbbP2->addItem("T3", static_cast<int>(PeakType::PT_T3));
+  ui->cbbP3->addItem("T3", static_cast<int>(PeakType::PT_T3));
 
   auto emitCurrentValue = [this]() {
+    updatePreview();
     auto p1 = static_cast<PeakType>(ui->cbbP1->currentData().toInt());
     auto p2 = static_cast<PeakType>(ui->cbbP2->currentData().toInt());
     auto p3 = static_cast<PeakType>(ui->cbbP3->currentData().toInt());
@@ -65,6 +66,7 @@ FormulaCfgWgt::FormulaCfgWgt(QWidget *parent)
           [emitCurrentValue](int) { emitCurrentValue(); });
   connect(ui->cbbP3, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [emitCurrentValue](int) { emitCurrentValue(); });
+  updatePreview();
 }
 
 FormulaCfgWgt::~FormulaCfgWgt() { delete ui; }
@@ -86,6 +88,7 @@ void FormulaCfgWgt::setValue(PeakType p1, PeakType p2, PeakType p3,
   setComboByEnum(ui->cbbP2, static_cast<int>(p2));
   setComboByEnum(ui->cbbP3, static_cast<int>(p3));
   setComboByEnum(ui->cbbFormulaType, static_cast<int>(formulaType));
+  updatePreview();
 }
 
 void FormulaCfgWgt::getValue(PeakType &p1, PeakType &p2, PeakType &p3,
@@ -94,4 +97,12 @@ void FormulaCfgWgt::getValue(PeakType &p1, PeakType &p2, PeakType &p3,
   p2 = (PeakType)ui->cbbP2->currentData().toInt();
   p3 = (PeakType)ui->cbbP3->currentData().toInt();
   formulaType = (FormulaType)ui->cbbFormulaType->currentData().toInt();
+}
+
+void FormulaCfgWgt::updatePreview() {
+  QString expression = ui->cbbFormulaType->currentText();
+  expression.replace(QStringLiteral("P1"), ui->cbbP1->currentText());
+  expression.replace(QStringLiteral("P2"), ui->cbbP2->currentText());
+  expression.replace(QStringLiteral("P3"), ui->cbbP3->currentText());
+  ui->lblPreview->setText(expression);
 }

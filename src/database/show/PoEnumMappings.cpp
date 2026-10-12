@@ -28,13 +28,13 @@ QString EnumMappings::toText(PeakAlgor v) {
 QString EnumMappings::toText(PeakType v) {
   switch (v) {
     case (PeakType)0:
-      return QStringLiteral("X1");  // PT_X1
+      return QStringLiteral("C");  // PT_C
     case (PeakType)1:
-      return QStringLiteral("X2");  // PT_X2
+      return QStringLiteral("T1");  // PT_T1
     case (PeakType)2:
-      return QStringLiteral("X3");  // PT_X3
+      return QStringLiteral("T2");  // PT_T2
     case (PeakType)3:
-      return QStringLiteral("X4");  // PT_X4
+      return QStringLiteral("T3");  // PT_T3
   }
   return QString();
 }

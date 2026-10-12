@@ -43,10 +43,10 @@ public:
 
   bool m_isToTop = false;                      /** 是否冲顶 **/
   quint32 m_topThreshold = 60000;              /** 冲顶阈值 **/
-  PeakType m_topPeakType = PeakType::PT_X1;    /** 冲顶峰值类别 **/
+  PeakType m_topPeakType = PeakType::PT_C;    /** 冲顶峰值类别 **/
   bool m_isToBottom = false;                   /** 是否加样 **/
   quint32 m_bottomThreshold = 100;             /** 加样阈值 **/
-  PeakType m_bottomPeakType = PeakType::PT_X1; /** 加样峰值类别 **/
+  PeakType m_bottomPeakType = PeakType::PT_C; /** 加样峰值类别 **/
 
   /*-------- 关联参数 --------*/
   PeakPtrVect m_peakPtrVect;         /** 峰值列表 1->n **/

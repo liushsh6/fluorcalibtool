@@ -115,7 +115,7 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
          esc(tr("起点")) + "</th><th>" + esc(tr("终点")) + "</th><th>" +
          esc(tr("取值")) + "</th></tr>\n";
     for (const auto &pkPtr : itPtr->m_peakPtrVect) {
-      const QString name = QString("X%1").arg(uint(pkPtr->m_peakType) + 1);
+      const QString name = EnumMappings::toText(pkPtr->m_peakType);
       h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
                      .arg(name)
                      .arg(pkPtr->m_startPos)
@@ -145,7 +145,7 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
     h += "</table>\n<br/>\n";
   }
 
-  // 五、子项目目录
+  // 五、检测项目目录
   if (!itPtr->m_subItemPtrVect.isEmpty()) {
     h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
              .arg(pad(opt.tableCellPadding));
@@ -154,16 +154,16 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
                    .arg(opt.maxColsSubitemDir)
                    .arg(opt.sectionBg)
                    .arg(opt.sectionTextColor)
-                   .arg(esc(tr("五、子项目（共 %1 个）")
+                   .arg(esc(tr("五、检测项目（共 %1 个）")
                                 .arg(itPtr->m_subItemPtrVect.size()))));
     int col = 0;
     h += "<tr>";
     for (int i = 0; i < itPtr->m_subItemPtrVect.size(); ++i) {
       const auto &sitPtr = itPtr->m_subItemPtrVect[i];
-      const QString anchor = QString("T%1").arg(i + 1);
+      const QString anchor = QString("project%1").arg(i + 1);
       h += QString("<td><a href=\"#%1\">%2</a></td>")
                .arg(anchor,
-                    esc(QString("T%1 · %2").arg(i + 1).arg(sitPtr->m_name)));
+                    esc(sitPtr->m_name.trimmed().isEmpty() ? tr("项目%1").arg(i + 1) : sitPtr->m_name));
       if (++col == opt.maxColsSubitemDir &&
           i + 1 < itPtr->m_subItemPtrVect.size()) {
         h += "</tr><tr>";
@@ -180,18 +180,16 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
     h += "</table>\n<br/>\n";
   }
 
-  // 五·子项目详情
+  // 五·检测项目详情
   for (int i = 0; i < itPtr->m_subItemPtrVect.size(); ++i) {
     const auto sitPtr = itPtr->m_subItemPtrVect[i];
-    const QString anchor = QString("T%1").arg(i + 1);
+    const QString anchor = QString("project%1").arg(i + 1);
 
     h += QString("<a name=\"%1\"></a>\n").arg(anchor);
     h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
              .arg(pad(opt.tableCellPadding));
     h += trrow(QString("<td colspan=\"8\" bgcolor=\"%1\"><b>%2</b></td>")
-                   .arg(opt.sectionBg, esc(tr("%1 · %2")
-                                               .arg(QString("T%1").arg(i + 1))
-                                               .arg(sitPtr->m_name))));
+                   .arg(opt.sectionBg, esc(sitPtr->m_name.trimmed().isEmpty() ? tr("项目%1").arg(i + 1) : sitPtr->m_name)));
 
     QString r;
     r += kv(tr("名称"), sitPtr->m_name, 8, 12);

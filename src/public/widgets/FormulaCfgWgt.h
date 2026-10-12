@@ -26,6 +26,7 @@ signals:
                    FormulaType formulaType);
 
 private:
+  void updatePreview();
   Ui::FormulaCfgWgt *ui;
 };
 

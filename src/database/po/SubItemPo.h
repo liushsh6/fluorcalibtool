@@ -26,9 +26,9 @@ public:
   QString m_unit;          /** 单位 **/
   quint32 m_decimal = 2;   /** 小数位数 **/
 
-  PeakType m_p1 = PeakType::PT_X1; /** P1映射关系 **/
-  PeakType m_p2 = PeakType::PT_X2; /** P2映射关系 **/
-  PeakType m_p3 = PeakType::PT_X3; /** P3映射关系 **/
+  PeakType m_p1 = PeakType::PT_C; /** P1映射关系 **/
+  PeakType m_p2 = PeakType::PT_T1; /** P2映射关系 **/
+  PeakType m_p3 = PeakType::PT_T2; /** P3映射关系 **/
   FormulaType m_formulaType = FormulaType::P1OverP2; /** 幅值计算公式 **/
 
   ItemPtr m_itemPtr;           /** 所属项目组 **/

@@ -1,4 +1,4 @@
-﻿#include "ItemPageWgt.h"
+#include "ItemPageWgt.h"
 
 #include <QMessageBox>
 #include <QProxyStyle>
@@ -34,8 +34,14 @@ void ItemPageWgt::onEnter(EPageModel) {
 
   QSignalBlocker blocker(this);
 
+  std::sort(ptr->m_peakPtrVect.begin(), ptr->m_peakPtrVect.end(),
+      [](const PeakPtr &a, const PeakPtr &b) { return a && (!b || a->m_peakType < b->m_peakType); });
+
   // 基本参数 &测试参数
   this->loadItemToUi(ptr);
+
+  const QSignalBlocker peakCountBlocker(ui->cbbPeakSize);
+  const QSignalBlocker projectCountBlocker(ui->cbbSubItemSize);
 
   // 峰值信息
   const auto &peaks = ptr->m_peakPtrVect;
@@ -43,7 +49,7 @@ void ItemPageWgt::onEnter(EPageModel) {
   this->adjustPeakCount(peaks.size());
   // this->on_cbbPeakSize_currentIndexChanged(peaks.size() - 2);
 
-  // 子项目信息
+  // 检测项目信息
   const auto &subs = ptr->m_subItemPtrVect;
   ui->cbbSubItemSize->setCurrentIndex(subs.size() - 1);
   this->adjustSubItemCount(subs.size());
@@ -52,6 +58,8 @@ void ItemPageWgt::onEnter(EPageModel) {
   for (int i = 0; i < m_subItemWgtVect.size() && i < subs.size(); ++i) {
     m_subItemWgtVect[i]->setSubItemPtr(subs.at(i));
   }
+
+  refreshProjectTitles();
 
   // 检查数据库数据合法性
   if (ptr->m_subItemPtrVect.size() == 0 || ptr->m_sampTypePtrVect.size() == 0) {
@@ -311,6 +319,8 @@ void ItemPageWgt::bindUiToItem() {
 
 void ItemPageWgt::loadItemToUi(const ItemPtr &p) {
   QSignalBlocker blocker(this);
+  QSignalBlocker topBlocker(ui->cbbTopType);
+  QSignalBlocker bottomBlocker(ui->cbbBottomType);
 
   ui->cbbDevType->setCurrentIndex(static_cast<int>(p->m_deviceType));
   ui->letCode->setText(p->m_code);
@@ -382,7 +392,7 @@ void ItemPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
 }
 
 void ItemPageWgt::initUi() {
-  // 圆角子项目
+  // 圆角检测项目
   // ui->listViewSamp->setItemDelegate(new RoundedItemDelegate());
   ui->listViewSamp->viewport()->setMouseTracking(true);
 
@@ -405,25 +415,24 @@ void ItemPageWgt::initUi() {
   connect(m_subItemWgtVect[2], &SubItemWgt::valueChange, this,
           &ItemPageWgt::setValueChange);
 
-  // ui->tabWidget->addTab(m_subItemWgtVect[0], tr("T1"));
-  // ui->tabWidget->addTab(m_subItemWgtVect[1], tr("T2"));
-  // ui->tabWidget->addTab(m_subItemWgtVect[2], tr("T3"));
+  for (auto *widget : m_subItemWgtVect)
+    connect(widget, &SubItemWgt::valueChange, this, &ItemPageWgt::refreshProjectTitles);
 }
 
 void ItemPageWgt::initTable() {
   m_peakModel = new QStandardItemModel(m_peakMax, 3, this);
-  m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
-  m_peakModel->setHeaderData(1, Qt::Vertical, QString("X2"));
-  m_peakModel->setHeaderData(2, Qt::Vertical, QString("X3"));
-  m_peakModel->setHeaderData(3, Qt::Vertical, QString("X4"));
+  m_peakModel->setHeaderData(0, Qt::Vertical, QStringLiteral("C"));
+  m_peakModel->setHeaderData(1, Qt::Vertical, QStringLiteral("T1"));
+  m_peakModel->setHeaderData(2, Qt::Vertical, QStringLiteral("T2"));
+  m_peakModel->setHeaderData(3, Qt::Vertical, QStringLiteral("T3"));
 
-  m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_X1,
+  m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_C,
                              Qt::UserRole);
-  m_peakModel->setHeaderData(1, Qt::Vertical, (int)PeakType::PT_X2,
+  m_peakModel->setHeaderData(1, Qt::Vertical, (int)PeakType::PT_T1,
                              Qt::UserRole);
-  m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_X3,
+  m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_T2,
                              Qt::UserRole);
-  m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_X4,
+  m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_T3,
                              Qt::UserRole);
 
   m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起点"));
@@ -491,9 +500,9 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
 
   ui->tabWidget->clear();
   for (int i = 0; i < newCount && i < m_subItemWgtVect.size(); ++i) {
-    ui->tabWidget->addTab(m_subItemWgtVect[i],
-                          QStringLiteral("T%1").arg(i + 1));
+    ui->tabWidget->addTab(m_subItemWgtVect[i], QString());
   }
+  refreshProjectTitles();
 }
 
 void ItemPageWgt::doSave() {
@@ -596,9 +605,9 @@ QString ItemPageWgt::firstInvalidMessage() const {
   if (hasSampItemName())
     return tr("注意项目名称、项目代号和试剂批号！！");
 
-  // 4.子项目区间终点必须大于起点！
+  // 4.检测项目区间终点必须大于起点！
   if (hasInvalidItemRange())
-    return tr("子项目区间终点必须大于起点！");
+    return tr("检测项目区间终点必须大于起点！");
 
   return QString();
 }
@@ -782,4 +791,13 @@ void ItemPageWgt::on_btnDelSt_clicked() {
 
   ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
   this->setValueChange();
+}
+
+void ItemPageWgt::refreshProjectTitles() {
+  const auto item = DataSrv::instance().itemPtr();
+  if (!item) return;
+  for (int i = 0; i < ui->tabWidget->count() && i < item->m_subItemPtrVect.size(); ++i) {
+    const QString name = item->m_subItemPtrVect[i]->m_name.trimmed();
+    ui->tabWidget->setTabText(i, name.isEmpty() ? tr("项目%1").arg(i + 1) : name);
+  }
 }

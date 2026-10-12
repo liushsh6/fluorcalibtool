@@ -18,10 +18,10 @@ enum class PeakAlgor : uint32_t {
 
 // 峰值类别
 enum class PeakType : uint32_t {
-  PT_X1 = 0, // X1
-  PT_X2 = 1, // X2
-  PT_X3 = 2, // X3
-  PT_X4 = 3  // X4
+  PT_C = 0,  // C
+  PT_T1 = 1, // T1
+  PT_T2 = 2, // T2
+  PT_T3 = 3  // T3
 };
 
 // 样本类型

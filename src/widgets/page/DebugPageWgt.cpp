@@ -182,15 +182,15 @@ void DebugPageWgt::loadConfig() {
     }
 
     if (m_formulaModel->rowCount() == 0) {
-      // 缺省：P1/P2（X1,X2, X3）
+      // 缺省：P1/P2（C,T1,T2）
       auto mk = [](QVariant v) {
         auto *it = new QStandardItem();
         it->setData(v, Qt::EditRole);
         return it;
       };
       QList<QStandardItem *> row;
-      row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_X1))
-          << mk(int(PeakType::PT_X2)) << mk(int(PeakType::PT_X3));
+      row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_C))
+          << mk(int(PeakType::PT_T1)) << mk(int(PeakType::PT_T2));
       m_formulaModel->appendRow(row);
     }
 
@@ -446,9 +446,9 @@ bool DebugPageWgt::computeSignalRow(const std::vector<uint16_t> &raw,
   row.displaySignal.assign(signal, signal + signalSize);
 
   row.peakPos.reserve(m_peakVect.size());
-  for (int i = 0; i < m_peakVect.size(); ++i) {
-    row.peakPos.push_back(
-        static_cast<quint16>(m_analyzer.peakIndexBy(static_cast<PeakType>(i))));
+  for (const auto &peak : m_peakVect) {
+    if (peak) row.peakPos.append(qMakePair(peak->m_peakType,
+        static_cast<quint16>(m_analyzer.peakIndexBy(peak->m_peakType))));
   }
 
   row.resultCells << QString::number(
@@ -727,12 +727,12 @@ void DebugPageWgt::initFormula() {
   ui->tableViewFormula->setItemDelegateForColumn(
       0, new ComboBoxDelegate(fMap, this));
 
-  // P1/P2/P3 下拉（X1~X4）
+  // P1/P2/P3 下拉（C/T1/T2/T3）
   QMap<QVariant, QString> pMap;
-  pMap[int(PeakType::PT_X1)] = "X1";
-  pMap[int(PeakType::PT_X2)] = "X2";
-  pMap[int(PeakType::PT_X3)] = "X3";
-  pMap[int(PeakType::PT_X4)] = "X4";
+  pMap[int(PeakType::PT_C)] = "C";
+  pMap[int(PeakType::PT_T1)] = "T1";
+  pMap[int(PeakType::PT_T2)] = "T2";
+  pMap[int(PeakType::PT_T3)] = "T3";
   auto *pDel = new ComboBoxDelegate(pMap, this);
   ui->tableViewFormula->setItemDelegateForColumn(1, pDel);
   ui->tableViewFormula->setItemDelegateForColumn(2, pDel);
@@ -774,8 +774,8 @@ void DebugPageWgt::initFormula() {
       return it;
     };
     QList<QStandardItem *> row;
-    row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_X1))
-        << mk(int(PeakType::PT_X2)) << mk(int(PeakType::PT_X3));
+    row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_C))
+        << mk(int(PeakType::PT_T1)) << mk(int(PeakType::PT_T2));
     m_formulaModel->appendRow(row);
   }
   ensureFormulaRowConstraints();
@@ -803,18 +803,18 @@ void DebugPageWgt::on_btnTest_clicked() {
 
 void DebugPageWgt::initPeak() {
   m_peakModel = new QStandardItemModel(kMaxUiPeaks, 3, this);
-  m_peakModel->setHeaderData(0, Qt::Vertical, QString("X1"));
-  m_peakModel->setHeaderData(1, Qt::Vertical, QString("X2"));
-  m_peakModel->setHeaderData(2, Qt::Vertical, QString("X3"));
-  m_peakModel->setHeaderData(3, Qt::Vertical, QString("X4"));
+  m_peakModel->setHeaderData(0, Qt::Vertical, QString("C"));
+  m_peakModel->setHeaderData(1, Qt::Vertical, QString("T1"));
+  m_peakModel->setHeaderData(2, Qt::Vertical, QString("T2"));
+  m_peakModel->setHeaderData(3, Qt::Vertical, QString("T3"));
 
-  m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_X1,
+  m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_C,
                              Qt::UserRole);
-  m_peakModel->setHeaderData(1, Qt::Vertical, (int)PeakType::PT_X2,
+  m_peakModel->setHeaderData(1, Qt::Vertical, (int)PeakType::PT_T1,
                              Qt::UserRole);
-  m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_X3,
+  m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_T2,
                              Qt::UserRole);
-  m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_X4,
+  m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_T3,
                              Qt::UserRole);
 
   m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起点"));
@@ -1052,8 +1052,8 @@ void DebugPageWgt::on_btnAddFormula_clicked() {
     return it;
   };
   QList<QStandardItem *> rowItems;
-  rowItems << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_X1))
-           << mk(int(PeakType::PT_X2)) << mk(int(PeakType::PT_X3));
+  rowItems << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_C))
+           << mk(int(PeakType::PT_T1)) << mk(int(PeakType::PT_T2));
 
   m_formulaModel->insertRow(insertRow, rowItems);
 
@@ -1115,8 +1115,8 @@ void DebugPageWgt::ensureFormulaRowConstraints() {
       return it;
     };
     QList<QStandardItem *> row;
-    row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_X1))
-        << mk(int(PeakType::PT_X2)) << mk(int(PeakType::PT_X3));
+    row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_C))
+        << mk(int(PeakType::PT_T1)) << mk(int(PeakType::PT_T2));
     m_formulaModel->appendRow(row);
   } else if (rows > 16) {
     m_formulaModel->removeRows(16, rows - 16);
@@ -1170,16 +1170,16 @@ QString DebugPageWgt::formulaExpr(FormulaType t) const {
 
 QString DebugPageWgt::peakShortName(PeakType p) const {
   switch (p) {
-  case PeakType::PT_X1:
-    return "X1";
-  case PeakType::PT_X2:
-    return "X2";
-  case PeakType::PT_X3:
-    return "X3";
-  case PeakType::PT_X4:
-    return "X4";
+  case PeakType::PT_C:
+    return "C";
+  case PeakType::PT_T1:
+    return "T1";
+  case PeakType::PT_T2:
+    return "T2";
+  case PeakType::PT_T3:
+    return "T3";
   default:
-    return "X?";
+    return "?";
   }
 }
 
@@ -1188,7 +1188,7 @@ QString DebugPageWgt::formulaExprMapped(const FormulaCfg &fc) const {
   s.replace("P1", peakShortName(fc.p1));
   s.replace("P2", peakShortName(fc.p2));
   s.replace("P3", peakShortName(fc.p3));
-  return s; // 例如 "X1/(X2+X3)"
+  return s; // 例如 "C/(T1+T2)"
 }
 
 void DebugPageWgt::updateResultHeaderLabel(int row, const QString &label,
@@ -1255,9 +1255,9 @@ void DebugPageWgt::onFormulaRowsChanged() {
         m_formulaModel->setData(idx, v, Qt::EditRole);
     };
     setIfInvalid(0, int(FormulaType::P1OverP2));
-    setIfInvalid(1, int(PeakType::PT_X1));
-    setIfInvalid(2, int(PeakType::PT_X2));
-    setIfInvalid(3, int(PeakType::PT_X3));
+    setIfInvalid(1, int(PeakType::PT_C));
+    setIfInvalid(2, int(PeakType::PT_T1));
+    setIfInvalid(3, int(PeakType::PT_T2));
   }
   syncModelsToFormula();
   rebuildCurrentDeviceView();
@@ -1318,4 +1318,13 @@ bool DebugPageWgt::hasPeakRangeOutsidePointCount(int pointCount) const {
     }
   }
   return false;
+}
+
+void DebugPageWgt::on_btnEditFormula_clicked() {
+  auto index = ui->tableViewFormula->currentIndex();
+  if (!index.isValid() && m_formulaModel->rowCount() > 0)
+    index = m_formulaModel->index(0, 0);
+  if (!index.isValid()) return;
+  ui->tableViewFormula->setCurrentIndex(index);
+  ui->tableViewFormula->edit(index);
 }

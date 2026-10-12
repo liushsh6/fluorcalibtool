@@ -268,22 +268,22 @@
           </property>
           <item>
            <property name="text">
-            <string notr="true">X1</string>
+            <string notr="true">C</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string notr="true">X2</string>
+            <string notr="true">T1</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string notr="true">X3</string>
+            <string notr="true">T2</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string notr="true">X4</string>
+            <string notr="true">T3</string>
            </property>
           </item>
          </widget>
@@ -339,22 +339,22 @@
           </property>
           <item>
            <property name="text">
-            <string notr="true">X1</string>
+            <string notr="true">C</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string notr="true">X2</string>
+            <string notr="true">T1</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string notr="true">X3</string>
+            <string notr="true">T2</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string notr="true">X4</string>
+            <string notr="true">T3</string>
            </property>
           </item>
          </widget>
@@ -496,7 +496,7 @@
    <item row="1" column="1" colspan="2">
     <widget class="QGroupBox" name="groupBox_4">
      <property name="title">
-      <string>子项目配置</string>
+      <string>检测项目配置</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
       <item row="0" column="3">
@@ -547,14 +547,14 @@
       <item row="0" column="0">
        <widget class="QLabel" name="label_10">
         <property name="text">
-         <string>子项目个数：</string>
+         <string>检测项目个数：</string>
         </property>
        </widget>
       </item>
       <item row="0" column="2">
        <widget class="QLabel" name="label_13">
         <property name="text">
-         <string>减少子项目数量后，会把该子项目关联的数据全部删除</string>
+         <string>减少检测项目数量后，会把该检测项目关联的数据全部删除</string>
         </property>
        </widget>
       </item>

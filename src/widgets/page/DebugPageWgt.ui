@@ -168,7 +168,7 @@
             <string>公式设置</string>
            </attribute>
            <layout class="QGridLayout" name="gridLayout_6">
-            <item row="0" column="0" colspan="2">
+            <item row="0" column="0" colspan="3">
              <widget class="QTableView" name="tableViewFormula"/>
             </item>
             <item row="1" column="0">
@@ -183,6 +183,11 @@
               <property name="text">
                <string>删除尾行</string>
               </property>
+             </widget>
+            </item>
+            <item row="1" column="2">
+             <widget class="QPushButton" name="btnEditFormula">
+              <property name="text"><string>编辑公式</string></property>
              </widget>
             </item>
            </layout>

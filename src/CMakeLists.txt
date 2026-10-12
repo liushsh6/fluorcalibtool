@@ -236,7 +236,9 @@ set_source_files_properties("${APP_ICON}" PROPERTIES
     MACOSX_PACKAGE_LOCATION "Resources"
 )
 
-add_executable(${TARGET_NAME}
+list(REMOVE_ITEM SRCS app/main.cpp)
+set(APP_CORE_TARGET "${TARGET_NAME}Core")
+add_library(${APP_CORE_TARGET} OBJECT
     ${SRCS}
     ${HDRS}
     ${UIS}
@@ -249,6 +251,9 @@ add_executable(${TARGET_NAME}
     ${PROTO_HDRS}
     ${APP_ICON}
 )
+
+add_executable(${TARGET_NAME} app/main.cpp ${APP_ICON})
+target_link_libraries(${TARGET_NAME} PRIVATE ${APP_CORE_TARGET})
 
 if(BUILD_TESTING)
     add_test(
@@ -307,7 +312,7 @@ if(UNIX AND NOT APPLE)
     )
 endif()
 
-add_dependencies(${TARGET_NAME} translations)
+add_dependencies(${APP_CORE_TARGET} translations)
 
 # Windows 资源文件（等价 qmake: RC_FILE += app.rc）
 if(WIN32)
@@ -316,7 +321,7 @@ if(WIN32)
 endif()
 
 # ======= 包含路径 =======
-target_include_directories(${TARGET_NAME} PRIVATE
+target_include_directories(${APP_CORE_TARGET} PUBLIC
     # project sources, generated protobuf headers and base45
     ${PROJECT_SOURCE_DIR}/src/public/utils/base45
     ${PROJECT_SOURCE_DIR}/src
@@ -329,7 +334,7 @@ target_include_directories(${TARGET_NAME} PRIVATE
 )
 
 # ======= 宏定义=======
-target_compile_definitions(${TARGET_NAME} PRIVATE
+target_compile_definitions(${APP_CORE_TARGET} PUBLIC
     _QX_ENABLE_SQLITE_FOREIGN_KEYS_ON
     _BUILDING
     EIGEN_MPL2_ONLY
@@ -340,12 +345,12 @@ target_compile_definitions(${TARGET_NAME} PRIVATE
 )
 
 if(MSVC)
-    target_compile_options(${TARGET_NAME} PRIVATE /utf-8)
-    target_compile_definitions(${TARGET_NAME} PRIVATE UNICODE _UNICODE)
+    target_compile_options(${APP_CORE_TARGET} PUBLIC /utf-8)
+    target_compile_definitions(${APP_CORE_TARGET} PUBLIC UNICODE _UNICODE)
 endif()
 
 # ======= 链接 Qt 模块 =======
-target_link_libraries(${TARGET_NAME} PRIVATE
+target_link_libraries(${APP_CORE_TARGET} PUBLIC
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets
@@ -371,7 +376,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 # ======= 预编译头（等价 qmake PRECOMPILED_HEADER）=======
 # 仅当文件存在时启用
 if(EXISTS "${PROJECT_SOURCE_DIR}/src/database/base/precompiled.h")
-    target_precompile_headers(${TARGET_NAME} PRIVATE
+    target_precompile_headers(${APP_CORE_TARGET} PRIVATE
         $<$<COMPILE_LANGUAGE:CXX>:database/base/precompiled.h>)
 endif()
 

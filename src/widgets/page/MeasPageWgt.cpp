@@ -99,13 +99,16 @@ void MeasPageWgt::onEnter(EPageModel) {
     ui->tableViewResult->setColumnHidden(i, i >= subCount);
     ui->tableViewStatis->setRowHidden(i, i >= subCount);
   }
-  resultLabels << QStringLiteral("X1") << QStringLiteral("X2")
-               << QStringLiteral("X3") << QStringLiteral("X4");
+  for (int i = 0; i < kMaxUiPeaks; ++i)
+    resultLabels << tr("%1 信号值").arg(EnumMappings::toText(static_cast<PeakType>(i)));
   m_resultModel->setHorizontalHeaderLabels(resultLabels);
   m_statisModel->setVerticalHeaderLabels(resultLabels);
   for (int i = kPeakResultOffset; i < kResultColumnCount; ++i) {
-    ui->tableViewResult->setColumnHidden(i, false);
-    ui->tableViewStatis->setRowHidden(i, false);
+    const auto type = static_cast<PeakType>(i - kPeakResultOffset);
+    const bool configured = std::any_of(ptr->m_peakPtrVect.begin(), ptr->m_peakPtrVect.end(),
+        [type](const PeakPtr &peak) { return peak && peak->m_peakType == type; });
+    ui->tableViewResult->setColumnHidden(i, !configured);
+    ui->tableViewStatis->setRowHidden(i, !configured);
   }
 
   ui->listSlobIndex->blockSignals(true);
@@ -389,9 +392,9 @@ void MeasPageWgt::initModel() {
   m_statisModel = new QStandardItemModel(kResultColumnCount, 3, this);
 
   m_resultModel->setHorizontalHeaderLabels(
-      {"--", "--", "--", "X1", "X2", "X3", "X4"});
+      {"--", "--", "--", "C", "T1", "T2", "T3"});
   m_statisModel->setVerticalHeaderLabels(
-      {"--", "--", "--", "X1", "X2", "X3", "X4"});
+      {"--", "--", "--", "C", "T1", "T2", "T3"});
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 
@@ -461,7 +464,7 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
   if (!m_signalAnalyzer.calcPeaksResult(algor, removeBL))
     return;
 
-  // 4) 计算“最终结果 + X1~X4”
+  // 4) 计算“最终结果 + C/T1/T2/T3”
   std::array<double, kResultColumnCount> results{};
   const int subCount =
       std::min(kMaxDisplaySubItems, itemPtr->m_subItemPtrVect.size());
@@ -471,13 +474,13 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
         ptr->m_p1, ptr->m_p2, ptr->m_p3, ptr->m_formulaType);
   }
 
-  results[kPeakResultOffset] = m_signalAnalyzer.peakResultBy(PeakType::PT_X1);
+  results[kPeakResultOffset] = m_signalAnalyzer.peakResultBy(PeakType::PT_C);
   results[kPeakResultOffset + 1] =
-      m_signalAnalyzer.peakResultBy(PeakType::PT_X2);
+      m_signalAnalyzer.peakResultBy(PeakType::PT_T1);
   results[kPeakResultOffset + 2] =
-      m_signalAnalyzer.peakResultBy(PeakType::PT_X3);
+      m_signalAnalyzer.peakResultBy(PeakType::PT_T2);
   results[kPeakResultOffset + 3] =
-      m_signalAnalyzer.peakResultBy(PeakType::PT_X4);
+      m_signalAnalyzer.peakResultBy(PeakType::PT_T3);
 
   // 6) 取回“用于显示的信号”（是否去本底由 itemPtr->m_isRemoveBase 控制）
   uint16_t *signalPtr = nullptr;
@@ -501,7 +504,7 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
     m_dataModel->setColumnCount(dataItems.size());
   m_dataModel->appendRow(dataItems);
 
-  // ---- 结果表：第0列=最终结果，其后 X1..X4 ----
+  // ---- 结果表：第0列=最终结果，其后 C/T1/T2/T3 ----
   QList<QStandardItem *> resultItems;
   resultItems.reserve(kResultColumnCount);
   for (int c = 0; c < kResultColumnCount; ++c) {
@@ -513,15 +516,15 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
   m_resultModel->appendRow(resultItems);
 
   // ---- 曲线 + 峰位置（按照 Item 的峰配置顺序）----
-  std::vector<quint16> peakPosVect;
+  QVector<QPair<PeakType, quint16>> peakPosVect;
   peakPosVect.reserve(
       std::min<int>(itemPtr->m_peakPtrVect.size(), kMaxUiPeaks));
   for (const auto &p : itemPtr->m_peakPtrVect) {
     if (p.isNull())
       continue;
     const auto t = p->m_peakType;
-    peakPosVect.push_back(
-        static_cast<quint16>(m_signalAnalyzer.peakIndexBy(t)));
+    peakPosVect.append(qMakePair(t,
+        static_cast<quint16>(m_signalAnalyzer.peakIndexBy(t))));
     if (peakPosVect.size() >= kMaxUiPeaks)
       break;
   }
@@ -738,7 +741,7 @@ void MeasPageWgt::on_btnExport_clicked() {
     exportResultLabels
         << m_resultModel->headerData(col, Qt::Horizontal).toString();
 
-  // P1~P4 表示对应 X1~X4 峰在“未去本底原始曲线”上的峰顶 Y 值。
+  // C/T1/T2/T3 原始峰高来自“未去本底原始曲线”上的峰顶 Y 值。
   // 只导出项目实际配置过的峰。
   std::array<bool, kMaxUiPeaks> configuredPeaks{};
   for (const auto &peak : ptr->m_peakPtrVect) {
@@ -752,7 +755,7 @@ void MeasPageWgt::on_btnExport_clicked() {
   QStringList rawPeakLabels;
   for (int i = 0; i < kMaxUiPeaks; ++i) {
     if (configuredPeaks[static_cast<std::size_t>(i)])
-      rawPeakLabels << QStringLiteral("P%1").arg(i + 1);
+      rawPeakLabels << tr("%1 原始峰高").arg(EnumMappings::toText(static_cast<PeakType>(i)));
   }
 
   auto makeSignalRow = [](int serialNumber, const uint16_t *signal,
@@ -831,13 +834,13 @@ void MeasPageWgt::on_btnExport_clicked() {
           oneRow[siIdx] = analyzer.calcFinalResult(
               siPtr->m_p1, siPtr->m_p2, siPtr->m_p3, siPtr->m_formulaType);
         }
-        oneRow[kPeakResultOffset] = analyzer.peakResultBy(PeakType::PT_X1);
+        oneRow[kPeakResultOffset] = analyzer.peakResultBy(PeakType::PT_C);
         oneRow[kPeakResultOffset + 1] =
-            analyzer.peakResultBy(PeakType::PT_X2);
+            analyzer.peakResultBy(PeakType::PT_T1);
         oneRow[kPeakResultOffset + 2] =
-            analyzer.peakResultBy(PeakType::PT_X3);
+            analyzer.peakResultBy(PeakType::PT_T2);
         oneRow[kPeakResultOffset + 3] =
-            analyzer.peakResultBy(PeakType::PT_X4);
+            analyzer.peakResultBy(PeakType::PT_T3);
 
         std::array<uint16_t, kMaxUiPeaks> rawPeaks{};
         for (int i = 0; i < kMaxUiPeaks; ++i) {

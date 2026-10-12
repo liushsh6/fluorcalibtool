@@ -51,14 +51,14 @@ private:
   // —— 计算/模型同步 ——
   struct FormulaCfg {
     FormulaType type = FormulaType::P1OverP2;
-    PeakType p1 = PeakType::PT_X1;
-    PeakType p2 = PeakType::PT_X2;
-    PeakType p3 = PeakType::PT_X3;
+    PeakType p1 = PeakType::PT_C;
+    PeakType p2 = PeakType::PT_T1;
+    PeakType p3 = PeakType::PT_T2;
   };
 
   struct ComputedSignalRow {
     std::vector<uint16_t> displaySignal;
-    std::vector<uint16_t> peakPos;
+    QVector<QPair<PeakType, uint16_t>> peakPos;
     QStringList resultCells;
   };
 
@@ -112,6 +112,7 @@ private slots:
   void on_btnDelRows_clicked();
   void on_btnClearAll_clicked();
   void on_btnAddFormula_clicked();
+  void on_btnEditFormula_clicked();
   void on_btnRmvFormula_clicked();
   void on_btnExport_clicked();
   void on_cbbCalcType_currentIndexChanged(int index);
