@@ -10,8 +10,9 @@
 #include <cstdint>
 #include <vector>
 
-#include "database/po/PeakPo.h"
 #include "database/calibfit/fluor/SignalAnalyzer.h"
+#include "database/po/PeakPo.h"
+#include "middle/service/SignalExport.h"
 #include "public/network/DeviceServer.h"
 #include "widgets/widget/IPageWidget.h"
 
@@ -37,6 +38,7 @@ public:
   void save() override;
   void applyTheme(ThemeMode theme) override;
   bool confirmCloseWithCachedData();
+  bool exportData(const QString &directory, QString *errorMessage = nullptr);
 
 private:
   // —— 生命周期内私有流程 ——
@@ -57,9 +59,9 @@ private:
   };
 
   struct ComputedSignalRow {
-    std::vector<uint16_t> displaySignal;
-    QVector<QPair<PeakType, uint16_t>> peakPos;
-    QStringList resultCells;
+    SignalAnalysis analysis;
+    QVector<SignalExport::Formula> formulas;
+    QVector<double> resultCells;
   };
 
   struct DeviceRawData {

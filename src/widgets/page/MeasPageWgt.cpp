@@ -1,4 +1,4 @@
-﻿#include "MeasPageWgt.h"
+#include "MeasPageWgt.h"
 
 #include <QFileDialog>
 #include <QHeaderView>
@@ -140,7 +140,6 @@ void MeasPageWgt::onEnter(EPageModel) {
   ui->chartWgt->setPointCount(static_cast<int>(ptr->m_collectingPoints));
   ui->chartWgt->setPeakVect(ptr->m_peakPtrVect);
   ui->chartWgt->setPeakAlgor(static_cast<int>(ptr->m_peakAlgor));
-  // m_signalAnalyzer.setPeakWindows(buildPeakWindows(ptr->m_peakPtrVect));
   this->onSwitchRawData();
 }
 
@@ -230,7 +229,6 @@ void MeasPageWgt::onSwitchRawData() {
   // 移除老的数据
   m_dataModel->removeRows(0, m_dataModel->rowCount());
   m_resultModel->removeRows(0, m_resultModel->rowCount());
-  // m_statisModel->removeRows(0, m_statisModel->rowCount());
   ui->chartWgt->removeAllRawData();
 
   // 设置新的数据
@@ -243,6 +241,7 @@ void MeasPageWgt::onSwitchRawData() {
     if (showAll || rdPtr->m_solubIdx == solubIdx)
       this->appendRawData(rdPtr->m_rawData, i);
   }
+  on_btnCalcResult_clicked();
 }
 void MeasPageWgt::onSelectModel(const QItemSelection &selected,
                                 const QItemSelection &deselected) {
@@ -363,6 +362,7 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   if (ui->listSlobIndex->currentRow() == kAllSolubRow ||
       rdPtr->m_solubIdx == ui->listSlobIndex->currentRow() - 1) {
     this->appendRawData(rdPtr->m_rawData, rawDataVect.size() - 1);
+    on_btnCalcResult_clicked();
   }
 
   m_runTimes++;
@@ -401,7 +401,13 @@ void MeasPageWgt::initModel() {
   ui->tableViewStatis->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 
+  for (int i = 0; i < m_dataModel->columnCount(); ++i)
+    m_dataModel->setHeaderData(i, Qt::Horizontal, QString::number(i));
   ui->tableViewData->setModel(m_dataModel);
+  ui->tableViewData->setToolTip(tr("未处理的原始采样信号。"));
+  for (auto *table :
+       {ui->tableViewData, ui->tableViewResult, ui->tableViewStatis})
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   ui->tableViewResult->setModel(m_resultModel);
   ui->tableViewStatis->setModel(m_statisModel);
 
@@ -437,98 +443,99 @@ void MeasPageWgt::initModel() {
   });
 }
 
+SignalExport::Record MeasPageWgt::computeRawData(const QByteArray &rawData,
+                                                 const QString &id,
+                                                 const QString &group) {
+  SignalExport::Record record;
+  record.id = id;
+  record.group = group;
+  const auto item = DataSrv::instance().itemPtr();
+  if (!item) {
+    record.signal.error = "missing_item";
+    return record;
+  }
+  setAnalyzerPeakInfoFromItem(m_signalAnalyzer, item);
+  record.inputBytes = rawData.size() > 4 ? rawData.mid(4) : QByteArray();
+  if (m_signalAnalyzer.findPeaksPos(
+          reinterpret_cast<const uint8_t *>(record.inputBytes.constData()),
+          static_cast<std::size_t>(record.inputBytes.size())))
+    m_signalAnalyzer.calcPeaksResult(item->m_peakAlgor, item->m_isRemoveBase);
+  record.signal = m_signalAnalyzer.analysis();
+  if (!record.signal.complete) {
+    record.signal.algorithm = item->m_peakAlgor;
+    record.signal.removeBaseline = item->m_isRemoveBase;
+  }
+  record.metadata.insert(QStringLiteral("页面"), QStringLiteral("测量"));
+  record.metadata.insert(QStringLiteral("项目"), item->m_name);
+  record.metadata.insert(QStringLiteral("项目代号"), item->m_code);
+  record.metadata.insert(QStringLiteral("批号"), item->m_batchNumber);
+  record.metadata.insert(QStringLiteral("配置采集点数"),
+                         QString::number(item->m_collectingPoints));
+  for (int i = 0;
+       i < std::min(kMaxDisplaySubItems, item->m_subItemPtrVect.size()); ++i) {
+    const auto &sub = item->m_subItemPtrVect[i];
+    if (!sub)
+      continue;
+    QString expression = EnumMappings::toText(sub->m_formulaType);
+    expression.replace("P1", EnumMappings::toText(sub->m_p1));
+    expression.replace("P2", EnumMappings::toText(sub->m_p2));
+    expression.replace("P3", EnumMappings::toText(sub->m_p3));
+    record.formulas.append(
+        {sub->m_name + ":" + expression,
+         m_signalAnalyzer.evaluateFormula(sub->m_p1, sub->m_p2, sub->m_p3,
+                                          sub->m_formulaType)});
+  }
+  return record;
+}
+
 void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
-  ItemPtr itemPtr = DataSrv::instance().itemPtr();
-  if (itemPtr.isNull())
-    return;
-
-  // 1) 设置峰信息（从 Item 的峰配置）
-  setAnalyzerPeakInfoFromItem(m_signalAnalyzer, itemPtr);
-
-  // 2) 从 RawDataPo::m_rawData 取出真正的 16bit 流：
-  //    当前格式为：[4字节保留] + hi,lo,hi,lo,...
-  const int totalBytes = rawData.size();
-  if (totalBytes <= 4)
-    return;
-
-  const auto *bytes =
-      reinterpret_cast<const uint8_t *>(rawData.constData() + 4);
-  const std::size_t byteCount = static_cast<std::size_t>(totalBytes - 4);
-
-  // 3) 找峰位置 + 计算峰结果（使用 Item 的算法 & 去本底选项）
-  if (!m_signalAnalyzer.findPeaksPos(bytes, byteCount))
-    return;
-
-  const PeakAlgor algor = itemPtr->m_peakAlgor;
-  const bool removeBL = itemPtr->m_isRemoveBase;
-  if (!m_signalAnalyzer.calcPeaksResult(algor, removeBL))
-    return;
-
-  // 4) 计算“最终结果 + C/T1/T2/T3”
-  std::array<double, kResultColumnCount> results{};
-  const int subCount =
-      std::min(kMaxDisplaySubItems, itemPtr->m_subItemPtrVect.size());
-  for (int i = 0; i < subCount; ++i) {
-    auto ptr = itemPtr->m_subItemPtrVect.at(i);
-    results[i] = m_signalAnalyzer.calcFinalResult(
-        ptr->m_p1, ptr->m_p2, ptr->m_p3, ptr->m_formulaType);
-  }
-
-  results[kPeakResultOffset] = m_signalAnalyzer.peakResultBy(PeakType::PT_C);
-  results[kPeakResultOffset + 1] =
-      m_signalAnalyzer.peakResultBy(PeakType::PT_T1);
-  results[kPeakResultOffset + 2] =
-      m_signalAnalyzer.peakResultBy(PeakType::PT_T2);
-  results[kPeakResultOffset + 3] =
-      m_signalAnalyzer.peakResultBy(PeakType::PT_T3);
-
-  // 6) 取回“用于显示的信号”（是否去本底由 itemPtr->m_isRemoveBase 控制）
-  uint16_t *signalPtr = nullptr;
-  std::size_t signalSize = 0;
-  m_signalAnalyzer.signalData(signalPtr, signalSize);
-  if (!signalPtr || signalSize == 0)
-    return;
-
-  std::vector<uint16_t> signalVect(signalPtr, signalPtr + signalSize);
-
-  // ---- 原始数据表 ----
+  const auto record =
+      computeRawData(rawData, QString::number(row + 1), QString());
   QList<QStandardItem *> dataItems;
-  dataItems.reserve(int(signalVect.size()));
-  for (uint16_t v : signalVect) {
-    auto *it = new QStandardItem();
-    it->setData(int(v), Qt::EditRole);
-    it->setData(row, Qt::UserRole); // 记住在 rawDataVect 里的索引
-    dataItems.append(it);
+  for (uint16_t value : record.signal.raw) {
+    auto *item = new QStandardItem();
+    item->setData(int(value), Qt::EditRole);
+    item->setData(row, Qt::UserRole);
+    dataItems.append(item);
   }
-  if (m_dataModel->columnCount() < dataItems.size())
+  if (dataItems.isEmpty()) {
+    auto *item = new QStandardItem(QStringLiteral("N/A"));
+    item->setData(row, Qt::UserRole);
+    dataItems.append(item);
+  }
+  if (m_dataModel->columnCount() < dataItems.size()) {
+    const int previousColumns = m_dataModel->columnCount();
     m_dataModel->setColumnCount(dataItems.size());
+    for (int i = previousColumns; i < dataItems.size(); ++i)
+      m_dataModel->setHeaderData(i, Qt::Horizontal, QString::number(i));
+  }
   m_dataModel->appendRow(dataItems);
-
-  // ---- 结果表：第0列=最终结果，其后 C/T1/T2/T3 ----
+  std::array<double, kResultColumnCount> results;
+  results.fill(kInvalidSignalResult);
+  for (int i = 0; i < record.formulas.size(); ++i)
+    results[i] = record.formulas[i].calculation.result;
+  for (int i = 0; i < kMaxUiPeaks; ++i)
+    results[kPeakResultOffset + i] = record.signal.complete
+        ? m_signalAnalyzer.peakResultBy(static_cast<PeakType>(i)) : kInvalidSignalResult;
   QList<QStandardItem *> resultItems;
-  resultItems.reserve(kResultColumnCount);
-  for (int c = 0; c < kResultColumnCount; ++c) {
-    auto *it = new QStandardItem();
-    it->setData(results[std::size_t(c)], Qt::EditRole);
-    it->setData(row, Qt::UserRole); // 同步删除时用
-    resultItems.append(it);
+  for (double value : results) {
+    auto *item = new QStandardItem();
+    item->setData(std::isfinite(value) ? QVariant(value)
+                                       : QVariant(QStringLiteral("N/A")),
+                  Qt::EditRole);
+    item->setData(row, Qt::UserRole);
+    const int column = resultItems.size();
+    item->setToolTip(SignalExport::number(value));
+    if (column < record.formulas.size() &&
+        !record.formulas[column].calculation.error.empty())
+      item->setToolTip(
+          QString::fromStdString(record.formulas[column].calculation.error));
+    else if (!record.signal.complete)
+      item->setToolTip(QString::fromStdString(record.signal.error));
+    resultItems.append(item);
   }
   m_resultModel->appendRow(resultItems);
-
-  // ---- 曲线 + 峰位置（按照 Item 的峰配置顺序）----
-  QVector<QPair<PeakType, quint16>> peakPosVect;
-  peakPosVect.reserve(
-      std::min<int>(itemPtr->m_peakPtrVect.size(), kMaxUiPeaks));
-  for (const auto &p : itemPtr->m_peakPtrVect) {
-    if (p.isNull())
-      continue;
-    const auto t = p->m_peakType;
-    peakPosVect.append(qMakePair(t,
-        static_cast<quint16>(m_signalAnalyzer.peakIndexBy(t))));
-    if (peakPosVect.size() >= kMaxUiPeaks)
-      break;
-  }
-  ui->chartWgt->appendRawData(signalVect, peakPosVect, removeBL);
+  ui->chartWgt->appendRawData(record.signal);
 }
 
 void MeasPageWgt::on_btnMeasure_clicked() {
@@ -588,8 +595,8 @@ void MeasPageWgt::on_btnClearAll_clicked() {
   // 移除表格图表视图
   m_dataModel->removeRows(0, m_dataModel->rowCount());
   m_resultModel->removeRows(0, m_resultModel->rowCount());
-  // m_statisModel->removeRows(0, m_statisModel->rowCount());
   ui->chartWgt->removeAllRawData();
+  on_btnCalcResult_clicked();
 
   emit valueChange();
 }
@@ -640,312 +647,80 @@ void MeasPageWgt::on_btnClearAllData_clicked() {
   // 移除表格图表视图
   m_dataModel->removeRows(0, m_dataModel->rowCount());
   m_resultModel->removeRows(0, m_resultModel->rowCount());
-  // m_statisModel->removeRows(0, m_statisModel->rowCount());
   ui->chartWgt->removeAllRawData();
+  on_btnCalcResult_clicked();
 
   emit valueChange();
 }
 
 void MeasPageWgt::on_btnCalcResult_clicked() {
-  const int nRowsRes = m_resultModel->rowCount();
-  const auto nan = std::numeric_limits<double>::quiet_NaN();
-
-  // 先清空统计表（防止残留）
-  for (int r = 0; r < kResultColumnCount; ++r)
-    for (int c = 0; c < 3; ++c)
-      m_statisModel->setData(m_statisModel->index(r, c), QVariant());
-
-  if (nRowsRes == 0)
-    return; // 没数据就退
-
   for (int col = 0; col < kResultColumnCount; ++col) {
     if (ui->tableViewResult->isColumnHidden(col))
       continue;
-
-    double sum = 0.0, sumSq = 0.0;
-    int cnt = 0;
-
-    // ── 遍历每一行，累加该列数值 ──
-    for (int row = 0; row < nRowsRes; ++row) {
+    std::vector<double> values;
+    for (int row = 0; row < m_resultModel->rowCount(); ++row) {
       bool ok = false;
-      double v =
+      const double value =
           m_resultModel->index(row, col).data(Qt::EditRole).toDouble(&ok);
-      if (!ok)
-        continue; // 无效单元格跳过
-
-      sum += v;
-      sumSq += v * v;
-      ++cnt;
+      values.push_back(ok ? value : kInvalidSignalResult);
     }
-
-    // 若整列都空，则置 NaN
-    if (cnt == 0) {
-      m_statisModel->setData(m_statisModel->index(col, 0), nan);
-      m_statisModel->setData(m_statisModel->index(col, 1), nan);
-      m_statisModel->setData(m_statisModel->index(col, 2), nan);
-      continue;
-    }
-
-    const double mean = sum / cnt;
-    double var = 0.0; // 方差
-    if (cnt > 1)
-      var = (sumSq - sum * sum / cnt) / (cnt - 1); // 无偏估计
-    const double sd = std::sqrt(std::max(0.0, var));
-    const double cv = (mean != 0.0) ? sd / mean : nan; // 变异系数
-
-    m_statisModel->setData(m_statisModel->index(col, 0),
-                           QString::number(mean, 'f', 5));
-    m_statisModel->setData(m_statisModel->index(col, 1),
-                           QString::number(sd, 'f', 5));
-    m_statisModel->setData(m_statisModel->index(col, 2),
-                           QString::number(cv, 'f', 5));
+    const auto stats = SignalExport::statistics(values);
+    const std::array<double, 3> metrics{
+        {stats.mean, stats.standardDeviation, stats.cv}};
+    for (int i = 0; i < 3; ++i)
+      m_statisModel->setData(m_statisModel->index(col, i),
+                             SignalExport::number(metrics[i]));
   }
 }
 
-void MeasPageWgt::on_btnExport_clicked() {
-  const QString fileName = QFileDialog::getSaveFileName(
-      this, QDir::homePath() + "/fluor_measure_table.csv",
-      tr("fluor_measure_table.csv"), "*.csv");
-  if (fileName.isEmpty())
-    return;
-
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (ptr.isNull()) {
-    QMessageBox::warning(this, tr("错误"), tr("项目数据为空，无法导出！"));
-    return;
+bool MeasPageWgt::exportData(const QString &summaryPath,
+                             QString *errorMessage) {
+  const auto item = DataSrv::instance().itemPtr();
+  if (!item) {
+    if (errorMessage)
+      *errorMessage = tr("项目数据为空");
+    return false;
   }
-
+  QVector<SignalExport::Record> records;
   const auto &cache = DataSrv::instance().rawDataMap();
-  if (cache.isEmpty()) {
-    QMessageBox::warning(this, tr("提示"), tr("当前没有数据可以导出！"));
+  for (int sampleIndex = 0; sampleIndex < item->m_sampTypePtrVect.size();
+       ++sampleIndex) {
+    const auto sample = item->m_sampTypePtrVect[sampleIndex];
+    const QString sampleName = sample ? EnumMappings::toText(sample->m_sampType)
+                                      : QStringLiteral("N/A");
+    const auto data = cache.value(QString::number(sampleIndex));
+    for (int i = 0; i < data.size(); ++i) {
+      const auto &raw = data[i];
+      if (!raw)
+        continue;
+      const QString solution = tr("溶液%1").arg(raw->m_solubIdx + 1);
+      const QString id =
+          raw->m_id >= 0 ? QStringLiteral("db/%1").arg(raw->m_id)
+                         : QStringLiteral("%1/%2").arg(sampleIndex).arg(i + 1);
+      auto record =
+          computeRawData(raw->m_rawData, id, sampleName + "/" + solution);
+      record.metadata.insert(QStringLiteral("样本"), sampleName);
+      record.metadata.insert(QStringLiteral("溶液"), solution);
+      records.append(std::move(record));
+    }
+  }
+  if (records.isEmpty()) {
+    if (errorMessage)
+      *errorMessage = tr("当前没有数据可以导出");
+    return false;
+  }
+  return SignalExport::save(summaryPath, records, errorMessage);
+}
+
+void MeasPageWgt::on_btnExport_clicked() {
+  const auto path = QFileDialog::getSaveFileName(
+      this, tr("导出"), QDir::homePath() + "/fluor_measure_table.csv",
+      tr("CSV (*.csv)"));
+  if (path.isEmpty())
     return;
-  }
-
-  SignalAnalyzer analyzer;
-  setAnalyzerPeakInfoFromItem(analyzer, ptr);
-
-  QString tableStr;
-
-  QVector<int> exportCols;
-  const int subCount =
-      std::min(kMaxDisplaySubItems, ptr->m_subItemPtrVect.size());
-  exportCols.reserve(subCount + kMaxUiPeaks);
-  for (int i = 0; i < subCount; ++i)
-    exportCols.append(i);
-  for (int i = kPeakResultOffset; i < kResultColumnCount; ++i)
-    exportCols.append(i);
-
-  QStringList exportResultLabels;
-  exportResultLabels.reserve(exportCols.size());
-  for (int col : exportCols)
-    exportResultLabels
-        << m_resultModel->headerData(col, Qt::Horizontal).toString();
-
-  // C/T1/T2/T3 原始峰高来自“未去本底原始曲线”上的峰顶 Y 值。
-  // 只导出项目实际配置过的峰。
-  std::array<bool, kMaxUiPeaks> configuredPeaks{};
-  for (const auto &peak : ptr->m_peakPtrVect) {
-    if (peak.isNull())
-      continue;
-    const int idx = static_cast<int>(peak->m_peakType);
-    if (idx >= 0 && idx < kMaxUiPeaks)
-      configuredPeaks[static_cast<std::size_t>(idx)] = true;
-  }
-
-  QStringList rawPeakLabels;
-  for (int i = 0; i < kMaxUiPeaks; ++i) {
-    if (configuredPeaks[static_cast<std::size_t>(i)])
-      rawPeakLabels << tr("%1 原始峰高").arg(EnumMappings::toText(static_cast<PeakType>(i)));
-  }
-
-  auto makeSignalRow = [](int serialNumber, const uint16_t *signal,
-                          std::size_t signalSize) {
-    QStringList parts;
-    parts.reserve(static_cast<int>(signalSize) + 1);
-    parts << QString::number(serialNumber);
-    for (std::size_t i = 0; i < signalSize; ++i)
-      parts << QString::number(signal[i]);
-    return parts;
-  };
-
-  const auto &sampTypes = ptr->m_sampTypePtrVect;
-  for (int stIdx = 0; stIdx < sampTypes.size(); ++stIdx) {
-    const auto &stPtr = sampTypes[stIdx];
-    const auto rawVectAll = cache.value(QString::number(stIdx));
-    if (rawVectAll.isEmpty())
-      continue;
-
-    QMap<int, QVector<RawDataPtr>> groupedBySolub;
-    for (const auto &rdPtr : rawVectAll) {
-      groupedBySolub[rdPtr->m_solubIdx].append(rdPtr);
-    }
-
-    for (auto it = groupedBySolub.cbegin(); it != groupedBySolub.cend(); ++it) {
-      const int solubIdx = it.key();
-      const auto &rawVect = it.value();
-      if (rawVect.isEmpty())
-        continue;
-
-      QVector<QStringList> processedSignalRows;
-      QVector<QStringList> rawSignalRows;
-      QVector<std::array<double, kResultColumnCount>> resultRows;
-      QVector<std::array<uint16_t, kMaxUiPeaks>> rawPeakRows;
-      QVector<int> resultSerials;
-      processedSignalRows.reserve(rawVect.size());
-      rawSignalRows.reserve(rawVect.size());
-      resultRows.reserve(rawVect.size());
-      rawPeakRows.reserve(rawVect.size());
-      resultSerials.reserve(rawVect.size());
-
-      for (const auto &rdPtr : rawVect) {
-        const QByteArray &rawData = rdPtr->m_rawData;
-        if (rawData.size() <= 4)
-          continue;
-
-        const auto *bytes =
-            reinterpret_cast<const uint8_t *>(rawData.constData() + 4);
-        const std::size_t byteCount =
-            static_cast<std::size_t>(rawData.size() - 4);
-
-        if (!analyzer.findPeaksPos(bytes, byteCount))
-          continue;
-        if (!analyzer.calcPeaksResult(ptr->m_peakAlgor, ptr->m_isRemoveBase))
-          continue;
-
-        const int serialNumber = resultRows.size() + 1;
-
-        uint16_t *processedSignal = nullptr;
-        std::size_t processedSize = 0;
-        analyzer.signalData(processedSignal, processedSize);
-        if (!processedSignal || processedSize == 0)
-          continue;
-        processedSignalRows.append(
-            makeSignalRow(serialNumber, processedSignal, processedSize));
-
-        const uint16_t *rawSignal = nullptr;
-        std::size_t rawSize = 0;
-        analyzer.rawSignalData(rawSignal, rawSize);
-        if (rawSignal && rawSize > 0)
-          rawSignalRows.append(makeSignalRow(serialNumber, rawSignal, rawSize));
-
-        std::array<double, kResultColumnCount> oneRow{};
-        for (int siIdx = 0; siIdx < subCount; ++siIdx) {
-          const auto &siPtr = ptr->m_subItemPtrVect[siIdx];
-          oneRow[siIdx] = analyzer.calcFinalResult(
-              siPtr->m_p1, siPtr->m_p2, siPtr->m_p3, siPtr->m_formulaType);
-        }
-        oneRow[kPeakResultOffset] = analyzer.peakResultBy(PeakType::PT_C);
-        oneRow[kPeakResultOffset + 1] =
-            analyzer.peakResultBy(PeakType::PT_T1);
-        oneRow[kPeakResultOffset + 2] =
-            analyzer.peakResultBy(PeakType::PT_T2);
-        oneRow[kPeakResultOffset + 3] =
-            analyzer.peakResultBy(PeakType::PT_T3);
-
-        std::array<uint16_t, kMaxUiPeaks> rawPeaks{};
-        for (int i = 0; i < kMaxUiPeaks; ++i) {
-          if (!configuredPeaks[static_cast<std::size_t>(i)])
-            continue;
-          rawPeaks[static_cast<std::size_t>(i)] =
-              analyzer.peakRawValueBy(static_cast<PeakType>(i));
-        }
-
-        resultRows.append(oneRow);
-        rawPeakRows.append(rawPeaks);
-        resultSerials.append(serialNumber);
-      }
-
-      if (resultRows.isEmpty())
-        continue;
-
-      tableStr += QString("%1 (%2)\n")
-                      .arg(EnumMappings::toText(stPtr->m_sampType))
-                      .arg(tr("溶液%1").arg(solubIdx + 1));
-
-      if (ptr->m_isRemoveBase) {
-        tableStr += tr("原始数据（去本底）\n");
-        for (const auto &row : processedSignalRows) {
-          tableStr += row.join(",");
-          tableStr += "\n";
-        }
-
-        tableStr += tr("原始数据（未去本底）\n");
-        for (const auto &row : rawSignalRows) {
-          tableStr += row.join(",");
-          tableStr += "\n";
-        }
-      } else {
-        tableStr += tr("原始数据\n");
-        for (const auto &row : rawSignalRows) {
-          tableStr += row.join(",");
-          tableStr += "\n";
-        }
-      }
-
-      tableStr += tr("计算结果\n");
-      QStringList resultHeader = exportResultLabels;
-      resultHeader += rawPeakLabels;
-      tableStr += ",";
-      tableStr += resultHeader.join(",");
-      tableStr += "\n";
-
-      for (int r = 0; r < resultRows.size(); ++r) {
-        const auto &row = resultRows.at(r);
-        const auto &rawPeaks = rawPeakRows.at(r);
-        QStringList rowParts;
-        rowParts.reserve(1 + exportCols.size() + rawPeakLabels.size());
-        rowParts << QString::number(resultSerials.value(r, r + 1));
-        for (int col : exportCols)
-          rowParts << QString::number(row[col], 'f', 5);
-        for (int i = 0; i < kMaxUiPeaks; ++i) {
-          if (configuredPeaks[static_cast<std::size_t>(i)])
-            rowParts << QString::number(rawPeaks[static_cast<std::size_t>(i)]);
-        }
-        tableStr += rowParts.join(",");
-        tableStr += "\n";
-      }
-
-      tableStr += tr("统计结果\n");
-      tableStr += tr("项目,平均值,标准差,变异系数\n");
-
-      const int nRows = resultRows.size();
-      for (int col : exportCols) {
-        double sum = 0.0;
-        double sumSq = 0.0;
-        for (int r = 0; r < nRows; ++r) {
-          const double v = resultRows[r][col];
-          sum += v;
-          sumSq += v * v;
-        }
-
-        const double mean = sum / nRows;
-        double var = 0.0;
-        if (nRows > 1)
-          var = (sumSq - sum * sum / nRows) / (nRows - 1);
-        const double sd = std::sqrt(std::max(0.0, var));
-        const double cv = (mean != 0.0)
-                              ? sd / mean
-                              : std::numeric_limits<double>::quiet_NaN();
-
-        tableStr += m_resultModel->headerData(col, Qt::Horizontal).toString();
-        tableStr += ",";
-        tableStr += QString::number(mean, 'f', 5);
-        tableStr += ",";
-        tableStr += QString::number(sd, 'f', 5);
-        tableStr += ",";
-        tableStr += QString::number(cv, 'f', 5);
-        tableStr += "\n";
-      }
-
-      tableStr += "\n";
-    }
-  }
-
-  QFile file(fileName);
-  if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-    file.write(tableStr.toUtf8());
-    file.close();
-  }
+  QString error;
+  if (!exportData(path, &error))
+    QMessageBox::warning(this, tr("导出失败"), error);
 }
 
 void MeasPageWgt::on_commandLinkButton_clicked() {

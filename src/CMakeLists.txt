@@ -57,6 +57,7 @@ set(SRCS
     middle/delegate/LineEditDelegate.cpp
     middle/delegate/SpinBoxDelegate.cpp
     middle/service/DataSrv.cpp
+    middle/service/SignalExport.cpp
     database/calibfit/legacy/AlgUtil.cpp
     database/calibfit/legacy/CurveFitting.cpp
     database/calibfit/legacy/Matrix.cpp
@@ -133,6 +134,7 @@ set(HDRS
     middle/model/ItemModel.h
     middle/model/RangeModel.h
     middle/service/DataSrv.h
+    middle/service/SignalExport.h
     database/calibfit/legacy/AlgUtil.h
     database/calibfit/legacy/BaseType.h
     database/calibfit/legacy/CurveFitting.h

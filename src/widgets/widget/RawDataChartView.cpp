@@ -43,79 +43,6 @@ ChartPalette paletteForTheme(ThemeMode theme) {
           QColor("#1e1e1e")};
 }
 
-// —— 与 SignalAnalyzer::baselineFromFlat 一致的策略 ——
-// 在指定区间 [l,r] 内：排序后取 5%~25% 候选带的中位数；
-// 点数很少时直接用全局中位数。
-static uint16_t
-baselineFromFlatRangeLikeAnalyzer(const std::vector<uint16_t> &raw, int l,
-                                  int r) {
-  if (raw.empty())
-    return 0;
-
-  if (l > r)
-    std::swap(l, r);
-  l = std::max(l, 0);
-  r = std::min(r, static_cast<int>(raw.size()) - 1);
-  if (l > r)
-    return 0;
-
-  std::vector<uint16_t> buf;
-  buf.reserve(static_cast<size_t>(r - l + 1));
-  for (int i = l; i <= r; ++i) {
-    buf.push_back(raw[static_cast<size_t>(i)]);
-  }
-
-  const size_t n = buf.size();
-  if (n == 0)
-    return 0;
-
-  std::sort(buf.begin(), buf.end());
-
-  // 点数太少：直接中位数
-  if (n <= 20) {
-    const size_t mid = n / 2;
-    if (n & 1u) {
-      return buf[mid];
-    } else {
-      const uint32_t a = buf[mid - 1];
-      const uint32_t b = buf[mid];
-      return static_cast<uint16_t>((a + b) / 2u);
-    }
-  }
-
-  // 取 5% ~ 25% 作为本底候选带
-  size_t lo = static_cast<size_t>(n * 0.05);
-  size_t hi = static_cast<size_t>(n * 0.25);
-
-  if (hi <= lo + 2) {
-    lo = 0;
-    hi = n;
-  }
-  if (hi > n)
-    hi = n;
-
-  const size_t len = hi - lo;
-  const size_t mid = lo + len / 2;
-
-  if (len == 0) {
-    // 兜底：直接全局中位数
-    const size_t m = n / 2;
-    if (n & 1u)
-      return buf[m];
-    const uint32_t a = buf[m - 1];
-    const uint32_t b = buf[m];
-    return static_cast<uint16_t>((a + b) / 2u);
-  }
-
-  if (len & 1u) {
-    return buf[mid];
-  } else {
-    const uint32_t a = buf[mid - 1];
-    const uint32_t b = buf[mid];
-    return static_cast<uint16_t>((a + b) / 2u);
-  }
-}
-
 } // namespace
 
 RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
@@ -172,12 +99,8 @@ void RawDataChartView::setPointCount(int pointCount) {
   m_axisX->setRange(0, std::max(1, pointCount));
 }
 
-void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
-                                     const QVector<QPair<PeakType, uint16_t>> &peakPos,
-                                     bool removeBaseline) {
-  if (rawSignal.empty())
-    return;
-
+void RawDataChartView::appendRawData(const SignalAnalysis &analysis) {
+  const auto &rawSignal = analysis.raw;
   QChart *chart = m_chartView->chart();
   if (!chart)
     return;
@@ -226,12 +149,8 @@ void RawDataChartView::appendRawData(const std::vector<uint16_t> &rawSignal,
   connect(series, &QLineSeries::hovered, this,
           &RawDataChartView::handleSeriesHovered);
 
-  // —— 峰区填充：与 SignalAnalyzer 的窗口 [center-radius, center+radius] 对齐
-  // —— //
   SerialDat dat;
-  dat.rawSignal = rawSignal;
-  dat.peakPos = peakPos;
-  dat.removeBaseline = removeBaseline;
+  dat.analysis = analysis;
   dat.wave = series;
 
   rebuildPeakFills(dat);
@@ -712,168 +631,43 @@ void RawDataChartView::rebuildPeakFills(SerialDat &dat) {
   QChart *chart = m_chartView ? m_chartView->chart() : nullptr;
   if (!chart)
     return;
-
-  // 1) 删除旧的 fills
-  for (QAreaSeries *area : dat.fills) {
-    if (!area)
-      continue;
+  for (auto *area : dat.fills) {
     chart->removeSeries(area);
     delete area;
   }
   dat.fills.clear();
-
-  if (dat.rawSignal.empty() || dat.peakPos.empty())
-    return;
-
-  const auto &rawSignal = dat.rawSignal;
-  const auto &peakPos = dat.peakPos;
-  const int N = static_cast<int>(rawSignal.size());
-
-  // 工具：添加一个“面积片段”[segL, segR]，下边界为 base
-  auto addAreaSegment = [&](int segL, int segR, qreal base) {
-    if (segL > segR)
-      return;
-
+  for (const auto &peak : dat.analysis.peaks) {
+    if (!peak.calculated)
+      continue;
+    const auto &calculation =
+        dat.analysis.removeBaseline ? peak.corrected : peak.raw;
+    const bool half = dat.analysis.algorithm == PeakAlgor::PCM_HalfArea;
+    if (half && !calculation.hasHalfSegment)
+      continue;
+    const auto left = half ? calculation.segmentLeft : calculation.left;
+    const auto right = half ? calculation.segmentRight : calculation.right;
     auto *upper = new QLineSeries(chart);
     auto *lower = new QLineSeries(chart);
-
-    QVector<QPointF> upPts;
-    QVector<QPointF> lowPts;
-    const int count = segR - segL + 1;
-    upPts.reserve(count);
-    lowPts.reserve(count);
-
-    for (int x = segL; x <= segR; ++x) {
-      const qreal y = rawSignal[static_cast<size_t>(x)];
-      upPts.append(QPointF(x, y));
-      lowPts.append(QPointF(x, static_cast<qreal>(base)));
+    QVector<QPointF> upperPoints, lowerPoints;
+    for (auto i = left; i <= right; ++i) {
+      const double coordinateOffset = dat.analysis.removeBaseline && !calculation.usesRawFallback ? dat.analysis.appliedBaselines[i] : 0;
+      const double lowerValue = coordinateOffset + (half ? calculation.halfThreshold : 0);
+      const double value = calculation.samples[i-calculation.left] + coordinateOffset;
+      upperPoints.append(QPointF(i, std::max(value, lowerValue)));
+      lowerPoints.append(QPointF(i, lowerValue));
     }
-    upper->replace(upPts);
-    lower->replace(lowPts);
-
+    upper->replace(upperPoints);
+    lower->replace(lowerPoints);
     auto *area = new QAreaSeries(upper, lower);
     area->setPen(borderPen(false));
     area->setBrush(fillBrush(false));
+    area->setProperty("ignoreForMax", true);
     chart->addSeries(area);
     area->attachAxis(m_axisX);
     area->attachAxis(m_axisY);
-    area->setProperty("ignoreForMax", true);
-
-    // 隐藏 area 自己的 legend
-    if (auto *legend = chart->legend()) {
-      const auto areaMarkers = legend->markers(area);
-      for (QLegendMarker *m : areaMarkers)
-        if (m)
-          m->setVisible(false);
-    }
-
+    for (auto *marker : chart->legend()->markers(area))
+      marker->setVisible(false);
     dat.fills.append(area);
-  };
-
-  // 工具：添加“半高面积”片段，使用固定的 lowerY 作为下边界
-  auto addAreaSegmentHalf = [&](int segL, int segR, qreal lowerY) {
-    if (segL > segR)
-      return;
-
-    auto *upper = new QLineSeries(chart);
-    auto *lower = new QLineSeries(chart);
-
-    QVector<QPointF> upPts;
-    QVector<QPointF> lowPts;
-    const int count = segR - segL + 1;
-    upPts.reserve(count);
-    lowPts.reserve(count);
-
-    for (int x = segL; x <= segR; ++x) {
-      const qreal y = rawSignal[static_cast<size_t>(x)];
-      upPts.append(QPointF(x, y));
-      lowPts.append(QPointF(x, lowerY));
-    }
-    upper->replace(upPts);
-    lower->replace(lowPts);
-
-    auto *area = new QAreaSeries(upper, lower);
-    area->setPen(borderPen(false));
-    area->setBrush(fillBrush(false));
-    chart->addSeries(area);
-    area->attachAxis(m_axisX);
-    area->attachAxis(m_axisY);
-    area->setProperty("ignoreForMax", true);
-
-    if (auto *legend = chart->legend()) {
-      const auto areaMarkers = legend->markers(area);
-      for (QLegendMarker *m : areaMarkers)
-        if (m)
-          m->setVisible(false);
-    }
-
-    dat.fills.append(area);
-  };
-
-  // 2) 重新生成 fills（完全沿用你 appendRawData 的逻辑）
-  const int peakCount = static_cast<int>(peakPos.size());
-  for (int i = 0; i < peakCount; ++i) {
-    const auto t = peakPos[i].first;
-    PeakPtr peak = m_peakMap.value(t);
-    if (!peak)
-      continue;
-
-    const int center = static_cast<int>(peakPos[i].second);
-    if (center < 0 || center >= N)
-      continue;
-
-    int width = (peak->m_number > 0) ? peak->m_number : 1;
-    if ((width & 1) == 0)
-      ++width;
-    const int radius = width / 2;
-
-    int left = std::max(center - radius, 0);
-    int right = std::min(center + radius, N - 1);
-    if (left > right)
-      continue;
-
-    const int rangeL = peak->m_startPos;
-    const int rangeR = peak->m_endPos;
-    const uint16_t base =
-        baselineFromFlatRangeLikeAnalyzer(rawSignal, rangeL, rangeR);
-    const qreal baseForArea =
-        dat.removeBaseline ? static_cast<qreal>(base) : 0.0;
-
-    if (m_peakAlgor == 2) {
-      // half-area：以窗口内真实峰高的半高为下边界，只填充连续的半高以上区段
-      int maxX = left;
-      qreal maxY = rawSignal[static_cast<size_t>(left)];
-      for (int x = left; x <= right; ++x) {
-        const qreal y = rawSignal[static_cast<size_t>(x)];
-        if (y > maxY) {
-          maxY = y;
-          maxX = x;
-        }
-      }
-
-      const qreal halfThrRaw = (maxY + static_cast<qreal>(base)) * 0.5;
-
-      // 从 maxX 向左右扩展，找到连续的 >= halfThr 的单一区间
-      int segL = maxX;
-      while (segL > left) {
-        const qreal y = rawSignal[static_cast<size_t>(segL - 1)];
-        if (y < halfThrRaw)
-          break;
-        --segL;
-      }
-
-      int segR = maxX;
-      while (segR < right) {
-        const qreal y = rawSignal[static_cast<size_t>(segR + 1)];
-        if (y < halfThrRaw)
-          break;
-        ++segR;
-      }
-
-      addAreaSegmentHalf(segL, segR, halfThrRaw);
-    } else {
-      addAreaSegment(left, right, baseForArea);
-    }
   }
 }
 

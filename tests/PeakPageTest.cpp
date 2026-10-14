@@ -203,19 +203,26 @@ private slots:
     chart.setPointCount(600); chart.setPeakVect(item->m_peakPtrVect); chart.setPeakAlgor(1);
     std::vector<uint16_t> signal(600, 0);
     for (auto pos : {280, 450, 40, 140}) signal[pos] = 30;
-    chart.appendRawData(signal, {{PeakType::PT_T2, 280}, {PeakType::PT_C, 450},
-        {PeakType::PT_T3, 40}, {PeakType::PT_T1, 140}});
+    SignalAnalyzer analyzer;
+    PeakInfo peaks[] = {{PeakType::PT_T2, 250, 320, 21},
+                        {PeakType::PT_C, 400, 500, 21},
+                        {PeakType::PT_T3, 0, 80, 21},
+                        {PeakType::PT_T1, 100, 180, 21}};
+    analyzer.setPeakInfo(peaks, 4);
+    QVERIFY(analyzer.findPeaksPos(signal.data(), signal.size()));
+    QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_Area, false));
+    chart.appendRawData(analyzer.analysis());
     QCoreApplication::processEvents();
-    int areas = 0;
+    QVector<qreal> centers;
     for (auto *series : chart.findChild<QtCharts::QChartView *>()->chart()->series()) {
       if (auto *area = qobject_cast<QtCharts::QAreaSeries *>(series)) {
         const auto points = area->upperSeries()->pointsVector();
         QVERIFY(!points.isEmpty());
-        const std::array<int, 4> centers{{280, 450, 40, 140}};
-        QCOMPARE((points.first().x() + points.last().x()) / 2, qreal(centers[areas++]));
+        centers.append((points.first().x() + points.last().x()) / 2);
       }
     }
-    QCOMPARE(areas, 4);
+    std::sort(centers.begin(), centers.end());
+    QCOMPARE(centers, QVector<qreal>({40, 140, 280, 450}));
     QVERIFY(chart.grab().save(QDir::temp().filePath("peak-ct-chart.png")));
   }
   void measurementShowsConfiguredLinesOnly() {

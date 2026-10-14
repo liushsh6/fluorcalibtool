@@ -570,7 +570,7 @@ void CalibPageWgt::resetDeviationTables() {
 void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
   if (fitPtr.isNull() || fitPtr->m_calibPara.isEmpty()) {
     ui->textBrowser->clear();
-    ui->ledBiasR->setText(QStringLiteral("0"));
+    ui->ledBiasR->setText(QStringLiteral("N/A"));
     resetDeviationTables();
     ui->wgtGraphics->clearAll();
     return;
@@ -579,7 +579,7 @@ void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
   auto model = fitPtr->toCalibModel();
   if (!model) {
     ui->textBrowser->clear();
-    ui->ledBiasR->setText(QStringLiteral("0"));
+    ui->ledBiasR->setText(QStringLiteral("N/A"));
     resetDeviationTables();
     ui->wgtGraphics->clearAll();
     return;
@@ -600,9 +600,9 @@ void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
   }
 
   double deviation = model->calculate_deviation_r();
-  if (std::isnan(deviation))
-    deviation = 0.0;
-  ui->ledBiasR->setText(QString::number(deviation, 'f', 6));
+  ui->ledBiasR->setText(std::isfinite(deviation)
+                            ? QString::number(deviation, 'f', 6)
+                            : QStringLiteral("N/A"));
 
   resetDeviationTables();
 
@@ -622,14 +622,16 @@ void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
     const double cy = model->forward(x);
 
     auto deviationPercent = [](double actual, double calc) -> QString {
-      if (std::isnan(actual) || std::isnan(calc))
-        return QStringLiteral("0%");
+      if (!std::isfinite(actual) || !std::isfinite(calc))
+        return QStringLiteral("N/A");
       if (qFuzzyIsNull(actual) || qFuzzyIsNull(calc))
-        return QStringLiteral("0%");
+        return qFuzzyIsNull(actual) && qFuzzyIsNull(calc)
+                   ? QStringLiteral("0%")
+                   : QStringLiteral("N/A");
       const double higher = actual > calc ? actual : calc;
       const double lower = actual > calc ? calc : actual;
       if (qFuzzyIsNull(lower))
-        return QStringLiteral("0%");
+        return QStringLiteral("N/A");
       const double percent = (higher / lower) * 100.0 - 100.0;
       return QString::number(percent, 'f', 2) + '%';
     };
