@@ -31,6 +31,7 @@
 #include "widgets/page/HomePageWgt.h"
 #include "widgets/page/ItemPageWgt.h"
 #include "widgets/page/MeasPageWgt.h"
+#include "widgets/widget/StripRangeWgt.h"
 
 // PO
 #include "database/po/FittPointPo.h"
@@ -360,12 +361,26 @@ void MainWindow::createPages() {
   ui->stackedWidget->addWidget(debugPage);
 
   connect(homePage, &HomePageWgt::hasSelectRow, this, [=](int row) {
+    refreshStrip();
     bool isOK = (row != -1);
     ui->tbtnItem->setEnabled(isOK);
     ui->tbtnTest->setEnabled(isOK);
     ui->tbtnFitting->setEnabled(isOK);
     ui->tbtnGenerate->setEnabled(isOK);
   });
+  connect(itemPage, &ItemPageWgt::peakRangesChanged,
+          this, &MainWindow::refreshStrip);
+  connect(debugPage, &DebugPageWgt::peakRangesChanged,
+          this, &MainWindow::refreshStrip);
+  connect(ui->stripRangeWgt, &StripRangeWgt::rangeEdited, this,
+          [this, itemPage, debugPage](int index, int start, int end) {
+            const int page = ui->stackedWidget->currentIndex();
+            const bool applied = page == EItem
+                ? itemPage->setPeakRange(index, start, end)
+                : page == EDebug && debugPage->setPeakRange(index, start, end);
+            if (!applied)
+              refreshStrip();
+          });
   connect(measurePage, &IPageWidget::changeEnable, this,
           [&](bool on) { this->setEnabled(on); });
   connect(measurePage, &IPageWidget::switchPage, this, &MainWindow::switchPage);
@@ -385,6 +400,7 @@ void MainWindow::createPages() {
           [=](int id) { this->switchPage(id); });
 
   notifyThemeChanged(m_currentTheme);
+  refreshStrip();
 }
 
 void MainWindow::setupThemeMenu() {
@@ -479,6 +495,7 @@ void MainWindow::applyTheme(ThemeMode theme, bool initial) {
     ui->tbtnDebug->setIcon(navIcon("debug"));
 
   notifyThemeChanged(theme);
+  ui->stripRangeWgt->update();
 
   // 4.保存
   if (!initial) {
@@ -605,6 +622,36 @@ void MainWindow::createTs() {
   });
 }
 
+void MainWindow::refreshStrip() {
+  QVector<StripRangeWgt::Range> ranges;
+  int points = 0;
+  const int page = ui->stackedWidget->currentIndex();
+  const bool projectEdit = page == EItem;
+  const bool debugEdit = page == EDebug;
+
+  if (debugEdit) {
+    auto *debug = qobject_cast<DebugPageWgt *>(ui->stackedWidget->widget(EDebug));
+    if (debug) {
+      points = debug->pointCount();
+      for (const PeakPtr &peak : debug->peakRanges())
+        if (peak)
+          ranges.append({static_cast<int>(peak->m_startPos),
+                         static_cast<int>(peak->m_endPos)});
+    }
+  } else {
+    const ItemPtr item = DataSrv::instance().itemPtr();
+    if (item) {
+      points = static_cast<int>(item->m_collectingPoints);
+      for (const PeakPtr &peak : item->m_peakPtrVect)
+        if (peak)
+          ranges.append({static_cast<int>(peak->m_startPos),
+                         static_cast<int>(peak->m_endPos)});
+    }
+  }
+  ui->stripRangeWgt->setData(points, ranges);
+  ui->stripRangeWgt->setEditable(projectEdit || debugEdit);
+}
+
 void MainWindow::switchPage(int pageId, QVariant var) {
   // 页面切换接口逻辑
   auto next = static_cast<EPageModel>(pageId);
@@ -631,6 +678,8 @@ void MainWindow::switchPage(int pageId, QVariant var) {
     m_navBtnGroup->button(last)->setChecked(true);
   }
 
+  if (isSwitch)
+    refreshStrip();
   // LOG_INFO << "switch:" << last << "-->" << next << isSwitch;
 }
 
@@ -639,6 +688,7 @@ void MainWindow::on_actionSave_triggered() {
           dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
     LOG_INFO << "save:" << ui->stackedWidget->currentIndex();
     page->save();
+    refreshStrip();
     ui->statusBar->showMessage(tr("保存成功"), 5000);
   }
 }

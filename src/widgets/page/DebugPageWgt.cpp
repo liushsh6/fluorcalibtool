@@ -7,6 +7,7 @@
 #include <QMessageBox>
 #include <QScrollBar>
 #include <QSignalBlocker>
+#include <QScopedValueRollback>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -239,8 +240,32 @@ void DebugPageWgt::saveConfig() {
   cfg::App::instance().write(cfg);
 }
 
+bool DebugPageWgt::setPeakRange(int index, int start, int end) {
+  if (index < 0 || index >= m_peakVect.size() ||
+      !m_peakVect[index] || start < 0 || start >= end ||
+      end > m_pointCount)
+    return false;
+  const PeakPtr peak = m_peakVect[index];
+  if (peak->m_startPos == static_cast<quint32>(start) &&
+      peak->m_endPos == static_cast<quint32>(end))
+    return true;
+  peak->m_startPos = static_cast<quint32>(start);
+  peak->m_endPos = static_cast<quint32>(end);
+  {
+    // Notify QTableView of the changes; only suppress the feedback handler.
+    QScopedValueRollback<bool> syncing(m_syncingPeakModel, true);
+    m_peakModel->setData(m_peakModel->index(index, 0), start, Qt::EditRole);
+    m_peakModel->setData(m_peakModel->index(index, 1), end, Qt::EditRole);
+  }
+  setAnalyzerPeakInfo();
+  ui->chartWgt->setPeakVect(m_peakVect);
+  rebuildCurrentDeviceView();
+  emit peakRangesChanged();
+  return true;
+}
+
 void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
-  if (!item)
+  if (m_syncingPeakModel || !item)
     return;
   const int row = item->row();
   if (row < 0 || row >= m_peakVect.size())
@@ -263,6 +288,7 @@ void DebugPageWgt::onPeakItemChanged(QStandardItem *item) {
   setAnalyzerPeakInfo();
   ui->chartWgt->setPeakVect(m_peakVect);
   rebuildCurrentDeviceView();
+  emit peakRangesChanged();
 }
 
 void DebugPageWgt::onPointCountChanged(int pointCount) {
@@ -282,6 +308,7 @@ void DebugPageWgt::onPointCountChanged(int pointCount) {
   if (m_peakDelegate)
     m_peakDelegate->setMaximum(pointCount);
   ui->chartWgt->setPointCount(pointCount);
+  emit peakRangesChanged();
 }
 
 void DebugPageWgt::onSelectModel(const QItemSelection &selected,
@@ -789,6 +816,7 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
   setAnalyzerPeakInfo();
   ui->chartWgt->setPeakVect(m_peakVect);
   rebuildCurrentDeviceView();
+  emit peakRangesChanged();
 }
 
 void DebugPageWgt::on_btnCalcResult_clicked() { recomputeStatistics(); }

@@ -96,6 +96,7 @@ set(SRCS
     widgets/page/MeasPageWgt.cpp
     widgets/widget/CurveChartView.cpp
     widgets/widget/RawDataChartView.cpp
+    widgets/widget/StripRangeWgt.cpp
     widgets/widget/SubItemWgt.cpp
     app/main.cpp
     app/MainWindow.cpp
@@ -195,6 +196,7 @@ set(HDRS
     widgets/widget/CurveChartView.h
     widgets/widget/IPageWidget.h
     widgets/widget/RawDataChartView.h
+    widgets/widget/StripRangeWgt.h
     widgets/widget/SubItemWgt.h
 
     database/calibfit/iface/ModelCRTP.hpp

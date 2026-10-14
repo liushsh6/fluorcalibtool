@@ -29,6 +29,7 @@
 #include "widgets/page/ItemPageWgt.h"
 #include "widgets/page/DebugPageWgt.h"
 #include "widgets/widget/RawDataChartView.h"
+#include "widgets/widget/StripRangeWgt.h"
 #include "public/widgets/FormulaCfgWgt.h"
 
 class PeakPageTest : public QObject {
@@ -143,6 +144,104 @@ private slots:
     QCOMPARE(int(p1), 3); QCOMPARE(int(p2), 1); QCOMPARE(int(p3), 3);
     QCOMPARE(type, FormulaType::P1Only);
     QCOMPARE(int(item->m_subItemPtrVect[0]->m_p1), 3);
+  }
+  void stripDragSynchronizesProjectPeakTable() {
+    const ItemPtr item = fixture(4); QVERIFY(item);
+    ItemPageWgt page; bindPage(page); page.onEnter(EItem);
+    auto *table = page.findChild<QTableView *>("tableView"); QVERIFY(table);
+    QSignalSpy tableChanged(table->model(), &QAbstractItemModel::dataChanged);
+    QSignalSpy rangeChanged(&page, &ItemPageWgt::peakRangesChanged);
+    QVERIFY(tableChanged.isValid() && rangeChanged.isValid());
+
+    StripRangeWgt strip;
+    strip.resize(840, 96);
+    auto syncStrip = [&]() {
+      QVector<StripRangeWgt::Range> ranges;
+      for (const PeakPtr &peak : item->m_peakPtrVect)
+        ranges.append({int(peak->m_startPos), int(peak->m_endPos)});
+      strip.setData(600, ranges);
+    };
+    connect(&strip, &StripRangeWgt::rangeEdited, &page,
+            [&page](int index, int start, int end) {
+              QVERIFY(page.setPeakRange(index, start, end));
+            });
+    connect(&page, &ItemPageWgt::peakRangesChanged, &strip, syncStrip);
+    syncStrip();
+    strip.setEditable(true);
+    strip.show();
+    QCoreApplication::processEvents();
+    // C: [400, 500] of 600, mapped to x=513..629 on a 840px widget.
+    QTest::mousePress(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(571, 52));
+    QTest::mouseMove(&strip, QPoint(641, 52));
+    QTest::mouseRelease(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(641, 52));
+    QCOMPARE(item->m_peakPtrVect[0]->m_startPos, 460u);
+    QCOMPARE(item->m_peakPtrVect[0]->m_endPos, 560u);
+    QCOMPARE(table->model()->index(0, 0).data(Qt::EditRole).toInt(), 460);
+    QCOMPARE(table->model()->index(0, 1).data(Qt::EditRole).toInt(), 560);
+    QVERIFY(tableChanged.count() >= 2);
+    QVERIFY(rangeChanged.count() >= 1);
+
+    // Resize the left handle and verify the start only follows the drag.
+    QTest::mousePress(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(583, 52));
+    QTest::mouseMove(&strip, QPoint(606, 52));
+    QTest::mouseRelease(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(606, 52));
+    QCOMPARE(item->m_peakPtrVect[0]->m_startPos, 480u);
+    QCOMPARE(item->m_peakPtrVect[0]->m_endPos, 560u);
+    QCOMPARE(table->model()->index(0, 0).data(Qt::EditRole).toInt(), 480);
+    QVERIFY(tableChanged.count() >= 3);
+
+    // Move the right handle independently: the end changes, start stays.
+    QTest::mousePress(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(699, 52));
+    QTest::mouseMove(&strip, QPoint(676, 52));
+    QTest::mouseRelease(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(676, 52));
+    QCOMPARE(item->m_peakPtrVect[0]->m_startPos, 480u);
+    QCOMPARE(item->m_peakPtrVect[0]->m_endPos, 540u);
+    QCOMPARE(table->model()->index(0, 1).data(Qt::EditRole).toInt(), 540);
+    QVERIFY(tableChanged.count() >= 4);
+  }
+
+  void stripDragSynchronizesDebugPeakTable() {
+    prepareDebug();
+    DebugPageWgt page; bindPage(page); page.onEnter(EDebug);
+    auto *table = page.findChild<QTableView *>("tableViewPeak"); QVERIFY(table);
+    QSignalSpy tableChanged(table->model(), &QAbstractItemModel::dataChanged);
+    QSignalSpy rangeChanged(&page, &DebugPageWgt::peakRangesChanged);
+    QVERIFY(tableChanged.isValid() && rangeChanged.isValid());
+
+    StripRangeWgt strip;
+    strip.resize(840, 96);
+    auto syncStrip = [&]() {
+      QVector<StripRangeWgt::Range> ranges;
+      for (const PeakPtr &peak : page.peakRanges())
+        ranges.append({int(peak->m_startPos), int(peak->m_endPos)});
+      strip.setData(page.pointCount(), ranges);
+    };
+    connect(&strip, &StripRangeWgt::rangeEdited, &page,
+            [&page](int index, int start, int end) {
+              QVERIFY(page.setPeakRange(index, start, end));
+            });
+    connect(&page, &DebugPageWgt::peakRangesChanged, &strip, syncStrip);
+    syncStrip();
+    strip.setEditable(true);
+    strip.show();
+    QCoreApplication::processEvents();
+    QTest::mousePress(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(571, 52));
+    QTest::mouseMove(&strip, QPoint(641, 52));
+    QTest::mouseRelease(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(641, 52));
+    QCOMPARE(page.peakRanges()[0]->m_startPos, 460u);
+    QCOMPARE(page.peakRanges()[0]->m_endPos, 560u);
+    QCOMPARE(table->model()->index(0, 0).data(Qt::EditRole).toInt(), 460);
+    QCOMPARE(table->model()->index(0, 1).data(Qt::EditRole).toInt(), 560);
+    QVERIFY(tableChanged.count() >= 2);
+    QVERIFY(rangeChanged.count() >= 1);
+
+    QTest::mousePress(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(699, 52));
+    QTest::mouseMove(&strip, QPoint(676, 52));
+    QTest::mouseRelease(&strip, Qt::LeftButton, Qt::NoModifier, QPoint(676, 52));
+    QCOMPARE(page.peakRanges()[0]->m_startPos, 460u);
+    QCOMPARE(page.peakRanges()[0]->m_endPos, 540u);
+    QCOMPARE(table->model()->index(0, 1).data(Qt::EditRole).toInt(), 540);
+    QVERIFY(tableChanged.count() >= 3);
   }
   void originalDefaultMappings() {
     SubItemPo item;

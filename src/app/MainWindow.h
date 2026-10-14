@@ -48,6 +48,7 @@ private:
   void createSet();
   void createDb();
   void createPages();
+  void refreshStrip();
   void initStatusBar();
   void setupThemeMenu();
   void applyTheme(ThemeMode theme, bool initial = false);

@@ -30,7 +30,21 @@
     <property name="spacing">
      <number>0</number>
     </property>
-    <item row="0" column="0">
+    <item row="0" column="1">
+     <widget class="QFrame" name="stripBar">
+      <layout class="QHBoxLayout" name="stripBarLayout">
+       <property name="leftMargin"><number>0</number></property>
+       <property name="topMargin"><number>0</number></property>
+       <property name="rightMargin"><number>0</number></property>
+       <property name="bottomMargin"><number>1</number></property>
+       <property name="spacing"><number>0</number></property>
+       <item>
+        <widget class="StripRangeWgt" name="stripRangeWgt" native="true"/>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item row="0" column="0" rowspan="2">
      <widget class="QWidget" name="navPanel" native="true">
       <property name="minimumSize">
        <size>
@@ -299,8 +313,19 @@
       </layout>
      </widget>
     </item>
-    <item row="0" column="1">
-     <widget class="QStackedWidget" name="stackedWidget"/>
+    <item row="1" column="1">
+     <widget class="QWidget" name="contentPanel" native="true">
+      <layout class="QVBoxLayout" name="contentLayout">
+       <property name="leftMargin"><number>0</number></property>
+       <property name="topMargin"><number>0</number></property>
+       <property name="rightMargin"><number>0</number></property>
+       <property name="bottomMargin"><number>0</number></property>
+       <property name="spacing"><number>0</number></property>
+       <item>
+        <widget class="QStackedWidget" name="stackedWidget"/>
+       </item>
+      </layout>
+     </widget>
     </item>
    </layout>
   </widget>
@@ -431,4 +456,11 @@
   <include location="../../resources/res.qrc"/>
  </resources>
  <connections/>
+ <customwidgets>
+  <customwidget>
+   <class>StripRangeWgt</class>
+   <extends>QWidget</extends>
+   <header>widgets/widget/StripRangeWgt.h</header>
+  </customwidget>
+ </customwidgets>
 </ui>

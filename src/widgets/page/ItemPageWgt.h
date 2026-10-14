@@ -26,6 +26,10 @@ public:
 
   void save() override;
   void giveUp() override;
+  bool setPeakRange(int index, int start, int end);
+
+signals:
+  void peakRangesChanged();
 
 private slots:
   void onPeakItemChanged(QStandardItem *item);
@@ -76,6 +80,7 @@ private:
   QVector<SubItemWgt *> m_subItemWgtVect;
 
   QStandardItemModel *m_peakModel = nullptr;
+  bool m_syncingPeakModel = false;
   QStandardItemModel *m_sampTypeModel = nullptr;
   SpinBoxDelegate *m_peakDelegate = nullptr;
 

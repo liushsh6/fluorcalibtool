@@ -39,6 +39,12 @@ public:
   void applyTheme(ThemeMode theme) override;
   bool confirmCloseWithCachedData();
   bool exportData(const QString &directory, QString *errorMessage = nullptr);
+  int pointCount() const { return m_pointCount; }
+  const PeakPtrVect &peakRanges() const { return m_peakVect; }
+  bool setPeakRange(int index, int start, int end);
+
+signals:
+  void peakRangesChanged();
 
 private:
   // —— 生命周期内私有流程 ——
@@ -129,6 +135,7 @@ private:
   PeakPtrVect m_peakVect;
   PeakPtrVect m_delPeakVect;
   QStandardItemModel *m_peakModel = nullptr;
+  bool m_syncingPeakModel = false;
   QStandardItemModel *m_formulaModel = nullptr;
   SpinBoxDelegate *m_peakDelegate = nullptr;
   int m_pointCount = 600;

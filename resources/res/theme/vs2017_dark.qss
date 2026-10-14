@@ -51,6 +51,13 @@ QDialog {
     /* BG_APP */
 }
 
+/* ========== 主内容区顶部卡条栏 / Strip Bar ========== */
+QFrame#stripBar {
+    background-color: #31363b;
+    border: 0;
+    border-bottom: 1px solid #3f3f46;
+}
+
 /* ========== 1. 菜单栏 / MenuBar & Menu ========== */
 QMenuBar {
     background-color: #2d2d30;

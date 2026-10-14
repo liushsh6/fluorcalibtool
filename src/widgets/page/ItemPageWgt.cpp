@@ -2,6 +2,7 @@
 
 #include <QMessageBox>
 #include <QProxyStyle>
+#include <QScopedValueRollback>
 #include <QStandardItemModel>
 #include <algorithm>
 
@@ -142,7 +143,33 @@ void ItemPageWgt::giveUp() {
   IPageWidget::giveUp();
 }
 
+bool ItemPageWgt::setPeakRange(int index, int start, int end) {
+  const ItemPtr item = DataSrv::instance().itemPtr();
+  if (!item || index < 0 || index >= item->m_peakPtrVect.size() ||
+      !item->m_peakPtrVect[index] || start < 0 || start >= end ||
+      end > static_cast<int>(item->m_collectingPoints))
+    return false;
+  const PeakPtr peak = item->m_peakPtrVect[index];
+  if (peak->m_startPos == static_cast<quint32>(start) &&
+      peak->m_endPos == static_cast<quint32>(end))
+    return true;
+  peak->m_startPos = static_cast<quint32>(start);
+  peak->m_endPos = static_cast<quint32>(end);
+  {
+    // Keep dataChanged notifications so the table repaints immediately.
+    // Suppress only the itemChanged feedback into the PeakPo.
+    QScopedValueRollback<bool> syncing(m_syncingPeakModel, true);
+    m_peakModel->setData(m_peakModel->index(index, 0), start, Qt::EditRole);
+    m_peakModel->setData(m_peakModel->index(index, 1), end, Qt::EditRole);
+  }
+  setValueChange();
+  emit peakRangesChanged();
+  return true;
+}
+
 void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
+  if (m_syncingPeakModel)
+    return;
   ItemPtr ptr = DataSrv::instance().itemPtr();
   if (!item || !ptr)
     return;
@@ -166,15 +193,13 @@ void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
     break;
   }
   this->setValueChange();
+  emit peakRangesChanged();
 }
 
 void ItemPageWgt::onCollectingPointsChanged(int pointCount) {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   if (!ptr)
     return;
-
-  ptr->m_collectingPoints = static_cast<quint32>(pointCount);
-  m_peakDelegate->setMaximum(pointCount);
 
   const int previousPointCount = static_cast<int>(ptr->m_collectingPoints);
   if (hasPeakRangeOutsidePointCount(pointCount)) {
@@ -191,6 +216,7 @@ void ItemPageWgt::onCollectingPointsChanged(int pointCount) {
 
   ptr->m_collectingPoints = static_cast<quint32>(pointCount);
   this->setValueChange();
+  emit peakRangesChanged();
 }
 
 void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
@@ -726,6 +752,7 @@ void ItemPageWgt::adjustPeakCount(int newCount) {
 void ItemPageWgt::on_cbbPeakSize_currentIndexChanged(int index) {
   adjustPeakCount(index + 2);
   emit valueChange();
+  emit peakRangesChanged();
 }
 
 void ItemPageWgt::on_cbxIsTop_clicked(bool checked) {

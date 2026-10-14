@@ -56,6 +56,7 @@
         <file alias="Res/html/itemInfo_en.html">res/html/itemInfo_en.html</file>
         <file alias="Res/lan/en_US.qm">res/lan/en_US.qm</file>
         <file alias="Res/icon/Handheld.svg">res/icon/Handheld.svg</file>
+        <file alias="Res/icon/StripGripHand.svg">res/icon/StripGripHand.svg</file>
         <file alias="Res/icon/Desktop.svg">res/icon/Desktop.svg</file>
     </qresource>
 </RCC>
