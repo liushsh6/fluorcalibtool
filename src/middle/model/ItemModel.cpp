@@ -111,23 +111,26 @@ bool ItemModel::setData(const QModelIndex &index, const QVariant &v, int role) {
   return changed;
 }
 
-void ItemModel::pushBack(const ItemPtr &item, QVector<FittingPtr> fittings) {
+bool ItemModel::pushBack(const ItemPtr &item, QVector<FittingPtr> fittings,
+                         QString *errorMessage) {
+  if (errorMessage)
+    errorMessage->clear();
   if (item.isNull() && fittings.isEmpty())
-    return;
+    return false;
 
   qx::QxSession session;
-  session += qx::dao::save_with_relation_recursive(item);
-  session += qx::dao::save_with_relation_recursive(fittings);
-  if (!session.isValid()) {
-    session.commit();
-  }
+  session += qx::dao::save_with_relation_recursive(
+      item, qx::dao::save_mode::e_check_insert_or_update, session.database());
+  session += qx::dao::save_with_relation_recursive(
+      fittings, qx::dao::save_mode::e_check_insert_or_update, session.database());
 
-  if (session.isValid()) {
-    session.commit();
-  } else {
+  if (!session.isValid() || !session.commit()) {
+    const QString message = session.lastError().text();
+    if (errorMessage)
+      *errorMessage = message.isEmpty() ? tr("无法提交数据库事务") : message;
     session.rollback();
-    LOG_DEBUG << session.lastError().text();
-    return;
+    LOG_DEBUG << message;
+    return false;
   }
 
   ++m_totalRows;
@@ -135,6 +138,7 @@ void ItemModel::pushBack(const ItemPtr &item, QVector<FittingPtr> fittings) {
   if (m_currentPage == 0) {
     refresh(); // 重新按“时间DESC”拉第一页 → 新数据自然在最上面
   }
+  return true;
 }
 
 void ItemModel::removeRowPersistent(int row) {

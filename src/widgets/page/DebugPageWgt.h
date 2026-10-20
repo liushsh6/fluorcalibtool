@@ -45,6 +45,7 @@ public:
 
 signals:
   void peakRangesChanged();
+  void reagentCreated(int row);
 
 private:
   // —— 生命周期内私有流程 ——
@@ -123,6 +124,7 @@ private slots:
   void on_btnEditFormula_clicked();
   void on_btnRmvFormula_clicked();
   void on_btnExport_clicked();
+  void on_btnAsNewReagent_clicked();
   void on_cbbCalcType_currentIndexChanged(int index);
   void on_cbxIsRemove_stateChanged(int);
   void onFormulaItemChanged(QStandardItem *item);

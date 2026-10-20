@@ -52,10 +52,27 @@
         <string>采集设置</string>
        </property>
        <layout class="QGridLayout" name="gridLayout">
+        <item row="1" column="0" colspan="2">
+         <widget class="QLabel" name="label_2">
+          <property name="text">
+           <string>间隔时间：</string>
+          </property>
+         </widget>
+        </item>
         <item row="0" column="0">
          <widget class="QLabel" name="label">
           <property name="text">
            <string> 重复次数：</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="2" colspan="2">
+         <widget class="QSpinBox" name="sbxCount">
+          <property name="buttonSymbols">
+           <enum>QAbstractSpinBox::NoButtons</enum>
+          </property>
+          <property name="minimum">
+           <number>1</number>
           </property>
          </widget>
         </item>
@@ -80,17 +97,22 @@
              <widget class="QComboBox" name="cbbPeak">
               <item>
                <property name="text">
-                <string notr="true">2</string>
+                <string notr="true">单连检</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string notr="true">3</string>
+                <string notr="true">两连检</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string notr="true">4</string>
+                <string notr="true">三联检</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>四联检</string>
                </property>
               </item>
              </widget>
@@ -127,7 +149,7 @@
             <item row="2" column="0">
              <widget class="QLabel" name="label_3">
               <property name="text">
-               <string>峰个数：</string>
+               <string>检  测  卡：</string>
               </property>
              </widget>
             </item>
@@ -187,7 +209,9 @@
             </item>
             <item row="1" column="2">
              <widget class="QPushButton" name="btnEditFormula">
-              <property name="text"><string>编辑公式</string></property>
+              <property name="text">
+               <string>编辑公式</string>
+              </property>
              </widget>
             </item>
            </layout>
@@ -213,20 +237,13 @@
           </property>
          </widget>
         </item>
-        <item row="1" column="0" colspan="2">
-         <widget class="QLabel" name="label_2">
+        <item row="5" column="0" colspan="4">
+         <widget class="QPushButton" name="btnAsNewReagent">
+          <property name="toolTip">
+           <string>使用当前调试参数创建新试剂，已采集的波形保留在调试页。</string>
+          </property>
           <property name="text">
-           <string>间隔时间：</string>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="2" colspan="2">
-         <widget class="QSpinBox" name="sbxCount">
-          <property name="buttonSymbols">
-           <enum>QAbstractSpinBox::NoButtons</enum>
-          </property>
-          <property name="minimum">
-           <number>1</number>
+           <string>作为新试剂</string>
           </property>
          </widget>
         </item>

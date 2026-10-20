@@ -1,4 +1,5 @@
 #include "RawDataChartView.h"
+#include "PeakRangeColors.h"
 
 #include <QAbstractAxis>
 #include <QAreaSeries>
@@ -6,6 +7,7 @@
 #include <QColor>
 #include <QCursor>
 #include <QHBoxLayout>
+#include <QGraphicsRectItem>
 #include <QGraphicsSimpleTextItem>
 #include "database/show/PoEnumMappings.h"
 #include <QLegend>
@@ -38,7 +40,7 @@ ChartPalette paletteForTheme(ThemeMode theme) {
             QColor("#d4d4d4"), QColor("#3f3f46"), QColor("#2f2f33"),
             QColor("#d4d4d4")};
   }
-  return {QColor("#f5f5f5"), QColor("#ffffff"), QColor("#1e1e1e"),
+  return {QColor("#ffffff"), QColor("#ffffff"), QColor("#1e1e1e"),
           QColor("#6b6b6b"), QColor("#d0d0d0"), QColor("#e4e4e4"),
           QColor("#1e1e1e")};
 }
@@ -70,8 +72,8 @@ RawDataChartView::RawDataChartView(QWidget *parent) : QWidget{parent} {
   m_axisY->setTickCount(9);
 
   m_chartView->setChart(chart);
-  connect(chart, &QChart::plotAreaChanged, this, [this]() { refreshPeakLabels(); });
-  connect(m_axisX, &QValueAxis::rangeChanged, this, [this]() { refreshPeakLabels(); });
+  connect(chart, &QChart::plotAreaChanged, this, [this]() { refreshPeakOverlays(); });
+  connect(m_axisX, &QValueAxis::rangeChanged, this, [this]() { refreshPeakOverlays(); });
   applyChartPalette();
 
   setShowOnlySelectedArea(true);
@@ -81,14 +83,15 @@ void RawDataChartView::applyTheme(ThemeMode theme) {
   m_themeMode = theme;
   applyChartPalette();
   refreshSeriesStyles(); // 主题变更后重刷线条 / 填充颜色
-  refreshPeakLabels();
+  refreshPeakOverlays();
 }
 
 void RawDataChartView::setPeakVect(PeakPtrVect peakVect) {
   m_peakMap = {{PeakType::PT_C, nullptr},
                {PeakType::PT_T1, nullptr},
                {PeakType::PT_T2, nullptr},
-               {PeakType::PT_T3, nullptr}};
+               {PeakType::PT_T3, nullptr},
+               {PeakType::PT_T4, nullptr}};
   for (auto peak : peakVect) {
     if (peak) m_peakMap[peak->m_peakType] = peak;
   }
@@ -100,7 +103,10 @@ void RawDataChartView::setPointCount(int pointCount) {
 }
 
 void RawDataChartView::appendRawData(const SignalAnalysis &analysis) {
-  const auto &rawSignal = analysis.raw;
+  // 沿用 7f2c224 之前 signalData() 的显示选择，诊断原始记录单独保留。
+  const bool usesCorrectedSignal = analysis.removeBaseline &&
+      analysis.correctedSignal.size() == analysis.raw.size();
+  const auto &displaySignal = usesCorrectedSignal ? analysis.correctedSignal : analysis.raw;
   QChart *chart = m_chartView->chart();
   if (!chart)
     return;
@@ -123,24 +129,24 @@ void RawDataChartView::appendRawData(const SignalAnalysis &analysis) {
 
   // —— 主波形：一次性构建并提交 —— //
   auto *series = new QLineSeries(chart);
-  const int N = static_cast<int>(rawSignal.size());
+  const int N = static_cast<int>(displaySignal.size());
   QVector<QPointF> pts;
   pts.reserve(N);
-  qreal rawMax = 0.0;
+  qreal displayMax = 0.0;
   for (int i = 0; i < N; ++i) {
-    const qreal y = rawSignal[static_cast<size_t>(i)];
-    if (y > rawMax)
-      rawMax = y;
+    const qreal y = displaySignal[static_cast<size_t>(i)];
+    if (y > displayMax)
+      displayMax = y;
     pts.append(QPointF(i, y));
   }
   series->replace(pts);
-  series->setPointsVisible(true); // 允许点被 hover
+  series->setPointsVisible(false); // 连续显示曲线，悬停坐标仍由 hovered 信号提供。
   chart->addSeries(series);
   series->attachAxis(m_axisX);
   series->attachAxis(m_axisY);
-  series->setProperty("yMax", rawMax);
+  series->setProperty("yMax", displayMax);
 
-  // 原始数据用蓝色显示（选中状态后面 refreshSeriesStyles 里统一调整）
+  // 显示信号使用青蓝色，选中状态由 refreshSeriesStyles 统一调整。
   QPen wavePen;
   wavePen.setWidth(1);
   wavePen.setColor(waveColor(false));
@@ -151,6 +157,7 @@ void RawDataChartView::appendRawData(const SignalAnalysis &analysis) {
 
   SerialDat dat;
   dat.analysis = analysis;
+  dat.usesCorrectedSignal = usesCorrectedSignal;
   dat.wave = series;
 
   rebuildPeakFills(dat);
@@ -280,8 +287,8 @@ void RawDataChartView::removeAllRawData() {
       delete s;
     };
     removeSeries(sData.wave);
-    for (QAreaSeries *area : sData.fills) {
-      removeSeries(area);
+    for (const auto &fill : sData.fills) {
+      removeSeries(fill.area);
     }
   }
   m_seriesDatVect.clear();
@@ -310,8 +317,8 @@ void RawDataChartView::removeOneRawData(int row) {
     delete s;
   };
   removeSeries(dat.wave);
-  for (QAreaSeries *area : dat.fills) {
-    removeSeries(area);
+  for (const auto &fill : dat.fills) {
+    removeSeries(fill.area);
   }
 
   if (dat.marker)
@@ -357,8 +364,8 @@ void RawDataChartView::handleMarkerClicked() {
       s->setVisible(willBeVisible);
   };
   setVisible(dat.wave);
-  for (QAreaSeries *area : dat.fills) {
-    setVisible(area);
+  for (const auto &fill : dat.fills) {
+    setVisible(fill.area);
   }
 
   marker->setVisible(true);
@@ -415,8 +422,11 @@ void RawDataChartView::drawPeakRanges() {
     delete s;
   }
   m_rangeSeries.clear();
-  for (const auto &entry : m_rangeLabels) delete entry.second;
-  m_rangeLabels.clear();
+  for (const auto &overlay : m_rangeOverlays) {
+    delete overlay.background;
+    delete overlay.label;
+  }
+  m_rangeOverlays.clear();
 
   if (!axisX || !axisY)
     return;
@@ -426,14 +436,16 @@ void RawDataChartView::drawPeakRanges() {
 
   for (const auto &pair : qAsConst(m_peakMap)) {
     const PeakPtr &peak = pair;
-    if (!peak)
+    if (!peak || peak->m_startPos >= peak->m_endPos)
       continue;
 
     auto makeLine = [&](int xPos) {
       auto *line = new QLineSeries();
-      QPen pen(QColor("#cc0000"));
+      QColor color = PeakRangeColors::color(static_cast<int>(peak->m_peakType));
+      color.setAlphaF(0.55);
+      QPen pen(color);
       pen.setWidth(1);
-      pen.setStyle(Qt::DashLine); // 红色虚线分隔
+      pen.setStyle(Qt::DashLine); // 与试剂条对应区间同色的虚线
       line->setPen(pen);
       line->append(QPointF(xPos, yMin));
       line->append(QPointF(xPos, yMax));
@@ -448,12 +460,19 @@ void RawDataChartView::drawPeakRanges() {
 
     makeLine(peak->m_startPos);
     makeLine(peak->m_endPos);
-    auto *label = new QGraphicsSimpleTextItem(EnumMappings::toText(peak->m_peakType), chart);
+    auto *background = new QGraphicsRectItem(chart);
+    background->setPen(Qt::NoPen);
+    // Qt Charts 的绘图区底层为 0、网格为 2；区间底色放在两者之间。
+    background->setZValue(1);
+    background->setAcceptedMouseButtons(Qt::NoButton);
+    auto *label = new QGraphicsSimpleTextItem(
+        EnumMappings::toText(peak->m_peakType), chart);
     label->setZValue(10);
-    m_rangeLabels.append(qMakePair(peak->m_peakType, label));
+    label->setAcceptedMouseButtons(Qt::NoButton);
+    m_rangeOverlays.append({peak->m_peakType, background, label});
   }
 
-  refreshPeakLabels();
+  refreshPeakOverlays();
   cleanupLegend();
 }
 
@@ -508,7 +527,8 @@ void RawDataChartView::recalcYAxis(bool keepPrevUpperBound) {
     }
   }
 
-  qreal yMax = std::max<qreal>(1.0, maxY * 1.05);
+  // 为顶部区间标签留出空间，避免标签与最高峰重叠。
+  qreal yMax = std::max<qreal>(1.0, maxY * 1.12);
   if (keepPrevUpperBound)
     yMax = std::max(yMax, m_axisY->max());
   m_axisY->setRange(0.0, yMax);
@@ -516,35 +536,37 @@ void RawDataChartView::recalcYAxis(bool keepPrevUpperBound) {
 
 // —— 统一更新样式（主题 / 选中 / 算法） —— //
 QColor RawDataChartView::waveColor(bool selected) const {
-  // 原始数据：始终为蓝色，不同透明度+线宽区分是否选中
-  QColor c = (m_themeMode == ThemeMode::VsDark) ? QColor("#3399ff")
-                                                : QColor("#0057d8");
-  c.setAlphaF(selected ? 1.0 : 0.6);
+  const bool dark = m_themeMode == ThemeMode::VsDark;
+  const bool subdued = m_currentRow >= 0 && !selected;
+  QColor c = subdued ? (dark ? QColor("#7797a5") : QColor("#7895a3"))
+                     : (dark ? QColor("#60c9e8") : QColor("#29add3"));
+  c.setAlphaF(subdued ? 0.45 : (selected ? 1.0 : 0.82));
   return c;
 }
 
-QBrush RawDataChartView::fillBrush(bool selected) const {
-  QColor base = (m_themeMode == ThemeMode::VsDark) ? QColor(255, 80, 80)
-                                                   : QColor(220, 0, 0);
-  base.setAlphaF(selected ? 0.40 : 0.25);
+QBrush RawDataChartView::fillBrush(PeakType type, bool selected) const {
+  QColor base = PeakRangeColors::color(static_cast<int>(type));
+  const bool dark = m_themeMode == ThemeMode::VsDark;
+  base.setAlphaF(selected ? (dark ? 0.42 : 0.36) : 0.16);
 
   Qt::BrushStyle style = Qt::SolidPattern;
   if (m_peakAlgor == 0) {
-    // 0.峰值法：红色间隔斜线方式填充
+    // 峰值法保留斜线纹理，与面积法区分。
     style = Qt::BDiagPattern;
   } else {
-    // 1/2 面积法：纯红色填充
+    // 面积法使用对应峰区间的半透明实色。
     style = Qt::SolidPattern;
   }
 
   return QBrush(base, style);
 }
 
-QPen RawDataChartView::borderPen(bool selected) const {
-  QColor base = (m_themeMode == ThemeMode::VsDark) ? QColor(255, 80, 80)
-                                                   : QColor(220, 0, 0);
-  base.setAlphaF(selected ? 0.9 : 0.6);
+QPen RawDataChartView::borderPen(PeakType type, bool selected) const {
+  QColor base = PeakRangeColors::color(static_cast<int>(type));
+  base = m_themeMode == ThemeMode::VsDark ? base.lighter(115) : base.darker(115);
+  base.setAlphaF(selected ? 0.72 : 0.30);
   QPen pen(base);
+  pen.setWidthF(selected ? 1.1 : 0.8);
   pen.setStyle(Qt::SolidLine);
   return pen;
 }
@@ -557,16 +579,17 @@ void RawDataChartView::refreshSeriesStyles() {
     const bool selected = (i == m_currentRow);
     const bool waveVisible = dat.wave ? dat.wave->isVisible() : false;
 
-    // 1. 原始蓝色波形样式（线宽+透明度区分选中）
+    // 曲线用青蓝色突出选中行，其余曲线淡化。
     if (dat.wave) {
       QPen pen = dat.wave->pen();
       pen.setColor(waveColor(selected));
-      pen.setWidth(selected ? 2 : 1);
+      pen.setWidthF(selected ? 2.2 : 1.2);
       dat.wave->setPen(pen);
     }
 
     // 2. 峰值面积区域：根据开关决定哪些面积可见
-    for (QAreaSeries *area : dat.fills) {
+    for (const auto &fill : dat.fills) {
+      QAreaSeries *area = fill.area;
       if (!area)
         continue;
 
@@ -580,8 +603,8 @@ void RawDataChartView::refreshSeriesStyles() {
 
       area->setVisible(visible);
 
-      area->setBrush(fillBrush(selected));
-      area->setPen(borderPen(selected));
+      area->setBrush(fillBrush(fill.type, selected));
+      area->setPen(borderPen(fill.type, selected));
     }
 
     // 3. 图例文字：选中行更亮一点
@@ -631,16 +654,16 @@ void RawDataChartView::rebuildPeakFills(SerialDat &dat) {
   QChart *chart = m_chartView ? m_chartView->chart() : nullptr;
   if (!chart)
     return;
-  for (auto *area : dat.fills) {
-    chart->removeSeries(area);
-    delete area;
+  for (const auto &fill : dat.fills) {
+    chart->removeSeries(fill.area);
+    delete fill.area;
   }
   dat.fills.clear();
   for (const auto &peak : dat.analysis.peaks) {
     if (!peak.calculated)
       continue;
     const auto &calculation =
-        dat.analysis.removeBaseline ? peak.corrected : peak.raw;
+        dat.usesCorrectedSignal ? peak.corrected : peak.raw;
     const bool half = dat.analysis.algorithm == PeakAlgor::PCM_HalfArea;
     if (half && !calculation.hasHalfSegment)
       continue;
@@ -650,39 +673,77 @@ void RawDataChartView::rebuildPeakFills(SerialDat &dat) {
     auto *lower = new QLineSeries(chart);
     QVector<QPointF> upperPoints, lowerPoints;
     for (auto i = left; i <= right; ++i) {
-      const double coordinateOffset = dat.analysis.removeBaseline && !calculation.usesRawFallback ? dat.analysis.appliedBaselines[i] : 0;
-      const double lowerValue = coordinateOffset + (half ? calculation.halfThreshold : 0);
-      const double value = calculation.samples[i-calculation.left] + coordinateOffset;
+      const double lowerValue = half ? calculation.halfThreshold : 0;
+      const double value = calculation.samples[i-calculation.left];
       upperPoints.append(QPointF(i, std::max(value, lowerValue)));
       lowerPoints.append(QPointF(i, lowerValue));
     }
     upper->replace(upperPoints);
     lower->replace(lowerPoints);
     auto *area = new QAreaSeries(upper, lower);
-    area->setPen(borderPen(false));
-    area->setBrush(fillBrush(false));
+    area->setPen(borderPen(peak.config.type, false));
+    area->setBrush(fillBrush(peak.config.type, false));
     area->setProperty("ignoreForMax", true);
     chart->addSeries(area);
     area->attachAxis(m_axisX);
     area->attachAxis(m_axisY);
     for (auto *marker : chart->legend()->markers(area))
       marker->setVisible(false);
-    dat.fills.append(area);
+    dat.fills.append({peak.config.type, area});
   }
 }
 
-void RawDataChartView::refreshPeakLabels() {
-  const auto area = m_chartView->chart()->plotArea();
+void RawDataChartView::refreshPeakOverlays() {
+  const QRectF area = m_chartView->chart()->plotArea();
   const qreal span = m_axisX->max() - m_axisX->min();
-  for (const auto &entry : m_rangeLabels) {
-    const auto peak = m_peakMap.value(entry.first);
-    auto *label = entry.second;
-    if (!peak || span <= 0 || area.isEmpty()) { label->hide(); continue; }
-    const qreal center = (qreal(peak->m_startPos) + peak->m_endPos) / 2;
-    if (center < m_axisX->min() || center > m_axisX->max()) { label->hide(); continue; }
+  QVector<QRectF> labelRects;
+  for (const auto &overlay : m_rangeOverlays) {
+    const auto peak = m_peakMap.value(overlay.type);
+    auto *background = overlay.background;
+    auto *label = overlay.label;
+    const qreal left = peak ? std::max<qreal>(peak->m_startPos, m_axisX->min()) : 0;
+    const qreal right = peak ? std::min<qreal>(peak->m_endPos, m_axisX->max()) : 0;
+    if (!peak || span <= 0 || area.isEmpty() || left >= right) {
+      background->hide();
+      label->hide();
+      continue;
+    }
+    const qreal x1 = area.left() + (left - m_axisX->min()) / span * area.width();
+    const qreal x2 = area.left() + (right - m_axisX->min()) / span * area.width();
+    const QColor color = PeakRangeColors::color(static_cast<int>(overlay.type));
+    QColor tint = color;
+    tint.setAlpha(m_themeMode == ThemeMode::VsDark ? 34 : 44);
+    background->setBrush(tint);
+    background->setRect(QRectF(x1, area.top(), x2 - x1, area.height()));
+    background->show();
     label->show();
-    label->setBrush(paletteForTheme(m_themeMode).axisLabel);
-    const qreal x = area.left() + (center - m_axisX->min()) / span * area.width();
-    label->setPos(x - label->boundingRect().width() / 2, area.top() + 4);
+    label->setBrush(PeakRangeColors::labelColor(
+        static_cast<int>(overlay.type), m_themeMode == ThemeMode::VsDark));
+    const QRectF bounds = label->boundingRect();
+    if (bounds.width() > area.width() || bounds.height() > area.height()) {
+      label->hide();
+      continue;
+    }
+    const qreal x = qBound(area.left(), (x1 + x2 - bounds.width()) / 2,
+                           area.right() - bounds.width());
+    QRectF labelRect(QPointF(x, std::min(area.top() + 4,
+                                       area.bottom() - bounds.height())),
+                     bounds.size());
+    // Keep the usual centered position; only overlapping labels move down.
+    for (;;) {
+      const auto collision = std::find_if(
+          labelRects.cbegin(), labelRects.cend(), [&](const QRectF &placed) {
+            return labelRect.adjusted(-2, -2, 2, 2).intersects(placed);
+          });
+      if (collision == labelRects.cend())
+        break;
+      labelRect.moveTop(collision->bottom() + 4);
+    }
+    if (labelRect.bottom() > area.bottom()) {
+      label->hide();
+      continue;
+    }
+    label->setPos(labelRect.topLeft() - bounds.topLeft());
+    labelRects.append(labelRect);
   }
 }

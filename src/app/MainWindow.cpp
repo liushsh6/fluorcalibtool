@@ -372,6 +372,12 @@ void MainWindow::createPages() {
           this, &MainWindow::refreshStrip);
   connect(debugPage, &DebugPageWgt::peakRangesChanged,
           this, &MainWindow::refreshStrip);
+  connect(debugPage, &DebugPageWgt::reagentCreated, this,
+          [this, homePage](int row) {
+            homePage->selectRow(row);
+            switchPage(EItem);
+            ui->statusBar->showMessage(tr("新试剂已创建，已带入调试参数"), 5000);
+          });
   connect(ui->stripRangeWgt, &StripRangeWgt::rangeEdited, this,
           [this, itemPage, debugPage](int index, int start, int end) {
             const int page = ui->stackedWidget->currentIndex();

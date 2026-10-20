@@ -1,6 +1,7 @@
 #ifndef PODEF_H
 #define PODEF_H
 
+#include <cstddef>
 #include <cstdint>
 
 // 适用机型
@@ -21,8 +22,12 @@ enum class PeakType : uint32_t {
   PT_C = 0,  // C
   PT_T1 = 1, // T1
   PT_T2 = 2, // T2
-  PT_T3 = 3  // T3
+  PT_T3 = 3, // T3
+  PT_T4 = 4  // T4（新增，保留原峰编号）
 };
+
+constexpr std::size_t kMaxPeaks = 5;
+constexpr int kMaxSubItems = 4;
 
 // 样本类型
 enum class SampType : uint32_t {

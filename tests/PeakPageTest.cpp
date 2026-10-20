@@ -2,16 +2,22 @@
 #include <QDir>
 #include <QApplication>
 #include <QComboBox>
+#include <QCheckBox>
 #include <QDialog>
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
+#include <QSqlQuery>
 #include <QSpinBox>
+#include <QStackedWidget>
 #include <QTableView>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QLabel>
+#include <QtEndian>
+#include "database/codec/Package.hpp"
 #include "database/po/RangePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/FittPointPo.h"
@@ -19,6 +25,7 @@
 #include <QTimer>
 #include <QAreaSeries>
 #include <QChartView>
+#include <QValueAxis>
 #include <memory>
 #include "app/MainWindow.h"
 #include "middle/service/DataSrv.h"
@@ -30,6 +37,7 @@
 #include "widgets/page/DebugPageWgt.h"
 #include "widgets/widget/RawDataChartView.h"
 #include "widgets/widget/StripRangeWgt.h"
+#include "widgets/widget/SubItemWgt.h"
 #include "public/widgets/FormulaCfgWgt.h"
 
 class PeakPageTest : public QObject {
@@ -46,8 +54,8 @@ class PeakPageTest : public QObject {
     auto item = creator.getData();
     item->m_serialNumber = m_serial;
     item->m_isToTop = item->m_isToBottom = false;
-    const std::array<unsigned, 4> starts{{400, 100, 250, 0}};
-    const std::array<unsigned, 4> ends{{500, 180, 320, 80}};
+    const std::array<unsigned, 5> starts{{400, 100, 250, 0, 510}};
+    const std::array<unsigned, 5> ends{{500, 180, 320, 80, 590}};
     for (int i = 0; i < count; ++i) {
       if (i >= item->m_peakPtrVect.size()) {
         auto peak = QSharedPointer<PeakPo>::create();
@@ -102,6 +110,10 @@ private slots:
     cfg::App::instance().createSettings<SysCfg>("System");
     cfg::App::instance().createSettings<DbgCfg>("Debug");
     cfg::App::instance().createSettings<LogCfg>("Logger");
+    const auto defaults = cfg::App::instance().read<DbgCfg>();
+    QCOMPARE(defaults.m_formulaP1Vect, std::vector<int>({0}));
+    QCOMPARE(defaults.m_formulaP2Vect, std::vector<int>({1}));
+    QCOMPARE(defaults.m_formulaP3Vect, std::vector<int>({2}));
     // Use a temporary database directly on every OS, including Windows where
     // XDG_DATA_HOME does not override Qt's AppLocalDataLocation.
     qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");
@@ -129,6 +141,11 @@ private slots:
     QCOMPARE(int(item->m_subItemPtrVect[0]->m_p1), 0);
     QCOMPARE(int(item->m_subItemPtrVect[0]->m_p2), 1);
     QCOMPARE(page.findChild<QTabWidget *>("tabWidget")->tabText(0), QString("Joint"));
+    page.resize(1250, 750); page.show(); QCoreApplication::processEvents();
+    int visibleProjects = 0;
+    for (auto *widget : page.findChildren<SubItemWgt *>())
+      if (widget->isVisible()) ++visibleProjects;
+    QCOMPARE(visibleProjects, 1);
   }
   void peakCountChangeKeepsOriginalFormulaParameters() {
     auto item = fixture(4); QVERIFY(item);
@@ -247,11 +264,6 @@ private slots:
     SubItemPo item;
     QCOMPARE(int(item.m_p1), 0); QCOMPARE(int(item.m_p2), 1); QCOMPARE(int(item.m_p3), 2);
     QCOMPARE(item.m_formulaType, FormulaType::P1OverP2);
-    DbgCfg config;
-    cfg::App::instance().read(config);
-    QCOMPARE(config.m_formulaP1Vect, std::vector<int>({0}));
-    QCOMPARE(config.m_formulaP2Vect, std::vector<int>({1}));
-    QCOMPARE(config.m_formulaP3Vect, std::vector<int>({2}));
   }
   void debugOriginalInlinePTableAndSavedMappings() {
     prepareDebug();
@@ -283,7 +295,7 @@ private slots:
     table->setCurrentIndex(table->model()->index(0, 1));
     QVERIFY(QMetaObject::invokeMethod(&page, "on_btnEditFormula_clicked", Qt::DirectConnection));
     auto *editor = table->findChild<QComboBox *>(); QVERIFY(editor);
-    QCOMPARE(editor->count(), 4);
+    QCOMPARE(editor->count(), 5);
     QCOMPARE(editor->itemText(0), QString("C")); QCOMPARE(editor->itemText(1), QString("T1"));
     table->setFocus();
     page.save();
@@ -295,6 +307,180 @@ private slots:
     QCOMPARE(config.m_formulaP1Vect[1], 1); QCOMPARE(config.m_formulaP2Vect[1], 2);
     QCOMPARE(config.m_formulaP3Vect[1], 0);
     QVERIFY(page.grab().save(QDir::temp().filePath("peak-ct-debug.png")));
+  }
+  void debugCreatesReagentWithCurrentParameters() {
+    auto previous = fixture(2); QVERIFY(previous);
+    prepareDebug();
+    auto config = cfg::App::instance().read<DbgCfg>();
+    config.m_pointCount = 650;
+    config.m_pos1Vect.push_back(510); config.m_pos2Vect.push_back(590);
+    config.m_numberVect.push_back(21);
+    config.m_formulaTypeVect = {0, 1, 4, 8};
+    config.m_formulaP1Vect = {4, 1, 1, 4};
+    config.m_formulaP2Vect = {0, 0, 2, 1};
+    config.m_formulaP3Vect = {3, 4, 0, 2};
+    config.m_isRemoveBase = false;
+    config.m_peakAlgor = PeakAlgor::PCM_HalfArea;
+    cfg::App::instance().write(config);
+    DebugPageWgt page; bindPage(page); page.onEnter(EDebug);
+    auto *peaks = page.findChild<QTableView *>("tableViewPeak")->model();
+    QVERIFY(peaks->setData(peaks->index(4, 0), 520));
+    QVERIFY(peaks->setData(peaks->index(4, 1), 640));
+    QVERIFY(peaks->setData(peaks->index(4, 2), 23));
+    QByteArray frame(650 * 2, '\0');
+    for (int i = 0; i < 650; ++i)
+      qToBigEndian<uint16_t>(i == 450 ? 900 : 200,
+          reinterpret_cast<uchar *>(frame.data()) + i * 2);
+    QVERIFY(QMetaObject::invokeMethod(&page, "onSignalAcqReceivedFromDevice", Qt::DirectConnection,
+        Q_ARG(QByteArray, frame), Q_ARG(uint32_t, 650u), Q_ARG(bool, false),
+        Q_ARG(QString, QStringLiteral("new-reagent-source"))));
+    const auto before = qx::dao::count<ItemPo>();
+    const auto rawBefore = qx::dao::count<RawDataPo>();
+    bool opened = false, inheritedPointCount = false;
+    QTimer::singleShot(0, &page, [&] {
+      auto *dialog = qobject_cast<NewItemDlg *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      opened = true;
+      auto *points = dialog->findChild<QSpinBox *>("sbxColle");
+      inheritedPointCount = points->value() == 650 && points->isReadOnly();
+      dialog->findChild<QLineEdit *>("letName")->setText("FromDebug");
+      dialog->findChild<QLineEdit *>("letCode")->setText("FromDebug");
+      dialog->findChild<QLineEdit *>("letBatch")->setText("DebugBatch");
+      dialog->findChild<QComboBox *>("cbbDevType")->setCurrentIndex(1);
+      dialog->findChild<QPushButton *>("btnOk")->click();
+    });
+    page.findChild<QPushButton *>("btnAsNewReagent")->click();
+    QCoreApplication::processEvents();
+    QVERIFY2(opened, "As new reagent must open the existing new-item dialog");
+    QVERIFY(inheritedPointCount);
+    QCOMPARE(qx::dao::count<ItemPo>(), before + 1);
+    auto item = DataSrv::instance().itemPtr(); QVERIFY(item);
+    QVERIFY(item->m_id != previous->m_id);
+    QCOMPARE(item->m_name, QString("FromDebug"));
+    QCOMPARE(item->m_deviceType, DeviceType::DT_Animal);
+    QCOMPARE(item->m_collectingPoints, 650u);
+    QCOMPARE(item->m_serialNumber, 1u);
+    QCOMPARE(item->m_peakAlgor, PeakAlgor::PCM_HalfArea);
+    QVERIFY(!item->m_isRemoveBase);
+    QCOMPARE(item->m_peakPtrVect.size(), 5);
+    QCOMPARE(item->m_peakPtrVect[4]->m_startPos, 520u);
+    QCOMPARE(item->m_peakPtrVect[4]->m_endPos, 640u);
+    QCOMPARE(item->m_peakPtrVect[4]->m_number, 23u);
+    QVERIFY(item->m_peakPtrVect[4] != page.peakRanges()[4]);
+    QCOMPARE(item->m_subItemPtrVect.size(), 4);
+    for (int i = 0; i < 4; ++i) {
+      const auto &sub = item->m_subItemPtrVect[i];
+      QCOMPARE(int(sub->m_formulaType), config.m_formulaTypeVect[i]);
+      QCOMPARE(int(sub->m_p1), config.m_formulaP1Vect[i]);
+      QCOMPARE(int(sub->m_p2), config.m_formulaP2Vect[i]);
+      QCOMPARE(int(sub->m_p3), config.m_formulaP3Vect[i]);
+      QCOMPARE(sub->m_name, QString("Item%1").arg(i + 1));
+      QCOMPARE(sub->m_rangePtrVect.size(), 6);
+      QVERIFY(sub->m_id > 0);
+      QCOMPARE(sub->m_itemPtr->m_id, item->m_id);
+    }
+    QCOMPARE(item->m_sampTypePtrVect.size(), 1);
+    auto *raw = page.findChild<QTableView *>("tableViewData");
+    QCOMPARE(raw->model()->rowCount(), 1);
+    QCOMPARE(raw->model()->index(0, 450).data().toInt(), 900);
+    QCOMPARE(qx::dao::count<RawDataPo>(), rawBefore);
+    QVERIFY(DataSrv::instance().rawDataMap().isEmpty());
+    item->m_peakPtrVect[4]->m_startPos = 530;
+    QCOMPARE(page.peakRanges()[4]->m_startPos, 520u);
+    page.onLeave(EItem);
+  }
+  void debugCancellingNewReagentKeepsCurrentItem() {
+    auto previous = fixture(2); QVERIFY(previous);
+    prepareDebug();
+    DebugPageWgt page; bindPage(page); page.onEnter(EDebug);
+    const auto before = qx::dao::count<ItemPo>();
+    bool opened = false;
+    QTimer::singleShot(0, &page, [&] {
+      auto *dialog = qobject_cast<NewItemDlg *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      opened = true;
+      dialog->reject();
+    });
+    page.findChild<QPushButton *>("btnAsNewReagent")->click();
+    QCoreApplication::processEvents();
+    QVERIFY(opened);
+    QCOMPARE(qx::dao::count<ItemPo>(), before);
+    QCOMPARE(DataSrv::instance().itemPtr()->m_id, previous->m_id);
+    QCOMPARE(page.peakRanges()[0]->m_startPos, 400u);
+    page.onLeave(EDebug);
+  }
+  void debugRejectsInvalidReagentParameters_data() {
+    QTest::addColumn<int>("issue");
+    QTest::newRow("too-many-formulas") << 0;
+    QTest::newRow("reversed-peak-range") << 1;
+    QTest::newRow("range-outside-sampling-points") << 2;
+    QTest::newRow("formula-references-missing-peak") << 3;
+  }
+  void debugRejectsInvalidReagentParameters() {
+    QFETCH(int, issue);
+    prepareDebug();
+    DebugPageWgt page; bindPage(page); page.onEnter(EDebug);
+    if (issue == 0) {
+      for (int i = 0; i < 4; ++i)
+        QVERIFY(QMetaObject::invokeMethod(&page, "on_btnAddFormula_clicked", Qt::DirectConnection));
+    } else if (issue == 3) {
+      auto *model = page.findChild<QTableView *>("tableViewFormula")->model();
+      model->setData(model->index(0, 1), 4);
+    } else {
+      auto *model = page.findChild<QTableView *>("tableViewPeak")->model();
+      model->setData(model->index(0, 1), issue == 1 ? 390 : 601);
+    }
+    const auto before = qx::dao::count<ItemPo>();
+    bool warned = false;
+    QTimer::singleShot(0, &page, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      warned = qobject_cast<QMessageBox *>(dialog);
+      if (dialog) dialog->reject();
+    });
+    page.findChild<QPushButton *>("btnAsNewReagent")->click();
+    QCoreApplication::processEvents();
+    QVERIFY(warned);
+    QCOMPARE(qx::dao::count<ItemPo>(), before);
+    page.onLeave(EDebug);
+  }
+  void debugFailedReagentSaveKeepsCurrentItem() {
+    auto previous = fixture(2); QVERIFY(previous);
+    prepareDebug();
+    DebugPageWgt page; bindPage(page); page.onEnter(EDebug);
+    QSqlQuery query(qx::QxSqlDatabase::getSingleton()->getDatabase());
+    QVERIFY(query.exec("CREATE TRIGGER reject_debug_reagent BEFORE INSERT ON t_item "
+                       "BEGIN SELECT RAISE(ABORT, 'debug-save-failure'); END"));
+    const auto before = qx::dao::count<ItemPo>();
+    const auto subBefore = qx::dao::count<SubItemPo>();
+    const auto peakBefore = qx::dao::count<PeakPo>();
+    const auto rangeBefore = qx::dao::count<RangePo>();
+    const auto sampleBefore = qx::dao::count<SampTypePo>();
+    bool opened = false, warned = false;
+    QTimer responder;
+    connect(&responder, &QTimer::timeout, &page, [&] {
+      if (auto *dialog = qobject_cast<NewItemDlg *>(QApplication::activeModalWidget())) {
+        opened = true;
+        dialog->findChild<QLineEdit *>("letName")->setText("FailedDebug");
+        dialog->findChild<QLineEdit *>("letCode")->setText("FailedDebug");
+        dialog->findChild<QPushButton *>("btnOk")->click();
+      } else if (auto *message = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+        warned = true;
+        message->accept();
+      }
+    });
+    responder.start(10);
+    page.findChild<QPushButton *>("btnAsNewReagent")->click();
+    responder.stop();
+    QVERIFY(query.exec("DROP TRIGGER reject_debug_reagent"));
+    QVERIFY(opened);
+    QVERIFY(warned);
+    QCOMPARE(qx::dao::count<ItemPo>(), before);
+    QCOMPARE(qx::dao::count<SubItemPo>(), subBefore);
+    QCOMPARE(qx::dao::count<PeakPo>(), peakBefore);
+    QCOMPARE(qx::dao::count<RangePo>(), rangeBefore);
+    QCOMPARE(qx::dao::count<SampTypePo>(), sampleBefore);
+    QCOMPARE(DataSrv::instance().itemPtr()->m_id, previous->m_id);
+    page.onLeave(EDebug);
   }
   void chartUsesExplicitPeakIds() {
     auto item = fixture(4); QVERIFY(item);
@@ -324,16 +510,334 @@ private slots:
     QCOMPARE(centers, QVector<qreal>({40, 140, 280, 450}));
     QVERIFY(chart.grab().save(QDir::temp().filePath("peak-ct-chart.png")));
   }
+  void chartAreaFollowsOriginalCalculation_data() {
+    QTest::addColumn<int>("algorithm");
+    QTest::addColumn<bool>("removeBaseline");
+    for (int algorithm = 0; algorithm < 3; ++algorithm)
+      for (bool remove : {false, true})
+        QTest::newRow(qPrintable(QString("%1-%2").arg(algorithm).arg(remove)))
+            << algorithm << remove;
+  }
+  void chartAreaFollowsOriginalCalculation() {
+    QFETCH(int, algorithm);
+    QFETCH(bool, removeBaseline);
+    const PeakInfo config[] = {{PeakType::PT_C, 10, 80, 21},
+                               {PeakType::PT_T3, 460, 599, 21}};
+    PeakPtrVect peaks;
+    for (const auto &p : config) {
+      auto peak = QSharedPointer<PeakPo>::create();
+      peak->m_peakType = p.type;
+      peak->m_startPos = p.startPos;
+      peak->m_endPos = p.endPos;
+      peak->m_number = p.number;
+      peaks.append(peak);
+    }
+    std::vector<uint16_t> samples(600, 100);
+    for (int i = 70; i <= 80; ++i) samples[i] = 800;
+    samples[80] = 1000;
+    for (int i = 460; i <= 470; ++i) samples[i] = 1600;
+    samples[460] = 2000;
+    samples[81] = 50000;
+    samples[459] = 55000;
+    SignalAnalyzer analyzer;
+    analyzer.setPeakInfo(config, 2);
+    QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
+    QVERIFY(analyzer.calcPeaksResult(static_cast<PeakAlgor>(algorithm), removeBaseline));
+    RawDataChartView chart;
+    chart.resize(1000, 500);
+    chart.applyTheme(ThemeMode::VsLight);
+    chart.setPointCount(600);
+    chart.setPeakVect(peaks);
+    chart.setPeakAlgor(algorithm);
+    chart.appendRawData(analyzer.analysis());
+    chart.setCurrentRow(0);
+    chart.show();
+    QCoreApplication::processEvents();
+    const bool half = algorithm == int(PeakAlgor::PCM_HalfArea);
+    const int pointCount = half ? (removeBaseline ? 11 : 1) : 21;
+    QVector<QPair<qreal, qreal>> bounds;
+    for (auto *series : chart.findChild<QChartView *>()->chart()->series()) {
+      auto *area = qobject_cast<QAreaSeries *>(series);
+      if (!area) continue;
+      QVERIFY(area->isVisible());
+      const auto upper = area->upperSeries()->pointsVector();
+      const auto lower = area->lowerSeries()->pointsVector();
+      QCOMPARE(upper.size(), pointCount);
+      QCOMPARE(lower.size(), pointCount);
+      bounds.append(qMakePair(upper.first().x(), upper.last().x()));
+      for (int i = 0; i < upper.size(); ++i) QCOMPARE(upper[i].x(), lower[i].x());
+    }
+    std::sort(bounds.begin(), bounds.end());
+    const QVector<QPair<qreal, qreal>> expected = half
+        ? (removeBaseline ? QVector<QPair<qreal, qreal>>{{70, 80}, {460, 470}}
+                          : QVector<QPair<qreal, qreal>>{{81, 81}, {459, 459}})
+        : QVector<QPair<qreal, qreal>>{{70, 90}, {450, 470}};
+    QCOMPARE(bounds, expected);
+    QVERIFY(chart.grab().save(QDir::temp().filePath(
+        QString("peak-original-window-%1-%2.png").arg(algorithm).arg(removeBaseline))));
+  }
+  void chartUsesProcessedSignalWhenBaselineRemovalEnabled_data() {
+    QTest::addColumn<int>("algorithm");
+    QTest::addColumn<bool>("removeBaseline");
+    QTest::addColumn<int>("correctedState");
+    for (int algorithm = 0; algorithm < 3; ++algorithm) {
+      QTest::newRow(qPrintable(QString("%1-raw").arg(algorithm)))
+          << algorithm << false << 0;
+      for (int state = 0; state < 3; ++state)
+        QTest::newRow(qPrintable(QString("%1-corrected-%2").arg(algorithm).arg(state)))
+            << algorithm << true << state;
+    }
+  }
+  void chartUsesProcessedSignalWhenBaselineRemovalEnabled() {
+    QFETCH(int, algorithm);
+    QFETCH(bool, removeBaseline);
+    QFETCH(int, correctedState);
+    const PeakInfo config{PeakType::PT_C, 2, 6, 3};
+    const std::vector<uint16_t> samples{3000, 3000, 200, 200, 900,
+                                       200, 200, 3000, 3000};
+    SignalAnalyzer analyzer;
+    analyzer.setPeakInfo(&config, 1);
+    QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
+    QVERIFY(analyzer.calcPeaksResult(static_cast<PeakAlgor>(algorithm), removeBaseline));
+    auto analysis = analyzer.analysis();
+    if (correctedState == 1) analysis.correctedSignal.clear();
+    if (correctedState == 2) analysis.correctedSignal.pop_back();
+    const bool displayedCorrected = removeBaseline && correctedState == 0;
+    auto peak = QSharedPointer<PeakPo>::create();
+    peak->m_peakType = config.type;
+    peak->m_startPos = config.startPos;
+    peak->m_endPos = config.endPos;
+    peak->m_number = config.number;
+    RawDataChartView chart;
+    chart.resize(1000, 500);
+    chart.applyTheme(ThemeMode::VsLight);
+    chart.setPointCount(samples.size());
+    chart.setPeakVect({peak});
+    chart.setPeakAlgor(algorithm);
+    chart.appendRawData(analysis);
+    chart.setCurrentRow(0);
+    chart.show();
+    QCoreApplication::processEvents();
+    const QVector<qreal> expected = displayedCorrected
+        ? QVector<qreal>{0, 0, 0, 0, 700, 0, 0, 0, 0}
+        : QVector<qreal>{3000, 3000, 200, 200, 900, 200, 200, 3000, 3000};
+    auto *plot = chart.findChild<QChartView *>()->chart();
+    int waves = 0, areas = 0;
+    for (auto *series : plot->series()) {
+      if (auto *wave = qobject_cast<QLineSeries *>(series)) {
+        if (wave->property("ignoreForMax").toBool()) continue;
+        ++waves;
+        QCOMPARE(wave->count(), expected.size());
+        for (int i = 0; i < expected.size(); ++i)
+          QCOMPARE(wave->at(i), QPointF(i, expected[i]));
+      }
+      if (auto *area = qobject_cast<QAreaSeries *>(series)) {
+        ++areas;
+        const auto upper = area->upperSeries()->pointsVector();
+        const auto lower = area->lowerSeries()->pointsVector();
+        const qreal threshold = algorithm == int(PeakAlgor::PCM_HalfArea)
+            ? (displayedCorrected ? 350 : (removeBaseline ? 550 : 450)) : 0;
+        const QPointF peakPoint(4, displayedCorrected ? 700 : 900);
+        QVERIFY(upper.contains(peakPoint));
+        QVERIFY(lower.contains(QPointF(4, threshold)));
+      }
+    }
+    QCOMPARE(waves, 1);
+    QCOMPARE(areas, 1);
+    const auto *axis = qobject_cast<QtCharts::QValueAxis *>(plot->axes(Qt::Vertical).first());
+    QVERIFY(axis);
+    if (displayedCorrected) {
+      QVERIFY(axis->max() >= 700);
+      QVERIFY(axis->max() < 3000);
+    } else {
+      QVERIFY(axis->max() >= 3000);
+    }
+    QCOMPARE(analyzer.analysis().raw, samples);
+    QVERIFY(chart.grab().save(QDir::temp().filePath(
+        QString("peak-baseline-chart-%1-%2-%3.png")
+            .arg(algorithm).arg(removeBaseline).arg(correctedState))));
+  }
+  void debugBaselineCheckboxRebuildsCurveFromCachedSignal() {
+    prepareDebug();
+    DebugPageWgt page;
+    bindPage(page);
+    page.onEnter(EDebug);
+    auto *remove = page.findChild<QCheckBox *>("cbxIsRemove");
+    auto *algorithm = page.findChild<QComboBox *>("cbbCalcType");
+    auto *raw = page.findChild<QTableView *>("tableViewData");
+    auto *chart = page.findChild<RawDataChartView *>("chartWgt");
+    QVERIFY(remove && algorithm && raw && chart);
+    QCOMPARE(page.pointCount(), 600);
+    algorithm->setCurrentIndex(int(PeakAlgor::PCM_Area));
+    remove->setChecked(false);
+    QByteArray frame(600 * 2, '\0');
+    for (int i = 0; i < 600; ++i)
+      qToBigEndian<uint16_t>(i == 450 ? 900 : 200,
+          reinterpret_cast<uchar *>(frame.data()) + i * 2);
+    QVERIFY(QMetaObject::invokeMethod(&page, "onSignalAcqReceivedFromDevice", Qt::DirectConnection,
+        Q_ARG(QByteArray, frame), Q_ARG(uint32_t, 600u), Q_ARG(bool, false),
+        Q_ARG(QString, QStringLiteral("baseline-regression"))));
+    QCOMPARE(raw->model()->rowCount(), 1);
+    auto pointValue = [&](int x) {
+      for (auto *series : chart->findChild<QChartView *>()->chart()->series())
+        if (auto *wave = qobject_cast<QLineSeries *>(series))
+          if (!wave->property("ignoreForMax").toBool()) return wave->at(x).y();
+      return qreal(kInvalidSignalResult);
+    };
+    QCOMPARE(pointValue(450), qreal(900));
+    QCOMPARE(pointValue(200), qreal(200));
+    remove->setChecked(true);
+    QCOMPARE(pointValue(450), qreal(700));
+    QCOMPARE(pointValue(200), qreal(0));
+    QCOMPARE(raw->model()->rowCount(), 1);
+    QCOMPARE(raw->model()->index(0, 450).data().toInt(), 900);
+    remove->setChecked(false);
+    QCOMPARE(pointValue(450), qreal(900));
+    QCOMPARE(pointValue(200), qreal(200));
+  }
   void measurementShowsConfiguredLinesOnly() {
     auto item = fixture(2); QVERIFY(item);
     MeasPageWgt page; bindPage(page); page.onEnter(ETest);
     auto *results = page.findChild<QTableView *>("tableViewResult");
     auto *stats = page.findChild<QTableView *>("tableViewStatis");
     QVERIFY(results && stats);
-    QVERIFY(!results->isColumnHidden(3)); QVERIFY(!results->isColumnHidden(4));
-    QVERIFY(results->isColumnHidden(5)); QVERIFY(results->isColumnHidden(6));
-    QVERIFY(stats->isRowHidden(5)); QVERIFY(stats->isRowHidden(6));
+    for (int i = 0; i < results->model()->columnCount(); ++i) {
+      const auto header = results->model()->headerData(i, Qt::Horizontal).toString();
+      if (header.startsWith("C ") || header.startsWith("T1 "))
+        QVERIFY(!results->isColumnHidden(i));
+      if (header.startsWith("T2 ") || header.startsWith("T3 ") || header.startsWith("T4 ")) {
+        QVERIFY(results->isColumnHidden(i));
+        QVERIFY(stats->isRowHidden(i));
+      }
+    }
     QVERIFY(results->model()->headerData(0, Qt::Horizontal).toString().contains("C/T1"));
+  }
+  void fourthTargetProjectEditingAndPackaging() {
+    auto item = fixture(5); QVERIFY(item);
+    item->m_topPeakType = item->m_bottomPeakType = static_cast<PeakType>(4);
+    ItemPageWgt page; bindPage(page); page.onEnter(EItem);
+    QCOMPARE(page.findChild<QComboBox *>("cbbTopType")->currentText(), QString("T4"));
+    QCOMPARE(page.findChild<QComboBox *>("cbbBottomType")->currentText(), QString("T4"));
+    auto *table = page.findChild<QTableView *>("tableView"); QVERIFY(table);
+    QCOMPARE(table->model()->rowCount(), 5);
+    QCOMPARE(table->model()->headerData(4, Qt::Vertical).toString(), QString("T4"));
+    QVERIFY(!table->isRowHidden(4));
+    QVERIFY(page.setPeakRange(4, 520, 580));
+    auto *subCount = page.findChild<QComboBox *>("cbbSubItemSize"); QVERIFY(subCount);
+    QCOMPARE(subCount->count(), 4);
+    subCount->setCurrentIndex(3);
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget"); QVERIFY(tabs);
+    QCOMPARE(tabs->count(), 4);
+    auto *formula = tabs->widget(3)->findChild<FormulaCfgWgt *>(); QVERIFY(formula);
+    formula->findChild<QComboBox *>("cbbP1")->setCurrentIndex(4);
+    formula->findChild<QComboBox *>("cbbP2")->setCurrentIndex(0);
+    QCOMPARE(int(item->m_subItemPtrVect[3]->m_p1), 4);
+    item_io::QtPackage codec;
+    QByteArray qr;
+    QVERIFY(codec.toQrBytes(item, {}, qr));
+    ItemPtr decoded; QVector<FittingPtr> fits;
+    QVERIFY(codec.fromQrBytes(qr, decoded, fits));
+    QCOMPARE(decoded->m_peakPtrVect.size(), 5);
+    QCOMPARE(decoded->m_subItemPtrVect.size(), 4);
+    QCOMPARE(int(decoded->m_topPeakType), 4);
+    QCOMPARE(int(decoded->m_bottomPeakType), 4);
+    QCOMPARE(decoded->m_peakPtrVect[4]->m_startPos, 520u);
+    QCOMPARE(int(decoded->m_subItemPtrVect[3]->m_p1), 4);
+    page.findChild<QComboBox *>("cbbPeakSize")->setCurrentIndex(0);
+    QCOMPARE(item->m_peakPtrVect.size(), 2);
+    page.findChild<QComboBox *>("cbbPeakSize")->setCurrentIndex(3);
+    QCOMPARE(item->m_peakPtrVect.size(), 5);
+    QCOMPARE(item->m_peakPtrVect[4]->m_startPos, 520u);
+    page.resize(1250, 750); page.show(); QCoreApplication::processEvents();
+    QVERIFY(page.grab().save(QDir::temp().filePath("four-target-project.png")));
+  }
+  void legacyQrHasOnlyConfiguredPeaks() {
+    for (int count = 2; count <= 4; ++count) {
+      auto item = fixture(count); QVERIFY(item);
+      item_io::QtPackage codec;
+      QByteArray qr, card;
+      QVERIFY(codec.toQrBytes(item, {}, qr));
+      QVERIFY(codec.toCardBytes(item, {}, card));
+      item_io::pkg::PkgCodec::Header header;
+      QVERIFY(item_io::pkg::PkgCodec::peekHeader(
+          {reinterpret_cast<const uint8_t *>(card.constData()), size_t(card.size())}, header));
+      QCOMPARE(int(header.ver), 1);
+      ItemPtr decoded; QVector<FittingPtr> fits;
+      QVERIFY(codec.fromQrBytes(qr, decoded, fits));
+      QCOMPARE(decoded->m_peakPtrVect.size(), count);
+      QCOMPARE(decoded->m_subItemPtrVect.size(), 1);
+      for (int i = 0; i < count; ++i) {
+        QCOMPARE(int(decoded->m_peakPtrVect[i]->m_peakType), i);
+        QCOMPARE(decoded->m_peakPtrVect[i]->m_startPos, item->m_peakPtrVect[i]->m_startPos);
+      }
+    }
+  }
+  void fourthTargetDebugConfigRoundTrip() {
+    prepareDebug();
+    auto config = cfg::App::instance().read<DbgCfg>();
+    config.m_pos1Vect.push_back(510); config.m_pos2Vect.push_back(590);
+    config.m_numberVect.push_back(21); config.m_formulaP1Vect = {4};
+    config.m_formulaP2Vect = {0};
+    cfg::App::instance().write(config);
+    DebugPageWgt page; bindPage(page); page.onEnter(EDebug);
+    QCOMPARE(page.peakRanges().size(), 5);
+    auto *table = page.findChild<QTableView *>("tableViewPeak"); QVERIFY(table);
+    QCOMPARE(table->model()->headerData(4, Qt::Vertical).toString(), QString("T4"));
+    QVERIFY(page.setPeakRange(4, 520, 580));
+    page.findChild<QComboBox *>("cbbPeak")->setCurrentIndex(0);
+    QCOMPARE(page.peakRanges().size(), 2);
+    page.findChild<QComboBox *>("cbbPeak")->setCurrentIndex(3);
+    QCOMPARE(page.peakRanges().size(), 5);
+    QCOMPARE(page.peakRanges()[4]->m_startPos, 520u);
+    page.save(); page.onEnter(EDebug);
+    QCOMPARE(page.peakRanges().size(), 5);
+    QCOMPARE(page.peakRanges()[4]->m_endPos, 580u);
+    QCOMPARE(cfg::App::instance().read<DbgCfg>().m_formulaP1Vect, std::vector<int>({4}));
+    auto *results = page.findChild<QTableView *>("tableViewResult"); QVERIFY(results);
+    QCOMPARE(results->model()->headerData(5, Qt::Horizontal).toString(), QString("T4/C"));
+    page.resize(1250, 750); page.show(); QCoreApplication::processEvents();
+    QVERIFY(page.grab().save(QDir::temp().filePath("four-target-debug.png")));
+  }
+  void fourthTargetMeasurementAndExport() {
+    auto item = fixture(5); QVERIFY(item);
+    for (int i = 1; i < 4; ++i) {
+      auto sub = QSharedPointer<SubItemPo>::create();
+      sub->m_id = -1; sub->m_name = QString("Target%1").arg(i + 1);
+      sub->m_itemPtr = item; item->m_subItemPtrVect.append(sub);
+    }
+    for (int i = 0; i < 4; ++i) {
+      item->m_subItemPtrVect[i]->m_p1 = static_cast<PeakType>(i + 1);
+      item->m_subItemPtrVect[i]->m_p2 = PeakType::PT_C;
+      item->m_subItemPtrVect[i]->m_formulaType = FormulaType::P1OverP2;
+    }
+    item->m_peakAlgor = PeakAlgor::PCM_Peak; item->m_isRemoveBase = false;
+    for (const auto &peak : item->m_peakPtrVect) peak->m_number = 1;
+    MeasPageWgt page; bindPage(page); page.onEnter(ETest);
+    auto *results = page.findChild<QTableView *>("tableViewResult"); QVERIFY(results);
+    QCOMPARE(results->model()->columnCount(), 9);
+    QCOMPARE(results->model()->headerData(3, Qt::Horizontal).toString(), QString("T4/C"));
+    QVERIFY(!results->isColumnHidden(3)); QVERIFY(!results->isColumnHidden(8));
+    auto raw = QSharedPointer<RawDataPo>::create();
+    raw->m_id = -1; raw->m_solubIdx = 0;
+    raw->m_rawData = QByteArray(4 + 600 * 2, '\0');
+    const int positions[] = {450, 140, 280, 40, 550};
+    for (int i = 0; i < 5; ++i)
+      qToBigEndian<uint16_t>(uint16_t((i + 1) * 10),
+          reinterpret_cast<uchar *>(raw->m_rawData.data()) + 4 + positions[i] * 2);
+    DataSrv::instance().rawDataMap()["0"].append(raw);
+    QVERIFY(QMetaObject::invokeMethod(&page, "onSwitchRawData", Qt::DirectConnection));
+    QCOMPARE(results->model()->index(0, 3).data().toDouble(), 5.0);
+    QCOMPARE(results->model()->index(0, 8).data().toDouble(), 50.0);
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnCalcResult_clicked", Qt::DirectConnection));
+    auto *stats = page.findChild<QTableView *>("tableViewStatis"); QVERIFY(stats);
+    QCOMPARE(stats->model()->index(3, 0).data().toDouble(), 5.0);
+    const QString path = m_directory->filePath("four-target.csv");
+    QString error; QVERIFY2(page.exportData(path, &error), qPrintable(error));
+    QFile summary(path); QVERIFY(summary.open(QIODevice::ReadOnly));
+    const auto csv = summary.readAll();
+    QVERIFY(csv.contains("\"T4\"")); QVERIFY(!csv.contains("\"invalid\""));
+    page.resize(1250, 750); page.show(); QCoreApplication::processEvents();
+    QVERIFY(page.grab().save(QDir::temp().filePath("four-target-measurement.png")));
   }
   void englishFormulaLabels() {
     QTranslator translator;
@@ -346,6 +850,60 @@ private slots:
     widget.resize(945, 72); widget.show(); QCoreApplication::processEvents();
     QVERIFY(widget.grab().save(QDir::temp().filePath("peak-ct-formula-en.png")));
     qApp->removeTranslator(&translator);
+  }
+  void debugReagentCreationSelectsAndOpensProject_data() {
+    QTest::addColumn<int>("homePageIndex");
+    QTest::newRow("first-home-page") << 0;
+    QTest::newRow("later-home-page") << 1;
+  }
+  void debugReagentCreationSelectsAndOpensProject() {
+    QFETCH(int, homePageIndex);
+    const QString name = QString("DebugNavigation%1").arg(homePageIndex);
+    prepareDebug();
+    MainWindow window;
+    window.resize(1280, 840); window.show();
+    auto first = fixture(2); QVERIFY(first);
+    auto second = fixture(2); QVERIFY(second);
+    auto *model = DataSrv::instance().model();
+    model->setPageSize(1);
+    model->fetchFirstPage(); model->goToPage(homePageIndex);
+    QCoreApplication::processEvents();
+    QCOMPARE(model->currentPage(), homePageIndex);
+    window.findChild<QToolButton *>("tbtnDebug")->click();
+    auto *stack = window.findChild<QStackedWidget *>("stackedWidget"); QVERIFY(stack);
+    QCOMPARE(stack->currentIndex(), int(EDebug));
+    window.findChild<DebugPageWgt *>()->findChild<QComboBox *>("cbbPeak")->setCurrentIndex(0);
+    const auto before = qx::dao::count<ItemPo>();
+    bool opened = false;
+    QTimer::singleShot(0, &window, [&] {
+      auto *dialog = qobject_cast<NewItemDlg *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      opened = true;
+      dialog->findChild<QLineEdit *>("letName")->setText(name);
+      dialog->findChild<QLineEdit *>("letCode")->setText(QString("DbgNav%1").arg(homePageIndex));
+      dialog->grab().save(QDir::temp().filePath("debug-new-reagent-dialog.png"));
+      dialog->findChild<QPushButton *>("btnOk")->click();
+    });
+    window.findChild<DebugPageWgt *>()->findChild<QPushButton *>("btnAsNewReagent")->click();
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+    QVERIFY(opened);
+    QCOMPARE(qx::dao::count<ItemPo>(), before + 1);
+    QCOMPARE(stack->currentIndex(), int(EItem));
+    QCOMPARE(model->currentPage(), 0);
+    auto item = DataSrv::instance().itemPtr(); QVERIFY(item);
+    QCOMPARE(item->m_name, name);
+    for (const auto *name : {"tbtnItem", "tbtnTest", "tbtnFitting", "tbtnGenerate"})
+      QVERIFY(window.findChild<QToolButton *>(name)->isEnabled());
+    auto *home = window.findChild<QWidget *>("HomePageWgt"); QVERIFY(home);
+    const auto selected = home->findChild<QTableView *>("tableView")->selectionModel()->selectedRows();
+    QCOMPARE(selected.size(), 1);
+    QCOMPARE(model->atRow(selected.first().row())->m_id, item->m_id);
+    QVERIFY(window.grab().save(QDir::temp().filePath("debug-new-reagent-project.png")));
+    window.findChild<QToolButton *>("tbtnHome")->click();
+    QCoreApplication::processEvents();
+    QCOMPARE(stack->currentIndex(), int(EHome));
+    QCOMPARE(DataSrv::instance().itemPtr()->m_id, item->m_id);
   }
   void cleanupTestCase() { qx::QxSqlDatabase::getSingleton()->getDatabase().close(); }
 };

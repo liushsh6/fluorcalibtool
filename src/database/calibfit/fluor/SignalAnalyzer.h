@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 
-constexpr std::size_t kMaxPeaks = 4;
 constexpr std::size_t kMaxSignalSamples = 2560;
 constexpr double kInvalidSignalResult =
     std::numeric_limits<double>::quiet_NaN();

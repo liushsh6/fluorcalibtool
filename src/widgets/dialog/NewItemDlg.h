@@ -17,7 +17,8 @@ class NewItemDlg : public QDialog {
   explicit NewItemDlg(QWidget *parent = nullptr);
   ~NewItemDlg();
 
-  ItemPtr getData();
+  ItemPtr getData(int subItemCount = 1);
+  void setFixedCollectingPoints(int pointCount);
 
  private slots:
   void on_btnOk_clicked();

@@ -8,6 +8,7 @@
  * Base Text & Surfaces
  *   FG                = #1e1e1e
  *   BG_APP            = #f3f3f3
+ *   BG_CONTENT        = #ffffff
  *   BG_CARD           = #ffffff
  * Neutrals / Lines
  *   LINE_LIGHT        = #d0d0d0
@@ -26,8 +27,8 @@
    全局文字颜色与选择态、禁用态
 -------------------------------------------------- */
 QWidget {
-    background-color: #f3f3f3;
-    /* BG_APP */
+    background-color: #ffffff;
+    /* BG_CONTENT */
     color: #1e1e1e;
     /* FG */
     selection-background-color: #3399ff;
@@ -40,6 +41,14 @@ QWidget:disabled {
 }
 
 /* DISABLED_FG */
+
+/* 文本与勾选控件沿用所在面板的底色，避免状态栏等位置出现白块。 */
+QLabel,
+QCheckBox,
+QRadioButton,
+QStatusBar QWidget {
+    background-color: transparent;
+}
 
 QMainWindow,
 QDialog {
@@ -54,10 +63,13 @@ QFrame#stripBar {
     border-bottom: 1px solid #d0d0d0;
 }
 
+StripRangeWgt {
+    background-color: transparent;
+}
+
 /* ========== 1. 菜单栏 / MenuBar & Menu ========== */
 QMenuBar {
-    background-color: #ffffff;
-    /* BG_CARD */
+    background-color: #f6f6f6;
     color: #1e1e1e;
     border: 0px;
     border-bottom: 1px solid #d0d0d0;

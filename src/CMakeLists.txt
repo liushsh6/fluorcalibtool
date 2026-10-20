@@ -196,6 +196,7 @@ set(HDRS
     widgets/widget/CurveChartView.h
     widgets/widget/IPageWidget.h
     widgets/widget/RawDataChartView.h
+    widgets/widget/PeakRangeColors.h
     widgets/widget/StripRangeWgt.h
     widgets/widget/SubItemWgt.h
 

@@ -35,6 +35,8 @@ QString EnumMappings::toText(PeakType v) {
       return QStringLiteral("T2");  // PT_T2
     case (PeakType)3:
       return QStringLiteral("T3");  // PT_T3
+    case PeakType::PT_T4:
+      return QStringLiteral("T4");
   }
   return QString();
 }
@@ -222,7 +224,8 @@ QVector<QPair<int, QString>> EnumMappings::allPeakAlgor() {
 QVector<QPair<int, QString>> EnumMappings::allPeakType() {
   QVector<QPair<int, QString>> v;
   v << qMakePair(0, toText((PeakType)0)) << qMakePair(1, toText((PeakType)1))
-    << qMakePair(2, toText((PeakType)2)) << qMakePair(3, toText((PeakType)3));
+    << qMakePair(2, toText((PeakType)2)) << qMakePair(3, toText((PeakType)3))
+    << qMakePair(4, toText(PeakType::PT_T4));
   return v;
 }
 

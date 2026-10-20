@@ -39,7 +39,7 @@ namespace {
 QString peakName(PeakType type) {
   const auto i = static_cast<unsigned>(type);
   return i == 0  ? QStringLiteral("C")
-         : i < 4 ? QStringLiteral("T%1").arg(i)
+         : i < kMaxPeaks ? QStringLiteral("T%1").arg(i)
                  : QStringLiteral("invalid");
 }
 QString algorithmName(PeakAlgor algorithm) {

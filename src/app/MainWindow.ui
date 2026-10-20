@@ -33,11 +33,21 @@
     <item row="0" column="1">
      <widget class="QFrame" name="stripBar">
       <layout class="QHBoxLayout" name="stripBarLayout">
-       <property name="leftMargin"><number>0</number></property>
-       <property name="topMargin"><number>0</number></property>
-       <property name="rightMargin"><number>0</number></property>
-       <property name="bottomMargin"><number>1</number></property>
-       <property name="spacing"><number>0</number></property>
+       <property name="spacing">
+        <number>0</number>
+       </property>
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>1</number>
+       </property>
        <item>
         <widget class="StripRangeWgt" name="stripRangeWgt" native="true"/>
        </item>
@@ -65,6 +75,95 @@
        <property name="spacing">
         <number>0</number>
        </property>
+       <item row="7" column="0">
+        <widget class="QToolButton" name="tbtnDebug">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>64</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>调试</string>
+         </property>
+         <property name="icon">
+          <iconset>
+           <disabledoff>:/Res/theme/dark/nav/debug_disabled.svg</disabledoff>
+          </iconset>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>30</width>
+           <height>30</height>
+          </size>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
+         </property>
+        </widget>
+       </item>
+       <item row="5" column="0">
+        <spacer name="verticalSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>349</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item row="1" column="0">
+        <widget class="QToolButton" name="tbtnItem">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>64</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>项目</string>
+         </property>
+         <property name="icon">
+          <iconset resource="../../resources/res.qrc">
+           <normaloff>:/Res/theme/dark/nav/edit.svg</normaloff>
+           <disabledoff>:/Res/theme/dark/nav/edit_disabled.svg</disabledoff>
+           <disabledon>:/Res/theme/dark/nav/edit_disabled.svg</disabledon>:/Res/theme/dark/nav/edit.svg</iconset>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>30</width>
+           <height>30</height>
+          </size>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
+         </property>
+        </widget>
+       </item>
        <item row="2" column="0">
         <widget class="QToolButton" name="tbtnTest">
          <property name="enabled">
@@ -88,81 +187,6 @@
          <property name="icon">
           <iconset>
            <disabledoff>:/Res/theme/dark/nav/test_disabled.svg</disabledoff>
-          </iconset>
-         </property>
-         <property name="iconSize">
-          <size>
-           <width>30</width>
-           <height>30</height>
-          </size>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="toolButtonStyle">
-          <enum>Qt::ToolButtonTextUnderIcon</enum>
-         </property>
-        </widget>
-       </item>
-       <item row="3" column="0">
-        <widget class="QToolButton" name="tbtnFitting">
-         <property name="enabled">
-          <bool>false</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>64</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>拟合</string>
-         </property>
-         <property name="icon">
-          <iconset>
-           <disabledoff>:/Res/theme/dark/nav/calib_disabled.svg</disabledoff>
-          </iconset>
-         </property>
-         <property name="iconSize">
-          <size>
-           <width>30</width>
-           <height>30</height>
-          </size>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="toolButtonStyle">
-          <enum>Qt::ToolButtonTextUnderIcon</enum>
-         </property>
-        </widget>
-       </item>
-       <item row="5" column="0">
-        <widget class="QToolButton" name="tbtnDebug">
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>64</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>调试</string>
-         </property>
-         <property name="icon">
-          <iconset>
-           <disabledoff>:/Res/theme/dark/nav/debug_disabled.svg</disabledoff>
           </iconset>
          </property>
          <property name="iconSize">
@@ -218,46 +242,6 @@
          </property>
         </widget>
        </item>
-       <item row="1" column="0">
-        <widget class="QToolButton" name="tbtnItem">
-         <property name="enabled">
-          <bool>false</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>64</height>
-          </size>
-         </property>
-         <property name="text">
-          <string>项目</string>
-         </property>
-         <property name="icon">
-          <iconset resource="../../resources/res.qrc">
-           <normaloff>:/Res/theme/dark/nav/edit.svg</normaloff>
-           <disabledoff>:/Res/theme/dark/nav/edit_disabled.svg</disabledoff>
-           <disabledon>:/Res/theme/dark/nav/edit_disabled.svg</disabledon>:/Res/theme/dark/nav/edit.svg</iconset>
-         </property>
-         <property name="iconSize">
-          <size>
-           <width>30</width>
-           <height>30</height>
-          </size>
-         </property>
-         <property name="checkable">
-          <bool>true</bool>
-         </property>
-         <property name="toolButtonStyle">
-          <enum>Qt::ToolButtonTextUnderIcon</enum>
-         </property>
-        </widget>
-       </item>
        <item row="4" column="0">
         <widget class="QToolButton" name="tbtnGenerate">
          <property name="enabled">
@@ -297,18 +281,51 @@
          </property>
         </widget>
        </item>
-       <item row="6" column="0">
-        <spacer name="verticalSpacer">
-         <property name="orientation">
-          <enum>Qt::Vertical</enum>
+       <item row="3" column="0">
+        <widget class="QToolButton" name="tbtnFitting">
+         <property name="enabled">
+          <bool>false</bool>
          </property>
-         <property name="sizeHint" stdset="0">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
           <size>
-           <width>20</width>
-           <height>349</height>
+           <width>0</width>
+           <height>64</height>
           </size>
          </property>
-        </spacer>
+         <property name="text">
+          <string>拟合</string>
+         </property>
+         <property name="icon">
+          <iconset>
+           <disabledoff>:/Res/theme/dark/nav/calib_disabled.svg</disabledoff>
+          </iconset>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>30</width>
+           <height>30</height>
+          </size>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonTextUnderIcon</enum>
+         </property>
+        </widget>
+       </item>
+       <item row="6" column="0">
+        <widget class="Line" name="line">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+        </widget>
        </item>
       </layout>
      </widget>
@@ -316,11 +333,21 @@
     <item row="1" column="1">
      <widget class="QWidget" name="contentPanel" native="true">
       <layout class="QVBoxLayout" name="contentLayout">
-       <property name="leftMargin"><number>0</number></property>
-       <property name="topMargin"><number>0</number></property>
-       <property name="rightMargin"><number>0</number></property>
-       <property name="bottomMargin"><number>0</number></property>
-       <property name="spacing"><number>0</number></property>
+       <property name="spacing">
+        <number>0</number>
+       </property>
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
        <item>
         <widget class="QStackedWidget" name="stackedWidget"/>
        </item>
@@ -452,10 +479,6 @@
    </property>
   </action>
  </widget>
- <resources>
-  <include location="../../resources/res.qrc"/>
- </resources>
- <connections/>
  <customwidgets>
   <customwidget>
    <class>StripRangeWgt</class>
@@ -463,4 +486,8 @@
    <header>widgets/widget/StripRangeWgt.h</header>
   </customwidget>
  </customwidgets>
+ <resources>
+  <include location="../../resources/res.qrc"/>
+ </resources>
+ <connections/>
 </ui>

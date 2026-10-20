@@ -91,7 +91,7 @@ private:
   // 删除检测项目&样本类型时，删除内存中的拟合项
   // FittingPtrVect m_delFittingPtrVect;
 
-  const int m_peakMax = 4;
+  const int m_peakMax = static_cast<int>(kMaxPeaks);
   const int m_sampTypeMax = 6;
 };
 

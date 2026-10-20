@@ -46,6 +46,10 @@ FormulaCfgWgt::FormulaCfgWgt(QWidget *parent)
   ui->cbbP2->addItem("T3", static_cast<int>(PeakType::PT_T3));
   ui->cbbP3->addItem("T3", static_cast<int>(PeakType::PT_T3));
 
+  ui->cbbP1->addItem("T4", static_cast<int>(PeakType::PT_T4));
+  ui->cbbP2->addItem("T4", static_cast<int>(PeakType::PT_T4));
+  ui->cbbP3->addItem("T4", static_cast<int>(PeakType::PT_T4));
+
   auto emitCurrentValue = [this]() {
     updatePreview();
     auto p1 = static_cast<PeakType>(ui->cbbP1->currentData().toInt());

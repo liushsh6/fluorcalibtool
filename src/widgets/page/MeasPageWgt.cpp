@@ -23,8 +23,8 @@
 
 namespace {
 
-constexpr int kMaxUiPeaks = 4;         // UI 最多显示 4 个峰
-constexpr int kMaxDisplaySubItems = 3; // 测量页最多显示 3 个子项目结果
+constexpr int kMaxUiPeaks = static_cast<int>(kMaxPeaks);
+constexpr int kMaxDisplaySubItems = kMaxSubItems;
 constexpr int kPeakResultOffset = kMaxDisplaySubItems;
 constexpr int kResultColumnCount = kMaxDisplaySubItems + kMaxUiPeaks;
 constexpr std::size_t kMaxRawBytes = 2560; // 与协议对齐的最大原始字节数
@@ -392,9 +392,9 @@ void MeasPageWgt::initModel() {
   m_statisModel = new QStandardItemModel(kResultColumnCount, 3, this);
 
   m_resultModel->setHorizontalHeaderLabels(
-      {"--", "--", "--", "C", "T1", "T2", "T3"});
+      {"--", "--", "--", "--", "C", "T1", "T2", "T3", "T4"});
   m_statisModel->setVerticalHeaderLabels(
-      {"--", "--", "--", "C", "T1", "T2", "T3"});
+      {"--", "--", "--", "--", "C", "T1", "T2", "T3", "T4"});
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 

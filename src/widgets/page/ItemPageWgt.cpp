@@ -431,15 +431,15 @@ void ItemPageWgt::initUi() {
   ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
   ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
 
-  m_subItemWgtVect.append(new SubItemWgt());
-  m_subItemWgtVect.append(new SubItemWgt());
-  m_subItemWgtVect.append(new SubItemWgt());
-  connect(m_subItemWgtVect[0], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::setValueChange);
-  connect(m_subItemWgtVect[1], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::setValueChange);
-  connect(m_subItemWgtVect[2], &SubItemWgt::valueChange, this,
-          &ItemPageWgt::setValueChange);
+  ui->cbbTopType->addItem(QStringLiteral("T4"));
+  ui->cbbBottomType->addItem(QStringLiteral("T4"));
+
+  for (int i = 0; i < kMaxSubItems; ++i) {
+    auto *widget = new SubItemWgt(this);
+    widget->hide(); // 未加入项目页签的预创建控件保持隐藏。
+    m_subItemWgtVect.append(widget);
+    connect(widget, &SubItemWgt::valueChange, this, &ItemPageWgt::setValueChange);
+  }
 
   for (auto *widget : m_subItemWgtVect)
     connect(widget, &SubItemWgt::valueChange, this, &ItemPageWgt::refreshProjectTitles);
@@ -451,6 +451,7 @@ void ItemPageWgt::initTable() {
   m_peakModel->setHeaderData(1, Qt::Vertical, QStringLiteral("T1"));
   m_peakModel->setHeaderData(2, Qt::Vertical, QStringLiteral("T2"));
   m_peakModel->setHeaderData(3, Qt::Vertical, QStringLiteral("T3"));
+  m_peakModel->setHeaderData(4, Qt::Vertical, QStringLiteral("T4"));
 
   m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_C,
                              Qt::UserRole);
@@ -459,6 +460,8 @@ void ItemPageWgt::initTable() {
   m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_T2,
                              Qt::UserRole);
   m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_T3,
+                             Qt::UserRole);
+  m_peakModel->setHeaderData(4, Qt::Vertical, (int)PeakType::PT_T4,
                              Qt::UserRole);
 
   m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起点"));

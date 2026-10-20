@@ -15,13 +15,16 @@
 #include "middle/delegate/ComboBoxDelegate.h"
 #include "middle/delegate/DoubleSpinBoxDelegate.h"
 #include "middle/delegate/SpinBoxDelegate.h"
+#include "middle/service/DataSrv.h"
+#include "database/po/PoCleanup.h"
 #include "public/network/DeviceServer.h"
 #include "settings/DbgCfg.h"
 #include "widgets/dialog/ClientOnlineDlg.h"
+#include "widgets/dialog/NewItemDlg.h"
 #include "ui_DebugPageWgt.h"
 
 namespace {
-constexpr int kMaxUiPeaks = 4;     // UI 至多4个峰窗口
+constexpr int kMaxUiPeaks = static_cast<int>(kMaxPeaks);
 constexpr int kDefaultPoint = 600; // 默认采样点数
 constexpr size_t kMaxRawBytes = 2560; // 安全上限（与设备协议保持一致）
 
@@ -83,7 +86,7 @@ void DebugPageWgt::loadConfig() {
   // 写表格不触发 itemChanged
   QSignalBlocker bk(m_peakModel);
 
-  // 2) 峰窗口装载：数量限定 2~4
+  // 2) 峰窗口装载：数量限定 2~5
   const int n1 = int(cfg.m_pos1Vect.size());
   const int n2 = int(cfg.m_pos2Vect.size());
   const int n3 = int(cfg.m_numberVect.size());
@@ -93,7 +96,7 @@ void DebugPageWgt::loadConfig() {
     peakCount = 0;
 
   if (peakCount == 0) {
-    peakCount = kMaxUiPeaks; // 缺省4段
+    peakCount = 4; // 保留原缺省4段，不自动升级为四联
     for (int i = 0; i < peakCount; ++i) {
       auto p = QSharedPointer<PeakPo>::create();
       p->m_startPos = i * 150;
@@ -117,6 +120,7 @@ void DebugPageWgt::loadConfig() {
   ui->cbbPeak->setCurrentIndex(peakCount - 2);
   for (int i = 0; i < kMaxUiPeaks; ++i)
     ui->tableViewPeak->setRowHidden(i, i >= peakCount);
+  ui->tableViewResult->setColumnHidden(4, peakCount < kMaxUiPeaks);
 
   // 4) 回灌表格（EditRole）
   for (int i = 0; i < peakCount; ++i) {
@@ -594,7 +598,7 @@ void DebugPageWgt::initModel() {
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 
-  m_resultModel->setHorizontalHeaderLabels({"B_C", "B_T1", "B_T2", "B_T3"});
+  m_resultModel->setHorizontalHeaderLabels({"B_C", "B_T1", "B_T2", "B_T3", "B_T4"});
   ui->tableViewData->setToolTip(
       tr("未处理的原始采样信号；本底列为本次计算值，未去本底时为0。"));
 
@@ -665,12 +669,13 @@ void DebugPageWgt::initFormula() {
   ui->tableViewFormula->setItemDelegateForColumn(
       0, new ComboBoxDelegate(fMap, this));
 
-  // P1/P2/P3 下拉（C/T1/T2/T3）
+  // P1/P2/P3 下拉（C/T1～T4）
   QMap<QVariant, QString> pMap;
   pMap[int(PeakType::PT_C)] = "C";
   pMap[int(PeakType::PT_T1)] = "T1";
   pMap[int(PeakType::PT_T2)] = "T2";
   pMap[int(PeakType::PT_T3)] = "T3";
+  pMap[int(PeakType::PT_T4)] = "T4";
   auto *pDel = new ComboBoxDelegate(pMap, this);
   ui->tableViewFormula->setItemDelegateForColumn(1, pDel);
   ui->tableViewFormula->setItemDelegateForColumn(2, pDel);
@@ -745,6 +750,7 @@ void DebugPageWgt::initPeak() {
   m_peakModel->setHeaderData(1, Qt::Vertical, QString("T1"));
   m_peakModel->setHeaderData(2, Qt::Vertical, QString("T2"));
   m_peakModel->setHeaderData(3, Qt::Vertical, QString("T3"));
+  m_peakModel->setHeaderData(4, Qt::Vertical, QString("T4"));
 
   m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_C,
                              Qt::UserRole);
@@ -753,6 +759,8 @@ void DebugPageWgt::initPeak() {
   m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_T2,
                              Qt::UserRole);
   m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_T3,
+                             Qt::UserRole);
+  m_peakModel->setHeaderData(4, Qt::Vertical, (int)PeakType::PT_T4,
                              Qt::UserRole);
 
   m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起点"));
@@ -784,6 +792,7 @@ void DebugPageWgt::on_cbbDevice_currentIndexChanged(int index) {
 void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
   const int newCount = index + 2;
   const int oldCount = m_peakVect.size();
+  ui->tableViewResult->setColumnHidden(4, newCount < kMaxUiPeaks);
 
   if (newCount > oldCount) {
     for (int i = oldCount; i < newCount; ++i) {
@@ -820,6 +829,108 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
 }
 
 void DebugPageWgt::on_btnCalcResult_clicked() { recomputeStatistics(); }
+
+void DebugPageWgt::on_btnAsNewReagent_clicked() {
+  const auto formulas = currentFormulaList();
+  if (formulas.size() > kMaxSubItems) {
+    QMessageBox::warning(this, tr("提示"),
+                         tr("新试剂最多支持 %1 个检测项目，请将公式调整到 %1 个以内。")
+                             .arg(kMaxSubItems));
+    return;
+  }
+
+  for (const auto &peak : m_peakVect) {
+    if (!peak || peak->m_startPos >= peak->m_endPos ||
+        peak->m_endPos > static_cast<quint32>(m_pointCount) ||
+        peak->m_number == 0) {
+      QMessageBox::warning(this, tr("提示"),
+                           tr("请检查峰值区间和取值数量：终点必须大于起点，区间不能超出采样点数，取值数量必须大于 0。"));
+      return;
+    }
+  }
+
+  for (int row = 0; row < formulas.size(); ++row) {
+    const auto &formula = formulas[row];
+    int usedParameters = 3;
+    switch (formula.type) {
+    case FormulaType::P1Only:
+      usedParameters = 1;
+      break;
+    case FormulaType::P1OverP2:
+    case FormulaType::P1PlusP2:
+    case FormulaType::P1OverP1PlusP2:
+      usedParameters = 2;
+      break;
+    default:
+      break;
+    }
+    const std::array<PeakType, 3> parameters{{formula.p1, formula.p2, formula.p3}};
+    bool valid = formula.type < FormulaType::Count;
+    for (int i = 0; i < usedParameters && valid; ++i)
+      valid = std::any_of(m_peakVect.cbegin(), m_peakVect.cend(),
+                          [&](const PeakPtr &peak) {
+                            return peak && peak->m_peakType == parameters[i];
+                          });
+    if (!valid) {
+      QMessageBox::warning(this, tr("提示"),
+                           tr("第 %1 个公式使用了当前检测卡未配置的峰，请先调整公式。")
+                               .arg(row + 1));
+      return;
+    }
+  }
+
+  NewItemDlg dialog(this);
+  dialog.setWindowTitle(tr("作为新试剂"));
+  dialog.setFixedCollectingPoints(m_pointCount);
+  if (dialog.exec() != QDialog::Accepted)
+    return;
+
+  auto item = dialog.getData(formulas.size());
+  item->m_peakAlgor = static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
+  item->m_isRemoveBase = ui->cbxIsRemove->isChecked();
+  for (const auto &peak : item->m_peakPtrVect)
+    peak->m_itemPtr.clear();
+  item->m_peakPtrVect.clear();
+  for (const auto &source : m_peakVect) {
+    auto peak = QSharedPointer<PeakPo>::create();
+    peak->m_id = -1;
+    peak->m_peakType = source->m_peakType;
+    peak->m_startPos = source->m_startPos;
+    peak->m_endPos = source->m_endPos;
+    peak->m_number = source->m_number;
+    peak->m_itemPtr = item;
+    item->m_peakPtrVect.append(peak);
+  }
+  for (int i = 0; i < formulas.size(); ++i) {
+    const auto &formula = formulas[i];
+    const auto &sub = item->m_subItemPtrVect[i];
+    sub->m_formulaType = formula.type;
+    sub->m_p1 = formula.p1;
+    sub->m_p2 = formula.p2;
+    sub->m_p3 = formula.p3;
+  }
+
+  auto *model = DataSrv::instance().model();
+  QString errorMessage;
+  if (!model->pushBack(item, {}, &errorMessage)) {
+    PoCleanup::detachAndFree(item);
+    QMessageBox::warning(this, tr("保存失败"),
+                         tr("新试剂保存失败：%1").arg(errorMessage));
+    return;
+  }
+  const auto id = item->m_id;
+  PoCleanup::detachAndFree(item);
+  model->firstPage();
+  for (int row = 0; row < model->rowCount(); ++row) {
+    if (model->atRow(row)->m_id == id) {
+      DataSrv::instance().setSelectRow(row);
+      emit reagentCreated(row);
+      return;
+    }
+  }
+  QMessageBox::information(this, tr("提示"),
+                           tr("新试剂已保存，请在主页中选择后继续配置。"));
+}
 
 void DebugPageWgt::recomputeStatistics() {
   const auto formulas = currentFormulaList();
@@ -1090,6 +1201,8 @@ QString DebugPageWgt::peakShortName(PeakType p) const {
     return "T2";
   case PeakType::PT_T3:
     return "T3";
+  case PeakType::PT_T4:
+    return "T4";
   default:
     return "?";
   }

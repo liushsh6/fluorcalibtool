@@ -27,7 +27,13 @@ NewItemDlg::NewItemDlg(QWidget *parent)
 
 NewItemDlg::~NewItemDlg() { delete ui; }
 
-ItemPtr NewItemDlg::getData() {
+void NewItemDlg::setFixedCollectingPoints(int pointCount) {
+  ui->sbxColle->setValue(pointCount);
+  ui->sbxColle->setReadOnly(true);
+  ui->sbxColle->setToolTip(tr("沿用调试页的采样点数"));
+}
+
+ItemPtr NewItemDlg::getData(int subItemCount) {
   // 创建项目
   ItemPtr itemPtr(new ItemPo);
   itemPtr->m_id = -1;
@@ -37,6 +43,7 @@ ItemPtr NewItemDlg::getData() {
   itemPtr->m_code = ui->letCode->text();
   itemPtr->m_name = ui->letName->text();
   itemPtr->m_collectingPoints = ui->sbxColle->value();
+  itemPtr->m_serialNumber = 1;
 
   for (int i = 0; i < 1; i++) {
     SampTypePtr sampTypePtr(new SampTypePo);
@@ -46,7 +53,7 @@ ItemPtr NewItemDlg::getData() {
     itemPtr->m_sampTypePtrVect << sampTypePtr;
   }
 
-  for (int i = 0; i < 1; i++) {
+  for (int i = 0; i < qBound(1, subItemCount, kMaxSubItems); i++) {
     SubItemPtr subPtr(new SubItemPo);
     subPtr->m_id = -1;
     subPtr->m_name = QString("Item%1").arg(i + 1);

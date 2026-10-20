@@ -45,6 +45,14 @@ QWidget:disabled {
     /* DISABLED_FG */
 }
 
+/* 文本与勾选控件沿用所在面板的底色。 */
+QLabel,
+QCheckBox,
+QRadioButton,
+QStatusBar QWidget {
+    background-color: transparent;
+}
+
 QMainWindow,
 QDialog {
     background-color: #1e1e1e;
@@ -53,9 +61,13 @@ QDialog {
 
 /* ========== 主内容区顶部卡条栏 / Strip Bar ========== */
 QFrame#stripBar {
-    background-color: #31363b;
+    background-color: #2d2d30;
     border: 0;
     border-bottom: 1px solid #3f3f46;
+}
+
+StripRangeWgt {
+    background-color: transparent;
 }
 
 /* ========== 1. 菜单栏 / MenuBar & Menu ========== */

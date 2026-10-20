@@ -20,6 +20,7 @@ class HomePageWgt : public IPageWidget {
   ~HomePageWgt();
 
   void showEvent(QShowEvent *e) override;
+  void selectRow(int row);
 
  signals:
   void hasSelectRow(int row);

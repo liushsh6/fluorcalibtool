@@ -19,6 +19,11 @@ HomePageWgt::HomePageWgt(QWidget *parent)
 
 HomePageWgt::~HomePageWgt() { delete ui; }
 
+void HomePageWgt::selectRow(int row) {
+  m_selectAfterPageChanged = row;
+  ui->tableView->selectRow(row);
+}
+
 void HomePageWgt::showEvent(QShowEvent *e) {
   ui->tableView->selectRow(DataSrv::instance().selectRow());
   QWidget::showEvent(e);

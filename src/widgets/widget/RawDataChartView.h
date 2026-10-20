@@ -5,8 +5,8 @@
 #include <QChartView>
 #include <QLineSeries>
 #include <QWidget>
-#include <QPair>
 class QGraphicsSimpleTextItem;
+class QGraphicsRectItem;
 
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "database/po/ItemPo.h"
@@ -26,16 +26,16 @@ class RawDataChartView : public QWidget {
 public:
   explicit RawDataChartView(QWidget *parent = nullptr);
 
-  // 1) 设置峰区间（C、T1、T2、T3），用红色虚线隔开
+  // 设置峰区间（C、T1～T4），底色、边界与试剂条区间同色。
   void setPeakVect(PeakPtrVect peakVect);
 
   // 设置采样点数，并同步 X 轴显示范围
   void setPointCount(int pointCount);
 
-  // 主线显示原始信号；面积使用算法记录中的实际区间、本底和阈值。
+  // 主线随去本底开关显示原始/去本底信号；面积与计算信号使用相同坐标。
   void appendRawData(const SignalAnalysis &analysis);
 
-  // 4) 设置峰值算法显示效果：0 峰值法(斜线填充)，1/2 面积法(纯红填充)
+  // 设置峰值算法显示效果：0 峰值法(斜线填充)，1/2 面积法(实色填充)。
   void setPeakAlgor(int algor);
 
   // 5) 设置当前选中行（由外部表格选中行驱动）
@@ -64,16 +64,27 @@ private:
   QtCharts::QValueAxis *m_axisX = nullptr;
   QtCharts::QValueAxis *m_axisY = nullptr;
 
-  QVector<QLineSeries *> m_rangeSeries; // 峰区间红色虚线
+  QVector<QLineSeries *> m_rangeSeries; // 峰区间同色虚线
   QMap<PeakType, PeakPtr> m_peakMap;
-  QVector<QPair<PeakType, QGraphicsSimpleTextItem *>> m_rangeLabels;
-  void refreshPeakLabels();
+  struct RangeOverlay {
+    PeakType type;
+    QGraphicsRectItem *background = nullptr;
+    QGraphicsSimpleTextItem *label = nullptr;
+  };
+  QVector<RangeOverlay> m_rangeOverlays;
+  void refreshPeakOverlays();
+
+  struct PeakFill {
+    PeakType type;
+    QAreaSeries *area = nullptr;
+  };
 
   struct SerialDat {
     SignalAnalysis analysis;
+    bool usesCorrectedSignal = false;
 
-    QLineSeries *wave = nullptr;     // 蓝色原始波形
-    QVector<QAreaSeries *> fills;    // 峰区填充（每个峰一个 area）
+    QLineSeries *wave = nullptr;     // 青蓝色显示波形
+    QVector<PeakFill> fills;         // 峰区填充（按峰类型配色）
     QLegendMarker *marker = nullptr; // 图例 marker（整条波形）
   };
   QVector<SerialDat> m_seriesDatVect;
@@ -93,8 +104,8 @@ private:
   void refreshSeriesStyles();
 
   QColor waveColor(bool selected) const;
-  QBrush fillBrush(bool selected) const;
-  QPen borderPen(bool selected) const;
+  QBrush fillBrush(PeakType type, bool selected) const;
+  QPen borderPen(PeakType type, bool selected) const;
 
   // 清理多余 legend marker，避免重复图例
   void cleanupLegend();

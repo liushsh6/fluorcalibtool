@@ -1,18 +1,20 @@
 #include "StripRangeWgt.h"
+#include "PeakRangeColors.h"
 #include <QApplication>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QStyleOption>
 #include <QSvgRenderer>
 #include <QStringList>
 #include <QtGlobal>
+#include <algorithm>
+#include <limits>
 namespace {
 constexpr int kGripInset = 78;
 // Recessed assay strip; the translucent search windows float above it.
 constexpr int kStripInsetY = 5;
 constexpr int kEndInsetX = 13;
-const QColor colors[] = {QColor("#76bbd0"), QColor("#d6a261"),
-                         QColor("#ae99df"), QColor("#8abfa1")};
 }
 StripRangeWgt::StripRangeWgt(QWidget *parent) : QWidget(parent) {
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -63,9 +65,11 @@ int StripRangeWgt::pointAt(qreal x) const {
 }
 void StripRangeWgt::paintEvent(QPaintEvent *) {
   QPainter painter(this);
+  QStyleOption option;
+  option.initFrom(this);
+  style()->drawPrimitive(QStyle::PE_Widget, &option, &painter, this);
   painter.setRenderHint(QPainter::Antialiasing);
   const bool dark = qApp->property("app.themeMode").toString() != QLatin1String("light");
-  painter.fillRect(rect(), dark ? QColor("#31363b") : QColor("#f6f6f6"));
   const QRectF outer = outerRect();
   // Dark outer shell and light strip form separate visual layers.
   // The deeper left and right tips are end caps, not border strokes.
@@ -94,7 +98,7 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
     painter.restore();
   }
   if (m_ranges.isEmpty() || m_pointCount <= 0) {
-    painter.setPen(dark ? QColor("#bec7cd") : QColor("#52616d"));
+    painter.setPen(QColor("#52616d"));
     painter.drawText(inner, Qt::AlignCenter, tr("请选择项目"));
     return;
   }
@@ -103,17 +107,41 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
   font.setBold(true);
   painter.setFont(font);
   const QStringList names{QStringLiteral("C"), QStringLiteral("T1"),
-                          QStringLiteral("T2"), QStringLiteral("T3")};
+                          QStringLiteral("T2"), QStringLiteral("T3"),
+                          QStringLiteral("T4")};
+  QVector<QRectF> labels;
   for (int i = 0; i < m_ranges.size(); ++i) {
     const Range &range = m_ranges[i];
     if (range.start < 0 || range.end > m_pointCount || range.start >= range.end) continue;
     const QRectF r = rangeRect(range);
-    const QColor color = colors[i % 4];
+    const QColor color = PeakRangeColors::color(i);
     QColor fill = color; fill.setAlpha(80);
     painter.fillRect(r, fill);
-    painter.setPen(color);
-    painter.drawText(QRectF(r.center().x()-30, 4, 60, 17), Qt::AlignCenter,
-                     i < names.size() ? names[i] : QString::number(i));
+    const QString name = i < names.size() ? names[i] : QString::number(i);
+    const qreal labelWidth = painter.fontMetrics().horizontalAdvance(name) + 8;
+    const qreal preferredLeft = r.center().x() - labelWidth / 2;
+    QVector<qreal> candidates{preferredLeft};
+    for (const auto &placed : labels) {
+      candidates.append(placed.right() + 4);
+      candidates.append(placed.left() - labelWidth - 4);
+    }
+    QRectF labelRect(preferredLeft, 4, labelWidth, 17);
+    qreal distance = std::numeric_limits<qreal>::max();
+    for (const qreal candidate : candidates) {
+      const QRectF rect(qBound(qreal(0), candidate,
+                              qMax(qreal(0), width() - labelWidth)),
+                        4, labelWidth, 17);
+      const bool overlaps = std::any_of(labels.cbegin(), labels.cend(),
+          [&](const QRectF &placed) { return rect.intersects(placed); });
+      const qreal delta = qAbs(rect.left() - preferredLeft);
+      if (!overlaps && delta < distance) {
+        labelRect = rect;
+        distance = delta;
+      }
+    }
+    labels.append(labelRect);
+    painter.setPen(PeakRangeColors::labelColor(i, dark));
+    painter.drawText(labelRect, Qt::AlignCenter, name);
     if (!m_editable) continue;
     painter.setPen(QPen(color, i == m_selected ? 2 : 1, Qt::DashLine));
     painter.setBrush(Qt::NoBrush);

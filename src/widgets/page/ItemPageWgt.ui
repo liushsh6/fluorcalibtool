@@ -393,7 +393,7 @@
    <item row="0" column="2">
     <widget class="QGroupBox" name="groupBox_3">
      <property name="title">
-      <string>  峰值区间</string>
+      <string>区间范围</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_5">
       <item row="0" column="1">
@@ -406,17 +406,22 @@
         </property>
         <item>
          <property name="text">
-          <string notr="true">2</string>
+          <string notr="true">单连卡</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string notr="true">3</string>
+          <string notr="true">两连卡</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string notr="true">4</string>
+          <string notr="true">三联卡</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>四联卡</string>
          </property>
         </item>
        </widget>
@@ -424,7 +429,7 @@
       <item row="0" column="0">
        <widget class="QLabel" name="label_8">
         <property name="text">
-         <string>峰个数：</string>
+         <string>检测卡类型：</string>
         </property>
        </widget>
       </item>
@@ -540,6 +545,11 @@
         <item>
          <property name="text">
           <string notr="true">3</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string notr="true">4</string>
          </property>
         </item>
        </widget>
