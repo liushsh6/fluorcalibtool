@@ -19,6 +19,31 @@ target_include_directories(AppPathsTest PRIVATE
 )
 add_test(NAME AppPathsTest COMMAND AppPathsTest)
 
+protobuf_generate_cpp(DEVICE_TEST_PROTO_SRCS DEVICE_TEST_PROTO_HDRS
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/proto/signal.proto"
+)
+add_executable(DeviceServerTest
+    DeviceServerTest.cpp
+    "${PROJECT_SOURCE_DIR}/src/public/network/DeviceServer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/public/network/CmdFrame.cpp"
+    ${DEVICE_TEST_PROTO_SRCS} ${DEVICE_TEST_PROTO_HDRS}
+)
+set_target_properties(DeviceServerTest PROPERTIES AUTOMOC ON)
+target_compile_features(DeviceServerTest PRIVATE cxx_std_17)
+target_link_libraries(DeviceServerTest PRIVATE
+    Qt5::Core Qt5::Network Qt5::Test protobuf::libprotobuf
+)
+target_include_directories(DeviceServerTest PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/public"
+    "${CMAKE_CURRENT_BINARY_DIR}"
+)
+if(MSVC)
+    target_compile_options(DeviceServerTest PRIVATE /utf-8)
+endif()
+add_test(NAME DeviceServerTest COMMAND DeviceServerTest)
+set_tests_properties(DeviceServerTest PROPERTIES TIMEOUT 45)
+
 protobuf_generate_cpp(CALIB_TEST_PROTO_SRCS CALIB_TEST_PROTO_HDRS
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/proto/fitting.proto"
 )
@@ -93,7 +118,7 @@ set(_peak_test_environment "QT_QPA_PLATFORM=${_peak_test_platform}")
 if(WIN32)
     list(APPEND _peak_test_environment
         "QT_PLUGIN_PATH=${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/plugins")
-    set_property(TEST PeakFormulaTest PeakPageTest PROPERTY ENVIRONMENT_MODIFICATION
+    set_property(TEST DeviceServerTest PeakFormulaTest PeakPageTest PROPERTY ENVIRONMENT_MODIFICATION
         "PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
 endif()
 set_tests_properties(PeakFormulaTest PeakPageTest PROPERTIES ENVIRONMENT "${_peak_test_environment}")

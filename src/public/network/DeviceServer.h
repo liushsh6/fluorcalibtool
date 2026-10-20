@@ -78,6 +78,8 @@ private:
   void onSocketError(QTcpSocket *socket, QAbstractSocket::SocketError error);
   void onSocketStateChanged(QTcpSocket *socket,
                             QAbstractSocket::SocketState state);
+  bool hasConnectedDevice(const QHostAddress &address) const;
+  void removeDevice(const QHostAddress &address);
 
   bool tryParseOneFrame(QTcpSocket *socket);
   bool sendPayload(QTcpSocket *socket, const QByteArray &payload);

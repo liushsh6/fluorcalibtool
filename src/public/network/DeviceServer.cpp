@@ -50,17 +50,44 @@ bool DeviceServer::start() {
 }
 
 void DeviceServer::stop() {
+  m_requestTimer.stop();
   m_udp->close();
   if (m_tcpServer->isListening())
     m_tcpServer->close();
 
-  for (auto &info : m_deviceByAddr) {
+  // Clear state before closing sockets: abort() can emit disconnected directly.
+  const auto devices = m_deviceByAddr;
+  m_deviceByAddr.clear();
+  m_addrBySerial.clear();
+  m_serialByAddr.clear();
+  for (const auto &info : devices) {
     if (info.m_socket) {
-      info.m_socket->disconnectFromHost();
+      disconnect(info.m_socket, nullptr, this, nullptr);
+      info.m_socket->abort();
+      info.m_socket->deleteLater();
     }
   }
 
   emit clientsChanged();
+}
+
+bool DeviceServer::hasConnectedDevice(const QHostAddress &address) const {
+  const auto it = m_deviceByAddr.constFind(address);
+  return it != m_deviceByAddr.cend() && it->m_socket &&
+         it->m_socket->state() == QAbstractSocket::ConnectedState;
+}
+
+void DeviceServer::removeDevice(const QHostAddress &address) {
+  const auto discovery = m_serialByAddr.take(address);
+  if (m_addrBySerial.value(discovery.first) == address)
+    m_addrBySerial.remove(discovery.first);
+
+  const auto device = m_deviceByAddr.take(address);
+  if (device.m_socket) {
+    disconnect(device.m_socket, nullptr, this, nullptr);
+    device.m_socket->abort();
+    device.m_socket->deleteLater();
+  }
 }
 
 QList<ClientInfo> DeviceServer::clients() const {
@@ -142,7 +169,8 @@ void DeviceServer::onUdpReadyRead() {
     }
 
     if (probe.version() != 1 ||
-        (probe.device() != "Desktop" && probe.device() != "Handheld")) {
+        (probe.device() != "Desktop" && probe.device() != "Handheld") ||
+        probe.serial_number().empty()) {
       continue;
     }
 
@@ -150,24 +178,30 @@ void DeviceServer::onUdpReadyRead() {
     LOG_INFO << senderAddress.toString() << senderPort
              << QString::fromStdString(probe.serial_number());
 
-    if (m_addrBySerial.contains(serialStr)) {
-      LOG_WARN << "Duplicate serial number:"
-               << QString::fromStdString(probe.serial_number());
-      if (m_addrBySerial.value(serialStr) != senderAddress)
-        emit deviceError(DeviceError::DuplicateSerialNumber);
+    const auto oldAddress = m_addrBySerial.value(serialStr);
+    // A discovery without a live TCP connection must not reserve an identity.
+    // Check both live conflicts before replacing either discovery index.
+    if (!oldAddress.isNull() && oldAddress != senderAddress &&
+        hasConnectedDevice(oldAddress)) {
+      LOG_WARN << "Duplicate serial number:" << serialStr;
+      emit deviceError(DeviceError::DuplicateSerialNumber);
       continue;
     }
-    if (m_serialByAddr.contains(senderAddress)) {
+    if (hasConnectedDevice(senderAddress) &&
+        m_deviceByAddr.value(senderAddress).m_client.serialNumber != serialStr) {
       LOG_WARN << "Duplicate host address:" << senderAddress.toString();
-      if (m_serialByAddr.value(senderAddress).first != serialStr)
-        emit deviceError(DeviceError::DuplicateHostAddress);
+      emit deviceError(DeviceError::DuplicateHostAddress);
       continue;
     }
 
-    m_addrBySerial.insert(QString::fromStdString(probe.serial_number()),
-                          senderAddress);
+    if (!oldAddress.isNull() && oldAddress != senderAddress)
+      removeDevice(oldAddress);
+    if (!hasConnectedDevice(senderAddress))
+      removeDevice(senderAddress);
+
+    m_addrBySerial.insert(serialStr, senderAddress);
     m_serialByAddr.insert(senderAddress,
-                          {QString::fromStdString(probe.serial_number()),
+                          {serialStr,
                            QString::fromStdString(probe.device())});
 
     fluor::Server::UdpProbe probeReply;
@@ -193,17 +227,24 @@ void DeviceServer::onNewConnection() {
     if (!socket)
       continue;
 
+    const auto address = socket->peerAddress();
+    const auto discovery = m_serialByAddr.constFind(address);
+    if (discovery == m_serialByAddr.cend() || discovery->first.isEmpty()) {
+      socket->abort();
+      socket->deleteLater();
+      continue;
+    }
+
     socket->setSocketOption(QAbstractSocket::KeepAliveOption, 1);
 
-    QString serial = m_serialByAddr.value(socket->peerAddress()).first;
-    QString deviceType = m_serialByAddr.value(socket->peerAddress()).second;
-    DeviceInfo &dInfo = m_deviceByAddr[socket->peerAddress()];
+    DeviceInfo &dInfo = m_deviceByAddr[address];
+    auto *previousSocket = dInfo.m_socket;
     dInfo.m_socket = socket;
     dInfo.m_rxBuffer.clear();
     dInfo.m_client.ip = socket->peerAddress();
     dInfo.m_client.sendPort = socket->peerPort();
-    dInfo.m_client.serialNumber = serial;
-    dInfo.m_client.deviceType = deviceType;
+    dInfo.m_client.serialNumber = discovery->first;
+    dInfo.m_client.deviceType = discovery->second;
 
     connect(socket, &QTcpSocket::readyRead, this,
             [this, socket]() { onReadyRead(socket); });
@@ -217,6 +258,13 @@ void DeviceServer::onNewConnection() {
             [this, socket](QAbstractSocket::SocketError error) {
               onSocketError(socket, error);
             });
+
+    // Publish the new socket before retiring the old connection at this IP.
+    if (previousSocket) {
+      disconnect(previousSocket, nullptr, this, nullptr);
+      previousSocket->abort();
+      previousSocket->deleteLater();
+    }
 
     emit clientsChanged();
   }
@@ -232,10 +280,14 @@ void DeviceServer::onReadyRead(QTcpSocket *socket) {
 }
 
 void DeviceServer::onDisconnected(QTcpSocket *socket) {
-  m_addrBySerial.remove(m_serialByAddr.value(socket->peerAddress()).first);
-  m_deviceByAddr.remove(socket->peerAddress());
-  m_serialByAddr.remove(socket->peerAddress());
-  emit clientsChanged();
+  const auto address = socket->peerAddress();
+  const auto it = m_deviceByAddr.constFind(address);
+  if (it != m_deviceByAddr.cend() && it->m_socket == socket) {
+    removeDevice(address);
+    emit clientsChanged();
+  } else {
+    socket->deleteLater();
+  }
 }
 
 void DeviceServer::onSocketError(QTcpSocket *socket,
@@ -251,7 +303,10 @@ void DeviceServer::onSocketStateChanged(QTcpSocket *socket,
 }
 
 bool DeviceServer::tryParseOneFrame(QTcpSocket *socket) {
-  DeviceInfo &info = m_deviceByAddr[socket->peerAddress()];
+  const auto it = m_deviceByAddr.find(socket->peerAddress());
+  if (it == m_deviceByAddr.end() || it->m_socket != socket)
+    return false;
+  DeviceInfo &info = it.value();
   QByteArray &rxBuf = info.m_rxBuffer;
   rxBuf.append(socket->readAll());
 
