@@ -58,5 +58,7 @@
         <file alias="Res/icon/Handheld.svg">res/icon/Handheld.svg</file>
         <file alias="Res/icon/StripGripHand.svg">res/icon/StripGripHand.svg</file>
         <file alias="Res/icon/Desktop.svg">res/icon/Desktop.svg</file>
+        <file alias="Res/icon/Check.svg">res/icon/Check.svg</file>
+        <file alias="Res/icon/CheckPartial.svg">res/icon/CheckPartial.svg</file>
     </qresource>
 </RCC>

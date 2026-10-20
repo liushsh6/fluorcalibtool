@@ -19,33 +19,24 @@ struct PeakInfo {
   uint32_t number;
 };
 
-// 运行时计算记录，不参与数据库或协议序列化。
+// 运行时结果与绘图所需的窗口信息，不参与数据库或协议序列化。
 struct PeakCalculation {
   std::size_t left = 0, right = 0;
   std::size_t maximumIndex = 0;
-  double maximum = 0;
   double halfThreshold = 0;
   std::size_t segmentLeft = 0, segmentRight = 0;
   bool hasHalfSegment = false;
-  double baselineLevel = 0;
   bool executed = false;
-  bool usesRawFallback = false; // 原版无可用本底时直接采用原始信号结果
-  std::vector<double> samples;  // 实际读取的信号值，与 contributions 同点位
-  double sum = 0;
+  std::vector<double> samples; // 实际读取的 [left,right] 信号值
   double divisor = 1;
   double result = kInvalidSignalResult;
-  std::vector<double> contributions; // 与 [left,right] 逐点对应，之和为 result
 };
 
 struct PeakAnalysis {
   PeakInfo config{};
   std::size_t searchLeft = 0, searchRight = 0;
-  std::size_t effectiveWidth = 1;
   std::size_t peakIndex = 0;
   uint16_t peakRaw = 0, peakCorrected = 0, baseline = 0;
-  std::vector<std::size_t> sortedIndices; // 按原始强度升序，同高保留点位顺序
-  std::size_t candidateBegin = 0, candidateEnd = 0; // 排序名次，左闭右开
-  std::size_t medianLow = 0, medianHigh = 0;
   PeakCalculation raw, corrected;
   bool calculated = false;
   std::string error;
@@ -54,8 +45,7 @@ struct PeakAnalysis {
 struct SignalAnalysis {
   std::vector<uint16_t> raw;
   std::vector<PeakAnalysis> peaks;
-  std::vector<uint16_t> correctedSignal, appliedBaselines;
-  std::vector<int> baselineOwners; // -1 表示未写入去本底缓存的区间外点
+  std::vector<uint16_t> correctedSignal;
   PeakAlgor algorithm = PeakAlgor::PCM_Peak;
   bool removeBaseline = false;
   bool complete = false;
@@ -63,15 +53,6 @@ struct SignalAnalysis {
 };
 
 struct FormulaCalculation {
-  FormulaType type{};
-  std::array<PeakType, 3> peaks{};
-  std::array<bool, 3> used{};
-  std::array<double, 3> inputs{
-      {kInvalidSignalResult, kInvalidSignalResult, kInvalidSignalResult}};
-  double numerator = kInvalidSignalResult;
-  double denominator = kInvalidSignalResult;
-  double intermediate = kInvalidSignalResult;
-  double secondDenominator = kInvalidSignalResult;
   double result = kInvalidSignalResult;
   std::string error;
 };
@@ -160,6 +141,4 @@ private:
   bool m_found = false, m_calculated = false;
   mutable std::array<PeakCalculation, kMaxPeaks> m_rawCalculations{},
       m_correctedCalculations{};
-  std::array<uint16_t, kMaxSignalSamples> m_appliedBaselines{};
-  std::array<int, kMaxSignalSamples> m_baselineOwners{};
 };

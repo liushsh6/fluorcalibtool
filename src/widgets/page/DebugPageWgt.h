@@ -12,7 +12,6 @@
 
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "database/po/PeakPo.h"
-#include "middle/service/SignalExport.h"
 #include "public/network/DeviceServer.h"
 #include "widgets/widget/IPageWidget.h"
 
@@ -67,7 +66,7 @@ private:
 
   struct ComputedSignalRow {
     SignalAnalysis analysis;
-    QVector<SignalExport::Formula> formulas;
+    QVector<FormulaCalculation> formulas;
     QVector<double> resultCells;
   };
 

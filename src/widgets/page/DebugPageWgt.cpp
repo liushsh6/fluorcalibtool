@@ -18,6 +18,7 @@
 #include "middle/service/DataSrv.h"
 #include "database/po/PoCleanup.h"
 #include "public/network/DeviceServer.h"
+#include "middle/service/SignalExport.h"
 #include "settings/DbgCfg.h"
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "widgets/dialog/NewItemDlg.h"
@@ -470,7 +471,7 @@ bool DebugPageWgt::computeSignalRow(const std::vector<uint16_t> &raw,
   for (const auto &fc : currentFormulaList()) {
     const auto calculation =
         m_analyzer.evaluateFormula(fc.p1, fc.p2, fc.p3, fc.type);
-    row.formulas.append({formulaExprMapped(fc), calculation});
+    row.formulas.append(calculation);
     row.resultCells << calculation.result;
   }
   if (errorMessage)
@@ -507,9 +508,9 @@ void DebugPageWgt::appendComputedRowToView(const ComputedSignalRow &row) {
     const int formulaIndex = resultItems.size() - kMaxUiPeaks;
     it->setToolTip(SignalExport::number(cell));
     if (formulaIndex >= 0 && formulaIndex < row.formulas.size() &&
-        !row.formulas[formulaIndex].calculation.error.empty())
+        !row.formulas[formulaIndex].error.empty())
       it->setToolTip(
-          QString::fromStdString(row.formulas[formulaIndex].calculation.error));
+          QString::fromStdString(row.formulas[formulaIndex].error));
     else if (!row.analysis.complete)
       it->setToolTip(QString::fromStdString(row.analysis.error));
     resultItems.append(it);
@@ -566,28 +567,43 @@ void DebugPageWgt::rebuildCurrentDeviceView() {
 bool DebugPageWgt::writeDeviceCsv(const QString &filePath,
                                   const DeviceRawData &deviceData,
                                   QString *errorMessage) {
-  QVector<SignalExport::Record> records;
-  for (int i = 0; i < deviceData.rawSignals.size(); ++i) {
-    ComputedSignalRow row;
-    computeSignalRow(deviceData.rawSignals[i], row);
-    SignalExport::Record record;
-    record.id =
-        QStringLiteral("%1/%2").arg(deviceData.client.serialNumber).arg(i + 1);
-    record.group = deviceData.client.serialNumber;
-    record.metadata.insert(QStringLiteral("设备序列号"),
-                           deviceData.client.serialNumber);
-    record.metadata.insert(QStringLiteral("页面"), QStringLiteral("调试"));
-    record.metadata.insert(QStringLiteral("配置采集点数"),
-                           QString::number(m_pointCount));
-    record.signal = std::move(row.analysis);
-    record.formulas = std::move(row.formulas);
-    for (uint16_t value : deviceData.rawSignals[i]) {
-      record.inputBytes.append(char(value >> 8));
-      record.inputBytes.append(char(value & 0xff));
-    }
-    records.append(std::move(record));
+  if (deviceData.rawSignals.isEmpty()) {
+    if (errorMessage)
+      *errorMessage = tr("当前没有数据可以导出！");
+    return false;
   }
-  return SignalExport::save(filePath, records, errorMessage);
+  QStringList labels;
+  QVector<int> columns;
+  for (const auto &peak : m_peakVect) {
+    if (!peak)
+      continue;
+    const int column = static_cast<int>(peak->m_peakType);
+    labels << m_resultModel->headerData(column, Qt::Horizontal).toString();
+    columns << column;
+  }
+  const int baselineColumns = columns.size();
+  const auto formulas = currentFormulaList();
+  for (int i = 0; i < formulas.size(); ++i) {
+    labels << formulaExprMapped(formulas[i]);
+    columns << kMaxUiPeaks + i;
+  }
+  QVector<SignalAnalysis> analyses;
+  SignalExport::Rows results;
+  for (const auto &raw : deviceData.rawSignals) {
+    ComputedSignalRow computed;
+    computeSignalRow(raw, computed);
+    QVector<double> values;
+    for (int column : columns)
+      values << computed.resultCells.value(column, kInvalidSignalResult);
+    results.append(std::move(values));
+    analyses.append(std::move(computed.analysis));
+  }
+  return SignalExport::save(filePath, [&](QTextStream &stream) {
+    SignalExport::signalTable(stream, tr("原始数据"), analyses);
+    SignalExport::results(stream, tr("结果"), labels, results);
+    SignalExport::statisticsTable(stream, labels.mid(baselineColumns), results,
+                                 baselineColumns);
+  }, errorMessage);
 }
 
 void DebugPageWgt::initModel() {
@@ -1022,8 +1038,6 @@ bool DebugPageWgt::exportData(const QString &dirPath, QString *errorMessage) {
     return s;
   };
 
-  recomputeStatistics();
-
   const QString timestamp =
       QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_hhmmss"));
   QStringList failedFiles;
@@ -1039,9 +1053,9 @@ bool DebugPageWgt::exportData(const QString &dirPath, QString *errorMessage) {
     const QString fileName = QStringLiteral("%1Fluor_%2_%3.csv")
                                  .arg(deviceData.client.deviceType,
                                       safeFileNamePart(serial), timestamp);
-    QString errorMessage;
-    if (!writeDeviceCsv(dir.filePath(fileName), deviceData, &errorMessage))
-      failedFiles << QStringLiteral("%1: %2").arg(fileName, errorMessage);
+    QString error;
+    if (!writeDeviceCsv(dir.filePath(fileName), deviceData, &error))
+      failedFiles << QStringLiteral("%1: %2").arg(fileName, error);
   }
 
   if (errorMessage)

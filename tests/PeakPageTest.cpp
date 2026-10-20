@@ -6,6 +6,7 @@
 #include <QDialog>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSqlQuery>
@@ -95,6 +96,57 @@ class PeakPageTest : public QObject {
     config.m_formulaTypeVect = {0}; config.m_formulaP1Vect = {0};
     config.m_formulaP2Vect = {1}; config.m_formulaP3Vect = {3};
     cfg::App::instance().write(config);
+  }
+  using CsvRows = QVector<QStringList>;
+  static CsvRows parseCsv(const QByteArray &bytes) {
+    QString text = QString::fromUtf8(bytes);
+    if (text.startsWith(QChar(0xfeff))) text.remove(0, 1);
+    CsvRows rows;
+    QStringList row;
+    QString cell;
+    bool quoted = false;
+    for (int i = 0; i < text.size(); ++i) {
+      const QChar ch = text[i];
+      if (ch == '"') {
+        if (quoted && i + 1 < text.size() && text[i + 1] == '"') {
+          cell += '"'; ++i;
+        } else {
+          quoted = !quoted;
+        }
+      } else if (!quoted && ch == ',') {
+        row << cell; cell.clear();
+      } else if (!quoted && ch == '\n') {
+        row << cell; rows << row; row.clear(); cell.clear();
+      } else if (quoted || ch != '\r') {
+        cell += ch;
+      }
+    }
+    if (!cell.isEmpty() || !row.isEmpty()) rows << (row << cell);
+    return rows;
+  }
+  static int csvSection(const CsvRows &rows, const QString &title,
+                        int begin = 0, int end = -1) {
+    if (end < 0) end = rows.size();
+    for (int i = begin; i < end; ++i)
+      if (rows[i] == QStringList{title}) return i;
+    return -1;
+  }
+  static QByteArray signalFrame(uint16_t c, uint16_t t1,
+                                uint16_t baseline = 20) {
+    QByteArray frame(600 * 2, '\0');
+    for (int i = 0; i < 600; ++i)
+      qToBigEndian<uint16_t>(i == 450 ? c : i == 140 ? t1 : baseline,
+          reinterpret_cast<uchar *>(frame.data()) + i * 2);
+    return frame;
+  }
+  static RawDataPtr measurementRaw(const ItemPtr &item, int sample,
+                                   int solution, const QByteArray &frame) {
+    auto raw = QSharedPointer<RawDataPo>::create();
+    raw->m_id = -1; raw->m_itemPtr = item;
+    raw->m_sampTypePtr = item->m_sampTypePtrVect[sample];
+    raw->m_solubIdx = solution;
+    raw->m_rawData = QByteArray(4, '\0') + frame;
+    return raw;
   }
 private slots:
   void initTestCase() {
@@ -835,9 +887,216 @@ private slots:
     QString error; QVERIFY2(page.exportData(path, &error), qPrintable(error));
     QFile summary(path); QVERIFY(summary.open(QIODevice::ReadOnly));
     const auto csv = summary.readAll();
-    QVERIFY(csv.contains("\"T4\"")); QVERIFY(!csv.contains("\"invalid\""));
+    QVERIFY(csv.contains(QStringLiteral("原始数据").toUtf8()));
+    QVERIFY(csv.contains(QStringLiteral("T4 信号值").toUtf8()));
+    QVERIFY(csv.contains(QStringLiteral("T4 原始峰高").toUtf8()));
+    QVERIFY(!QFile::exists(m_directory->filePath("four-target_process.csv")));
+    const auto rows = parseCsv(csv);
+    const int resultSection = csvSection(rows, QStringLiteral("计算结果"));
+    QVERIFY(resultSection >= 0 && resultSection + 2 < rows.size());
+    const auto &header = rows[resultSection + 1];
+    QCOMPARE(header.size(), 15); // 测次、四公式、五信号值、五原始峰高。
+    QCOMPARE(rows[resultSection + 2].value(header.indexOf(QStringLiteral("T4 信号值"))),
+             QStringLiteral("50.00000"));
+    QCOMPARE(rows[resultSection + 2].value(header.indexOf(QStringLiteral("T4 原始峰高"))),
+             QStringLiteral("50.00000"));
     page.resize(1250, 750); page.show(); QCoreApplication::processEvents();
     QVERIFY(page.grab().save(QDir::temp().filePath("four-target-measurement.png")));
+  }
+  void measurementExportIncludesAllGroupsAndEscapesNames() {
+    auto item = fixture(2); QVERIFY(item);
+    item->m_peakAlgor = PeakAlgor::PCM_Peak; item->m_isRemoveBase = true;
+    for (const auto &peak : item->m_peakPtrVect) peak->m_number = 1;
+    auto sub = item->m_subItemPtrVect[0];
+    const QString name = QStringLiteral("Target, \"A\"");
+    sub->m_name = name; sub->m_formulaType = FormulaType::P1OverP2;
+    sub->m_p1 = PeakType::PT_C; sub->m_p2 = PeakType::PT_T1;
+    auto serum = QSharedPointer<SampTypePo>::create();
+    serum->m_id = -1; serum->m_itemPtr = item; serum->m_sampType = SampType::Serum;
+    item->m_sampTypePtrVect.append(serum);
+    MeasPageWgt page; bindPage(page); page.onEnter(ETest);
+    auto &cache = DataSrv::instance().rawDataMap();
+    cache["0"] = {measurementRaw(item, 0, 0, signalFrame(100, 60)),
+                  measurementRaw(item, 0, 1, signalFrame(160, 90)),
+                  measurementRaw(item, 0, 0, signalFrame(120, 70))};
+    cache["1"] = {measurementRaw(item, 1, 0, signalFrame(200, 80)),
+                  measurementRaw(item, 1, 0, {})};
+    auto *samples = page.findChild<QListWidget *>("listSampType");
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    auto *data = page.findChild<QTableView *>("tableViewData");
+    QVERIFY(samples && solutions && data);
+    samples->setCurrentRow(1); solutions->setCurrentRow(1);
+    QCOMPARE(data->model()->rowCount(), 2);
+    QTemporaryDir output; QVERIFY(output.isValid());
+    const QString path = output.filePath("all-groups.csv");
+    QString error; QVERIFY2(page.exportData(path, &error), qPrintable(error));
+    QCOMPARE(QDir(output.path()).entryList({"*.csv"}, QDir::Files),
+             QStringList{"all-groups.csv"});
+    QFile file(path); QVERIFY(file.open(QIODevice::ReadOnly));
+    const auto bytes = file.readAll();
+    QVERIFY(bytes.contains("\"Target, \"\"A\"\""));
+    const auto rows = parseCsv(bytes);
+    const QString formula = name + QStringLiteral(":C/T1");
+    struct ExpectedGroup { QString sample, solution; int count, raw, corrected; };
+    const ExpectedGroup expected[] = {
+        {QStringLiteral("全血"), QStringLiteral("溶液1"), 2, 100, 80},
+        {QStringLiteral("全血"), QStringLiteral("溶液2"), 1, 160, 140},
+        {QStringLiteral("血清"), QStringLiteral("溶液1"), 2, 200, 180}};
+    QVector<int> groupStarts;
+    for (const auto &group : expected) {
+      int start = -1;
+      for (int i = 0; i < rows.size(); ++i)
+        if (rows[i].size() == 1 && rows[i][0].contains(group.sample) &&
+            rows[i][0].contains(group.solution)) { start = i; break; }
+      QVERIFY2(start >= 0, qPrintable(group.sample + "/" + group.solution));
+      groupStarts << start;
+    }
+    QVERIFY(groupStarts[0] < groupStarts[1] && groupStarts[1] < groupStarts[2]);
+    for (int g = 0; g < 3; ++g) {
+      const auto &group = expected[g];
+      const int end = g + 1 < groupStarts.size() ? groupStarts[g + 1] : rows.size();
+      const int corrected = csvSection(rows, QStringLiteral("原始数据（去本底）"), groupStarts[g], end);
+      const int raw = csvSection(rows, QStringLiteral("原始数据（未去本底）"), groupStarts[g], end);
+      const int result = csvSection(rows, QStringLiteral("计算结果"), groupStarts[g], end);
+      const int stats = csvSection(rows, QStringLiteral("统计结果"), groupStarts[g], end);
+      QVERIFY(raw >= 0 && corrected > raw && result > corrected && stats > result);
+      for (int section : {corrected, raw}) {
+        QCOMPARE(rows[section + 1].size(), 601);
+        QVERIFY(rows[section + 1][0].contains(QStringLiteral("测次")));
+        QCOMPARE(rows[section + 1][1], QStringLiteral("0"));
+        QCOMPARE(rows[section + 1][600], QStringLiteral("599"));
+        QCOMPARE(rows[section + 2].size(), 601);
+      }
+      QCOMPARE(rows[corrected + 2][451].toInt(), group.corrected);
+      QCOMPARE(rows[raw + 2][451].toInt(), group.raw);
+      QCOMPARE(rows[corrected + 2][1], QStringLiteral("0"));
+      QCOMPARE(rows[raw + 2][1], QStringLiteral("20"));
+      QCOMPARE(rows[result + 1], (QStringList{QStringLiteral("测次"), formula,
+          QStringLiteral("C 信号值"), QStringLiteral("T1 信号值"),
+          QStringLiteral("C 原始峰高"), QStringLiteral("T1 原始峰高")}));
+      for (int r = 0; r < group.count; ++r)
+        QCOMPARE(rows[result + 2 + r].value(0), QString::number(r + 1));
+      const auto nextRow = rows[result + 2 + group.count].value(0);
+      QVERIFY(nextRow.isEmpty() || nextRow == QStringLiteral("统计结果"));
+      QCOMPARE(rows[result + 2][1], g == 2 ? QStringLiteral("3.00000") : QStringLiteral("2.00000"));
+      QCOMPARE(rows[result + 2][2], QString::number(group.corrected, 'f', 5));
+      QCOMPARE(rows[result + 2][4], QString::number(group.raw, 'f', 5));
+      QCOMPARE(rows[stats + 1], (QStringList{QStringLiteral("项目"), QStringLiteral("平均值"),
+          QStringLiteral("标准差"), QStringLiteral("变异系数")}));
+      if (g == 0) {
+        bool checkedDeviation = false;
+        for (int i = stats + 2; i < end; ++i)
+          if (rows[i].value(0) == QStringLiteral("C 信号值")) {
+            QCOMPARE(rows[i], (QStringList{QStringLiteral("C 信号值"), "90.00000", "14.14214", "0.15713"}));
+            checkedDeviation = true;
+          }
+        QVERIFY(checkedDeviation);
+      }
+      if (g == 2)
+        QCOMPARE(rows[result + 3], (QStringList{"2", "N/A", "N/A", "N/A", "N/A", "N/A"}));
+    }
+    QCOMPARE(samples->currentRow(), 1); QCOMPARE(solutions->currentRow(), 1);
+    QCOMPARE(data->model()->rowCount(), 2);
+  }
+  void debugExportWritesOneCsvPerDeviceWithCurrentResults() {
+    prepareDebug();
+    auto config = cfg::App::instance().read<DbgCfg>();
+    config.m_pos1Vect.resize(2); config.m_pos2Vect.resize(2);
+    config.m_numberVect = {1, 1};
+    cfg::App::instance().write(config);
+    DebugPageWgt page; bindPage(page); page.onEnter(EDebug);
+    page.findChild<QComboBox *>("cbbCalcType")->setCurrentIndex(int(PeakAlgor::PCM_Peak));
+    page.findChild<QCheckBox *>("cbxIsRemove")->setChecked(true);
+    const QStringList serials{"csv-device-A", "csv-device-B"};
+    for (int i = 0; i < serials.size(); ++i)
+      QVERIFY(QMetaObject::invokeMethod(&page, "onSignalAcqReceivedFromDevice", Qt::DirectConnection,
+          Q_ARG(QByteArray, signalFrame(i == 0 ? 100 : 200, i == 0 ? 60 : 80)),
+          Q_ARG(uint32_t, 600u), Q_ARG(bool, false), Q_ARG(QString, serials[i])));
+    auto *devices = page.findChild<QComboBox *>("cbbDevice");
+    auto *results = page.findChild<QTableView *>("tableViewResult");
+    QVERIFY(devices && results);
+    devices->setCurrentIndex(devices->findData(serials[0]));
+    QCOMPARE(results->model()->index(0, 0).data().toDouble(), 20.0);
+    QCOMPARE(results->model()->index(0, 5).data().toDouble(), 2.0);
+    QTemporaryDir output; QVERIFY(output.isValid());
+    QString error; QVERIFY2(page.exportData(output.path(), &error), qPrintable(error));
+    const auto files = QDir(output.path()).entryList({"*.csv"}, QDir::Files);
+    QCOMPARE(files.size(), 2);
+    for (int i = 0; i < serials.size(); ++i) {
+      QString exported;
+      for (const auto &name : files) if (name.contains(serials[i])) exported = name;
+      QVERIFY(!exported.isEmpty()); QVERIFY(!exported.contains("_process"));
+      QFile file(output.filePath(exported)); QVERIFY(file.open(QIODevice::ReadOnly));
+      const auto rows = parseCsv(file.readAll());
+      const int raw = csvSection(rows, QStringLiteral("原始数据"));
+      const int result = csvSection(rows, QStringLiteral("结果"));
+      const int stats = csvSection(rows, QStringLiteral("统计结果"));
+      QVERIFY(raw >= 0 && result > raw && stats > result);
+      QCOMPARE(rows[raw + 1].size(), 601);
+      QCOMPARE(rows[raw + 2].size(), 601);
+      QCOMPARE(rows[raw + 2][451].toInt(), i == 0 ? 100 : 200);
+      QCOMPARE(rows[result + 1], (QStringList{QStringLiteral("测次"), "B_C", "B_T1", "C/T1"}));
+      QCOMPARE(rows[result + 2], (QStringList{"1", "20.00000", "20.00000",
+          i == 0 ? "2.00000" : "3.00000"}));
+      QCOMPARE(rows[stats + 2].value(0), QStringLiteral("C/T1"));
+      QCOMPARE(rows[stats + 2].value(1), i == 0 ? QStringLiteral("2.00000") : QStringLiteral("3.00000"));
+      QCOMPARE(rows[stats + 2].value(2), QStringLiteral("N/A"));
+      QCOMPARE(rows[stats + 2].value(3), QStringLiteral("N/A"));
+    }
+    QCOMPARE(devices->currentData().toString(), serials[0]);
+    QCOMPARE(results->model()->index(0, 5).data().toDouble(), 2.0);
+  }
+  void emptyAndUnwritableExportsReportErrors() {
+    auto item = fixture(2); QVERIFY(item);
+    MeasPageWgt measurement; bindPage(measurement); measurement.onEnter(ETest);
+    QTemporaryDir output; QVERIFY(output.isValid());
+    QString error;
+    QVERIFY(!measurement.exportData(output.filePath("empty.csv"), &error));
+    QVERIFY(!error.isEmpty()); QVERIFY(!QFile::exists(output.filePath("empty.csv")));
+    DataSrv::instance().rawDataMap()["0"].append(measurementRaw(item, 0, 0, signalFrame(100, 60)));
+    error.clear();
+    QVERIFY(!measurement.exportData(output.path(), &error));
+    QVERIFY(!error.isEmpty());
+    prepareDebug();
+    DebugPageWgt debug; bindPage(debug); debug.onEnter(EDebug);
+    error.clear(); QVERIFY(!debug.exportData(output.path(), &error));
+    QVERIFY(!error.isEmpty());
+    QVERIFY(QMetaObject::invokeMethod(&debug, "onSignalAcqReceivedFromDevice", Qt::DirectConnection,
+        Q_ARG(QByteArray, signalFrame(100, 60)), Q_ARG(uint32_t, 600u), Q_ARG(bool, false),
+        Q_ARG(QString, QStringLiteral("csv-errors"))));
+    const QString blockedPath = output.filePath("file-is-not-a-directory");
+    QFile blocked(blockedPath); QVERIFY(blocked.open(QIODevice::WriteOnly)); blocked.close();
+    error.clear(); QVERIFY(!debug.exportData(blockedPath, &error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(QDir(output.path()).entryList({"*.csv"}, QDir::Files).size(), 0);
+  }
+  void englishCsvExportHeaders() {
+    auto item = fixture(2); QVERIFY(item);
+    item->m_peakAlgor = PeakAlgor::PCM_Peak; item->m_isRemoveBase = true;
+    for (const auto &peak : item->m_peakPtrVect) peak->m_number = 1;
+    QTranslator translator;
+    QVERIFY(translator.load(":/Res/lan/en_US.qm"));
+    QVERIFY(qApp->installTranslator(&translator));
+    MeasPageWgt page; bindPage(page); page.onEnter(ETest);
+    DataSrv::instance().rawDataMap()["0"].append(measurementRaw(item, 0, 0, signalFrame(100, 60)));
+    QTemporaryDir output; QVERIFY(output.isValid());
+    const QString path = output.filePath("english.csv");
+    QString error; QVERIFY2(page.exportData(path, &error), qPrintable(error));
+    QFile file(path); QVERIFY(file.open(QIODevice::ReadOnly));
+    const auto rows = parseCsv(file.readAll());
+    const int corrected = csvSection(rows, QStringLiteral("Raw data (baseline removed)"));
+    const int raw = csvSection(rows, QStringLiteral("Raw data (baseline included)"));
+    const int results = csvSection(rows, QStringLiteral("Calculation Results"));
+    const int stats = csvSection(rows, QStringLiteral("Statistics"));
+    QVERIFY(raw >= 0 && corrected > raw && results > corrected && stats > results);
+    QCOMPARE(rows[corrected + 1].value(0), QStringLiteral("Run\\Point"));
+    QCOMPARE(rows[raw + 1].value(0), QStringLiteral("Run\\Point"));
+    QCOMPARE(rows[corrected + 2].value(451), QStringLiteral("80"));
+    QCOMPARE(rows[raw + 2].value(451), QStringLiteral("100"));
+    QCOMPARE(rows[results + 1].value(0), QStringLiteral("Run"));
+    QCOMPARE(rows[results + 2].value(1), QStringLiteral("2.00000"));
+    QCOMPARE(rows[stats + 1], (QStringList{"Item", "Mean", "Standard deviation", "CV"}));
+    qApp->removeTranslator(&translator);
   }
   void englishFormulaLabels() {
     QTranslator translator;

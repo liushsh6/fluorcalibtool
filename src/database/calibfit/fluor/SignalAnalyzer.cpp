@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <numeric>
 
 namespace {
 
@@ -273,8 +272,6 @@ bool SignalAnalyzer::computeOriginal(PeakAlgor algo, bool removeBaseline) {
       for (std::size_t i = l; i <= r; ++i) {
         const int v = static_cast<int>(m_rawBuffer[i]) - static_cast<int>(B);
         m_blBuffer[i] = static_cast<uint16_t>(v > 0 ? v : 0);
-        m_appliedBaselines[i] = B;
-        m_baselineOwners[i] = static_cast<int>(w.type);
       }
     }
   } else {
@@ -451,8 +448,6 @@ void SignalAnalyzer::resetSignal() {
   m_hasBaseline = false;
   m_rawCalculations = {};
   m_correctedCalculations = {};
-  m_appliedBaselines.fill(0);
-  m_baselineOwners.fill(-1);
 }
 
 void SignalAnalyzer::resetWindowsRuntime() {
@@ -550,11 +545,8 @@ double SignalAnalyzer::peakMethod(const Window &w, bool removeBaseline) const {
     ++count;
     c.samples.push_back(value);
   }
-  c.sum = sum;
   c.divisor = double(count);
   c.result = count > 0 ? sum / double(count) : 0.0;
-  for (double value : c.samples)
-    c.contributions.push_back(value / c.divisor);
   return c.result;
 }
 
@@ -575,9 +567,8 @@ double SignalAnalyzer::areaMethod(const Window &w, bool removeBaseline) const {
     const double value = sampleAt(i, removeBaseline);
     sum += value;
     c.samples.push_back(value);
-    c.contributions.push_back(value);
   }
-  c.sum = c.result = sum;
+  c.result = sum;
   return sum;
 }
 
@@ -599,7 +590,6 @@ double SignalAnalyzer::halfAreaMethod(const Window &w,
   c.executed = true;
   c.left = left;
   c.right = right;
-  c.contributions.assign(right - left + 1, 0.0);
   for (auto i = left; i <= right; ++i)
     c.samples.push_back(sampleAt(i, removeBaseline));
 
@@ -621,8 +611,6 @@ double SignalAnalyzer::halfAreaMethod(const Window &w,
     }
   }
 
-  c.baselineLevel = baseLevel;
-  c.maximum = maxVal;
   c.maximumIndex = maxIdx;
   if (maxVal <= baseLevel + kEps) {
     c.result = 0.0;
@@ -660,11 +648,10 @@ double SignalAnalyzer::halfAreaMethod(const Window &w,
     const double v = sample(i);
     if (v > halfThr) {
       area += (v - halfThr);
-      c.contributions[i - left] = v - halfThr;
     }
   }
 
-  c.sum = c.result = area;
+  c.result = area;
   return area;
 }
 
@@ -695,8 +682,6 @@ bool SignalAnalyzer::findPeaksPos(const uint16_t *samples, std::size_t count) {
 bool SignalAnalyzer::calcPeaksResult(PeakAlgor algorithm, bool removeBaseline) {
   m_rawCalculations = {};
   m_correctedCalculations = {};
-  m_appliedBaselines.fill(0);
-  m_baselineOwners.fill(-1);
   // 与原计算入口一致：已有波形和峰配置即可计算，找峰状态仅用于诊断。
   if (m_rawSize == 0 || m_peakCount == 0) {
     m_calculated = false;
@@ -704,8 +689,6 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algorithm, bool removeBaseline) {
     m_analysis.algorithm = algorithm;
     m_analysis.removeBaseline = removeBaseline;
     m_analysis.correctedSignal.clear();
-    m_analysis.appliedBaselines.clear();
-    m_analysis.baselineOwners.clear();
     for (auto &peak : m_analysis.peaks) {
       peak.raw = {};
       peak.corrected = {};
@@ -728,10 +711,6 @@ void SignalAnalyzer::capture(bool success, const std::string &error) {
   if (m_hasBaseline) {
     m_analysis.correctedSignal.assign(m_blBuffer.begin(),
                                       m_blBuffer.begin() + m_rawSize);
-    m_analysis.appliedBaselines.assign(m_appliedBaselines.begin(),
-                                       m_appliedBaselines.begin() + m_rawSize);
-    m_analysis.baselineOwners.assign(m_baselineOwners.begin(),
-                                     m_baselineOwners.begin() + m_rawSize);
   }
   for (const auto &w : m_windows) {
     if (!w.valid)
@@ -743,39 +722,19 @@ void SignalAnalyzer::capture(bool success, const std::string &error) {
     p.searchLeft = std::min(w.start, w.end);
     p.searchRight =
         m_rawSize ? std::min(std::max(w.start, w.end), m_rawSize - 1) : 0;
-    p.effectiveWidth = w.width;
     p.peakIndex = w.peakIndex;
     p.peakRaw = w.peakValueRaw;
     p.peakCorrected = w.peakValueBL;
     p.baseline = m_calculated && w.hasBaseline ? w.baseline : 0;
     p.raw = m_rawCalculations[idxFrom(w.type)];
     p.corrected = m_correctedCalculations[idxFrom(w.type)];
-    if (m_calculated && m_hasBaseline && !w.hasBaseline && p.raw.executed) {
+    if (m_calculated && m_hasBaseline && !w.hasBaseline && p.raw.executed)
       p.corrected = p.raw;
-      p.corrected.usesRawFallback = true;
-    }
     p.calculated = m_calculated && p.raw.executed;
     if (!success)
       p.error = error;
     else if (!p.calculated)
       p.error = "not_calculated";
-    if (m_calculated && w.hasBaseline) {
-      const auto n = p.searchRight - p.searchLeft + 1;
-      p.sortedIndices.resize(n);
-      std::iota(p.sortedIndices.begin(), p.sortedIndices.end(), p.searchLeft);
-      std::stable_sort(
-          p.sortedIndices.begin(), p.sortedIndices.end(),
-          [this](auto a, auto b) { return m_rawBuffer[a] < m_rawBuffer[b]; });
-      p.candidateBegin = n <= 20 ? 0 : std::size_t(n * 0.05);
-      p.candidateEnd = n <= 20 ? n : std::size_t(n * 0.25);
-      if (n > 20 && p.candidateEnd <= p.candidateBegin + 2) {
-        p.candidateBegin = 0;
-        p.candidateEnd = n;
-      }
-      const auto length = p.candidateEnd - p.candidateBegin;
-      p.medianLow = p.candidateBegin + (length - 1) / 2;
-      p.medianHigh = p.candidateBegin + length / 2;
-    }
     m_analysis.peaks.push_back(std::move(p));
   }
 }
@@ -784,8 +743,6 @@ FormulaCalculation SignalAnalyzer::evaluateFormula(PeakType p1, PeakType p2,
                                                    PeakType p3,
                                                    FormulaType type) const {
   FormulaCalculation f;
-  f.type = type;
-  f.peaks = {{p1, p2, p3}};
   if (!m_calculated) {
     f.error = "not_calculated";
     return f;
@@ -795,66 +752,48 @@ FormulaCalculation SignalAnalyzer::evaluateFormula(PeakType p1, PeakType p2,
     f.error = "invalid_formula";
     return f;
   }
-  f.used = {{true, type != FormulaType::P1Only,
-             type == FormulaType::P1PlusP2PlusP3 ||
-                 type == FormulaType::P1PlusP2OverP3 ||
-                 type == FormulaType::P1OverP1PlusP2PlusP3 ||
-                 type == FormulaType::P1OverP2PlusP3 ||
-                 type == FormulaType::P1OverP2OverP3}};
+  const std::array<PeakType, 3> peaks{{p1, p2, p3}};
+  const std::array<bool, 3> used{
+      {true, type != FormulaType::P1Only,
+       type == FormulaType::P1PlusP2PlusP3 ||
+           type == FormulaType::P1PlusP2OverP3 ||
+           type == FormulaType::P1OverP1PlusP2PlusP3 ||
+           type == FormulaType::P1OverP2PlusP3 ||
+           type == FormulaType::P1OverP2OverP3}};
+  std::array<double, 3> inputs{};
   for (std::size_t i = 0; i < 3; ++i) {
-    if (!f.used[i])
+    if (!used[i])
       continue;
-    f.inputs[i] = peakResultBy(f.peaks[i]);
-    if (!windowBy(f.peaks[i]))
+    inputs[i] = peakResultBy(peaks[i]);
+    if (!windowBy(peaks[i]))
       f.error = "missing_or_invalid_peak";
   }
-  const double a = f.inputs[0], b = f.used[1] ? f.inputs[1] : 0,
-               c = f.used[2] ? f.inputs[2] : 0;
-  f.denominator = 1;
+  const double a = inputs[0], b = inputs[1], c = inputs[2];
+  double denominator = 1;
   switch (type) {
-  case FormulaType::P1Only:
-    f.numerator = a;
-    break;
-  case FormulaType::P1PlusP2:
-    f.numerator = a + b;
-    break;
-  case FormulaType::P1PlusP2PlusP3:
-    f.numerator = a + b + c;
-    break;
   case FormulaType::P1OverP2:
-    f.numerator = a;
-    f.denominator = b;
+  case FormulaType::P1OverP2OverP3:
+    denominator = b;
     break;
   case FormulaType::P1PlusP2OverP3:
-    f.numerator = a + b;
-    f.denominator = c;
+    denominator = c;
     break;
   case FormulaType::P1OverP1PlusP2PlusP3:
-    f.numerator = a;
-    f.denominator = a + b + c;
+    denominator = a + b + c;
     break;
   case FormulaType::P1OverP1PlusP2:
-    f.numerator = a;
-    f.denominator = a + b;
+    denominator = a + b;
     break;
   case FormulaType::P1OverP2PlusP3:
-    f.numerator = a;
-    f.denominator = b + c;
-    break;
-  case FormulaType::P1OverP2OverP3:
-    f.numerator = a;
-    f.denominator = b;
-    f.secondDenominator = c;
+    denominator = b + c;
     break;
   default:
     break;
   }
-  if (std::abs(f.denominator) < 1e-12 ||
-      (type == FormulaType::P1OverP2OverP3 && std::abs(c) < 1e-12)) {
+  if (std::abs(denominator) < kEps ||
+      (type == FormulaType::P1OverP2OverP3 && std::abs(c) < kEps)) {
     if (f.error.empty())
       f.error = "zero_denominator";
-  } else {
-    f.intermediate = f.numerator / f.denominator;
   }
   return f;
 }

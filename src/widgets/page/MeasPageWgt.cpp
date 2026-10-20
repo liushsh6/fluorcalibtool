@@ -17,6 +17,7 @@
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "middle/delegate/DoubleSpinBoxDelegate.h"
 #include "middle/service/DataSrv.h"
+#include "middle/service/SignalExport.h"
 #include "public/network/DeviceServer.h"
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "ui_MeasPageWgt.h"
@@ -443,56 +444,47 @@ void MeasPageWgt::initModel() {
   });
 }
 
-SignalExport::Record MeasPageWgt::computeRawData(const QByteArray &rawData,
-                                                 const QString &id,
-                                                 const QString &group) {
-  SignalExport::Record record;
-  record.id = id;
-  record.group = group;
+MeasPageWgt::ComputedSignalRow
+MeasPageWgt::computeRawData(const QByteArray &rawData) {
+  ComputedSignalRow row;
+  row.resultCells.fill(kInvalidSignalResult, kResultColumnCount);
   const auto item = DataSrv::instance().itemPtr();
   if (!item) {
-    record.signal.error = "missing_item";
-    return record;
+    row.analysis.error = "missing_item";
+    return row;
   }
   setAnalyzerPeakInfoFromItem(m_signalAnalyzer, item);
-  record.inputBytes = rawData.size() > 4 ? rawData.mid(4) : QByteArray();
+  const auto bytes = rawData.mid(4);
   if (m_signalAnalyzer.findPeaksPos(
-          reinterpret_cast<const uint8_t *>(record.inputBytes.constData()),
-          static_cast<std::size_t>(record.inputBytes.size())))
+          reinterpret_cast<const uint8_t *>(bytes.constData()),
+          static_cast<std::size_t>(bytes.size())))
     m_signalAnalyzer.calcPeaksResult(item->m_peakAlgor, item->m_isRemoveBase);
-  record.signal = m_signalAnalyzer.analysis();
-  if (!record.signal.complete) {
-    record.signal.algorithm = item->m_peakAlgor;
-    record.signal.removeBaseline = item->m_isRemoveBase;
+  row.analysis = m_signalAnalyzer.analysis();
+  if (!row.analysis.complete) {
+    row.analysis.algorithm = item->m_peakAlgor;
+    row.analysis.removeBaseline = item->m_isRemoveBase;
   }
-  record.metadata.insert(QStringLiteral("页面"), QStringLiteral("测量"));
-  record.metadata.insert(QStringLiteral("项目"), item->m_name);
-  record.metadata.insert(QStringLiteral("项目代号"), item->m_code);
-  record.metadata.insert(QStringLiteral("批号"), item->m_batchNumber);
-  record.metadata.insert(QStringLiteral("配置采集点数"),
-                         QString::number(item->m_collectingPoints));
   for (int i = 0;
        i < std::min(kMaxDisplaySubItems, item->m_subItemPtrVect.size()); ++i) {
     const auto &sub = item->m_subItemPtrVect[i];
-    if (!sub)
-      continue;
-    QString expression = EnumMappings::toText(sub->m_formulaType);
-    expression.replace("P1", EnumMappings::toText(sub->m_p1));
-    expression.replace("P2", EnumMappings::toText(sub->m_p2));
-    expression.replace("P3", EnumMappings::toText(sub->m_p3));
-    record.formulas.append(
-        {sub->m_name + ":" + expression,
-         m_signalAnalyzer.evaluateFormula(sub->m_p1, sub->m_p2, sub->m_p3,
-                                          sub->m_formulaType)});
+    const auto formula =
+        sub ? m_signalAnalyzer.evaluateFormula(sub->m_p1, sub->m_p2, sub->m_p3,
+                                               sub->m_formulaType)
+            : FormulaCalculation{};
+    row.formulas.append(formula);
+    row.resultCells[i] = formula.result;
   }
-  return record;
+  if (row.analysis.complete)
+    for (int i = 0; i < kMaxUiPeaks; ++i)
+      row.resultCells[kPeakResultOffset + i] =
+          m_signalAnalyzer.peakResultBy(static_cast<PeakType>(i));
+  return row;
 }
 
 void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
-  const auto record =
-      computeRawData(rawData, QString::number(row + 1), QString());
+  const auto computed = computeRawData(rawData);
   QList<QStandardItem *> dataItems;
-  for (uint16_t value : record.signal.raw) {
+  for (uint16_t value : computed.analysis.raw) {
     auto *item = new QStandardItem();
     item->setData(int(value), Qt::EditRole);
     item->setData(row, Qt::UserRole);
@@ -510,15 +502,8 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
       m_dataModel->setHeaderData(i, Qt::Horizontal, QString::number(i));
   }
   m_dataModel->appendRow(dataItems);
-  std::array<double, kResultColumnCount> results;
-  results.fill(kInvalidSignalResult);
-  for (int i = 0; i < record.formulas.size(); ++i)
-    results[i] = record.formulas[i].calculation.result;
-  for (int i = 0; i < kMaxUiPeaks; ++i)
-    results[kPeakResultOffset + i] = record.signal.complete
-        ? m_signalAnalyzer.peakResultBy(static_cast<PeakType>(i)) : kInvalidSignalResult;
   QList<QStandardItem *> resultItems;
-  for (double value : results) {
+  for (double value : computed.resultCells) {
     auto *item = new QStandardItem();
     item->setData(std::isfinite(value) ? QVariant(value)
                                        : QVariant(QStringLiteral("N/A")),
@@ -526,16 +511,16 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
     item->setData(row, Qt::UserRole);
     const int column = resultItems.size();
     item->setToolTip(SignalExport::number(value));
-    if (column < record.formulas.size() &&
-        !record.formulas[column].calculation.error.empty())
+    if (column < computed.formulas.size() &&
+        !computed.formulas[column].error.empty())
       item->setToolTip(
-          QString::fromStdString(record.formulas[column].calculation.error));
-    else if (!record.signal.complete)
-      item->setToolTip(QString::fromStdString(record.signal.error));
+          QString::fromStdString(computed.formulas[column].error));
+    else if (!computed.analysis.complete)
+      item->setToolTip(QString::fromStdString(computed.analysis.error));
     resultItems.append(item);
   }
   m_resultModel->appendRow(resultItems);
-  ui->chartWgt->appendRawData(record.signal);
+  ui->chartWgt->appendRawData(computed.analysis);
 }
 
 void MeasPageWgt::on_btnMeasure_clicked() {
@@ -673,7 +658,7 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
   }
 }
 
-bool MeasPageWgt::exportData(const QString &summaryPath,
+bool MeasPageWgt::exportData(const QString &filePath,
                              QString *errorMessage) {
   const auto item = DataSrv::instance().itemPtr();
   if (!item) {
@@ -681,35 +666,91 @@ bool MeasPageWgt::exportData(const QString &summaryPath,
       *errorMessage = tr("项目数据为空");
     return false;
   }
-  QVector<SignalExport::Record> records;
+  struct Group {
+    QString name;
+    QVector<RawDataPtr> data;
+  };
+  QVector<Group> groups;
   const auto &cache = DataSrv::instance().rawDataMap();
-  for (int sampleIndex = 0; sampleIndex < item->m_sampTypePtrVect.size();
-       ++sampleIndex) {
-    const auto sample = item->m_sampTypePtrVect[sampleIndex];
-    const QString sampleName = sample ? EnumMappings::toText(sample->m_sampType)
-                                      : QStringLiteral("N/A");
-    const auto data = cache.value(QString::number(sampleIndex));
-    for (int i = 0; i < data.size(); ++i) {
-      const auto &raw = data[i];
-      if (!raw)
-        continue;
-      const QString solution = tr("溶液%1").arg(raw->m_solubIdx + 1);
-      const QString id =
-          raw->m_id >= 0 ? QStringLiteral("db/%1").arg(raw->m_id)
-                         : QStringLiteral("%1/%2").arg(sampleIndex).arg(i + 1);
-      auto record =
-          computeRawData(raw->m_rawData, id, sampleName + "/" + solution);
-      record.metadata.insert(QStringLiteral("样本"), sampleName);
-      record.metadata.insert(QStringLiteral("溶液"), solution);
-      records.append(std::move(record));
-    }
+  for (int i = 0; i < item->m_sampTypePtrVect.size(); ++i) {
+    const auto &sample = item->m_sampTypePtrVect[i];
+    const auto name = sample ? EnumMappings::toText(sample->m_sampType)
+                             : QStringLiteral("N/A");
+    QMap<int, QVector<RawDataPtr>> solutions;
+    for (const auto &raw : cache.value(QString::number(i)))
+      if (raw)
+        solutions[raw->m_solubIdx].append(raw);
+    for (auto it = solutions.cbegin(); it != solutions.cend(); ++it)
+      groups.append(
+          {name + " (" + tr("溶液%1").arg(it.key() + 1) + ")", it.value()});
   }
-  if (records.isEmpty()) {
+  if (groups.isEmpty()) {
     if (errorMessage)
       *errorMessage = tr("当前没有数据可以导出");
     return false;
   }
-  return SignalExport::save(summaryPath, records, errorMessage);
+
+  QStringList labels;
+  QVector<int> columns;
+  for (int i = 0;
+       i < std::min(kMaxDisplaySubItems, item->m_subItemPtrVect.size()); ++i) {
+    const auto &sub = item->m_subItemPtrVect[i];
+    if (!sub)
+      continue;
+    labels << sub->m_name + ":" +
+                  m_resultModel->headerData(i, Qt::Horizontal).toString();
+    columns << i;
+  }
+  std::array<bool, kMaxPeaks> configured{};
+  for (const auto &peak : item->m_peakPtrVect) {
+    if (!peak)
+      continue;
+    const int index = static_cast<int>(peak->m_peakType);
+    if (index >= 0 && index < kMaxUiPeaks)
+      configured[index] = true;
+  }
+  for (int i = 0; i < kMaxUiPeaks; ++i)
+    if (configured[i]) {
+      labels << tr("%1 信号值").arg(EnumMappings::toText(static_cast<PeakType>(i)));
+      columns << kPeakResultOffset + i;
+    }
+  const auto statisticsLabels = labels;
+  for (int i = 0; i < kMaxUiPeaks; ++i)
+    if (configured[i])
+      labels << tr("%1 原始峰高").arg(EnumMappings::toText(static_cast<PeakType>(i)));
+
+  return SignalExport::save(filePath, [&](QTextStream &stream) {
+    for (const auto &group : groups) {
+      SignalExport::row(stream, {group.name});
+      QVector<SignalAnalysis> analyses;
+      SignalExport::Rows results;
+      for (const auto &raw : group.data) {
+        auto computed = computeRawData(raw->m_rawData);
+        QVector<double> values;
+        for (int column : columns)
+          values << computed.resultCells[column];
+        for (int i = 0; i < kMaxUiPeaks; ++i)
+          if (configured[i]) {
+            const auto &peaks = computed.analysis.peaks;
+            const auto peak = std::find_if(
+                peaks.begin(), peaks.end(), [i](const PeakAnalysis &p) {
+                  return static_cast<int>(p.config.type) == i && p.calculated;
+                });
+            values << (peak == peaks.end() ? kInvalidSignalResult : peak->peakRaw);
+          }
+        results.append(std::move(values));
+        analyses.append(std::move(computed.analysis));
+      }
+      if (item->m_isRemoveBase) {
+        SignalExport::signalTable(stream, tr("原始数据（未去本底）"), analyses);
+        SignalExport::signalTable(stream, tr("原始数据（去本底）"), analyses, true);
+      } else {
+        SignalExport::signalTable(stream, tr("原始数据"), analyses);
+      }
+      SignalExport::results(stream, tr("计算结果"), labels, results);
+      SignalExport::statisticsTable(stream, statisticsLabels, results);
+    }
+  }, errorMessage);
 }
 
 void MeasPageWgt::on_btnExport_clicked() {

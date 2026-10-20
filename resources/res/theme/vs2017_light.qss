@@ -50,6 +50,45 @@ QStatusBar QWidget {
     background-color: transparent;
 }
 
+/* 显式绘制指示器，避免透明控件背景使原生方框消失。 */
+QCheckBox::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #808080;
+    border-radius: 2px;
+    background-color: #ffffff;
+}
+
+QCheckBox::indicator:enabled:hover,
+QCheckBox::indicator:enabled:focus {
+    border-color: #3399ff;
+}
+
+QCheckBox::indicator:checked,
+QCheckBox::indicator:indeterminate {
+    background-color: #2677c0;
+    border-color: #2677c0;
+}
+
+QCheckBox::indicator:checked {
+    image: url(:/Res/icon/Check.svg);
+}
+
+QCheckBox::indicator:indeterminate {
+    image: url(:/Res/icon/CheckPartial.svg);
+}
+
+QCheckBox::indicator:disabled {
+    background-color: #f0f0f0;
+    border-color: #c2c2c2;
+}
+
+QCheckBox::indicator:checked:disabled,
+QCheckBox::indicator:indeterminate:disabled {
+    background-color: #909090;
+    border-color: #909090;
+}
+
 QMainWindow,
 QDialog {
     background-color: #f3f3f3;

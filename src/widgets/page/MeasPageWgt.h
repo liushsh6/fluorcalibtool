@@ -8,7 +8,6 @@
 
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "database/po/RawDataPo.h"
-#include "middle/service/SignalExport.h"
 #include "widgets/widget/IPageWidget.h"
 
 QT_BEGIN_NAMESPACE
@@ -30,7 +29,7 @@ public:
   void save() override;
   void giveUp() override;
   void applyTheme(ThemeMode theme) override;
-  bool exportData(const QString &summaryPath, QString *errorMessage = nullptr);
+  bool exportData(const QString &filePath, QString *errorMessage = nullptr);
 
 private slots:
   void onSwitchRawData();
@@ -55,8 +54,12 @@ private:
   void initModel();
 
   void appendRawData(QByteArray rawData, int row);
-  SignalExport::Record computeRawData(const QByteArray &rawData,
-                                      const QString &id, const QString &group);
+  struct ComputedSignalRow {
+    SignalAnalysis analysis;
+    QVector<FormulaCalculation> formulas;
+    QVector<double> resultCells;
+  };
+  ComputedSignalRow computeRawData(const QByteArray &rawData);
 
 private:
   Ui::MeasPageWgt *ui;

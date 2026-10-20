@@ -2365,17 +2365,13 @@
     </message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="866"/>
-        <source>原始数据（去本底）
-</source>
-        <translation>Raw data (baseline removed)
-</translation>
+        <source>原始数据（去本底）</source>
+        <translation>Raw data (baseline removed)</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="872"/>
-        <source>原始数据（未去本底）
-</source>
-        <translation>Raw data (baseline included)
-</translation>
+        <source>原始数据（未去本底）</source>
+        <translation>Raw data (baseline included)</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="878"/>
@@ -2386,10 +2382,8 @@
     </message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="885"/>
-        <source>计算结果
-</source>
-        <translation>Calculation Results
-</translation>
+        <source>计算结果</source>
+        <translation>Calculation Results</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="908"/>
@@ -2553,6 +2547,49 @@
 y = %2</source>
         <translation>x = %1
 y = %2</translation>
+    </message>
+</context>
+<context>
+    <name>SignalExport</name>
+    <message>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="62"/>
+        <source>测次\点位</source>
+        <translation>Run\Point</translation>
+    </message>
+    <message>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="80"/>
+        <source>测次</source>
+        <translation>Run</translation>
+    </message>
+    <message>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="92"/>
+        <source>统计结果</source>
+        <translation>Statistics</translation>
+    </message>
+    <message>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="93"/>
+        <source>项目</source>
+        <translation>Item</translation>
+    </message>
+    <message>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="93"/>
+        <source>平均值</source>
+        <translation>Mean</translation>
+    </message>
+    <message>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="93"/>
+        <source>标准差</source>
+        <translation>Standard deviation</translation>
+    </message>
+    <message>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="93"/>
+        <source>变异系数</source>
+        <translation>CV</translation>
+    </message>
+    <message>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="120"/>
+        <source>写入 CSV 失败</source>
+        <translation>Failed to write CSV</translation>
     </message>
 </context>
 <context>
