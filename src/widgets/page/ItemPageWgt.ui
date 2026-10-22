@@ -406,12 +406,12 @@
         </property>
         <item>
          <property name="text">
-          <string notr="true">单连卡</string>
+          <string notr="true">单联卡</string>
          </property>
         </item>
         <item>
          <property name="text">
-          <string notr="true">两连卡</string>
+          <string notr="true">两联卡</string>
          </property>
         </item>
         <item>
