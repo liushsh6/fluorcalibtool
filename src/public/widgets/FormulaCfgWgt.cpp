@@ -20,9 +20,9 @@ FormulaCfgWgt::FormulaCfgWgt(QWidget *parent)
                               static_cast<int>(FormulaType::P1PlusP2PlusP3));
   ui->cbbFormulaType->addItem("(P1 + P2) / P3",
                               static_cast<int>(FormulaType::P1PlusP2OverP3));
-  ui->cbbFormulaType->addItem("P1 / (P1 + P2 + P3)",
-                              static_cast<int>(
-                                  FormulaType::P1OverP1PlusP2PlusP3));
+  ui->cbbFormulaType->addItem(
+      "P1 / (P1 + P2 + P3)",
+      static_cast<int>(FormulaType::P1OverP1PlusP2PlusP3));
   ui->cbbFormulaType->addItem("P1 / (P1 + P2)",
                               static_cast<int>(FormulaType::P1OverP1PlusP2));
   ui->cbbFormulaType->addItem("P1 / (P2 + P3)",
@@ -108,5 +108,5 @@ void FormulaCfgWgt::updatePreview() {
   expression.replace(QStringLiteral("P1"), ui->cbbP1->currentText());
   expression.replace(QStringLiteral("P2"), ui->cbbP2->currentText());
   expression.replace(QStringLiteral("P3"), ui->cbbP3->currentText());
-  ui->lblPreview->setText(expression);
+  ui->letPreview->setText(expression);
 }

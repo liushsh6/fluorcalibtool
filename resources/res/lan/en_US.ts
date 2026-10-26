@@ -1600,6 +1600,21 @@
         <source>响应度 (Y)</source>
         <translation>Resp. (Y)</translation>
     </message>
+    <message>
+        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="0"/>
+        <source>检测类型</source>
+        <translation>Test type</translation>
+    </message>
+    <message>
+        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="0"/>
+        <source>定性</source>
+        <translation>Qualitative</translation>
+    </message>
+    <message>
+        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="0"/>
+        <source>定量</source>
+        <translation>Quantitative</translation>
+    </message>
 </context>
 <context>
     <name>ItemModel</name>
@@ -2633,6 +2648,26 @@ y = %2</translation>
         <location filename="../../../src/widgets/widget/SubItemWgt.cpp" line="26"/>
         <source>标签</source>
         <translation>Label</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>
+        <source>检测类型：</source>
+        <translation>Test type:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>
+        <source>定性</source>
+        <translation>Qualitative</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>
+        <source>定量</source>
+        <translation>Quantitative</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>
+        <source>幅值算法：</source>
+        <translation>Amplitude calculation:</translation>
     </message>
 </context>
 <context>

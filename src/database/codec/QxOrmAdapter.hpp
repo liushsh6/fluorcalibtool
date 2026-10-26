@@ -83,8 +83,8 @@ private:
       auto *sub_msg = item_msg->add_subitems();
       sub_msg->set_name(toStdString(subPtr->m_name));
       sub_msg->set_unit(toStdString(subPtr->m_unit));
-      sub_msg->set_decimal(static_cast<int32_t>(subPtr->m_decimal));
-      // sub_msg->set_calctype(static_cast<int32_t>(subPtr->m_calcType));
+      sub_msg->set_decimal(subPtr->m_decimal);
+      sub_msg->set_flags(subPtr->m_flags);
 
       sub_msg->set_p1(static_cast<int32_t>(subPtr->m_p1));
       sub_msg->set_p2(static_cast<int32_t>(subPtr->m_p2));
@@ -249,6 +249,7 @@ private:
     sub->m_name = toQString(sub_msg.name());
     sub->m_unit = toQString(sub_msg.unit());
     sub->m_decimal = static_cast<quint32>(sub_msg.decimal());
+    sub->m_flags = static_cast<quint32>(sub_msg.flags());
     sub->m_p1 = static_cast<PeakType>(sub_msg.p1());
     sub->m_p2 = static_cast<PeakType>(sub_msg.p2());
     sub->m_p3 = static_cast<PeakType>(sub_msg.p3());

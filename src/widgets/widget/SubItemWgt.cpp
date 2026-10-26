@@ -84,6 +84,7 @@ void SubItemWgt::loadDataFromPtr() {
   ui->letName->setText(m_ptr->m_name);
   ui->letUnit->setText(m_ptr->m_unit);
   ui->cbbDecimal->setCurrentIndex(static_cast<int>(m_ptr->m_decimal));
+  ui->cbbTestType->setCurrentIndex((m_ptr->m_flags & 0x1u) ? 1 : 0);
 
   ui->wgtCalcType->setValue(m_ptr->m_p1, m_ptr->m_p2, m_ptr->m_p3,
                             m_ptr->m_formulaType);
@@ -109,6 +110,16 @@ void SubItemWgt::createLiveBindings() {
 
   bindText(ui->letName, &SubItemPo::m_name);
   bindText(ui->letUnit, &SubItemPo::m_unit);
+
+  connect(
+      ui->cbbTestType, qOverload<int>(&QComboBox::currentIndexChanged), this,
+      [this](int idx) {
+        if (m_blockSignal || !m_ptr || idx < 0)
+          return;
+        m_ptr->m_flags = (m_ptr->m_flags & ~0x1u) | static_cast<quint32>(idx == 1);
+        emit valueChange();
+      },
+      Qt::UniqueConnection);
 
   connect(
       ui->cbbDecimal, qOverload<int>(&QComboBox::currentIndexChanged), this,
