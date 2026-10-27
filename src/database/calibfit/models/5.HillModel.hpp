@@ -47,8 +47,9 @@ public:
     const double kTolAbs = 1e-12;
 
     auto model = [](double a, double b, double c, double xi) -> double {
-      if (!(xi > 0.0) || !(a > 0.0) || !(b > 0.0) || !(c > 0.0))
+      if (!(xi >= 0.0) || !(a > 0.0) || !(b > 0.0) || !(c > 0.0))
         return std::numeric_limits<double>::quiet_NaN();
+      if (xi == 0.0) return 0.0; // Hill zero-concentration limit
       // 稳定式： s = 1/(1+exp(b*(ln c - ln x))) ∈ (0,1)
       double t = b * (std::log(c) - std::log(xi));
       t = clamp_value(t, -50.0, 50.0);
@@ -68,10 +69,13 @@ public:
       return sse;
     };
 
+    // Initial residual and convergence flag are kept separate.
+    bool converged=false;
     // 初始误差
     double sse = sse_of(a, b, c);
     if (!std::isfinite(sse))
       return false;
+    if (sse < 1e-24) converged=true;
 
     // 3x3 解线性方程组（对称正定或近似），简单高斯消元
     auto solve3 = [](double M[3][3], double v[3], double out[3]) -> bool {
@@ -119,7 +123,7 @@ public:
     };
 
     // 迭代
-    for (int it = 0; it < kMaxIter; ++it) {
+    for (int it = 0; it < kMaxIter && !converged; ++it) {
       // 累积 J^T J 与 J^T r
       double H[3][3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}}; // 近似海森 J^T J
       double g[3] = {0, 0, 0};                            // 梯度向量 J^T r
@@ -203,16 +207,18 @@ public:
       lambda = std::max(1e-12, lambda * 0.3);
 
       // 收敛判据
-      if (da <= kTolAbs && db <= kTolAbs && dc <= kTolAbs)
+      if (sse < 1e-24 ||
+          (da <= kTolAbs && db <= kTolAbs && dc <= kTolAbs) ||
+          (da <= kTolRel * std::max(1.0, std::fabs(a)) &&
+           db <= kTolRel * std::max(1.0, std::fabs(b)) &&
+           dc <= kTolRel * std::max(1.0, std::fabs(c)))) {
+        converged=true;
         break;
-      if (da <= kTolRel * std::max(1.0, std::fabs(a)) &&
-          db <= kTolRel * std::max(1.0, std::fabs(b)) &&
-          dc <= kTolRel * std::max(1.0, std::fabs(c)))
-        break;
+      }
     }
 
     // 写入参数（float 存储前先保护）
-    if (!(a > 0.0 && b > 0.0 && c > 0.0) || !std::isfinite(sse))
+    if (!converged || !(a > 0.0 && b > 0.0 && c > 0.0) || !std::isfinite(sse))
       return false;
     auto &p = params();
     CF_PB_SET(p, a, static_cast<float>(a));

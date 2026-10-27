@@ -45,8 +45,8 @@ public:
 
     // s(x; b,c) = 1/(1 + b*exp(-c x)) = 1/(1 + exp(ln b - c x))
     auto stable_s = [](double b, double c, double xi) -> double {
-      if (!(xi > 0.0) || !(b > 0.0) || !(c > 0.0))
-        return 0.0;
+      if (!(xi >= 0.0) || !(b > 0.0) || !(c > 0.0))
+        return std::numeric_limits<double>::quiet_NaN();
       double u = std::log(b) - c * xi;
       u = clamp_value(u, -50.0, 50.0);
       return 1.0 / (1.0 + std::exp(u));
@@ -62,7 +62,7 @@ public:
       size_t m = 0;
       for (size_t i = 0; i < n; ++i) {
         const double xi = x[i], yi = y[i];
-        if (xi > 0.0 && yi > eps && yi < a_lin - eps) {
+        if (xi >= 0.0 && yi > eps && yi < a_lin - eps) {
           if (m >= Limits::max_points)
             break;
           X[m] = xi;

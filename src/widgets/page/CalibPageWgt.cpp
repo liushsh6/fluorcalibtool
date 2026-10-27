@@ -20,6 +20,8 @@
 #include <vector>
 
 #include "database/po/FittPointPo.h"
+#include "widgets/dialog/SegmentConfigDlg.h"
+#include "widgets/page/SegmentFitStatus.h"
 #include "database/po/PoCleanup.h"
 #include "database/show/PoEnumMappings.h"
 #include "database/calibfit/iface/ModelAdapters.hpp"
@@ -37,6 +39,27 @@ struct AlgoMeta {
 
 constexpr double kDefaultLineMin = 0.0;
 constexpr double kDefaultLineMax = 100.0;
+
+// Reject half-filled/invalid rows; (0,0) is a legitimate calibrator.
+bool readCalibrationPoints(const QStandardItemModel *model,
+                           std::vector<double>& xs,std::vector<double>& ys) {
+  xs.clear();ys.clear();
+  for (int row=0;row<model->rowCount();++row) {
+    const QVariant xv=model->data(model->index(row,0),Qt::EditRole);
+    const QVariant yv=model->data(model->index(row,1),Qt::EditRole);
+    const bool blankX=!xv.isValid()||xv.toString().trimmed().isEmpty();
+    const bool blankY=!yv.isValid()||yv.toString().trimmed().isEmpty();
+    if(blankX&&blankY) continue;
+    if(blankX||blankY) return false;
+    bool okX=false,okY=false;
+    const double x=xv.toDouble(&okX),y=yv.toDouble(&okY);
+    if(!okX||!okY||!std::isfinite(x)||!std::isfinite(y)) return false;
+    xs.push_back(x);ys.push_back(y);
+  }
+  return true;
+}
+
+
 
 static const AlgoMeta kAlgoMeta[] = {
     {QT_TRANSLATE_NOOP("CalibPageWgt", "1.直线拟合"), "1.line.svg",
@@ -59,12 +82,12 @@ static const AlgoMeta kAlgoMeta[] = {
      calibfit::FittingAlgo::Exp5P, false},
     {QT_TRANSLATE_NOOP("CalibPageWgt", "10.四参数增长模型"),
      "10.MMFModel.svg", calibfit::FittingAlgo::MMF, true},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "11.多项式"), "2.poly.svg",
-     calibfit::FittingAlgo::Poly, false},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "11.三次样条"), "3.spline.svg",
+     calibfit::FittingAlgo::SplineCubic, false},
     {QT_TRANSLATE_NOOP("CalibPageWgt", "12.分段线性"), "7.multiline.svg",
      calibfit::FittingAlgo::MultiLine, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "13.三次样条"), "3.spline.svg",
-     calibfit::FittingAlgo::SplineCubic, false},
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "13.分段多项式"), "2.poly.svg",
+     calibfit::FittingAlgo::Poly, false},
 };
 
 QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme) {
@@ -222,6 +245,9 @@ void CalibPageWgt::updateParameterPalette() {
 
 void CalibPageWgt::onEnter(EPageModel) {
   m_removedPoints.clear();
+  m_segmentBreakpoints.clear();
+  m_polyDegrees.clear();
+  m_splineAuto.clear();
   auto &srv = DataSrv::instance();
   // 1.初始化界面选择
   ItemPtr ptr = srv.itemPtr();
@@ -249,6 +275,9 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
 
   // 选中实验中选中的项目和样本
   m_removedPoints.clear();
+  m_segmentBreakpoints.clear();
+  m_polyDegrees.clear();
+  m_splineAuto.clear();
   auto &srv = DataSrv::instance();
   ItemPtr ptr = srv.itemPtr();
   this->initAlgo(ptr->m_deviceType);
@@ -274,7 +303,7 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
 
   // 如果你希望多出来的行 Y 全清 0，也可以加上这一段：
   for (int i = valueCount; i < rowCount; ++i) {
-    m_calibModel->setData(m_calibModel->index(i, 1), 0);
+    m_calibModel->setData(m_calibModel->index(i, 1), QVariant());
   }
 
   // 此时：
@@ -292,6 +321,9 @@ bool CalibPageWgt::onLeave(EPageModel next) {
       PoCleanup::detachAndFree(it.value());
     }
     fittingMap.clear();
+    m_segmentBreakpoints.clear();
+    m_polyDegrees.clear();
+    m_splineAuto.clear();
     return true;
   }
 
@@ -322,6 +354,9 @@ bool CalibPageWgt::onLeave(EPageModel next) {
     PoCleanup::detachAndFree(it.value());
   }
   fittingMap.clear();
+  m_segmentBreakpoints.clear();
+  m_polyDegrees.clear();
+  m_splineAuto.clear();
 
   return true;
 }
@@ -365,6 +400,9 @@ void CalibPageWgt::save() {
 
 void CalibPageWgt::giveUp() {
   m_removedPoints.clear();
+  m_segmentBreakpoints.clear();
+  m_polyDegrees.clear();
+  m_splineAuto.clear();
   IPageWidget::giveUp();
 }
 
@@ -395,6 +433,7 @@ void CalibPageWgt::onSwitchFitting() {
   } else {
     displayFittingResult(FittingPtr());
   }
+  updateSegmentControls();
 }
 
 void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
@@ -404,6 +443,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   const auto &opt = m_algoOptions[index];
   refreshFittingResultForAlgo(opt.algo);
   updateFormulaPixmap(opt.iconName);
+  updateSegmentControls();
 }
 
 void CalibPageWgt::initUi() {
@@ -417,6 +457,11 @@ void CalibPageWgt::initUi() {
 
 void CalibPageWgt::initModel() {
   m_calibModel = new QStandardItemModel(16, 2, this);
+  // Recompute the fit status when the user changes any calibration input.
+  connect(m_calibModel, &QAbstractItemModel::dataChanged, this,
+          [this](const QModelIndex &, const QModelIndex &, const QVector<int> &) {
+            updateSegmentControls();
+          });
   m_calibModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
   m_calibModel->setHeaderData(1, Qt::Horizontal, tr("反应度"));
   ui->tableViewCalib->setModel(m_calibModel);
@@ -545,8 +590,8 @@ void CalibPageWgt::displayFittingPointData(const FittingPtr &fitPtr) {
       m_calibModel->setData(m_calibModel->index(row, 0), xVect[row]);
       m_calibModel->setData(m_calibModel->index(row, 1), yVect[row]);
     } else {
-      m_calibModel->setData(m_calibModel->index(row, 0), 0);
-      m_calibModel->setData(m_calibModel->index(row, 1), 0);
+      m_calibModel->setData(m_calibModel->index(row, 0), QVariant());
+      m_calibModel->setData(m_calibModel->index(row, 1), QVariant());
     }
   }
 }
@@ -685,7 +730,7 @@ std::shared_ptr<calibfit::PcModelAdapter> CalibPageWgt::currentFitModel() {
   return model;
 }
 
-FittingPtr CalibPageWgt::currentFittingPtr() {
+FittingPtr CalibPageWgt::currentFittingPtr() const {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   if (ptr.isNull())
     return {};
@@ -725,17 +770,10 @@ void CalibPageWgt::syncCalibTableToFitting(FittingPtr fitPtr, QString fitKey) {
   xs.reserve(static_cast<size_t>(rowCount));
   ys.reserve(static_cast<size_t>(rowCount));
 
-  for (int row = 0; row < rowCount; ++row) {
-    const double x =
-        m_calibModel->data(m_calibModel->index(row, 0), Qt::EditRole)
-            .toDouble();
-    const double y =
-        m_calibModel->data(m_calibModel->index(row, 1), Qt::EditRole)
-            .toDouble();
-    if (qFuzzyIsNull(x) && qFuzzyIsNull(y))
-      continue;
-    xs.push_back(x);
-    ys.push_back(y);
+  if (!readCalibrationPoints(m_calibModel,xs,ys)) {
+    QMessageBox::warning(this,tr("校准数据"),
+                         tr("校准点不完整或包含无效数值，无法保存。"));
+    return;
   }
 
   const int newCount = static_cast<int>(std::min(xs.size(), ys.size()));
@@ -780,7 +818,7 @@ void CalibPageWgt::on_btnClear_clicked() {
 void CalibPageWgt::on_btnClearFP_clicked() {
   for (int i = 0; i < m_calibModel->rowCount(); i++) {
     for (int j = 0; j < m_calibModel->columnCount(); j++) {
-      m_calibModel->setData(m_calibModel->index(i, j), 0);
+      m_calibModel->setData(m_calibModel->index(i, j), QVariant());
     }
   }
 }
@@ -793,20 +831,34 @@ void CalibPageWgt::on_btnFitting_clicked() {
   std::vector<double> xVect, yVect;
   xVect.reserve(m_calibModel->rowCount());
   yVect.reserve(m_calibModel->rowCount());
-  for (int i = 0; i < m_calibModel->rowCount(); i++) {
-    auto x = m_calibModel->data(m_calibModel->index(i, 0), 0).toDouble();
-    auto y = m_calibModel->data(m_calibModel->index(i, 1), 0).toDouble();
-    if (qFuzzyIsNull(x) && qFuzzyIsNull(y))
-      continue;
-    xVect.push_back(x);
-    yVect.push_back(y);
+  if (!readCalibrationPoints(m_calibModel,xVect,yVect)) {
+    QMessageBox::warning(this,tr("校准数据"),
+                         tr("请完整填写每个校准点的浓度与反应度，且必须为有限数值。"));
+    return;
   }
 
-  // 拟合
+  // Fit all calibrators with selected interior breakpoints.
   auto algo = m_algoOptions[comboIdx].algo;
+  const QString segmentKey = makeIndexKey(ui->listSubItem->currentRow(),
+                                          ui->listSampType->currentRow())+
+                             QStringLiteral(":")+QString::number(int(algo));
+  const bool segmented=algo==calibfit::FittingAlgo::MultiLine ||
+                       algo==calibfit::FittingAlgo::Poly ||
+                       algo==calibfit::FittingAlgo::SplineCubic;
+  const auto knots=segmented?currentSegmentBreakpoints(segmentKey,xVect)
+                            :std::vector<double>{};
+  if ((algo == calibfit::FittingAlgo::MultiLine ||
+       (algo == calibfit::FittingAlgo::SplineCubic &&
+        !currentSplineAutomatic(segmentKey))) && knots.empty()) {
+    QMessageBox::warning(this, tr("分段设置"),
+                         tr("至少需要 2 段及足够的校准点，请先配置分段。"));
+    return;
+  }
   auto model = std::make_shared<calibfit::PcModelAdapter>();
   model->setDomain(ui->sbxLineMin->value(), ui->sbxLineMax->value());
-  if (!model->fit(algo, xVect, yVect)) {
+  const unsigned polyDegree =
+      algo == calibfit::FittingAlgo::Poly ? currentPolynomialDegree(segmentKey) : 2;
+  if (!model->fit(algo, xVect, yVect, knots, polyDegree)) {
     QMessageBox::warning(this, tr("提示"), tr("拟合失败！"));
     return;
   }
@@ -846,6 +898,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
   this->syncCalibTableToFitting(fitting, fitKey);
   this->displayFittingPointData(fitting);
   this->refreshFittingResultForAlgo(algo);
+  updateSegmentControls();
 
   emit valueChange();
 }
@@ -885,15 +938,14 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
   // 预分配内存以提高性能
   xy.reserve(m_calibModel->rowCount());
 
-  for (int i = 0; i < m_calibModel->rowCount(); ++i) {
-    double x =
-        m_calibModel->data(m_calibModel->index(i, 0), Qt::EditRole).toDouble();
-    double y =
-        m_calibModel->data(m_calibModel->index(i, 1), Qt::EditRole).toDouble();
-    if (qFuzzyIsNull(x))
-      continue;
-    xy.emplace_back(x, y);
+  std::vector<double> validX,validY;
+  if (!readCalibrationPoints(m_calibModel,validX,validY)) {
+    QMessageBox::warning(this,tr("校准数据"),
+                         tr("校准点不完整或包含无效数值，无法排序。"));
+    return;
   }
+  for(size_t i=0;i<validX.size();++i)
+    xy.emplace_back(validX[i],validY[i]);
 
   std::sort(xy.begin(), xy.end(),
             [](auto &a, auto &b) { return a.first < b.first; });
@@ -903,8 +955,8 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
       m_calibModel->setData(m_calibModel->index(i, 0), xy[i].first);
       m_calibModel->setData(m_calibModel->index(i, 1), xy[i].second);
     } else {
-      m_calibModel->setData(m_calibModel->index(i, 0), 0);
-      m_calibModel->setData(m_calibModel->index(i, 1), 0);
+      m_calibModel->setData(m_calibModel->index(i, 0), QVariant());
+      m_calibModel->setData(m_calibModel->index(i, 1), QVariant());
     }
   }
 }
@@ -966,4 +1018,217 @@ void CalibPageWgt::handleLineRangeEdit(bool fromMin) {
   fitting->m_lineMax = static_cast<float>(ui->sbxLineMax->value());
   ui->wgtGraphics->setFitting(fitting);
   emit valueChange();
+}
+
+
+QVector<double> CalibPageWgt::storedBreakpoints(const FittingPtr &fit) const {
+  QVector<double> knots;
+  if(!fit || fit->m_calibPara.isEmpty())return knots;
+  const char *bytes=fit->m_calibPara.constData();
+  const int size=fit->m_calibPara.size();
+  switch(fit->m_calibMethod) {
+  case calibfit::FittingAlgo::MultiLine: {
+    fluor::ParamsMultiLine p;
+    if(!p.ParseFromArray(bytes,size))return knots;
+    for(int i=1;i<p.segs_size();++i)knots.push_back(p.segs(i).x0());
+    break;
+  }
+  case calibfit::FittingAlgo::Poly: {
+    fluor::ParamsPoly p;
+    if(!p.ParseFromArray(bytes,size))return knots;
+    for(int i=1;i<p.segs_size();++i)knots.push_back(p.segs(i).x0());
+    break;
+  }
+  case calibfit::FittingAlgo::SplineCubic: {
+    fluor::ParamsSplineCubic p;
+    if(!p.ParseFromArray(bytes,size))return knots;
+    for(int i=1;i<p.segs_size();++i)knots.push_back(p.segs(i).x0());
+    break;
+  }
+  default: break;
+  }
+  return knots;
+}
+
+unsigned CalibPageWgt::storedPolynomialDegree(const FittingPtr &fit) const {
+  if (!fit || fit->m_calibMethod!=calibfit::FittingAlgo::Poly ||
+      fit->m_calibPara.isEmpty()) return 2;
+  fluor::ParamsPoly p;
+  if (!p.ParseFromArray(fit->m_calibPara.constData(),
+                        fit->m_calibPara.size())) return 0;
+  return p.degree()>=2 && p.degree()<=5 ? p.degree() : 0;
+}
+
+unsigned CalibPageWgt::currentPolynomialDegree(const QString &key) const {
+  const auto found=m_polyDegrees.constFind(key);
+  if (found!=m_polyDegrees.cend()) return found.value();
+  const unsigned saved=storedPolynomialDegree(currentFittingPtr());
+  return saved ? saved : 2;
+}
+
+bool CalibPageWgt::storedSplineAutomatic(const FittingPtr &fit) const {
+  if (!fit || fit->m_calibMethod != calibfit::FittingAlgo::SplineCubic ||
+      fit->m_calibPara.isEmpty()) return false;
+  fluor::ParamsSplineCubic params;
+  return params.ParseFromArray(fit->m_calibPara.constData(),
+                               fit->m_calibPara.size()) &&
+         params.automatic_knots();
+}
+
+bool CalibPageWgt::currentSplineAutomatic(const QString &key) const {
+  const auto pending=m_splineAuto.constFind(key);
+  if (pending != m_splineAuto.cend()) return pending.value();
+  return storedSplineAutomatic(currentFittingPtr());
+}
+
+std::vector<double> CalibPageWgt::currentSegmentBreakpoints(
+    const QString &fitKey,const std::vector<double> &x) const {
+  const auto found=m_segmentBreakpoints.constFind(fitKey);
+  const auto fitted=currentFittingPtr();
+  const int index=ui->cbbFittingAlgo->currentIndex();
+  const auto algo=m_algoOptions[index].algo;
+  const bool saved=fitted && fitted->m_calibMethod==algo &&
+                   !fitted->m_calibPara.isEmpty();
+  if (algo==calibfit::FittingAlgo::SplineCubic &&
+      currentSplineAutomatic(fitKey))
+    return {}; // Empty cuts select automatic knots in SplineCubicModel.
+  QVector<double> knots=found!=m_segmentBreakpoints.cend()
+                           ?found.value():saved?storedBreakpoints(fitted):QVector<double>{};
+  if ((algo==calibfit::FittingAlgo::MultiLine ||
+       algo==calibfit::FittingAlgo::SplineCubic) &&
+      found==m_segmentBreakpoints.cend() && !saved &&
+      x.size()>=(algo==calibfit::FittingAlgo::SplineCubic ? 4u : 3u)) {
+    std::vector<double> sorted=x;
+    std::sort(sorted.begin(),sorted.end());
+    knots.push_back(sorted[sorted.size()/2]);
+  }
+  return std::vector<double>(knots.cbegin(),knots.cend());
+}
+
+bool CalibPageWgt::matchesFittedCalibrators(const FittingPtr &fit) const {
+  if (!fit) return false;
+  std::vector<double> fittedX, fittedY;
+  fit->getCalibData(fittedX, fittedY);
+  if (fittedX.size() != fittedY.size()) return false;
+
+  std::vector<double> actualX,actualY;
+  if (!readCalibrationPoints(m_calibModel,actualX,actualY)) return false;
+  return actualX==fittedX && actualY==fittedY;
+}
+
+void CalibPageWgt::updateSegmentControls() {
+  const int index=ui->cbbFittingAlgo->currentIndex();
+  const bool valid=index>=0 && index<m_algoOptions.size();
+  const auto algo=valid ? m_algoOptions[index].algo : calibfit::FittingAlgo::Linear;
+  const bool segmented=algo==calibfit::FittingAlgo::SplineCubic ||
+                       algo==calibfit::FittingAlgo::MultiLine ||
+                       algo==calibfit::FittingAlgo::Poly;
+  ui->wgtSegmentConfig->setVisible(segmented);
+  if (!segmented) return;
+
+  const bool spline=algo==calibfit::FittingAlgo::SplineCubic;
+  const bool poly=algo==calibfit::FittingAlgo::Poly;
+  ui->btnSegmentConfig->setVisible(true);
+  const QString key=makeIndexKey(ui->listSubItem->currentRow(),
+                                 ui->listSampType->currentRow())+
+                    QStringLiteral(":")+QString::number(int(algo));
+  const auto pending=m_segmentBreakpoints.constFind(key);
+  const bool hasPending=pending!=m_segmentBreakpoints.cend();
+  const auto fit=currentFittingPtr();
+  const bool fitted=fit && fit->m_calibMethod==algo &&
+                    !fit->m_calibPara.isEmpty();
+  const QVector<double> fittedKnots=fitted ? storedBreakpoints(fit) : QVector<double>{};
+  const bool automatic=spline && currentSplineAutomatic(key);
+  const QVector<double> knots=hasPending ? pending.value() : fittedKnots;
+
+  bool sameKnots=automatic ? true : knots.size()==fittedKnots.size();
+  for (int i=0;!automatic && sameKnots && i<knots.size();++i)
+    sameKnots=std::abs(knots[i]-fittedKnots[i])<=
+        1e-5*std::max({1.0,std::abs(knots[i]),std::abs(fittedKnots[i])});
+  const bool sameDegree=!poly ||
+      (storedPolynomialDegree(fit)>=2 &&
+       currentPolynomialDegree(key)==storedPolynomialDegree(fit));
+  const bool sameSplineMode=!spline ||
+      automatic==storedSplineAutomatic(fit);
+  const bool match=fitted && sameKnots && sameDegree && sameSplineMode &&
+                   matchesFittedCalibrators(fit);
+  const auto status=calibfit::resolveSegmentFitStatus(hasPending||fitted,match);
+  const int count=automatic && fitted ? fittedKnots.size()+1 : knots.size()+1;
+  if (spline && automatic) {
+    switch (status) {
+    case calibfit::SegmentFitStatus::Unconfigured:
+      ui->lblSegmentSummary->setText(tr("未配置")); break;
+    case calibfit::SegmentFitStatus::Configured:
+      ui->lblSegmentSummary->setText(tr("已配置 · 自动节点")); break;
+    case calibfit::SegmentFitStatus::Fitted:
+      ui->lblSegmentSummary->setText(
+          tr("已拟合 · %1 段（自动节点）").arg(count)); break;
+    }
+    return;
+  }
+  switch (status) {
+  case calibfit::SegmentFitStatus::Unconfigured:
+    ui->lblSegmentSummary->setText(tr("未配置"));
+    break;
+  case calibfit::SegmentFitStatus::Configured:
+    ui->lblSegmentSummary->setText(poly
+        ? tr("已配置 · %1 段 · %2 次").arg(count).arg(int(currentPolynomialDegree(key)))
+        : tr("已配置 · %1 段").arg(count));
+    break;
+  case calibfit::SegmentFitStatus::Fitted:
+    ui->lblSegmentSummary->setText(poly
+        ? tr("已拟合 · %1 段 · %2 次").arg(count).arg(int(currentPolynomialDegree(key)))
+        : tr("已拟合 · %1 段").arg(count));
+    break;
+  }
+}
+
+void CalibPageWgt::on_btnSegmentConfig_clicked() {
+  const int index=ui->cbbFittingAlgo->currentIndex();
+  if(index<0||index>=m_algoOptions.size())return;
+  const auto algo=m_algoOptions[index].algo;
+  if(algo!=calibfit::FittingAlgo::MultiLine &&
+     algo!=calibfit::FittingAlgo::Poly &&
+     algo!=calibfit::FittingAlgo::SplineCubic)return;
+
+  std::vector<double> x,y;
+  if (!readCalibrationPoints(m_calibModel,x,y)) {
+    QMessageBox::warning(this,tr("分段设置"),
+                         tr("请完整填写校准点，且使用有限数值。"));
+    return;
+  }
+  const size_t required=algo==calibfit::FittingAlgo::SplineCubic ? 4u : 3u;
+  if(x.size()<required||x.size()>calibfit::Limits::max_points) {
+    QMessageBox::warning(this,tr("分段设置"),
+                         tr("请至少输入 %1 个有效校准点（最多 16 个）。").arg(int(required)));
+    return;
+  }
+  std::vector<double> sorted=x;
+  std::sort(sorted.begin(),sorted.end());
+  if(std::adjacent_find(sorted.begin(),sorted.end())!=sorted.end()) {
+    QMessageBox::warning(this,tr("分段设置"),tr("校准浓度不能重复。"));
+    return;
+  }
+  const QString key=makeIndexKey(ui->listSubItem->currentRow(),
+                                ui->listSampType->currentRow())+
+                    QStringLiteral(":")+QString::number(int(algo));
+  const auto knots=currentSegmentBreakpoints(key,x);
+  const auto fitted=currentFittingPtr();
+  const bool configured=m_segmentBreakpoints.contains(key)||
+        (fitted&&fitted->m_calibMethod==algo&&!fitted->m_calibPara.isEmpty());
+  SegmentConfigDlg dialog(algo,x,y,knots,configured,m_themeMode,this,
+                          algo==calibfit::FittingAlgo::Poly
+                              ? currentPolynomialDegree(key) : 2,
+                          algo==calibfit::FittingAlgo::SplineCubic &&
+                              currentSplineAutomatic(key));
+  if(dialog.exec()!=QDialog::Accepted)return;
+  QVector<double> selected;
+  for(double knot:dialog.breakpoints())selected.push_back(knot);
+  m_segmentBreakpoints[key]=selected;
+  if (algo==calibfit::FittingAlgo::Poly)
+    m_polyDegrees[key]=dialog.degree();
+  if (algo==calibfit::FittingAlgo::SplineCubic)
+    m_splineAuto[key]=dialog.automaticSpline();
+  updateSegmentControls(); // Keep configured state if fitting is rejected.
+  on_btnFitting_clicked();
 }

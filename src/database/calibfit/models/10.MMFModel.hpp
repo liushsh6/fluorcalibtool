@@ -13,13 +13,16 @@ namespace calibfit {
 class MMFModel final
     : public ModelCRTP<MMFModel, calibfit::FittingAlgo::MMF, MMFAdapter> {
 public:
-  size_t min_points() const override { return 3; }
+  size_t min_points() const override { return 4; }
   size_t max_points() const override { return Limits::max_points; }
 
   // 拟合：Gauss–Newton + LM（4x4，无堆）
   bool do_fit(const double *x, const double *y, size_t n) {
-    if (!x || !y || n < 3 || n > Limits::max_points)
+    if (!x || !y || n < 4 || n > Limits::max_points)
       return false;
+    // All four model parameters need at least four valid calibrators.
+    for (size_t i=0;i<n;++i)
+      if (!(x[i]>0.0) || !std::isfinite(y[i])) return false;
 
     // 收集统计
     double xmin = DBL_MAX, xmax = -DBL_MAX;
@@ -161,8 +164,8 @@ public:
     double sse = sse_of(a, b, c, d);
     if (!std::isfinite(sse))
       return false;
-
-    for (int it = 0; it < kMaxIter; ++it) {
+    bool converged=sse < 1e-24;
+    for (int it = 0; it < kMaxIter && !converged; ++it) {
       // 累积 J^T J 与 J^T r
       double H[4][4] = {{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
       double g[4] = {0, 0, 0, 0};
@@ -265,16 +268,19 @@ public:
       sse = sse_new;
       lambda = std::max(1e-12, lambda * 0.3);
 
-      if (da <= kTolAbs && db <= kTolAbs && dc <= kTolAbs && dd <= kTolAbs)
+      if (sse < 1e-24 ||
+          (da <= kTolAbs && db <= kTolAbs &&
+           dc <= kTolAbs && dd <= kTolAbs) ||
+          (da <= kTolRel * std::max(1.0, std::fabs(a)) &&
+           db <= kTolRel * std::max(1.0, std::fabs(b)) &&
+           dc <= kTolRel * std::max(1.0, std::fabs(c)) &&
+           dd <= kTolRel * std::max(1.0, std::fabs(d)))) {
+        converged=true;
         break;
-      if (da <= kTolRel * std::max(1.0, std::fabs(a)) &&
-          db <= kTolRel * std::max(1.0, std::fabs(b)) &&
-          dc <= kTolRel * std::max(1.0, std::fabs(c)) &&
-          dd <= kTolRel * std::max(1.0, std::fabs(d)))
-        break;
+      }
     }
 
-    if (!(b > 0.0 && d > 0.0) || !std::isfinite(sse))
+    if (!converged || !(b > 0.0 && d > 0.0) || !std::isfinite(sse))
       return false;
 
     // 写回参数

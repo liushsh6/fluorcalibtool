@@ -122,3 +122,17 @@ if(WIN32)
         "PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
 endif()
 set_tests_properties(PeakFormulaTest PeakPageTest PROPERTIES ENVIRONMENT "${_peak_test_environment}")
+
+# UI regression: Designer-defined chart space and dynamic breakpoint rows.
+add_executable(SegmentConfigDlgTest SegmentConfigDlgTest.cpp)
+set_target_properties(SegmentConfigDlgTest PROPERTIES AUTOMOC ON)
+target_compile_features(SegmentConfigDlgTest PRIVATE cxx_std_17)
+target_link_libraries(SegmentConfigDlgTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
+add_test(NAME SegmentConfigDlgTest COMMAND SegmentConfigDlgTest)
+set_tests_properties(SegmentConfigDlgTest PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=${_peak_test_platform}"
+    TIMEOUT 45)
+if(WIN32)
+    set_property(TEST SegmentConfigDlgTest PROPERTY ENVIRONMENT_MODIFICATION
+        "PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
+endif()

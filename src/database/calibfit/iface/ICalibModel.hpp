@@ -15,8 +15,8 @@ namespace calibfit {
 struct Limits {
   static constexpr std::size_t max_points = 16;
   static constexpr std::size_t max_poly_degree = 6;        // degree ≤ 6
-  static constexpr std::size_t max_multiline_segments = 8; // piecewise segments
-  static constexpr std::size_t max_spline_segments = 8;    // cubic spline spans
+  static constexpr std::size_t max_multiline_segments = 12; // piecewise segments
+  static constexpr std::size_t max_spline_segments = 15;    // n <= 16 => at most 15 automatic spans
   static constexpr std::size_t max_proto_bytes = 512;      // raw proto buffer
   static constexpr int inverse_iterations = 60;            // bisection steps
 };
@@ -29,6 +29,18 @@ public:
 
   // 1 拟合
   virtual bool fit(const double *x, const double *y, size_t n) = 0;
+
+  // Optional interior knots for continuous segmented regression; other models reject them.
+  virtual bool configure_breakpoints(const double *knots, size_t n) {
+    (void)knots;
+    return n == 0;
+  }
+
+  // Optional polynomial order. Piecewise polynomial supports 2..5;
+  // other fitting models accept the default order used by PcModelAdapter.
+  virtual bool configure_polynomial_degree(unsigned degree) {
+    return degree == 2;
+  }
 
   // 2 正算 & 3 反算（失败一律返回 NaN）
   virtual double forward(double x) const = 0;

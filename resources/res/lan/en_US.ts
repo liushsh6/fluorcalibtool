@@ -157,8 +157,8 @@
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="62"/>
-        <source>11.多项式</source>
-        <translation>11. Polynomial</translation>
+        <source>11.三次样条</source>
+        <translation>11. Cubic spline</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="64"/>
@@ -167,8 +167,8 @@
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="66"/>
-        <source>13.三次样条</source>
-        <translation>13. Cubic spline</translation>
+        <source>13.分段多项式</source>
+        <translation>13. Piecewise polynomial</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="242"/>
@@ -2682,5 +2682,195 @@ y = %2</translation>
         <source>关</source>
         <translation>Off</translation>
     </message>
+</context>
+<context>
+    <name>SegmentConfigDlg</name>
+    <message>
+      <source>分段拟合设置</source>
+      <translation>Segmented fitting settings</translation>
+    </message>
+    <message>
+      <source>分段拟合</source>
+      <translation>Segmented fitting</translation>
+    </message>
+    <message>
+      <source>分段线性回归 · 各段连续，所有校准点参与拟合</source>
+      <translation>Piecewise linear regression · continuous fit over all calibrators</translation>
+    </message>
+    <message>
+      <source>多项式拟合 · 支持 2～5 次，全局或分段拟合</source>
+      <translation>Polynomial fit · degree 2-5, global or segmented</translation>
+    </message>
+    <message>
+      <source>三次样条（分段三次多项式） · 函数值及一、二阶导数连续</source>
+      <translation>Cubic spline (piecewise cubic polynomial) · continuous first and second derivatives</translation>
+    </message>
+    <message><source>多项式次数</source><translation>Polynomial degree</translation></message>
+    <message><source>1 段即全局多项式，无需设置分段点。</source><translation>One segment is a global polynomial; no breakpoints needed.</translation></message>
+    <message><source>节点配置</source><translation>Knot configuration</translation></message>
+    <message><source>手动分段</source><translation>Manual segments</translation></message>
+    <message><source>自动节点</source><translation>Automatic knots</translation></message>
+    <message><source>自动节点：使用所有内部校准浓度，共 %1 段。</source><translation>Automatic knots: use all interior calibration concentrations (%1 segments).</translation></message>
+    <message><source>无法拟合：自动节点曲线未通过检查</source><translation>Fit failed: automatic-knot curve did not pass validation</translation></message>
+    <message>
+      <source>分段参数</source>
+      <translation>Segment parameters</translation>
+    </message>
+    <message>
+      <source>拟合段数</source>
+      <translation>Segments</translation>
+    </message>
+    <message>
+      <source>分段点（校准浓度）</source>
+      <translation>Breakpoints (calibrator concentration)</translation>
+    </message>
+    <message>
+      <source>可输入分段位置，也可拖动图中虚线。</source>
+      <translation>Choose a breakpoint or drag a dashed guide in the plot.</translation>
+    </message>
+    <message>
+      <source>分段明细</source>
+      <translation>Segment details</translation>
+    </message>
+    <message>
+      <source>段</source>
+      <translation>Segment</translation>
+    </message>
+    <message>
+      <source>浓度范围</source>
+      <translation>Concentration range</translation>
+    </message>
+    <message>
+      <source>点数</source>
+      <translation>Points</translation>
+    </message>
+    <message>
+      <source>拟合检查</source>
+      <translation>Fit quality</translation>
+    </message>
+    <message>
+      <source>应用拟合</source>
+      <translation>Apply fit</translation>
+    </message>
+    <message>
+      <source>取消</source>
+      <translation>Cancel</translation>
+    </message>
+    <message>
+      <source>恢复默认</source>
+      <translation>Restore default</translation>
+    </message>
+    <message>
+      <source>单段拟合，无内部节点</source>
+      <translation>Single segment without internal knots</translation>
+    </message>
+    <message>
+      <source>分段点 %1</source>
+      <translation>Breakpoint %1</translation>
+    </message>
+    <message>
+      <source>浓度</source>
+      <translation>Concentration</translation>
+    </message>
+    <message>
+      <source>反应度</source>
+      <translation>Response</translation>
+    </message>
+    <message>
+      <source>通过：曲线连续且单调</source>
+      <translation>Passed: continuous, monotonic curve</translation>
+    </message>
+    <message>
+      <source>反应度 RMSE：%1
+最大残差：%2
+请结合独立质控评估偏差。</source>
+      <translation>Response RMSE: %1
+Maximum residual: %2
+Check accuracy with independent quality controls.</translation>
+    </message>
+    <message>
+      <source>无法拟合：请调整段数或分段点</source>
+      <translation>Fit failed: adjust segments or breakpoints</translation>
+    </message>
+    <message>
+      <source>要求曲线单调、可反算，并且参数可稳定求解。</source>
+      <translation>Curve must be monotonic, invertible, and numerically stable.</translation>
+    </message>
+    <message>
+      <source>根据算法设置分段点，预览拟合结果。</source>
+      <translation>Choose breakpoints and preview the fit.</translation>
+    </message>
+    <message>
+      <source>尚未拟合</source>
+      <translation>Not yet fitted</translation>
+    </message>
+    <message>
+      <source>选择浓度，或拖动曲线中的虚线。</source>
+      <translation>Choose a concentration or drag a dashed guide in the chart.</translation>
+    </message>
+    <message>
+      <source>分段点</source>
+      <translation>Breakpoint</translation>
+    </message>
+    <message>
+      <source>校准点不足，无法使用至少 2 段的拟合。</source>
+      <translation>Not enough calibration points for a fit with at least 2 segments.</translation>
+    </message>
+    <message>
+      <source>校准点不足，至少需要 2 段拟合的有效点数。</source>
+      <translation>Not enough valid calibration points to fit at least 2 segments.</translation>
+    </message>
+</context>
+<context>
+    <name>CalibPageWgt</name>
+    <message><source>默认 · %1 段</source><translation>Default · %1 segments</translation></message>
+    <message>
+      <source>分段设置：</source>
+      <translation>Segments:</translation>
+    </message>
+    <message>
+      <source>配置分段...</source>
+      <translation>Configure...</translation>
+    </message>
+    <message>
+      <source>分段设置</source>
+      <translation>Segment settings</translation>
+    </message>
+    <message>
+      <source>校准点必须是有限数值。</source>
+      <translation>Calibration points must contain finite values.</translation>
+    </message>
+    <message>
+      <source>请至少输入 %1 个有效校准点（最多 16 个）。</source>
+      <translation>Enter at least %1 valid calibrators (maximum 16).</translation>
+    </message>
+    <message>
+      <source>校准浓度不能重复。</source>
+      <translation>Calibration concentrations must be unique.</translation>
+    </message>
+    <message><source>已配置 · 自动节点</source><translation>Configured · Automatic knots</translation></message>
+    <message><source>已拟合 · %1 段（自动节点）</source><translation>Fitted · %1 segments (automatic knots)</translation></message>
+    <message><source>已配置 · %1 段 · %2 次</source><translation>Configured · %1 segments · degree %2</translation></message>
+    <message><source>已拟合 · %1 段 · %2 次</source><translation>Fitted · %1 segments · degree %2</translation></message>
+    <message><source>未配置</source><translation>Not configured</translation></message>
+    <message><source>已配置 · %1 段</source><translation>Configured · %1 segments</translation></message>
+    <message><source>已拟合 · %1 段</source><translation>Fitted · %1 segments</translation></message>
+    <message>
+      <source>%1 段</source>
+      <translation>%1 segments</translation>
+    </message>
+    <message>
+      <source>设置...</source>
+      <translation>Configure...</translation>
+    </message>
+    <message>
+      <source>至少需要 2 段及足够的校准点，请先配置分段。</source>
+      <translation>At least 2 segments and sufficient calibration points are required. Configure the segments first.</translation>
+    </message>
+    <message><source>校准数据</source><translation>Calibration data</translation></message>
+    <message><source>请完整填写每个校准点的浓度与反应度，且必须为有限数值。</source><translation>Enter both concentration and response for every calibration point; values must be finite.</translation></message>
+    <message><source>校准点不完整或包含无效数值，无法保存。</source><translation>Incomplete or invalid calibration points cannot be saved.</translation></message>
+    <message><source>校准点不完整或包含无效数值，无法排序。</source><translation>Incomplete or invalid calibration points cannot be sorted.</translation></message>
+    <message><source>请完整填写校准点，且使用有限数值。</source><translation>Complete every calibration point using finite numeric values.</translation></message>
 </context>
 </TS>

@@ -20,41 +20,19 @@ public:
     if (!x || !y || n < 2 || n > Limits::max_points)
       return false;
 
-    double Sx = 0.0, SL = 0.0, Sxx = 0.0, SxL = 0.0;
-    std::size_t m = 0;
-
-    double xmin = DBL_MAX, xmax = -DBL_MAX;
-
-    for (size_t i = 0; i < n; ++i) {
-      const double yi = y[i];
-      if (yi > 0.0) {
-        const double xi = x[i];
-        const double Li = std::log(yi); // ln y
-        Sx += xi;
-        SL += Li;
-        Sxx += xi * xi;
-        SxL += xi * Li;
-        ++m;
-
-        if (xi < xmin)
-          xmin = xi;
-        if (xi > xmax)
-          xmax = xi;
-      }
+    // Least squares on ln(y), with stable mean-centred regression.
+    // This is log-space LS, not untransformed nonlinear LS.
+    std::array<double, Limits::max_points> logY{};
+    for (size_t i=0;i<n;++i) {
+      if (!(y[i]>0.0) || !std::isfinite(x[i])) return false;
+      logY[i]=std::log(y[i]);
     }
-    if (m < 2)
-      return false;
+    double line[2]{};
+    if (!linefit(line,x,logY.data(),int(n))) return false;
+    const double b=line[0],a=std::exp(line[1]);
 
-    const double M = static_cast<double>(m);
-    const double D = M * Sxx - Sx * Sx;
-    if (std::fabs(D) < 1e-15)
-      return false; // 奇异
-
-    const double b = (M * SxL - Sx * SL) / D;
-    const double ln_a = (SL - b * Sx) / M;
-    const double a = std::exp(ln_a);
-
-    if (!(std::isfinite(a) && std::isfinite(b)) || a <= 0.0)
+    if (!(std::isfinite(a) && std::isfinite(b)) || a <= 0.0 ||
+        std::fabs(b) < 1e-14)
       return false;
 
     auto &p = params();

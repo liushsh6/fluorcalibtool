@@ -87,6 +87,7 @@ set(SRCS
     widgets/dialog/ClientOnlineDlg.cpp
     widgets/dialog/LoginDlg.cpp
     widgets/dialog/NewItemDlg.cpp
+    widgets/dialog/SegmentConfigDlg.cpp
     widgets/graphics/ChartView.cpp
     widgets/page/CalibPageWgt.cpp
     widgets/page/CardPageWgt.cpp
@@ -186,8 +187,10 @@ set(HDRS
     widgets/dialog/ClientOnlineDlg.h
     widgets/dialog/LoginDlg.h
     widgets/dialog/NewItemDlg.h
+    widgets/dialog/SegmentConfigDlg.h
     widgets/graphics/ChartView.h
     widgets/page/CalibPageWgt.h
+    widgets/page/SegmentFitStatus.h
     widgets/page/CardPageWgt.h
     widgets/page/DebugPageWgt.h
     widgets/page/HomePageWgt.h
@@ -213,9 +216,10 @@ set(HDRS
     database/calibfit/models/8.Logist5PModel.hpp
     database/calibfit/models/9.Exp5PModel.hpp
     database/calibfit/models/10.MMFModel.hpp
-    database/calibfit/models/11.PolyModel.hpp
+    database/calibfit/models/PiecewiseFitMath.hpp
+    database/calibfit/models/11.SplineCubicModel.hpp
     database/calibfit/models/12.MultiLineModel.hpp
-    database/calibfit/models/13.SplineCubicModel.hpp
+    database/calibfit/models/13.PolyModel.hpp
 )
 
 set(UIS
@@ -225,6 +229,7 @@ set(UIS
     widgets/dialog/ClientOnlineDlg.ui
     widgets/dialog/LoginDlg.ui
     widgets/dialog/NewItemDlg.ui
+    widgets/dialog/SegmentConfigDlg.ui
     widgets/page/CalibPageWgt.ui
     widgets/page/CardPageWgt.ui
     widgets/page/DebugPageWgt.ui

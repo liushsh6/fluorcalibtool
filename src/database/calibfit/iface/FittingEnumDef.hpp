@@ -13,9 +13,9 @@ enum class FittingAlgo : int {
   Logist5P = 8,
   Exp5P = 9,
   MMF = 10,
-  Poly = 11,
-  MultiLine = 12,
-  SplineCubic = 13,
+  SplineCubic = 11, // Piecewise cubic polynomial (natural cubic spline)
+  MultiLine = 12,   // Continuous piecewise linear regression
+  Poly = 13,        // Piecewise quadratic polynomial
 };
 
 } // namespace calibfit

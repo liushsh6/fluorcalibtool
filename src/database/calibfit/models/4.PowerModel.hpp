@@ -27,18 +27,14 @@ public:
 
     double xmin = DBL_MAX, xmax = -DBL_MAX;
 
-    // 只保留 x>0 且 y>0 的样本
+    // The log-log transformation requires every calibrator to be positive.
+    // Previously invalid rows were silently omitted from the regression.
     for (size_t i = 0; i < n; ++i) {
       const double xi = x[i], yi = y[i];
-      if (xi > 0.0 && yi > 0.0) {
-        if (m >= Limits::max_points)
-          break; // 冗余保护
-        U[m] = std::log(xi);
-        V[m] = std::log(yi);
-        ++m;
-        xmin = std::min(xmin, xi);
-        xmax = std::max(xmax, xi);
-      }
+      if (!(xi > 0.0 && yi > 0.0)) return false;
+      U[m] = std::log(xi);
+      V[m] = std::log(yi);
+      ++m;
     }
     if (m < 2)
       return false;
@@ -50,7 +46,8 @@ public:
 
     const double b = ab[0];
     const double a = std::exp(ab[1]);
-    if (!(std::isfinite(a) && std::isfinite(b)) || a <= 0.0)
+    if (!(std::isfinite(a) && std::isfinite(b)) || a <= 0.0 ||
+        std::fabs(b) < 1e-14)
       return false;
 
     auto &p = params();

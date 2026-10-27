@@ -64,7 +64,8 @@ public:
       return std::numeric_limits<double>::quiet_NaN();
     }
 
-    // 需要 ln(x)：x>0
+    // Legacy log5p() defines the blank (x=0) response as R.
+    if (x == 0.0) return R;
     if (!(x > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
 

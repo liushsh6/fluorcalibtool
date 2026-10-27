@@ -23,6 +23,9 @@ public:
     const bool ok = linefit(ab.data(), x, y, n);
     if (!ok)
       return false;
+    // A horizontal fit has no unique inverse concentration.
+    if (!std::isfinite(ab[0]) || std::abs(ab[0]) <= 1e-14)
+      return false;
 
     auto &p = params();
     CF_PB_SET(p, k, static_cast<float>(ab[0]));

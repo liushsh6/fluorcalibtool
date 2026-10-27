@@ -1,232 +1,199 @@
-// ==== MultiLineModel.hpp ====
+// Continuous segmented linear least-squares regression (hinge basis).
 #pragma once
 #include "../iface/ModelCRTP.hpp"
 #include "../iface/PbAdapters.hpp"
+#include "PiecewiseFitMath.hpp"
+#include <algorithm>
 #include <array>
-#include <cfloat>
 #include <cmath>
+#include <limits>
 
 namespace calibfit {
 
-// 12. 分段线性  y = k_i x + b_i   (x_i ≤ x < x_{i+1})
 class MultiLineModel final
-    : public ModelCRTP<MultiLineModel, calibfit::FittingAlgo::MultiLine,
-                       MultiLineAdapter> {
+    : public ModelCRTP<MultiLineModel, FittingAlgo::MultiLine, MultiLineAdapter> {
 public:
   size_t min_points() const override { return 3; }
-  size_t max_points() const override {
-    return Limits::max_multiline_segments + 1;
+  size_t max_points() const override { return Limits::max_points; }
+
+  bool configure_breakpoints(const double *knots, size_t count) override {
+    if (count >= Limits::max_multiline_segments || (count && !knots))
+      return false;
+    for (size_t i = 0; i < count; ++i) {
+      if (!std::isfinite(knots[i]) || (i && knots[i] <= knots[i - 1]))
+        return false;
+    }
+    m_knotCount = count;
+    for (size_t i = 0; i < count; ++i)
+      m_knots[i] = knots[i];
+    return true;
   }
 
-  // 拟合：排序 → 去重 → 逐段拟合
   bool do_fit(const double *x, const double *y, size_t n) {
-    if (!x || !y || n < 3 || n > Limits::max_points)
+    if (n < 3 || n > Limits::max_points || m_knotCount + 2 > n)
       return false;
-
-    // 1) 拷贝到固定容量缓冲（无动态内存）
-    struct XY {
-      double x;
-      double y;
-    };
-    std::array<XY, Limits::max_points> pts{};
+    std::array<std::pair<double, double>, Limits::max_points> pts{};
     for (size_t i = 0; i < n; ++i) {
-      pts[i].x = x[i];
-      pts[i].y = y[i];
+      if (!std::isfinite(x[i]) || !std::isfinite(y[i]))
+        return false;
+      pts[i] = {x[i], y[i]};
+    }
+    std::sort(pts.begin(), pts.begin() + n);
+    for (size_t i = 1; i < n; ++i)
+      if (!(pts[i].first > pts[i - 1].first))
+        return false;
+
+    const double lo = pts[0].first, hi = pts[n - 1].first;
+    const double span = hi - lo;
+    if (!(span > 0.0) || !std::isfinite(span))
+      return false;
+    for (size_t i = 0; i < m_knotCount; ++i) {
+      const double k = m_knots[i];
+      if (!(lo < k && k < hi))
+        return false;
+      // Deliberately limit breakpoints to observed calibrator concentrations.
+      bool found = false;
+      for (size_t j = 1; j + 1 < n; ++j)
+        if (std::abs(pts[j].first - k) <=
+            1e-10 * std::max(1.0, std::abs(k)))
+          found = true;
+      if (!found)
+        return false;
     }
 
-    // 2) 按 x 升序排序
-    std::sort(pts.begin(), pts.begin() + n,
-              [](const XY &a, const XY &b) { return a.x < b.x; });
-
-    // 3) 去重
-    size_t m = 0;
-    const double eps = 1e-12;
+    // Design: y = a + b*t + sum(c_j * max(0, t - t_j)).
+    // Centering/scaling x improves conditioning for large concentration ranges.
+    const size_t d = m_knotCount + 2;
+    constexpr size_t Max = Limits::max_points;
+    std::array<std::array<double, Max>, Max> design{};
+    std::array<double, Max> observed{}, coeff{};
     for (size_t i = 0; i < n; ++i) {
-      if (m == 0 || std::fabs(pts[i].x - pts[m - 1].x) >= eps) {
-        pts[m++] = pts[i];
-      }
+      const double t = (pts[i].first - lo) / span;
+      design[i][0] = 1.0;
+      design[i][1] = t;
+      for (size_t j = 0; j < m_knotCount; ++j)
+        design[i][j+2] = std::max(0.0,(t-(m_knots[j]-lo)/span));
+      observed[i] = pts[i].second;
     }
-    if (m < 3)
+    // Column-pivoted, reorthogonalized QR avoids squaring the condition
+    // number as the previous normal equations did.
+    if (!segmented::least_squares(design,observed,n,d,coeff))
       return false;
 
-    // 4) 逐段计算 k,b
-    const size_t segCnt = m - 1;
-    if (segCnt > Limits::max_multiline_segments)
-      return false;
+    // Each piece is y=k_i*x+b_i. Enforce a unique inverse by requiring
+    // every slope to have the same nonzero sign.
+    std::array<double, Limits::max_multiline_segments> slopes{};
+    double delta = coeff[1], direction = 0.0;
+    for (size_t i = 0; i <= m_knotCount; ++i) {
+      if (i)
+        delta += coeff[i + 1];
+      slopes[i] = delta / span;
+      if (!std::isfinite(slopes[i]) ||
+          std::abs(slopes[i]) <= 1e-14)
+        return false;
+      if (i == 0)
+        direction = (slopes[i] > 0.0 ? 1.0 : -1.0);
+      if (slopes[i] * direction <= 0.0)
+        return false;
+    }
 
     auto &p = params();
     CF_PB_CLEAR_REPEATED(p, segs);
-    CF_PB_RESERVE_REPEATED(p, segs, segCnt);
-
-    for (size_t i = 0; i < segCnt; ++i) {
-      const double x0 = pts[i].x, y0 = pts[i].y;
-      const double x1 = pts[i + 1].x, y1 = pts[i + 1].y;
-
-      const double dx = x1 - x0;
-      if (std::fabs(dx) < eps)
+    CF_PB_RESERVE_REPEATED(p, segs, m_knotCount + 1);
+    double prevK = 0.0, prevB = 0.0;
+    for (size_t i = 0; i <= m_knotCount; ++i) {
+      const double x0 = (i == 0 ? lo : m_knots[i - 1]);
+      const double k = static_cast<float>(slopes[i]);
+      // Reuse the preceding piece's value to ensure continuity at joins.
+      const double y0 = (i == 0 ? coeff[0] : prevK * x0 + prevB);
+      const double b = static_cast<float>(y0 - k * x0);
+      if (!std::isfinite(k) || !std::isfinite(b) || k * direction <= 0.0)
         return false;
-      const double k = (y1 - y0) / dx;
-      if (std::fabs(k) < eps)
-        return false;
-      const double b = y0 - k * x0;
-
       auto *seg = CF_PB_ADD_MESSAGE(p, segs);
       if (!seg)
         return false;
       CF_PB_SET(*seg, x0, static_cast<float>(x0));
       CF_PB_SET(*seg, k, static_cast<float>(k));
       CF_PB_SET(*seg, b, static_cast<float>(b));
+      prevK = k;
+      prevB = b;
     }
-
-    // 记录区间：最低与最高断点（供兜底反算）
-    const double xmin = pts.front().x;
-    const double xmax = pts[m - 1].x;
-    if (!(xmin < xmax))
-      return false;
-
     return true;
   }
 
-  // 正算：定位段，然后 y = k_i x + b_i
   double eval_forward(double x) const {
     const auto &p = params();
-    const int segCnt = CF_PB_REPEATED_SIZE(p, segs);
-    if (segCnt <= 0)
+    const int n = CF_PB_REPEATED_SIZE(p, segs);
+    if (n <= 0 || !std::isfinite(x))
       return std::numeric_limits<double>::quiet_NaN();
-
     int idx = 0;
-    for (int i = 0; i < segCnt; ++i) {
-      if (x >= static_cast<double>(
-                   CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), x0)))
+    for (int i = 1; i < n; ++i)
+      if (x >= double(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), x0)))
         idx = i;
       else
         break;
-    }
-    if (idx < 0)
-      idx = 0;
-    if (idx >= segCnt)
-      idx = segCnt - 1;
-
-    const double k =
-        static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, idx), k));
-    const double b =
-        static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, idx), b));
-    return k * x + b;
+    const auto &seg = CF_PB_REPEATED_AT(p, segs, idx);
+    return double(CF_PB_GET(seg, k)) * x + double(CF_PB_GET(seg, b));
   }
 
-  // 反算：段上用 x=(y-b)/k。
   double eval_inverse(double y) const {
     const auto &p = params();
-    const int segCnt = CF_PB_REPEATED_SIZE(p, segs);
-    if (segCnt <= 0)
+    const int n = CF_PB_REPEATED_SIZE(p, segs);
+    if (n <= 0 || !std::isfinite(y))
       return std::numeric_limits<double>::quiet_NaN();
-
-    // 单调方向
-    const bool inc =
-        (static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), k)) >
-         0.0);
-
-    // 遍历段，使用端点 y 区间定位
-    int seg = -1;
-    for (int i = 0; i < segCnt; ++i) {
-      const double xL =
-          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), x0));
-      const double xR =
-          (i + 1 < segCnt)
-              ? static_cast<double>(CF_PB_GET(
-                    CF_PB_REPEATED_AT(p, segs, i + 1), x0))
-              : domain_high();
-      const double k =
-          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), k));
-      const double b =
-          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i), b));
-      const double y0 = k * xL + b;
-      const double y1 = k * xR + b;
-
-      if (inc) {
-        if (y >= std::min(y0, y1) && y <= std::max(y0, y1)) {
-          seg = i;
-          break;
-        }
-      } else {
-        if (y <= std::max(y0, y1) && y >= std::min(y0, y1)) {
-          seg = i;
-          break;
-        }
-      }
-    }
-
-    // 越界：按旧版外推策略选首/末段
-    if (seg < 0) {
-      const double k0 =
-          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), k));
-      const double b0 =
-          static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), b));
-      const double y_at_first_break =
-          k0 * static_cast<double>(
-                   CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), x0)) +
-          b0;
-
-      if (inc) {
-        seg = (y < y_at_first_break) ? 0 : (segCnt - 1);
-      } else {
-        seg = (y > y_at_first_break) ? 0 : (segCnt - 1);
-      }
-    }
-
-    const double k =
-        static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, seg), k));
-    const double b =
-        static_cast<double>(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, seg), b));
-    if (std::fabs(k) < 1e-18)
+    const double firstSlope = double(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), k));
+    if (!std::isfinite(firstSlope) || firstSlope == 0.0)
       return std::numeric_limits<double>::quiet_NaN();
-
-    double x = (y - b) / k;
-
-    // 夹取到拟合区间
-    const double lo = domain_low(), hi = domain_high();
-    if (std::isfinite(lo) && x < lo)
-      x = lo;
-    if (std::isfinite(hi) && x > hi)
-      x = hi;
-    return x;
+    const double direction = firstSlope > 0.0 ? 1.0 : -1.0;
+    for (int i = 0; i < n; ++i) {
+      const auto &seg = CF_PB_REPEATED_AT(p, segs, i);
+      const double k = double(CF_PB_GET(seg, k)), b = double(CF_PB_GET(seg, b));
+      if (!std::isfinite(k) || !std::isfinite(b) || k * direction <= 0.0)
+        return std::numeric_limits<double>::quiet_NaN();
+      const double x = (y - b) / k;
+      const double left = double(CF_PB_GET(seg, x0));
+      const double right = i + 1 < n
+          ? double(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i + 1), x0))
+          : std::numeric_limits<double>::infinity();
+      if (x >= left - 1e-6 * std::max(1.0, std::abs(left)) &&
+          x <= right + (std::isfinite(right) ? 1e-6 * std::max(1.0, std::abs(right)) : 0))
+        return x;
+    }
+    const auto &first = CF_PB_REPEATED_AT(p, segs, 0);
+    const double start = double(CF_PB_GET(first, x0));
+    const double yStart = start * firstSlope + double(CF_PB_GET(first, b));
+    const int idx = ((y - yStart) * direction < 0.0) ? 0 : n - 1;
+    const auto &seg = CF_PB_REPEATED_AT(p, segs, idx);
+    return (y - double(CF_PB_GET(seg, b))) / double(CF_PB_GET(seg, k));
   }
 
   bool format_params(char *out, size_t cap) const {
-    char *ptr = out;
-    std::size_t remain = cap;
-    const auto &p = params();
-    const int segCnt = CF_PB_REPEATED_SIZE(p, segs);
-
-    double lo = domain_low();
-    double hi = domain_high();
-    if (!std::isfinite(lo) && segCnt > 0)
-      lo = double(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, 0), x0));
-    if (!std::isfinite(hi) && segCnt > 0)
-      hi = double(
-          CF_PB_GET(CF_PB_REPEATED_AT(p, segs, segCnt - 1), x0));
-
-    if (!detail::append_format(ptr, remain, "MultiLine [%.6g ~ %.6g]", lo, hi))
+    if (!out || !cap)
       return false;
-
-    for (int i = 0; i < segCnt; ++i) {
-      const auto &seg = CF_PB_REPEATED_AT(p, segs, i);
-      double x0 = double(CF_PB_GET(seg, x0));
-      double x1 =
-          (i + 1 < segCnt)
-              ? double(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i + 1), x0))
-              : hi;
-      if (!std::isfinite(x1))
-        x1 = x0;
+    char *ptr = out;
+    size_t remain = cap;
+    const auto &p = params();
+    const int n = CF_PB_REPEATED_SIZE(p, segs);
+    if (!detail::append_format(ptr, remain, "Continuous segmented linear [%g, %g] (%d pieces)",
+                               domain_low(), domain_high(), n))
+      return false;
+    for (int i = 0; i < n; ++i) {
+      const auto &s = CF_PB_REPEATED_AT(p, segs, i);
+      const double right = i + 1 < n
+          ? double(CF_PB_GET(CF_PB_REPEATED_AT(p, segs, i + 1), x0))
+          : domain_high();
       if (!detail::append_format(ptr, remain,
-                                 "\nseg%d[%.6g, %.6g]: a=%.6g, b=%.6g", i + 1,
-                                 x0, x1, double(CF_PB_GET(seg, k)),
-                                 double(CF_PB_GET(seg, b))))
+            "\nseg%d[%g, %g]: k=%g, b=%g", i + 1,
+            double(CF_PB_GET(s, x0)), right,
+            double(CF_PB_GET(s, k)), double(CF_PB_GET(s, b))))
         return false;
     }
-
     return true;
   }
+
+private:
+  std::array<double, Limits::max_multiline_segments - 1> m_knots{};
+  size_t m_knotCount = 0;
 };
 
 } // namespace calibfit

@@ -9,9 +9,9 @@
 
 #include "../models/1.LinearModel.hpp"
 #include "../models/10.MMFModel.hpp"
-#include "../models/11.PolyModel.hpp"
+#include "../models/13.PolyModel.hpp"
 #include "../models/12.MultiLineModel.hpp"
-#include "../models/13.SplineCubicModel.hpp"
+#include "../models/11.SplineCubicModel.hpp"
 #include "../models/2.LogModel.hpp"
 #include "../models/3.ExpModel.hpp"
 #include "../models/4.PowerModel.hpp"
@@ -55,9 +55,9 @@ struct ByteSpan {
   X(Logist5P, Logist5PModel, Logist5PAdapter)    \
   X(Exp5P, Exp5PModel, Exp5PAdapter)             \
   X(MMF, MMFModel, MMFAdapter)                   \
-  X(Poly, PolyModel, PolyAdapter)                \
+  X(SplineCubic, SplineCubicModel, SplineAdapter) \
   X(MultiLine, MultiLineModel, MultiLineAdapter) \
-  X(SplineCubic, SplineCubicModel, SplineAdapter)
+  X(Poly, PolyModel, PolyAdapter)
 #endif
 
 #define CALIBFIT_DECLARE_ONE(Tag, ModelT, AdapterT) \
@@ -128,7 +128,7 @@ static void destroy_model(ICalibModel *p) {
 
 }  // namespace detail
 
-constexpr int kAlgoMax = static_cast<int>(FittingAlgo::SplineCubic);
+constexpr int kAlgoMax = static_cast<int>(FittingAlgo::Poly);
 
 static constexpr CtorFn kCtors[kAlgoMax + 1] = {
     /* [0] */ nullptr

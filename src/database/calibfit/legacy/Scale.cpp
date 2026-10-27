@@ -4,7 +4,10 @@
 #include <math.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <limits>
+#include <vector>
 
 #include "AlgUtil.h"
 #include "Matrix.h"
@@ -30,7 +33,7 @@ bool GetAlgVersion(char *version, int versionlen) {
 // 主曲线定标方程(l4p)
 //************************************************************//
 bool mainlinefit(double *para, double *x, double *y, int n) {
-  if (para == NULL || x == NULL || y == NULL) {
+  if (para == NULL || x == NULL || y == NULL || n < 4) {
     return false;
   }
 
@@ -38,13 +41,11 @@ bool mainlinefit(double *para, double *x, double *y, int n) {
   intpara2(para, x, y, n);
 
   // 主曲线拟合
-  nlinfit(l4p, para, 4, x, y, n);
-
-  return true;
+  return nlinfit(l4p, para, 4, x, y, n);
 }
 
 bool mainlinefit4p(double *para, double *x, double *y, int n) {
-  if (para == NULL || x == NULL || y == NULL) {
+  if (para == NULL || x == NULL || y == NULL || n < 4) {
     return false;
   }
 
@@ -52,31 +53,18 @@ bool mainlinefit4p(double *para, double *x, double *y, int n) {
   intpara4p3(para, x, y, n); //
 
   // 主曲线拟合
-  nlinfit(log4p, para, 4, x, y, n);
-
-  return true;
+  return nlinfit(log4p, para, 4, x, y, n);
 }
 
 bool mainlinefit4pPart2(double *para, double *x, double *y, int n) {
-  if (para == NULL || x == NULL || y == NULL) {
-    return false;
-  }
-
-  if (n == 4) {
-    mainlinefit4p(para, x, y, n);
-  } else {
-    // 曲线参数赋初值
-    intpara4p3(para, x + 1, y + 1, n - 1);
-
-    // 主曲线拟合
-    nlinfit(log4p, para, 4, x + 1, y + 1, n - 1);
-  }
-
-  return true;
+  if (!para || !x || !y || n < 4) return false;
+  if (n == 4) return mainlinefit4p(para,x,y,n);
+  intpara4p3(para,x+1,y+1,n-1);
+  return nlinfit(log4p,para,4,x+1,y+1,n-1);
 }
 
 bool mainlinefit5p(double *para, double *x, double *y, int n) {
-  if (para == NULL || x == NULL || y == NULL) {
+  if (para == NULL || x == NULL || y == NULL || n < 5) {
     return false;
   }
 
@@ -84,27 +72,14 @@ bool mainlinefit5p(double *para, double *x, double *y, int n) {
   intpara5p(para, x, y, n); //
 
   // 主曲线拟合
-  nlinfit(log5p, para, 5, x, y, n);
-
-  return true;
+  return nlinfit(log5p, para, 5, x, y, n);
 }
 
 bool mainlinefit5pPart2(double *para, double *x, double *y, int n) {
-  if (para == NULL || x == NULL || y == NULL) {
-    return false;
-  }
-
-  if (n == 5) {
-    mainlinefit5p(para, x, y, n);
-  } else {
-    // 曲线参数赋初值
-    intpara5p(para, x, y, n);
-
-    // 主曲线拟合
-    nlinfit(log5p, para, 5, x + 1, y + 1, n - 1);
-  }
-
-  return true;
+  if (!para || !x || !y || n < 5) return false;
+  if (n == 5) return mainlinefit5p(para,x,y,n);
+  intpara5p(para,x,y,n);
+  return nlinfit(log5p,para,5,x+1,y+1,n-1);
 }
 
 //************************************************************//
@@ -1680,151 +1655,167 @@ double exp5p(double *a, int m, double x) {
 //************************************************************//
 // 线性曲线拟合------------------------------------------------
 bool linefit(double *a, const double *x, const double *y, int n) {
-  if (a == NULL || x == NULL || y == NULL) {
-    return false;
+  if (!a || !x || !y || n < 2) return false;
+
+  // Mean-centred least squares avoids cancellation in sum(x*x)-n*mean(x)^2.
+  double meanX = 0.0, meanY = 0.0;
+  for (int i = 0; i < n; ++i) {
+    if (!std::isfinite(x[i]) || !std::isfinite(y[i])) return false;
+    meanX += (x[i] - meanX) / (i + 1);
+    meanY += (y[i] - meanY) / (i + 1);
   }
-
-  // 初始化
-  a[0] = 0;
-  a[1] = 0;
-
-  int i = 0;
-
-  // 计算均值
-  double avex = 0.0;
-  double avey = 0.0;
-
-  for (i = 0; i < n; i++) {
-    avex += x[i] / n;
-    avey += y[i] / n;
+  double xx = 0.0, xy = 0.0, maxDx = 0.0;
+  for (int i = 0; i < n; ++i) {
+    const double dx = x[i] - meanX;
+    xx += dx * dx;
+    xy += dx * (y[i] - meanY);
+    maxDx = std::max(maxDx, std::abs(dx));
   }
-
-  // 计算a0
-  double num = 0.0;
-  double dec = 0.0;
-
-  for (i = 0; i < n; i++) {
-    num += x[i] * y[i];
-    dec += x[i] * x[i];
-  }
-
-  if (dec - n * avex * avex > DBL_EPSILON) {
-    a[0] = (num - n * avex * avey) / (dec - n * avex * avex);
-  }
-
-  // 计算a1
-  a[1] = avey - a[0] * avex;
-
+  // Constant or numerically indistinguishable x cannot define a slope.
+  if (!std::isfinite(xx) || !std::isfinite(xy) ||
+      !(maxDx > 0.0) || !(xx > 0.0)) return false;
+  const double slope = xy / xx;
+  const double intercept = meanY - slope * meanX;
+  if (!std::isfinite(slope) || !std::isfinite(intercept)) return false;
+  a[0] = slope; a[1] = intercept;
   return true;
 }
 
 // 非线性曲线拟合----------------------------------------------
+// Trust-region damped Gauss-Newton (LM) for the legacy four/five-parameter
+// models. Unlike the previous version, nonconvergence and nonfinite trial
+// functions are errors, and parameters are committed only on success.
 bool nlinfit(double (*fun)(double *a, int m, double x), double *a, int m,
              double *x, double *y, int n) {
-  int i = 0;
-  int l = 0;
-  bool breakflag = false;
+  if (!fun || !a || !x || !y || m < 1 || n < m || m > 16)
+    return false;
+  for (int i = 0; i < n; ++i)
+    if (!std::isfinite(x[i]) || !std::isfinite(y[i])) return false;
 
-  double ssenew = 0.0;
-  double sseold = 0.0;
+  std::vector<double> current(a, a + m);
+  for (double v : current) if (!std::isfinite(v)) return false;
 
-  double lambda = 0.01;
-
-  double *jc = new double[m * n];
-  double *rd = new double[n];
-  double *rd_p = new double[m + n];
-  double *sp = new double[m];
-  double *ao = new double[m];
-
-  memset(jc, 0, sizeof(double) * m * n);
-  memset(rd, 0, sizeof(double) * n);
-  memset(rd_p, 0, sizeof(double) * (m + n));
-  memset(sp, 0, sizeof(double) * m);
-  memset(ao, 0, sizeof(double) * m);
-
-  Reldev(rd, fun, a, m, x, y, n);
-
-  for (i = 0; i < n; i++) {
-    ssenew += pow(rd[i], 2);
-  }
-
-  // 迭代法计算m
-  while (l < 200) {
-    l += 1;
-
-    sseold = ssenew;
-    memcpy(ao, a, sizeof(double) * m);
-
-    Jacobian(jc, fun, a, m, x, n);
-
-    memcpy(rd_p, rd, sizeof(double) * n);
-
-    Lmstep(sp, jc, rd_p, m, n, lambda);
-
-    for (i = 0; i < m; i++) {
-      a[i] = a[i] + sp[i];
+  auto evaluate = [&](std::vector<double> &params,
+                      std::vector<double> *residual) -> double {
+    double cost = 0.0;
+    if (residual) residual->assign(n, 0.0);
+    for (int i = 0; i < n; ++i) {
+      const double f = fun(params.data(), m, x[i]);
+      if (!std::isfinite(f)) return std::numeric_limits<double>::infinity();
+      const double r = y[i] - f;
+      cost += r * r;
+      if (residual) (*residual)[i] = r;
     }
+    return cost;
+  };
 
-    Reldev(rd, fun, a, m, x, y, n);
-
-    ssenew = 0;
-    for (i = 0; i < n; i++) {
-      ssenew += pow(rd[i], 2);
-    }
-
-    if (ssenew < sseold) {
-      lambda = 0.1 * lambda;
-    } else {
-      while (ssenew > sseold) {
-        lambda = 10 * lambda;
-
-        if (lambda > 1.0e16) {
-          breakflag = true;
-          break;
-        }
-
-        Lmstep(sp, jc, rd_p, m, n, lambda);
-
-        for (i = 0; i < m; i++) {
-          a[i] = ao[i] + sp[i];
-        }
-
-        Reldev(rd, fun, a, m, x, y, n);
-
-        ssenew = 0;
-        for (i = 0; i < n; i++) {
-          ssenew += pow(rd[i], 2);
-        }
+  auto solve = [&](std::vector<double> matrix,
+                   std::vector<double> rhs,
+                   std::vector<double> &delta) -> bool {
+    for (int k = 0; k < m; ++k) {
+      int pivot = k;
+      for (int row = k + 1; row < m; ++row)
+        if (std::abs(matrix[row*m+k]) >
+            std::abs(matrix[pivot*m+k])) pivot = row;
+      if (!(std::abs(matrix[pivot*m+k]) > 1e-24) ||
+          !std::isfinite(matrix[pivot*m+k])) return false;
+      for (int col = k; col < m; ++col)
+        std::swap(matrix[k*m+col], matrix[pivot*m+col]);
+      std::swap(rhs[k], rhs[pivot]);
+      const double inv = 1.0 / matrix[k*m+k];
+      for (int row = k + 1; row < m; ++row) {
+        const double factor = matrix[row*m+k]*inv;
+        for (int col = k + 1; col < m; ++col)
+          matrix[row*m+col] -= factor*matrix[k*m+col];
+        rhs[row] -= factor*rhs[k];
       }
     }
+    delta.assign(m, 0.0);
+    for (int k = m-1; k >= 0; --k) {
+      double v = rhs[k];
+      for (int col = k+1; col < m; ++col) v -= matrix[k*m+col]*delta[col];
+      delta[k] = v / matrix[k*m+k];
+      if (!std::isfinite(delta[k])) return false;
+    }
+    return true;
+  };
 
-    // 迭代停止
-    if (breakflag) {
+  std::vector<double> residual, trial = current, delta;
+  double cost = evaluate(current, &residual);
+  if (!std::isfinite(cost)) return false;
+  if (cost <= 1e-24) return true;
+  double lambda = 1e-3;
+  bool converged = false;
+
+  for (int iter = 0; iter < 200; ++iter) {
+    std::vector<double> jac(n*m, 0.0);
+    for (int j = 0; j < m; ++j) {
+      const double step = 1e-6 * std::max(1.0, std::abs(current[j]));
+      auto plus = current, minus = current;
+      plus[j] += step;
+      minus[j] -= step;
+      for (int i = 0; i < n; ++i) {
+        const double fPlus = fun(plus.data(), m, x[i]);
+        const double fMinus = fun(minus.data(), m, x[i]);
+        const double f0 = y[i] - residual[i];
+        if (std::isfinite(fPlus) && std::isfinite(fMinus))
+          jac[i*m+j] = (fPlus-fMinus)/(2*step);
+        else if (std::isfinite(fPlus))
+          jac[i*m+j] = (fPlus-f0)/step;
+        else if (std::isfinite(fMinus))
+          jac[i*m+j] = (f0-fMinus)/step;
+        else return false;
+      }
+    }
+    std::vector<double> normal(m*m, 0.0), gradient(m, 0.0);
+    for (int row = 0; row < n; ++row)
+      for (int i = 0; i < m; ++i) {
+        gradient[i] += jac[row*m+i]*residual[row];
+        for (int j = 0; j < m; ++j)
+          normal[i*m+j] += jac[row*m+i]*jac[row*m+j];
+      }
+    double gInfinity = 0.0, normP = 0.0;
+    for (int i = 0; i < m; ++i) {
+      gInfinity = std::max(gInfinity, std::abs(gradient[i]));
+      normP = std::max(normP, std::abs(current[i]));
+    }
+    if (!std::isfinite(gInfinity)) return false;
+    if (gInfinity <= 1e-10*(1.0 + std::sqrt(cost))) {
+      converged = true;
       break;
     }
 
-    if (fabs(ssenew - sseold) < 1.0e-8 * ssenew) {
-      break;
+    bool accepted = false;
+    for (int tries = 0; tries < 20; ++tries) {
+      auto damped = normal;
+      for (int i = 0; i < m; ++i)
+        damped[i*m+i] += lambda*std::max(1.0, normal[i*m+i]);
+      if (!solve(damped, gradient, delta)) return false;
+      trial = current;
+      double stepNorm = 0.0;
+      for (int i = 0; i < m; ++i) {
+        trial[i] += delta[i];
+        stepNorm = std::max(stepNorm, std::abs(delta[i]));
+      }
+      const double trialCost = evaluate(trial, nullptr);
+      if (std::isfinite(trialCost) && trialCost < cost) {
+        const double relativeGain = (cost-trialCost) / std::max(1.0, cost);
+        current.swap(trial);
+        cost = evaluate(current, &residual);
+        lambda = std::max(1e-12, lambda * 0.3);
+        accepted = true;
+        if (relativeGain < 1e-11 ||
+            stepNorm < 1e-9*(1.0+normP)) converged = true;
+        break;
+      }
+      lambda *= 10.0;
+      if (lambda > 1e16) break;
     }
-
-    double nsp = 0.0;
-    double nsa = 0.0;
-    for (i = 0; i < m; i++) {
-      nsp = nsp + pow(sp[i], 2);
-      nsa = nsa + pow(a[i], 2);
-    }
-    if (sqrt(nsp) < 1e-8 * (sqrt(1e-8) + sqrt(nsa))) {
-      break;
-    }
-
-  } // end while
-
-  POINTER_FREE(jc);
-  POINTER_FREE(rd);
-  POINTER_FREE(rd_p);
-  POINTER_FREE(sp);
-  POINTER_FREE(ao);
-
+    if (converged) break;
+    if (!accepted) break;
+  }
+  if (!converged || !std::isfinite(cost)) return false;
+  for (int i = 0; i < m; ++i) a[i] = current[i];
   return true;
 }
 
@@ -1993,6 +1984,7 @@ void sort(double *x, double *y, int n) {
 
 bool GetReferParasVal_Exponential5p(double *a, int m, double *fArrC,
                                     double *fArrR, int lDataNum) {
+  if (!a || !fArrC || !fArrR || m!=4 || lDataNum<5) return false;
   double fTemp; // 记录（R-R0)
   int i;
   double *A, *At, *B;
@@ -2033,7 +2025,10 @@ bool GetReferParasVal_Exponential5p(double *a, int m, double *fArrC,
     A[4 * i + 2] = fTemp * fTemp;
     A[4 * i + 3] = fTemp * fTemp * fTemp;
 
-    if ((fValidR[i] - a[4]) <= 0) {
+    if ((fValidR[i] - a[4]) <= 0 || !std::isfinite(fTemp)) {
+      POINTER_FREE(fValidC); POINTER_FREE(fValidR);
+      POINTER_FREE(A); POINTER_FREE(B); POINTER_FREE(At);
+      POINTER_FREE(AtA); POINTER_FREE(Atb); POINTER_FREE(fx);
       return false;
     }
 
@@ -2052,7 +2047,13 @@ bool GetReferParasVal_Exponential5p(double *a, int m, double *fArrC,
   // 方法一：LU分解求逆矩阵
   double *mat_h = new double[m * m];
   memset(mat_h, 0, m * m * sizeof(double));
-  matrix_inv(mat_h, AtA, m);
+  if (!matrix_inv(mat_h, AtA, m)) {
+    POINTER_FREE(fValidC); POINTER_FREE(fValidR);
+    POINTER_FREE(A); POINTER_FREE(B); POINTER_FREE(At);
+    POINTER_FREE(AtA); POINTER_FREE(Atb); POINTER_FREE(fx);
+    POINTER_FREE(mat_h);
+    return false;
+  }
 
   // X = (AtA)'*AtB
   matrix_m(fx, mat_h, Atb, 4, 1, 4);
@@ -2070,8 +2071,11 @@ bool GetReferParasVal_Exponential5p(double *a, int m, double *fArrC,
   POINTER_FREE(AtA);
   POINTER_FREE(Atb);
   POINTER_FREE(fx);
+  POINTER_FREE(mat_h);
 
-  return true;
+  return std::isfinite(a[0]) && std::isfinite(a[1]) &&
+         std::isfinite(a[2]) && std::isfinite(a[3]) &&
+         std::isfinite(a[4]);
 }
 
 // a[0]常数项，a[1]一次项，a[2]二次项

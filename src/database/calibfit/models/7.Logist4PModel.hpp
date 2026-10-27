@@ -71,7 +71,9 @@ public:
           std::isfinite(para[2]) && std::isfinite(para[3])))
       return std::numeric_limits<double>::quiet_NaN();
 
-    if (!(x > 0.0))
+    // x=0 is a valid blank calibrator when the Hill exponent is positive.
+    if (!(x >= 0.0) || !(para[1] > 0.0) ||
+        (x == 0.0 && !(para[2] > 0.0)))
       return std::numeric_limits<double>::quiet_NaN();
     return l4p(para, 4, x);
   }

@@ -130,9 +130,9 @@ QString EnumMappings::toText(calibfit::FittingAlgo v) {
     case FittingAlgo::Linear:
       return tr("直线拟合");
     case FittingAlgo::Poly:
-      return tr("多项式");
+      return tr("分段多项式");
     case FittingAlgo::SplineCubic:
-      return tr("三次样条");
+      return tr("分段三次样条");
     case FittingAlgo::Logist4P:
       return tr("逻辑斯蒂4参数");
     case FittingAlgo::Logist5P:
@@ -166,10 +166,10 @@ QString EnumMappings::modelExpr(calibfit::FittingAlgo v) {
     case FittingAlgo::Linear:
       return QStringLiteral("y = k·x + b");
     case FittingAlgo::Poly:
-      return QStringLiteral("y = Σ a_n x^n");
+      return QStringLiteral("y_i = a_i + b_i·(x−x_i) + c_i·(x−x_i)²");
     case FittingAlgo::SplineCubic:
       return QStringLiteral(
-          "y = c_i + b_i (x−x_i) + a_i (x−x_i)^2 + R_i (x−x_i)^3");
+          "y_i = c_i + b_i·(x−x_i) + a_i·(x−x_i)² + d_i·(x−x_i)³");
     case FittingAlgo::Logist4P:
       return QStringLiteral("y = (a - d) / (1 + (x / c)^b) + d");
     case FittingAlgo::Logist5P:

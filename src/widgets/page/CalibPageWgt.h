@@ -48,6 +48,7 @@ private slots:
   void on_btnClearFP_clicked();
 
   void on_btnFitting_clicked();
+  void on_btnSegmentConfig_clicked();
 
   void on_btnCalcX_clicked();
 
@@ -67,10 +68,18 @@ private:
   void syncCalibTableToFitting(FittingPtr fitPtr, QString fitKey);
 
   std::shared_ptr<calibfit::PcModelAdapter> currentFitModel();
-  FittingPtr currentFittingPtr();
+  FittingPtr currentFittingPtr() const;
   int findAlgoIndex(calibfit::FittingAlgo algo) const;
   void syncLineRangeControls(const FittingPtr &fitPtr);
   void handleLineRangeEdit(bool fromMin);
+  void updateSegmentControls();
+  bool matchesFittedCalibrators(const FittingPtr &) const;
+  QVector<double> storedBreakpoints(const FittingPtr &) const;
+  unsigned currentPolynomialDegree(const QString &key) const;
+  unsigned storedPolynomialDegree(const FittingPtr &) const;
+  bool storedSplineAutomatic(const FittingPtr &) const;
+  bool currentSplineAutomatic(const QString &key) const;
+  std::vector<double> currentSegmentBreakpoints(const QString &, const std::vector<double> &) const;
 
   // 新增：公共方法减少代码重复
   void populateSubItemList(const ItemPtr &ptr, int defaultRow = 0);
@@ -94,6 +103,9 @@ private:
 
   QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
+  QMap<QString, QVector<double>> m_segmentBreakpoints;
+  QMap<QString, unsigned> m_polyDegrees;
+  QMap<QString, bool> m_splineAuto;
 
   ThemeMode m_themeMode{ThemeMode::VsDark};
   bool m_lineRangeGuard = false;

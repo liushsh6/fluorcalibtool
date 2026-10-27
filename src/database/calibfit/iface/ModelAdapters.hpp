@@ -208,7 +208,9 @@ public:
 
   // 拟合：拷贝点到内部缓存，避免外部生命周期问题
   bool fit(FittingAlgo algo, const std::vector<double> &x,
-           const std::vector<double> &y) {
+           const std::vector<double> &y,
+           const std::vector<double> &breakpoints = {},
+           unsigned polynomialDegree = 2) {
     if (x.size() != y.size() || x.empty())
       return false;
     if (!m_model || m_algo != algo) {
@@ -217,9 +219,14 @@ public:
         return false;
       set_model(m_model_ptr.get(), algo);
     }
+    if (!m_model->configure_polynomial_degree(polynomialDegree) ||
+        !m_model->configure_breakpoints(breakpoints.data(), breakpoints.size()))
+      return false;
+    if (!m_model->fit(x.data(), y.data(), x.size()))
+      return false;
     m_x = x;
     m_y = y;
-    return m_model->fit(x.data(), y.data(), x.size());
+    return true;
   }
 
   bool serialize(std::vector<uint8_t> &outBytes) const {

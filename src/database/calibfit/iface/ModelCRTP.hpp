@@ -41,7 +41,17 @@ public:
     const size_t maxPts = self->max_points();
     if (n < minPts || n > maxPts)
       return false;
-    return static_cast<Self *>(this)->do_fit(x, y, n);
+    // A calibration must use every displayed point; silently dropping bad
+    // samples changes the regression and masks missing measurements.
+    for (size_t i = 0; i < n; ++i)
+      if (!std::isfinite(x[i]) || !std::isfinite(y[i])) return false;
+    if (!static_cast<Self *>(this)->do_fit(x, y, n)) return false;
+    // Some legacy optimizers report success even when the model becomes
+    // undefined at an input point (overflow, singularity, bad parameters).
+    for (size_t i = 0; i < n; ++i)
+      if (!std::isfinite(static_cast<const Self *>(this)->eval_forward(x[i])))
+        return false;
+    return true;
   }
 
   double forward(double x) const override {
@@ -137,13 +147,13 @@ public:
     return std::isfinite(outR);
   }
 
-  void set_linear_domain(double low, double high) {
+  void set_linear_domain(double low, double high) override {
     m_lowLin = low;
     m_highLin = high;
   }
 
-  double domain_low() const { return m_lowLin; }
-  double domain_high() const { return m_highLin; }
+  double domain_low() const override { return m_lowLin; }
+  double domain_high() const override { return m_highLin; }
 
 protected:
   Pb &params() { return params_; }

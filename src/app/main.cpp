@@ -1,7 +1,7 @@
 ﻿#include <QApplication>
 #include <QFontDatabase>
-#include <QStyleFactory>
 #include <QStandardPaths>
+#include <QStyleFactory>
 #include <QTranslator>
 
 #include "MainWindow.h"
@@ -15,7 +15,8 @@
 int main(int argc, char *argv[]) {
   QApplication app(argc, argv);
   const bool smokeTest = app.arguments().contains("--smoke-test");
-  if (smokeTest) QStandardPaths::setTestModeEnabled(true);
+  if (smokeTest)
+    QStandardPaths::setTestModeEnabled(true);
   QCoreApplication::setOrganizationName("Fluor");
   QCoreApplication::setOrganizationDomain("fluor.local");
   QCoreApplication::setApplicationName("FluorCalibTool");
@@ -45,14 +46,14 @@ int main(int argc, char *argv[]) {
   cfg::App::instance().createSettings<LogCfg>("Logger");
 
   MainWindow w;
-  w.show();
+  // w.show();
   if (smokeTest) {
     // Exercise window construction and queued startup work without entering a
     // long-running event loop. CI has nobody available to close the window.
     app.processEvents();
     return 0;
   }
-  // w.showMaximized();
+  w.showMaximized();
 
   return app.exec();
 }

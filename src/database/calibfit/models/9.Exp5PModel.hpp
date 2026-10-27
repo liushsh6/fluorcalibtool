@@ -22,18 +22,25 @@ public:
     if (!x || !y || n < 5 || n > Limits::max_points)
       return false;
 
-    double xmin = DBL_MAX, xmax = -DBL_MAX;
-    for (size_t i = 0; i < n; ++i) {
-      xmin = std::min(xmin, x[i]);
-      xmax = std::max(xmax, x[i]);
+    // The legacy fitter uses the first concentration as its baseline.
+    // Sort explicitly to make results independent of the table row order.
+    std::array<std::pair<double,double>, Limits::max_points> sorted{};
+    for (size_t i=0;i<n;++i) {
+      if (!std::isfinite(x[i]) || !std::isfinite(y[i])) return false;
+      sorted[i]={x[i],y[i]};
+    }
+    std::sort(sorted.begin(),sorted.begin()+n);
+    std::array<double,Limits::max_points> X{},Y{};
+    for (size_t i=0;i<n;++i) {
+      X[i]=sorted[i].first;Y[i]=sorted[i].second;
+      if (i && (X[i]<=X[i-1] || !(X[i]>0))) return false;
     }
 
-    // 拟合参数顺序：a, b, c, d, e
+    // Legacy five-parameter family: baseline plus cubic in ln(x).
+    // This is not an unconstrained five-parameter nonlinear regression.
     std::array<double, 5> abcde{{0.0, 0.0, 0.0, 0.0, 0.0}};
     if (!GetReferParasVal_Exponential5p(
-            abcde.data(), 4,
-            const_cast<double *>(x), // 旧接口是非const指针
-            const_cast<double *>(y), static_cast<int>(n))) {
+            abcde.data(), 4, X.data(), Y.data(), static_cast<int>(n))) {
       return false;
     }
 
@@ -65,6 +72,9 @@ public:
           std::isfinite(d) && std::isfinite(e))) {
       return std::numeric_limits<double>::quiet_NaN();
     }
+    // This legacy calibration family explicitly uses the blank at x=0
+    // as the fixed baseline e and excludes it from the log polynomial.
+    if (x == 0.0) return e;
     if (!(x > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
 
