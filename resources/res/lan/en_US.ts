@@ -2709,9 +2709,6 @@ y = %2</translation>
     <message><source>1 段即全局多项式，无需设置分段点。</source><translation>One segment is a global polynomial; no breakpoints needed.</translation></message>
     <message><source>节点配置</source><translation>Knot configuration</translation></message>
     <message><source>手动分段</source><translation>Manual segments</translation></message>
-    <message><source>自动节点</source><translation>Automatic knots</translation></message>
-    <message><source>自动节点：使用所有内部校准浓度，共 %1 段。</source><translation>Automatic knots: use all interior calibration concentrations (%1 segments).</translation></message>
-    <message><source>无法拟合：自动节点曲线未通过检查</source><translation>Fit failed: automatic-knot curve did not pass validation</translation></message>
     <message>
       <source>分段参数</source>
       <translation>Segment parameters</translation>
@@ -2848,8 +2845,6 @@ Check accuracy with independent quality controls.</translation>
       <source>校准浓度不能重复。</source>
       <translation>Calibration concentrations must be unique.</translation>
     </message>
-    <message><source>已配置 · 自动节点</source><translation>Configured · Automatic knots</translation></message>
-    <message><source>已拟合 · %1 段（自动节点）</source><translation>Fitted · %1 segments (automatic knots)</translation></message>
     <message><source>已配置 · %1 段 · %2 次</source><translation>Configured · %1 segments · degree %2</translation></message>
     <message><source>已拟合 · %1 段 · %2 次</source><translation>Fitted · %1 segments · degree %2</translation></message>
     <message><source>未配置</source><translation>Not configured</translation></message>

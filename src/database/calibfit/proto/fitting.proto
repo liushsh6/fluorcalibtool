@@ -95,7 +95,7 @@ message ParamsSplineCubic {
       float d  = 5;
     }
     repeated Segment segs = 1;
-    bool automatic_knots = 2; // true=all inner calibrators; false=user cuts
+    reserved 2;
 }
 
 // 12. 分段线性 y = k_i*x + b_i

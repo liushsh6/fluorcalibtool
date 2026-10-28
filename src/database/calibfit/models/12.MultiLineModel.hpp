@@ -32,34 +32,10 @@ public:
   bool do_fit(const double *x, const double *y, size_t n) {
     if (n < 3 || n > Limits::max_points || m_knotCount + 2 > n)
       return false;
-    std::array<std::pair<double, double>, Limits::max_points> pts{};
-    for (size_t i = 0; i < n; ++i) {
-      if (!std::isfinite(x[i]) || !std::isfinite(y[i]))
-        return false;
-      pts[i] = {x[i], y[i]};
-    }
-    std::sort(pts.begin(), pts.begin() + n);
-    for (size_t i = 1; i < n; ++i)
-      if (!(pts[i].first > pts[i - 1].first))
-        return false;
-
-    const double lo = pts[0].first, hi = pts[n - 1].first;
-    const double span = hi - lo;
-    if (!(span > 0.0) || !std::isfinite(span))
+    segmented::Data data{};
+    if (!segmented::prepare(x, y, n, m_knots.data(), m_knotCount, data))
       return false;
-    for (size_t i = 0; i < m_knotCount; ++i) {
-      const double k = m_knots[i];
-      if (!(lo < k && k < hi))
-        return false;
-      // Deliberately limit breakpoints to observed calibrator concentrations.
-      bool found = false;
-      for (size_t j = 1; j + 1 < n; ++j)
-        if (std::abs(pts[j].first - k) <=
-            1e-10 * std::max(1.0, std::abs(k)))
-          found = true;
-      if (!found)
-        return false;
-    }
+    const double lo = data.left, span = data.span;
 
     // Design: y = a + b*t + sum(c_j * max(0, t - t_j)).
     // Centering/scaling x improves conditioning for large concentration ranges.
@@ -68,12 +44,12 @@ public:
     std::array<std::array<double, Max>, Max> design{};
     std::array<double, Max> observed{}, coeff{};
     for (size_t i = 0; i < n; ++i) {
-      const double t = (pts[i].first - lo) / span;
+      const double t = data.x[i];
       design[i][0] = 1.0;
       design[i][1] = t;
       for (size_t j = 0; j < m_knotCount; ++j)
-        design[i][j+2] = std::max(0.0,(t-(m_knots[j]-lo)/span));
-      observed[i] = pts[i].second;
+        design[i][j+2] = std::max(0.0, t - data.knots[j+1]);
+      observed[i] = data.y[i];
     }
     // Column-pivoted, reorthogonalized QR avoids squaring the condition
     // number as the previous normal equations did.

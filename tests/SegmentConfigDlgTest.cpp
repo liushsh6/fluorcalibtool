@@ -5,6 +5,9 @@
 #include <QFrame>
 #include <QPushButton>
 #include <QComboBox>
+#include <QChartView>
+#include <QLineSeries>
+#include <cmath>
 #include <QStandardItemModel>
 #include <QTableWidget>
 #include <QLabel>
@@ -12,6 +15,7 @@
 #include "widgets/page/SegmentFitStatus.h"
 
 #include "widgets/dialog/SegmentConfigDlg.h"
+#include "database/calibfit/iface/ModelAdapters.hpp"
 
 class SegmentConfigDlgTest : public QObject {
   Q_OBJECT
@@ -23,7 +27,8 @@ private slots:
   void cubicSplineIsPiecewiseCubic();
   void distinguishesFittingStates();
   void polynomialDegreeAndGlobalMode();
-  void splineModesAndSavedBreakpoints();
+  void restoresManualSplineBreakpoints();
+  void splineManualPreviewMatchesFittedModel();
 };
 
 void SegmentConfigDlgTest::usesDesignerLayoutAndReflows() {
@@ -128,41 +133,38 @@ void SegmentConfigDlgTest::polynomialDegreeAndGlobalMode() {
   QCOMPARE(dlg.breakpoints().size(),size_t(1));
 }
 
-void SegmentConfigDlgTest::splineModesAndSavedBreakpoints() {
+void SegmentConfigDlgTest::restoresManualSplineBreakpoints() {
   const std::vector<double> x{0,10,20,30,40,50};
   const std::vector<double> y{1,11,21,31,41,51};
   SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic,x,y,{20.0,40.0},
                        true,ThemeMode::VsLight);
-  auto *mode=dlg.findChild<QComboBox *>("comboSplineMode");
   auto *count=dlg.findChild<QComboBox *>("comboSegmentCount");
   auto *table=dlg.findChild<QTableWidget *>("tableBreakpoints");
   auto *ranges=dlg.findChild<QTableWidget *>("tableRanges");
-  QVERIFY(mode && count && table && ranges);
-  QCOMPARE(mode->currentText(),QStringLiteral("手动分段"));
-  QVERIFY(!dlg.automaticSpline());
+  QVERIFY(count && table && ranges);
   QCOMPARE(count->currentText(),QStringLiteral("3"));
   QVERIFY(dlg.breakpoints()==(std::vector<double>{20.0,40.0}));
   QCOMPARE(table->rowCount(),2);
   QCOMPARE(ranges->rowCount(),3);
+}
 
-  mode->setCurrentIndex(1);
-  QVERIFY(dlg.automaticSpline());
-  QVERIFY(dlg.breakpoints().empty());
-  QCOMPARE(ranges->rowCount(),int(x.size()-1));
-  QVERIFY(count->isHidden());
-
-  mode->setCurrentIndex(0);
-  QVERIFY(!dlg.automaticSpline());
-  QVERIFY(dlg.breakpoints()==(std::vector<double>{20.0,40.0}));
-  QCOMPARE(ranges->rowCount(),3);
-
-  SegmentConfigDlg restored(calibfit::FittingAlgo::SplineCubic,x,y,{},
-                           true,ThemeMode::VsLight,nullptr,2,true);
-  QVERIFY(restored.automaticSpline());
-  QVERIFY(restored.breakpoints().empty());
-  auto *restoreRanges=restored.findChild<QTableWidget *>("tableRanges");
-  QVERIFY(restoreRanges);
-  QCOMPARE(restoreRanges->rowCount(),int(x.size()-1));
+void SegmentConfigDlgTest::splineManualPreviewMatchesFittedModel() {
+  const std::vector<double> x{0, 1, 2, 3, 4, 5};
+  const std::vector<double> y{1, 6.4, 12.6, 19.6, 27.4, 36};
+  SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic, x, y, {2.0},
+                       true, ThemeMode::VsLight);
+  QVERIFY(dlg.breakpoints()==(std::vector<double>{2.0}));
+  auto *chartView = dlg.findChild<QChartView *>();
+  QVERIFY(chartView && chartView->chart());
+  const auto series = chartView->chart()->series();
+  QVERIFY(!series.isEmpty());
+  auto *curve = qobject_cast<QLineSeries *>(series.first());
+  QVERIFY(curve && curve->count() > 126);
+  calibfit::PcModelAdapter expected;
+  expected.setDomain(x.front(), x.back());
+  QVERIFY(expected.fit(calibfit::FittingAlgo::SplineCubic, x, y, {2.0}));
+  const QPointF sampled = curve->at(126);
+  QVERIFY(std::abs(sampled.y() - expected.forward(sampled.x())) < 1e-5);
 }
 
 void SegmentConfigDlgTest::cubicSplineIsPiecewiseCubic() {

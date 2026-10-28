@@ -13,13 +13,11 @@ public:
   size_t min_points() const override {return 4;}
   size_t max_points() const override {return Limits::max_points;}
 
-  // Empty breakpoints select automatic knots; one or more select manual spans.
-  // GUI defaults to manual with one interior knot (two spans).
+  // One or more manually chosen interior knots are required.
   bool configure_breakpoints(const double *cuts,size_t count) override {
-    if (count >= Limits::max_spline_segments || (count && !cuts)) return false;
+    if (!cuts || count == 0 || count >= Limits::max_spline_segments) return false;
     for (size_t i=0;i<count;++i)
       if (!std::isfinite(cuts[i]) || (i && cuts[i]<=cuts[i-1])) return false;
-    m_automatic=(count==0);
     m_count=count;
     for (size_t i=0;i<count;++i) m_cuts[i]=cuts[i];
     return true;
@@ -27,22 +25,8 @@ public:
 
   bool do_fit(const double *x,const double *y,size_t n) {
     if (n < 4 || n > Limits::max_points) return false;
-    std::array<double,Limits::max_points> automaticCuts{};
-    size_t count=m_count;
-    const double *cuts=m_cuts.data();
-    if (m_automatic) {
-      std::array<double,Limits::max_points> concentrations{};
-      for (size_t i=0;i<n;++i) {
-        if (!std::isfinite(x[i])) return false;
-        concentrations[i]=x[i];
-      }
-      std::sort(concentrations.begin(),concentrations.begin()+n);
-      count=n-2;
-      for (size_t i=1;i+1<n;++i) automaticCuts[i-1]=concentrations[i];
-      cuts=automaticCuts.data();
-    }
     segmented::Data data{};
-    if (!segmented::prepare(x,y,n,cuts,count,data) ||
+    if (!segmented::prepare(x,y,n,m_cuts.data(),m_count,data) ||
         n < data.segments+1) return false;
     constexpr size_t N=segmented::MaxPoint;
     std::array<std::array<double,N>,N> mat{};
@@ -53,7 +37,6 @@ public:
     std::array<double,N> coeff{};
     if(!segmented::least_squares(mat,data.y,n,dim,coeff))return false;
     auto &p=params();
-    CF_PB_SET(p,automatic_knots,m_automatic);
     CF_PB_CLEAR_REPEATED(p,segs);
     CF_PB_RESERVE_REPEATED(p,segs,data.segments);
     double direction=0.0;
@@ -126,7 +109,6 @@ public:
 private:
   std::array<double,Limits::max_spline_segments-1> m_cuts{};
   size_t m_count=0;
-  bool m_automatic=true;
 };
 
 } // namespace calibfit

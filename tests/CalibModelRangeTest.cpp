@@ -388,7 +388,7 @@ void CalibModelRangeTest::segmentedSplineRoundTrip() {
   for(double xx:x)y.push_back(7.0+2.0*xx);
   calibfit::PcModelAdapter fit;
   fit.setDomain(0.0,200.0);
-  QVERIFY(fit.fit(calibfit::FittingAlgo::SplineCubic,x,y));
+  QVERIFY(fit.fit(calibfit::FittingAlgo::SplineCubic,x,y,{25.0,100.0}));
   for(double xx:{0.0,5.0,25.0,75.0,150.0,200.0}) {
     QVERIFY(std::abs(fit.forward(xx)-(7.0+2*xx))<1e-3);
     QVERIFY(std::abs(fit.inverse(fit.forward(xx))-xx)<1e-3);
@@ -397,10 +397,9 @@ void CalibModelRangeTest::segmentedSplineRoundTrip() {
   QVERIFY(fit.serialize(bytes));
   fluor::ParamsSplineCubic params;
   QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-  QCOMPARE(params.segs_size(),int(x.size()-1));
-  QVERIFY(params.automatic_knots());
-  QCOMPARE(params.segs(1).x0(),10.0f);
-  QCOMPARE(params.segs(2).x0(),25.0f);
+  QCOMPARE(params.segs_size(),3);
+  QCOMPARE(params.segs(1).x0(),25.0f);
+  QCOMPARE(params.segs(2).x0(),100.0f);
   calibfit::PcModelAdapter decoded;
   QVERIFY(decoded.create(calibfit::FittingAlgo::SplineCubic,bytes));
   decoded.setDomain(0.0,200.0);
@@ -424,7 +423,6 @@ void CalibModelRangeTest::manualSplineRoundTrip() {
     QVERIFY(fit.serialize(bytes));
     fluor::ParamsSplineCubic params;
     QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-    QVERIFY(!params.automatic_knots());
     QCOMPARE(params.segs_size(),int(cuts.size()+1));
     for (int i=0;i<int(cuts.size());++i)
       QCOMPARE(params.segs(i+1).x0(),float(cuts[size_t(i)]));
@@ -450,6 +448,7 @@ void CalibModelRangeTest::segmentedModelValidation() {
   }
   QVERIFY(!fit.fit(calibfit::FittingAlgo::Poly,
                    {0,1,2,3,4}, {0,2,4,2,0},{}));
+  QVERIFY(!fit.fit(calibfit::FittingAlgo::SplineCubic,x,linear,{}));
   QVERIFY(!fit.fit(calibfit::FittingAlgo::SplineCubic,
                    {0,1,2,3,4}, {0,2,4,2,0}, {1.0,3.0}));
 }
@@ -469,9 +468,7 @@ void CalibModelRangeTest::twelveSegmentsRoundTrip() {
                     calibfit::FittingAlgo::SplineCubic}) {
     calibfit::PcModelAdapter fit;
     fit.setDomain(0.0, 150.0);
-    QVERIFY2(fit.fit(algo,x,y,
-                     algo==calibfit::FittingAlgo::SplineCubic
-                         ? std::vector<double>{} : knots),
+    QVERIFY2(fit.fit(algo,x,y,knots),
              "fit must accept up to 16 calibration points");
     std::vector<uint8_t> packed;
     QVERIFY(fit.serialize(packed));

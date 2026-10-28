@@ -26,22 +26,20 @@ public:
                    const std::vector<double> &y,
                    const std::vector<double> &savedBreakpoints,
                    bool hasExistingConfiguration, ThemeMode theme,
-                   QWidget *parent = nullptr, unsigned savedDegree = 2,
-                   bool savedAutomaticSpline = false);
+                   QWidget *parent = nullptr, unsigned savedDegree = 2);
   ~SegmentConfigDlg() override;
 
   std::vector<double> breakpoints() const;
   unsigned degree() const;
-  bool automaticSpline() const;
 
 private:
   void resetToDefault();
+  void setEvenlySpacedBreakpoints(int segments);
   void rebuildSelectors();
   void moveBreakpoint(int index, double atConcentration);
   void refreshPreview();
   int maxSegments() const;
   void updateAvailableSegmentCounts();
-  std::vector<double> displayBreakpoints() const;
   void applyChartTheme();
 
   Ui::SegmentConfigDlg *ui = nullptr;

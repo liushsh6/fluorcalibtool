@@ -86,8 +86,7 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
                                    const std::vector<double> &y,
                                    const std::vector<double> &saved,
                                    bool hasExisting, ThemeMode theme,
-                                   QWidget *parent, unsigned savedDegree,
-                                   bool savedAutomaticSpline)
+                                   QWidget *parent, unsigned savedDegree)
     : QDialog(parent), ui(new Ui::SegmentConfigDlg),
       m_algorithm(algorithm), m_theme(theme) {
   ui->setupUi(this);
@@ -119,9 +118,7 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
   m_view->setFrameShape(QFrame::NoFrame);
   m_view->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
   ui->layoutChartHost->addWidget(m_view);
-  m_view->currentKnots = [this] { return automaticSpline()
-                                               ? std::vector<double>{}
-                                               : breakpoints(); };
+  m_view->currentKnots = [this] { return breakpoints(); };
   m_view->onMove = [this](int i, double x) { moveBreakpoint(i, x); };
 
   auto *breakpointTable = ui->tableBreakpoints;
@@ -146,13 +143,7 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
   rangeTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
   const bool isPolynomial = m_algorithm == calibfit::FittingAlgo::Poly;
-  const bool isSpline = m_algorithm == calibfit::FittingAlgo::SplineCubic;
   ui->wgtDegree->setVisible(isPolynomial);
-  ui->wgtSplineMode->setVisible(isSpline);
-  {
-    const QSignalBlocker blocker(ui->comboSplineMode);
-    ui->comboSplineMode->setCurrentIndex(savedAutomaticSpline ? 1 : 0);
-  }
   {
     const QSignalBlocker blocker(ui->comboDegree);
     const int choice=ui->comboDegree->findText(QString::number(savedDegree));
@@ -171,21 +162,11 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
           this, &QDialog::reject);
   connect(ui->buttonBox->button(QDialogButtonBox::RestoreDefaults),
           &QPushButton::clicked, this, &SegmentConfigDlg::resetToDefault);
-  connect(ui->comboSplineMode,
-          qOverload<int>(&QComboBox::currentIndexChanged),
-          this, [this](int) {
-    updateAvailableSegmentCounts();
-    rebuildSelectors();
-    refreshPreview();
-  });
   connect(ui->comboDegree,
           qOverload<int>(&QComboBox::currentIndexChanged),
           this, [this](int) {
     updateAvailableSegmentCounts();
-    const int count=ui->comboSegmentCount->currentText().toInt();
-    m_indices.clear();
-    for (int i=1;i<count;++i)
-      m_indices.push_back(i*(int(m_x.size())-1)/count);
+    setEvenlySpacedBreakpoints(ui->comboSegmentCount->currentText().toInt());
     rebuildSelectors();
     refreshPreview();
   });
@@ -194,9 +175,7 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
           this, [this](int index) {
     if (index < 0) return;
     const int segments = ui->comboSegmentCount->itemText(index).toInt();
-    m_indices.clear();
-    for (int i = 1; i < segments; ++i)
-      m_indices.push_back(i * (int(m_x.size()) - 1) / segments);
+    setEvenlySpacedBreakpoints(segments);
     rebuildSelectors();
     refreshPreview();
   });
@@ -230,10 +209,7 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
       m_indices = restored;
   }
   if (m_indices.size() != ui->comboSegmentCount->currentText().toInt() - 1) {
-    m_indices.clear();
-    for (int i = 1; i < ui->comboSegmentCount->currentText().toInt(); ++i)
-      m_indices.push_back(i * (int(m_x.size()) - 1) /
-                          ui->comboSegmentCount->currentText().toInt());
+    setEvenlySpacedBreakpoints(ui->comboSegmentCount->currentText().toInt());
   }
   rebuildSelectors();
   refreshPreview();
@@ -241,17 +217,6 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
 
 SegmentConfigDlg::~SegmentConfigDlg() {
   delete ui;
-}
-
-bool SegmentConfigDlg::automaticSpline() const {
-  return m_algorithm == calibfit::FittingAlgo::SplineCubic &&
-         ui->comboSplineMode->currentIndex() == 1;
-}
-
-std::vector<double> SegmentConfigDlg::displayBreakpoints() const {
-  if (automaticSpline() && m_x.size()>=2)
-    return std::vector<double>(m_x.begin()+1,m_x.end()-1);
-  return breakpoints();
 }
 
 unsigned SegmentConfigDlg::degree() const {
@@ -283,19 +248,18 @@ void SegmentConfigDlg::updateAvailableSegmentCounts() {
         QString::number(std::max(isPolynomial?1:2,available)));
     if (idx>=0) ui->comboSegmentCount->setCurrentIndex(idx);
   }
-  const bool automatic=automaticSpline();
-  ui->comboSegmentCount->setVisible(!automatic);
-  ui->lblCount->setVisible(!automatic);
-  ui->lblBreakpoints->setVisible(!automatic);
-  ui->comboSegmentCount->setEnabled(!automatic &&
-                                  available >= (isPolynomial?1:2));
+  ui->comboSegmentCount->setEnabled(available >= (isPolynomial?1:2));
+}
+
+void SegmentConfigDlg::setEvenlySpacedBreakpoints(int segments) {
+  m_indices.clear();
+  if (segments <= 1 || m_x.size() < 2)
+    return;
+  for (int i = 1; i < segments; ++i)
+    m_indices.push_back(i * (int(m_x.size()) - 1) / segments);
 }
 
 void SegmentConfigDlg::resetToDefault() {
-  {
-    const QSignalBlocker block(ui->comboSplineMode);
-    ui->comboSplineMode->setCurrentIndex(0); // Default: manual segmentation.
-  }
   {
     const QSignalBlocker block(ui->comboDegree);
     ui->comboDegree->setCurrentIndex(0);
@@ -307,10 +271,7 @@ void SegmentConfigDlg::resetToDefault() {
         ui->comboSegmentCount->findText(
             QString::number(m_algorithm==calibfit::FittingAlgo::Poly?1:2)));
   }
-  m_indices.clear();
-  for (int i = 1; i < ui->comboSegmentCount->currentText().toInt(); ++i)
-    m_indices.push_back(i * (int(m_x.size()) - 1) /
-                        ui->comboSegmentCount->currentText().toInt());
+  setEvenlySpacedBreakpoints(ui->comboSegmentCount->currentText().toInt());
   rebuildSelectors();
   refreshPreview();
 }
@@ -328,17 +289,14 @@ void SegmentConfigDlg::rebuildSelectors() {
   // Replacing its rows also frees old embedded QComboBox instances.
   auto *table = ui->tableBreakpoints;
   table->setRowCount(0);
-  const bool automatic=automaticSpline();
-  table->setVisible(!automatic && !m_indices.isEmpty());
+  table->setVisible(!m_indices.isEmpty());
   ui->lblBreakpointHint->setText(
-      automatic ? tr("自动节点：使用所有内部校准浓度，共 %1 段。")
-                       .arg(int(m_x.size())-1)
-      : m_algorithm==calibfit::FittingAlgo::Poly && m_indices.isEmpty()
+      m_algorithm==calibfit::FittingAlgo::Poly && m_indices.isEmpty()
           ? tr("1 段即全局多项式，无需设置分段点。")
       : maxSegments()<2
           ? tr("校准点不足，至少需要 2 段拟合的有效点数。")
           : tr("选择浓度，或拖动曲线中的虚线。"));
-  if (automatic || m_indices.isEmpty())
+  if (m_indices.isEmpty())
     return;
   table->setRowCount(m_indices.size());
   for (int i = 0; i < m_indices.size(); ++i) {
@@ -471,7 +429,7 @@ void SegmentConfigDlg::refreshPreview() {
   points->attachAxis(axisX);points->attachAxis(axisY);
   m_view->setCurve(curve);
 
-  for(double knot:displayBreakpoints()) {
+  for(double knot:breakpoints()) {
     auto *mark=new QLineSeries(m_chart);
     mark->append(knot,low-margin);
     mark->append(knot,high+margin);
@@ -483,14 +441,10 @@ void SegmentConfigDlg::refreshPreview() {
   }
   applyChartTheme();
 
-  const int rows=automaticSpline() ? int(m_x.size())-1 : m_indices.size()+1;
+  const int rows=m_indices.size()+1;
   ui->tableRanges->setRowCount(rows);
   QVector<int> boundaries{0};
-  if (automaticSpline()) {
-    for (int i=1;i<int(m_x.size())-1;++i) boundaries.push_back(i);
-  } else {
-    for(int index:m_indices)boundaries.push_back(index);
-  }
+  for(int index:m_indices) boundaries.push_back(index);
   boundaries.push_back(int(m_x.size())-1);
   for(int i=0;i<rows;++i) {
     ui->tableRanges->setItem(i,0,new QTableWidgetItem(QString::number(i+1)));
@@ -506,9 +460,7 @@ void SegmentConfigDlg::refreshPreview() {
       .arg(std::sqrt(sse/double(m_x.size())),0,'g',6)
       .arg(maxResidual,0,'g',6));
   } else {
-    ui->lblFitStatus->setText(
-        automaticSpline() ? tr("无法拟合：自动节点曲线未通过检查")
-                          : tr("无法拟合：请调整段数或分段点"));
+    ui->lblFitStatus->setText(tr("无法拟合：请调整段数或分段点"));
     ui->lblFitMetrics->setText(tr("要求曲线单调、可反算，并且参数可稳定求解。"));
   }
   m_ready=valid;

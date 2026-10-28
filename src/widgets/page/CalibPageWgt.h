@@ -77,8 +77,6 @@ private:
   QVector<double> storedBreakpoints(const FittingPtr &) const;
   unsigned currentPolynomialDegree(const QString &key) const;
   unsigned storedPolynomialDegree(const FittingPtr &) const;
-  bool storedSplineAutomatic(const FittingPtr &) const;
-  bool currentSplineAutomatic(const QString &key) const;
   std::vector<double> currentSegmentBreakpoints(const QString &, const std::vector<double> &) const;
 
   // 新增：公共方法减少代码重复
@@ -103,9 +101,11 @@ private:
 
   QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
-  QMap<QString, QVector<double>> m_segmentBreakpoints;
-  QMap<QString, unsigned> m_polyDegrees;
-  QMap<QString, bool> m_splineAuto;
+  struct SegmentFitConfig {
+    QVector<double> breakpoints;
+    unsigned degree = 2;
+  };
+  QMap<QString, SegmentFitConfig> m_segmentConfigs;
 
   ThemeMode m_themeMode{ThemeMode::VsDark};
   bool m_lineRangeGuard = false;

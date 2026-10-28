@@ -245,9 +245,7 @@ void CalibPageWgt::updateParameterPalette() {
 
 void CalibPageWgt::onEnter(EPageModel) {
   m_removedPoints.clear();
-  m_segmentBreakpoints.clear();
-  m_polyDegrees.clear();
-  m_splineAuto.clear();
+  m_segmentConfigs.clear();
   auto &srv = DataSrv::instance();
   // 1.初始化界面选择
   ItemPtr ptr = srv.itemPtr();
@@ -275,9 +273,7 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
 
   // 选中实验中选中的项目和样本
   m_removedPoints.clear();
-  m_segmentBreakpoints.clear();
-  m_polyDegrees.clear();
-  m_splineAuto.clear();
+  m_segmentConfigs.clear();
   auto &srv = DataSrv::instance();
   ItemPtr ptr = srv.itemPtr();
   this->initAlgo(ptr->m_deviceType);
@@ -321,9 +317,7 @@ bool CalibPageWgt::onLeave(EPageModel next) {
       PoCleanup::detachAndFree(it.value());
     }
     fittingMap.clear();
-    m_segmentBreakpoints.clear();
-    m_polyDegrees.clear();
-    m_splineAuto.clear();
+    m_segmentConfigs.clear();
     return true;
   }
 
@@ -354,9 +348,7 @@ bool CalibPageWgt::onLeave(EPageModel next) {
     PoCleanup::detachAndFree(it.value());
   }
   fittingMap.clear();
-  m_segmentBreakpoints.clear();
-  m_polyDegrees.clear();
-  m_splineAuto.clear();
+  m_segmentConfigs.clear();
 
   return true;
 }
@@ -400,9 +392,7 @@ void CalibPageWgt::save() {
 
 void CalibPageWgt::giveUp() {
   m_removedPoints.clear();
-  m_segmentBreakpoints.clear();
-  m_polyDegrees.clear();
-  m_splineAuto.clear();
+  m_segmentConfigs.clear();
   IPageWidget::giveUp();
 }
 
@@ -848,8 +838,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
   const auto knots=segmented?currentSegmentBreakpoints(segmentKey,xVect)
                             :std::vector<double>{};
   if ((algo == calibfit::FittingAlgo::MultiLine ||
-       (algo == calibfit::FittingAlgo::SplineCubic &&
-        !currentSplineAutomatic(segmentKey))) && knots.empty()) {
+       algo == calibfit::FittingAlgo::SplineCubic) && knots.empty()) {
     QMessageBox::warning(this, tr("分段设置"),
                          tr("至少需要 2 段及足够的校准点，请先配置分段。"));
     return;
@@ -1060,43 +1049,26 @@ unsigned CalibPageWgt::storedPolynomialDegree(const FittingPtr &fit) const {
 }
 
 unsigned CalibPageWgt::currentPolynomialDegree(const QString &key) const {
-  const auto found=m_polyDegrees.constFind(key);
-  if (found!=m_polyDegrees.cend()) return found.value();
+  const auto found=m_segmentConfigs.constFind(key);
+  if (found!=m_segmentConfigs.cend()) return found.value().degree;
   const unsigned saved=storedPolynomialDegree(currentFittingPtr());
   return saved ? saved : 2;
 }
 
-bool CalibPageWgt::storedSplineAutomatic(const FittingPtr &fit) const {
-  if (!fit || fit->m_calibMethod != calibfit::FittingAlgo::SplineCubic ||
-      fit->m_calibPara.isEmpty()) return false;
-  fluor::ParamsSplineCubic params;
-  return params.ParseFromArray(fit->m_calibPara.constData(),
-                               fit->m_calibPara.size()) &&
-         params.automatic_knots();
-}
-
-bool CalibPageWgt::currentSplineAutomatic(const QString &key) const {
-  const auto pending=m_splineAuto.constFind(key);
-  if (pending != m_splineAuto.cend()) return pending.value();
-  return storedSplineAutomatic(currentFittingPtr());
-}
-
 std::vector<double> CalibPageWgt::currentSegmentBreakpoints(
     const QString &fitKey,const std::vector<double> &x) const {
-  const auto found=m_segmentBreakpoints.constFind(fitKey);
+  const auto found=m_segmentConfigs.constFind(fitKey);
   const auto fitted=currentFittingPtr();
   const int index=ui->cbbFittingAlgo->currentIndex();
   const auto algo=m_algoOptions[index].algo;
   const bool saved=fitted && fitted->m_calibMethod==algo &&
                    !fitted->m_calibPara.isEmpty();
-  if (algo==calibfit::FittingAlgo::SplineCubic &&
-      currentSplineAutomatic(fitKey))
-    return {}; // Empty cuts select automatic knots in SplineCubicModel.
-  QVector<double> knots=found!=m_segmentBreakpoints.cend()
-                           ?found.value():saved?storedBreakpoints(fitted):QVector<double>{};
+  QVector<double> knots=found!=m_segmentConfigs.cend()
+                           ?found.value().breakpoints
+                           :saved?storedBreakpoints(fitted):QVector<double>{};
   if ((algo==calibfit::FittingAlgo::MultiLine ||
        algo==calibfit::FittingAlgo::SplineCubic) &&
-      found==m_segmentBreakpoints.cend() && !saved &&
+      found==m_segmentConfigs.cend() && !saved &&
       x.size()>=(algo==calibfit::FittingAlgo::SplineCubic ? 4u : 3u)) {
     std::vector<double> sorted=x;
     std::sort(sorted.begin(),sorted.end());
@@ -1126,46 +1098,30 @@ void CalibPageWgt::updateSegmentControls() {
   ui->wgtSegmentConfig->setVisible(segmented);
   if (!segmented) return;
 
-  const bool spline=algo==calibfit::FittingAlgo::SplineCubic;
   const bool poly=algo==calibfit::FittingAlgo::Poly;
   ui->btnSegmentConfig->setVisible(true);
   const QString key=makeIndexKey(ui->listSubItem->currentRow(),
                                  ui->listSampType->currentRow())+
                     QStringLiteral(":")+QString::number(int(algo));
-  const auto pending=m_segmentBreakpoints.constFind(key);
-  const bool hasPending=pending!=m_segmentBreakpoints.cend();
+  const auto pending=m_segmentConfigs.constFind(key);
+  const bool hasPending=pending!=m_segmentConfigs.cend();
   const auto fit=currentFittingPtr();
   const bool fitted=fit && fit->m_calibMethod==algo &&
                     !fit->m_calibPara.isEmpty();
   const QVector<double> fittedKnots=fitted ? storedBreakpoints(fit) : QVector<double>{};
-  const bool automatic=spline && currentSplineAutomatic(key);
-  const QVector<double> knots=hasPending ? pending.value() : fittedKnots;
+  const QVector<double> knots=hasPending ? pending.value().breakpoints : fittedKnots;
 
-  bool sameKnots=automatic ? true : knots.size()==fittedKnots.size();
-  for (int i=0;!automatic && sameKnots && i<knots.size();++i)
+  bool sameKnots=knots.size()==fittedKnots.size();
+  for (int i=0;sameKnots && i<knots.size();++i)
     sameKnots=std::abs(knots[i]-fittedKnots[i])<=
         1e-5*std::max({1.0,std::abs(knots[i]),std::abs(fittedKnots[i])});
   const bool sameDegree=!poly ||
       (storedPolynomialDegree(fit)>=2 &&
        currentPolynomialDegree(key)==storedPolynomialDegree(fit));
-  const bool sameSplineMode=!spline ||
-      automatic==storedSplineAutomatic(fit);
-  const bool match=fitted && sameKnots && sameDegree && sameSplineMode &&
+  const bool match=fitted && sameKnots && sameDegree &&
                    matchesFittedCalibrators(fit);
   const auto status=calibfit::resolveSegmentFitStatus(hasPending||fitted,match);
-  const int count=automatic && fitted ? fittedKnots.size()+1 : knots.size()+1;
-  if (spline && automatic) {
-    switch (status) {
-    case calibfit::SegmentFitStatus::Unconfigured:
-      ui->lblSegmentSummary->setText(tr("未配置")); break;
-    case calibfit::SegmentFitStatus::Configured:
-      ui->lblSegmentSummary->setText(tr("已配置 · 自动节点")); break;
-    case calibfit::SegmentFitStatus::Fitted:
-      ui->lblSegmentSummary->setText(
-          tr("已拟合 · %1 段（自动节点）").arg(count)); break;
-    }
-    return;
-  }
+  const int count=knots.size()+1;
   switch (status) {
   case calibfit::SegmentFitStatus::Unconfigured:
     ui->lblSegmentSummary->setText(tr("未配置"));
@@ -1214,21 +1170,15 @@ void CalibPageWgt::on_btnSegmentConfig_clicked() {
                     QStringLiteral(":")+QString::number(int(algo));
   const auto knots=currentSegmentBreakpoints(key,x);
   const auto fitted=currentFittingPtr();
-  const bool configured=m_segmentBreakpoints.contains(key)||
+  const bool configured=m_segmentConfigs.contains(key)||
         (fitted&&fitted->m_calibMethod==algo&&!fitted->m_calibPara.isEmpty());
   SegmentConfigDlg dialog(algo,x,y,knots,configured,m_themeMode,this,
                           algo==calibfit::FittingAlgo::Poly
-                              ? currentPolynomialDegree(key) : 2,
-                          algo==calibfit::FittingAlgo::SplineCubic &&
-                              currentSplineAutomatic(key));
+                              ? currentPolynomialDegree(key) : 2);
   if(dialog.exec()!=QDialog::Accepted)return;
   QVector<double> selected;
   for(double knot:dialog.breakpoints())selected.push_back(knot);
-  m_segmentBreakpoints[key]=selected;
-  if (algo==calibfit::FittingAlgo::Poly)
-    m_polyDegrees[key]=dialog.degree();
-  if (algo==calibfit::FittingAlgo::SplineCubic)
-    m_splineAuto[key]=dialog.automaticSpline();
+  m_segmentConfigs[key] = SegmentFitConfig{selected, dialog.degree()};
   updateSegmentControls(); // Keep configured state if fitting is rejected.
   on_btnFitting_clicked();
 }
