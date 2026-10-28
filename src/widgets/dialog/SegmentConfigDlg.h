@@ -15,15 +15,12 @@ class SegmentConfigDlg;
 }
 class SegmentedChartView;
 
-// Widget geometry and the form itself live in SegmentConfigDlg.ui (Qt Designer).
-// Only dynamic breakpoint rows and chart data are created at runtime.
 class SegmentConfigDlg final : public QDialog {
   Q_OBJECT
 
 public:
   SegmentConfigDlg(calibfit::FittingAlgo algorithm,
-                   const std::vector<double> &x,
-                   const std::vector<double> &y,
+                   const std::vector<double> &x, const std::vector<double> &y,
                    const std::vector<double> &savedBreakpoints,
                    bool hasExistingConfiguration, ThemeMode theme,
                    QWidget *parent = nullptr, unsigned savedDegree = 2);
@@ -35,6 +32,7 @@ public:
 private:
   void resetToDefault();
   void setEvenlySpacedBreakpoints(int segments);
+  void resetBreakpoints();
   void rebuildSelectors();
   void moveBreakpoint(int index, double atConcentration);
   void refreshPreview();
