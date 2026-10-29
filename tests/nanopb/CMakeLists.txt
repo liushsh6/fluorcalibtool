@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.16)
+project(FluorNanopbCompile LANGUAGES C CXX)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT DEFINED NANOPB_ROOT OR NOT DEFINED NANOPB_GENERATED)
+  message(FATAL_ERROR "NANOPB_ROOT and NANOPB_GENERATED required")
+endif()
+set(SRCPATH "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
+add_executable(McuCalibModelTest
+  McuCalibModelTest.cpp
+  "${SRCPATH}/database/calibfit/legacy/AlgUtil.cpp"
+  "${SRCPATH}/database/calibfit/legacy/Matrix.cpp"
+  "${SRCPATH}/database/calibfit/legacy/Scale.cpp"
+  "${NANOPB_GENERATED}/fitting.pb.c"
+  "${NANOPB_ROOT}/pb_common.c"
+  "${NANOPB_ROOT}/pb_decode.c"
+  "${NANOPB_ROOT}/pb_encode.c")
+target_include_directories(McuCalibModelTest PRIVATE
+  "${SRCPATH}" "${NANOPB_ROOT}" "${NANOPB_GENERATED}")
+enable_testing()
+add_test(NAME McuCalibModelTest COMMAND McuCalibModelTest)

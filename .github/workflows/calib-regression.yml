@@ -38,3 +38,25 @@ jobs:
         run: cmake --build build/calib-standalone -j 2
       - name: Run characterization and adversarial tests
         run: ctest --test-dir build/calib-standalone --output-on-failure
+
+  nanopb-model:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install nanopb generator dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends protobuf-compiler python3-protobuf
+      - name: Checkout pinned nanopb runtime and generator
+        run: git clone --depth 1 --branch nanopb-0.4.9.1 https://github.com/nanopb/nanopb.git /tmp/nanopb
+      - name: Generate fixed-size fitting message
+        run: |
+          mkdir -p build/nanopb
+          cd src/database/calibfit/proto
+          python3 /tmp/nanopb/generator/nanopb_generator.py -D "$GITHUB_WORKSPACE/build/nanopb" fitting.proto
+      - name: Configure MCU adapter and numeric models without Qt/Protobuf/Eigen
+        run: cmake -S tests/nanopb -B build/calib-mcu -DNANOPB_ROOT=/tmp/nanopb -DNANOPB_GENERATED="$GITHUB_WORKSPACE/build/nanopb"
+      - name: Compile MCU adapter
+        run: cmake --build build/calib-mcu -j 2
+      - name: Verify MCU placement-new lifecycle and wire tags
+        run: ctest --test-dir build/calib-mcu --output-on-failure
