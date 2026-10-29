@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <vector>
 #include "database/calibfit/iface/ModelAdapters.hpp"
@@ -56,6 +57,62 @@ double expected(FittingAlgo algo,double x) {
 class CalibModelFitMatrixTest : public QObject {
  Q_OBJECT
 private slots:
+ void seededAdversarialFits() {
+   std::uint32_t state=0x3b4192f1u;
+   const auto next=[&state]() -> std::uint32_t {
+     state^=state<<13;
+     state^=state>>17;
+     state^=state<<5;
+     return state;
+   };
+   int accepted=0, rejected=0;
+   for (const auto& row:cases) {
+     for (int iteration=0;iteration<64;++iteration) {
+       const unsigned count=2u+(next()%15u); // includes underdetermined fits
+       std::vector<double> x(count),y(count);
+       const double step=0.1+double(next()%100u)/40.;
+       for (unsigned i=0;i<count;++i) {
+         x[i]=(i+1)*step;
+         if ((next()%20u)==0 && i>0) x[i]=x[i-1]; // rank/duplicate
+         y[i]=2.+.4*x[i]+.01*double(int(next()%61u)-30);
+         if ((next()%40u)==0) y[i]=-y[i]; // log-domain rejection
+       }
+       if ((next()%32u)==0) x[count/2]=std::numeric_limits<double>::infinity();
+       if ((next()%32u)==0) y[count/2]=std::numeric_limits<double>::quiet_NaN();
+       const bool segmented=(row.algo==FittingAlgo::SplineCubic ||
+                             row.algo==FittingAlgo::MultiLine ||
+                             row.algo==FittingAlgo::Poly);
+       std::vector<double> cuts;
+       if (segmented && count>=4) cuts={x[count/2]};
+       calibfit::PcModelAdapter m;
+       const bool success=m.fit(row.algo,x,y,cuts,2);
+       if (!success) {
+         ++rejected;
+         QVERIFY(std::isnan(m.forward(1.)));
+         continue;
+       }
+       ++accepted;
+       std::vector<uint8_t> bytes;
+       QVERIFY(m.serialize(bytes));
+       QVERIFY(!bytes.empty() && bytes.size()<=calibfit::Limits::max_proto_bytes);
+       calibfit::core::FitResult value;
+       QVERIFY(m.result(value));
+       QVERIFY(value.valid());
+       for (unsigned i=0;i<count;++i) {
+         const double actual=m.forward(x[i]);
+         QVERIFY(std::isfinite(actual));
+         const double pure=value.forward(x[i]);
+         QVERIFY(std::isfinite(pure));
+         QVERIFY(std::abs(actual-pure)<1e-5*std::max(1.,std::abs(actual)));
+       }
+     }
+   }
+   QVERIFY(accepted>0);
+   QVERIFY(rejected>0);
+   qInfo()<<"Seeded adversarial fitting:"<<accepted<<"accepted,"<<rejected
+          <<"rejected; 13 algorithms x 64 inputs";
+ }
+
  void syntheticFits_data() {
    QTest::addColumn<int>("algo");
    QTest::addColumn<double>("limit");
