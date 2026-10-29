@@ -1,5 +1,6 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
+#include "../legacy/Scale.h"
 #include "../iface/PbAdapters.hpp" // 若其中还未提供 ExpAdapter，可用下方内联版本
 #include <algorithm>
 #include <array>

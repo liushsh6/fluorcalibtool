@@ -2,13 +2,8 @@
 #define CALIBIFACE_H
 
 #include "FittingEnumDef.hpp"
-#include "ModelConcepts.hpp"
-#include "fitting.pb.h"
-
-#include "../legacy/Scale.h"
-
-#include <algorithm>
-#include <vector>
+#include <cstddef>
+#include <cstdint>
 
 namespace calibfit {
 
@@ -28,10 +23,10 @@ public:
   virtual calibfit::FittingAlgo algo() const = 0;
 
   // 1 拟合
-  virtual bool fit(const double *x, const double *y, size_t n) = 0;
+  virtual bool fit(const double *x, const double *y, std::size_t n) = 0;
 
   // Optional interior knots for continuous segmented regression; other models reject them.
-  virtual bool configure_breakpoints(const double *knots, size_t n) {
+  virtual bool configure_breakpoints(const double *knots, std::size_t n) {
     (void)knots;
     return n == 0;
   }
@@ -48,15 +43,15 @@ public:
   virtual double inverse(double y) const = 0;
 
   // 4/5 序列化/反序列化（使用 proto 承载）
-  virtual bool serialize(uint8_t *buf, size_t cap, size_t *out_len) const = 0;
-  virtual bool deserialize(const uint8_t *buf, size_t len) = 0;
+  virtual bool serialize(uint8_t *buf, std::size_t cap, std::size_t *out_len) const = 0;
+  virtual bool deserialize(const uint8_t *buf, std::size_t len) = 0;
 
   // 6 可视字符
-  virtual bool to_chars(char *out, size_t cap) const = 0;
+  virtual bool to_chars(char *out, std::size_t cap) const = 0;
 
   // 7 最少样本点数
-  virtual size_t min_points() const { return 2; }
-  virtual size_t max_points() const { return Limits::max_points; }
+  virtual std::size_t min_points() const { return 2; }
+  virtual std::size_t max_points() const { return Limits::max_points; }
 
   // 8 线性范围（域）
   virtual void set_linear_domain(double lo, double hi) = 0;
@@ -64,7 +59,7 @@ public:
   virtual double domain_high() const = 0;
 
   // 9 模型评估指标
-  virtual bool calculateDeviationR(const double *x, const double *y, size_t n,
+  virtual bool calculateDeviationR(const double *x, const double *y, std::size_t n,
                                    double &outR) const = 0;
 };
 
