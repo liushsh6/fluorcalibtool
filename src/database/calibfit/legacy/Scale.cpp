@@ -8,6 +8,7 @@
 #include <cstring>
 #include <limits>
 #include <vector>
+#include "../solvers/BoundedNonlinear.hpp"
 
 #include "AlgUtil.h"
 #include "Matrix.h"
@@ -1691,6 +1692,11 @@ bool nlinfit(double (*fun)(double *a, int m, double x), double *a, int m,
     return false;
   for (int i = 0; i < n; ++i)
     if (!std::isfinite(x[i]) || !std::isfinite(y[i])) return false;
+
+  // The calibration tool and MCU fit at most 16 points with 4/5 parameters.
+  // Preserve the original general-size solver for unrelated legacy callers.
+  if(n<=16 && m<=5)
+    return calibfit::bounded::nlinfit(fun,a,m,x,y,n);
 
   std::vector<double> current(a, a + m);
   for (double v : current) if (!std::isfinite(v)) return false;
