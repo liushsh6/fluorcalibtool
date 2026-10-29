@@ -1,11 +1,133 @@
 #include "database/calibfit/iface/ModelAdapters.hpp"
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 
+namespace {
+
+fluor_Fitting goldenFixture(int algo) {
+  fluor_Fitting f{};
+  f.method=algo;
+  f.lineMin=10.f;
+  f.lineMax=100.f;
+  using calibfit::FittingAlgo;
+  switch (static_cast<FittingAlgo>(algo)) {
+  case FittingAlgo::Linear:
+    f.which_params=fluor_Fitting_linear_tag;
+    f.params.linear.k=2.f; f.params.linear.b=3.f; break;
+  case FittingAlgo::Log:
+    f.which_params=fluor_Fitting_log_tag;
+    f.params.log.b=1.f; break;
+  case FittingAlgo::Exp:
+    f.which_params=fluor_Fitting_exp_tag;
+    f.params.exp.a=1.f; f.params.exp.b=1.f; break;
+  case FittingAlgo::Power:
+    f.which_params=fluor_Fitting_power_tag;
+    f.params.power.a=1.f; f.params.power.b=2.f; break;
+  case FittingAlgo::Hill:
+    f.which_params=fluor_Fitting_hill_tag;
+    f.params.hill.a=100.f; f.params.hill.b=1.f; f.params.hill.c=50.f; break;
+  case FittingAlgo::Logist3P:
+    f.which_params=fluor_Fitting_logist3p_tag;
+    f.params.logist3p.a=100.f; f.params.logist3p.b=1.f;
+    f.params.logist3p.c=1.f/64.f; break;
+  case FittingAlgo::Logist4P:
+    f.which_params=fluor_Fitting_logist4p_tag;
+    f.params.logist4p.a=101.f; f.params.logist4p.b=50.f;
+    f.params.logist4p.c=1.f; f.params.logist4p.d=1.f; break;
+  case FittingAlgo::Logist5P:
+    f.which_params=fluor_Fitting_logist5p_tag;
+    f.params.logist5p.k=100.f; f.params.logist5p.b=1.f;
+    f.params.logist5p.r=1.f; break;
+  case FittingAlgo::Exp5P:
+    f.which_params=fluor_Fitting_exp5p_tag;
+    f.params.exp5p.a=1.f; f.params.exp5p.b=1.f; break;
+  case FittingAlgo::MMF:
+    f.which_params=fluor_Fitting_mmf_tag;
+    f.params.mmf.a=1.f; f.params.mmf.b=50.f;
+    f.params.mmf.c=101.f; f.params.mmf.d=1.f; break;
+  case FittingAlgo::SplineCubic:
+    f.which_params=fluor_Fitting_spline_tag;
+    f.params.spline.segs_count=3;
+    for (int i=0;i<3;++i) {
+      const float x0=10.f+30.f*i;
+      f.params.spline.segs[i].x0=x0;
+      f.params.spline.segs[i].c=x0;
+      f.params.spline.segs[i].b=1.f;
+    }
+    break;
+  case FittingAlgo::MultiLine:
+    f.which_params=fluor_Fitting_multiline_tag;
+    f.params.multiline.segs_count=3;
+    for (int i=0;i<3;++i) {
+      f.params.multiline.segs[i].x0=10.f+30.f*i;
+      f.params.multiline.segs[i].k=1.f;
+    }
+    break;
+  case FittingAlgo::Poly:
+    f.which_params=fluor_Fitting_poly_tag;
+    f.params.poly.degree=2;
+    f.params.poly.segs_count=1;
+    f.params.poly.segs[0].x0=10.f;
+    f.params.poly.segs[0].coeffs_count=3;
+    f.params.poly.segs[0].coeffs[0]=100.f;
+    f.params.poly.segs[0].coeffs[1]=20.f;
+    f.params.poly.segs[0].coeffs[2]=1.f;
+    break;
+  }
+  return f;
+}
+
+double goldenResponse(int id,double x) {
+  using calibfit::FittingAlgo;
+  switch (static_cast<FittingAlgo>(id)) {
+  case FittingAlgo::Linear: return 2*x+3;
+  case FittingAlgo::Log: return std::log(x);
+  case FittingAlgo::Exp: return std::exp(x);
+  case FittingAlgo::Power: case FittingAlgo::Poly: return x*x;
+  case FittingAlgo::Hill: return 100*x/(50+x);
+  case FittingAlgo::Logist3P: return 100/(1+std::exp(-x/64));
+  case FittingAlgo::Logist4P: return 1+100/(1+x/50);
+  case FittingAlgo::Logist5P: return 1+100*x/(1+x);
+  case FittingAlgo::MMF: return (50+101*x)/(50+x);
+  case FittingAlgo::Exp5P: case FittingAlgo::SplineCubic:
+  case FittingAlgo::MultiLine: return x;
+  }
+  return std::numeric_limits<double>::quiet_NaN();
+}
+
+void testAllThirteenModelVectors() {
+  for (int id=1;id<=13;++id) {
+    const auto proto=goldenFixture(id);
+    calibfit::McuModelAdapter adapter;
+    assert(adapter.createFromProto(proto));
+    for (double x : {10.,25.,50.,75.,100.}) {
+      const double expected=goldenResponse(id,x);
+      const double actual=adapter.forward(x);
+      assert(std::isfinite(actual));
+      assert(std::abs(actual-expected) <
+             0.0001*std::max(1.,std::abs(expected)));
+      const double recovered=adapter.inverse(expected);
+      assert(std::isfinite(recovered));
+      assert(std::abs(recovered-x)<0.002);
+    }
+    fluor_Fitting roundtripped{};
+    assert(adapter.toProto(roundtripped));
+    assert(roundtripped.method==id);
+    assert(roundtripped.which_params==proto.which_params);
+    calibfit::McuModelAdapter restored;
+    assert(restored.createFromProto(roundtripped));
+    assert(std::abs(restored.forward(50.)-adapter.forward(50.)) <
+           0.0001*std::max(1.,std::abs(adapter.forward(50.))));
+  }
+}
+} // namespace
+
 int main() {
+  testAllThirteenModelVectors();
   using calibfit::McuModelAdapter;
   using calibfit::FittingAlgo;
   fluor_Fitting fixture{};
