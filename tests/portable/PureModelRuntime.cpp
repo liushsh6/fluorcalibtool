@@ -94,6 +94,22 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
     std::fprintf(stderr,"Pure model %d failed: RMSE=%g threshold=%g\n",int(algo),rel,tolerance);
     std::abort();
   }
+  // Largest supported input, including both manually selected knots.
+  // Count allocations for both successful and failed fits.
+  constexpr std::array<double,16> dense{{
+    1.,2.,3.,4.,5.,6.,7.,8.,12.,16.,24.,32.,48.,64.,96.,128.
+  }};
+  std::array<double,16> expectedDense{};
+  for(std::size_t i=0;i<dense.size();++i)
+    expectedDense[i]=expected(algo,dense[i]);
+  const std::size_t beforeDense=g_allocation_calls;
+  (void)model.fit(dense.data(),expectedDense.data(),dense.size());
+  if(g_allocation_calls!=beforeDense) {
+    std::fprintf(stderr,
+      "Model %d allocated %zu times during 16-point fitting.\\n",
+      int(algo),g_allocation_calls-beforeDense);
+    std::abort();
+  }
 }
 int main() {
   static_assert(sizeof(calibfit::Storage)<2048,
