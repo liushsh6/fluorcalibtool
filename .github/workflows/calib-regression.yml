@@ -1,0 +1,40 @@
+name: Calibration regression (portable core)
+on:
+  pull_request:
+    paths:
+      - 'src/database/calibfit/**'
+      - 'tests/**'
+      - 'cmake/Dependencies.cmake'
+      - 'src/CMakeLists.txt'
+      - 'vcpkg.json'
+      - '.github/workflows/calib-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-core:
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile dependency-free numerical tests
+        run: ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Werror tests/portable/CalibPortableCoreTest.cpp -o /tmp/portable-calib-test
+      - name: Run portable numerical tests
+        run: /tmp/portable-calib-test
+  model-regression:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and Protobuf for standalone regression tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qtbase5-dev protobuf-compiler libprotobuf-dev
+      - name: Configure model-only tests without vcpkg or Eigen
+        run: cmake -S tests/standalone -B build/calib-standalone -DCMAKE_BUILD_TYPE=Debug
+      - name: Build model-only tests
+        run: cmake --build build/calib-standalone -j 2
+      - name: Run characterization and adversarial tests
+        run: ctest --test-dir build/calib-standalone --output-on-failure
