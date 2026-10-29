@@ -1,4 +1,5 @@
 #include "database/calibfit/iface/ModelAdapters.hpp"
+#include "database/calibfit/codec/FitResultCodec.hpp"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -104,10 +105,15 @@ void testAllThirteenModelVectors() {
     const auto proto=goldenFixture(id);
     calibfit::McuModelAdapter adapter;
     assert(adapter.createFromProto(proto));
+    calibfit::core::FitResult independent;
+    assert(calibfit::codec::decode_fit_result(proto,independent));
+    assert(independent.valid());
     for (double x : {10.,25.,50.,75.,100.}) {
       const double expected=goldenResponse(id,x);
       const double actual=adapter.forward(x);
       assert(std::isfinite(actual));
+      assert(std::abs(actual-independent.forward(x)) <
+             0.0001*std::max(1.,std::abs(actual)));
       assert(std::abs(actual-expected) <
              0.0001*std::max(1.,std::abs(expected)));
       const double recovered=adapter.inverse(expected);

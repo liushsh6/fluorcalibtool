@@ -4,6 +4,7 @@
 #include <limits>
 #include <vector>
 #include "database/calibfit/iface/ModelAdapters.hpp"
+#include "database/calibfit/codec/FitResultCodec.hpp"
 
 // Synthetic reference curves are independent of the implementation under test.
 // No fixture invokes model.forward() to generate its fitting observations.
@@ -79,10 +80,20 @@ private slots:
      qInfo() << "FITTING BASELINE REJECTED" << algo;
      QFAIL("synthetic reference curve was not fitted");
    }
+   fluor::Fitting wire;
+   QVERIFY(fit.toProto(wire));
+   calibfit::core::FitResult independent;
+   QVERIFY(calibfit::codec::decode_fit_result(wire,independent));
+   QCOMPARE(int(independent.algo()),algo);
+   QVERIFY(independent.valid());
    double mse=0., yScale=0.;
    for (size_t i=0;i<x.size();++i) {
      const double pred=fit.forward(x[i]);
      QVERIFY(std::isfinite(pred));
+     const double v=independent.forward(x[i]);
+     QVERIFY(std::isfinite(v));
+     QVERIFY2(std::abs(v-pred) < 1e-5*std::max(1.,std::abs(pred)),
+              "immutable parameter evaluation differs from legacy model");
      mse+=std::pow(pred-y[i],2.);
      yScale=std::max(yScale,std::abs(y[i]));
    }

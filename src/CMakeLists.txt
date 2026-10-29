@@ -204,6 +204,8 @@ set(HDRS
     widgets/widget/SubItemWgt.h
 
     database/calibfit/core/Domain.hpp
+    database/calibfit/core/FitResult.hpp
+    database/calibfit/codec/FitResultCodec.hpp
     database/calibfit/core/Validation.hpp
     database/calibfit/core/Metrics.hpp
     database/calibfit/solvers/Inverse.hpp
