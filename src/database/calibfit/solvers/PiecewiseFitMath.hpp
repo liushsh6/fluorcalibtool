@@ -233,7 +233,7 @@ inline bool monotone_polynomial(double b,double c,double d,double width,double &
       upper=std::max(upper,slope);
     }
   }
-  if(!std::isfinite(lower)||!std::isfinite(upper)||lower<=0 && upper>=0)
+  if(!std::isfinite(lower)||!std::isfinite(upper)||(lower<=0 && upper>=0))
     return false;
   const double sign=(lower>0?1.0:-1.0);
   if(direction && direction!=sign)return false;
