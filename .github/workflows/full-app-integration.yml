@@ -15,7 +15,8 @@ permissions:
   contents: read
 concurrency:
   group: full-app-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve expensive vcpkg builds when calibration test commits arrive.
+  cancel-in-progress: false
 env:
   VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
   SCCACHE_GHA_ENABLED: "true"

@@ -1,0 +1,44 @@
+name: PC and nanopb wire byte parity
+on:
+  pull_request:
+    paths:
+      - 'src/database/calibfit/**'
+      - 'tests/codec/**'
+      - '.github/workflows/calib-wire-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wire-parity:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install protobuf toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends protobuf-compiler libprotobuf-dev python3-protobuf
+      - name: Checkout pinned nanopb
+        run: git clone --depth 1 --branch nanopb-0.4.9.1 https://github.com/nanopb/nanopb.git /tmp/nanopb
+      - name: Generate nanopb messages with checked-in options
+        run: |
+          mkdir -p build/wire-generated
+          cd src/database/calibfit/proto
+          python3 /tmp/nanopb/generator/nanopb_generator.py -D "$GITHUB_WORKSPACE/build/wire-generated" fitting.proto
+      - name: Compile native Google Protobuf codec
+        run: |
+          cmake -S tests/codec -B build/wire-pc -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/wire-pc -j 2
+      - name: Compile nanopb codec independently
+        run: |
+          cmake -S tests/codec -B build/wire-mcu -DCMAKE_BUILD_TYPE=Release \
+            -DCALIB_USE_NANOPB=ON -DNANOPB_ROOT=/tmp/nanopb \
+            -DNANOPB_GENERATED="$GITHUB_WORKSPACE/build/wire-generated"
+          cmake --build build/wire-mcu -j 2
+      - name: Byte-compare 104 PC and nanopb encoded models
+        run: |
+          build/wire-pc/CalibWireFingerprint > /tmp/wire-pc.txt
+          build/wire-mcu/CalibWireFingerprint > /tmp/wire-mcu.txt
+          test "$(wc -l < /tmp/wire-pc.txt)" -eq 104
+          test "$(wc -l < /tmp/wire-mcu.txt)" -eq 104
+          diff -u /tmp/wire-pc.txt /tmp/wire-mcu.txt
