@@ -74,7 +74,8 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
   for(std::size_t i=0;i<x.size();++i)y[i]=expected(algo,x[i]);
   const std::size_t before=g_allocation_calls;
   assert(model.fit(x.data(),y.data(),x.size()));
-  if(algo==FittingAlgo::Logist4P || algo==FittingAlgo::Logist5P) {
+  if(algo==FittingAlgo::Logist4P || algo==FittingAlgo::Logist5P ||
+     algo==FittingAlgo::Exp5P) {
     if(g_allocation_calls!=before) {
       std::fprintf(stderr,
         "Nonlinear model %d allocated %zu times while fitting.\\n",
