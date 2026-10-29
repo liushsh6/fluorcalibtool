@@ -72,5 +72,61 @@ int main() {
       std::printf("\n");
     }
   }
+
+  // Deterministic broader characterization: 13 models x 48 scenarios.
+  // Use valid, finite sample points; all failure states and coefficients
+  // must remain equal to the original implementation, not just pass an RMSE.
+  std::uint32_t state=0x50c43a91u;
+  const auto random32=[&state]() -> std::uint32_t {
+    state ^= state<<13;
+    state ^= state>>17;
+    state ^= state<<5;
+    return state;
+  };
+  for(int type=1;type<=13;++type) {
+    const auto algo=static_cast<FittingAlgo>(type);
+    for(int trial=0;trial<48;++trial) {
+      const std::size_t n=5+(random32()%12);  // 5..16 valid points.
+      const double step=(.25+double(random32()%100u)/45.)/
+                        (trial%9==0?8.:1.);
+      std::array<double,16> xs{},ys{};
+      for(std::size_t i=0;i<n;++i) {
+        xs[i]=(i+1)*step;
+        const double ideal=reference(algo,xs[i]);
+        const double ripple=double(int(random32()%19u)-9);
+        const double noise=(trial%5==0?.0001:
+                            trial%5==1?.001:
+                            trial%5==2?.01:
+                            trial%5==3?.003:.0);
+        ys[i]=ideal*(1.+noise*ripple/9.);
+        if(trial%7==0) ys[i]+=noise*ripple;
+        if(trial%11==0) ys[i]=ideal;  // Include exact synthetic curve.
+      }
+      std::unique_ptr<ICalibModel> m;
+      if(!ModelFactory::create_unique(m,algo)) return 6;
+      m->set_linear_domain(xs[0],xs[n-1]);
+      if(type>=11) {
+        const double cuts[]{xs[n/3],xs[2*n/3]};
+        if(!m->configure_breakpoints(cuts,2)) return 7;
+      }
+      const unsigned degree=type==13?2u+unsigned(trial%4):2u;
+      if(!m->configure_polynomial_degree(degree)) return 8;
+      const bool success=m->fit(xs.data(),ys.data(),n);
+      std::printf("stress=%d/%d n=%zu fit=%d",type,trial,n,int(success));
+      if(success) {
+        std::array<std::uint8_t,4096> out{};
+        std::size_t len=0;
+        if(!m->serialize(out.data(),out.size(),&len) || len>out.size())
+          return 9;
+        std::printf(" params=");
+        for(std::size_t i=0;i<len;++i)
+          std::printf("%02x",unsigned(out[i]));
+        std::printf(" values=");
+        for(std::size_t i=0;i<n;++i)
+          std::printf("%a;",m->forward(xs[i]));
+      }
+      std::printf("\n");
+    }
+  }
   return 0;
 }

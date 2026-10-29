@@ -34,9 +34,9 @@ jobs:
         run: |
           cmake --build build/calib-before -j 2
           cmake --build build/calib-after -j 2
-      - name: Compare 65 fitting fingerprints bit-for-bit
+      - name: Compare 689 fitting fingerprints bit-for-bit
         run: |
           build/calib-before/CalibFingerprint > /tmp/calib-before.txt
           build/calib-after/CalibFingerprint > /tmp/calib-after.txt
-          test "$(wc -l < /tmp/calib-before.txt)" -eq 65
+          test "$(wc -l < /tmp/calib-before.txt)" -eq 689
           diff -u /tmp/calib-before.txt /tmp/calib-after.txt
