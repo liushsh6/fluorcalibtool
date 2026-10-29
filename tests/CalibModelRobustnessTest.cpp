@@ -43,6 +43,8 @@ private slots:
   void inferEffectiveDomainWhenNotExplicit();
   void rejectCorruptedModelBytes();
   void rejectMalformedCoefficientStructures();
+  void rejectNonfiniteScalarProtobufCoefficients();
+  void rejectNonfiniteModelDomains();
 };
 
 void CalibModelRobustnessTest::allModelsRejectUnusableSamples() {
@@ -248,6 +250,110 @@ void CalibModelRobustnessTest::rejectMalformedCoefficientStructures() {
   QVERIFY(!model.createFromProto(data));
   data.set_linemax(std::numeric_limits<float>::infinity());
   QVERIFY(!model.createFromProto(data));
+}
+
+
+void CalibModelRobustnessTest::rejectNonfiniteScalarProtobufCoefficients() {
+  const std::array<const char*,10> fieldNames{{
+    "linear","log","exp","power","hill","logist3p",
+    "logist4p","logist5p","exp5p","mmf"
+  }};
+  for (int algo=1;algo<=10;++algo) {
+    fluor::Fitting original;
+    original.set_method(algo);
+    original.set_linemin(1.f);
+    original.set_linemax(100.f);
+    const auto* field=original.GetDescriptor()->FindFieldByName(
+        fieldNames[size_t(algo-1)]);
+    QVERIFY(field && field->cpp_type()==google::protobuf::FieldDescriptor::CPPTYPE_MESSAGE);
+    auto* params=original.GetReflection()->MutableMessage(&original,field);
+    const auto* desc=params->GetDescriptor();
+    const auto* reflect=params->GetReflection();
+    for (int f=0;f<desc->field_count();++f) {
+      const auto* coeff=desc->field(f);
+      QCOMPARE(int(coeff->cpp_type()),
+               int(google::protobuf::FieldDescriptor::CPPTYPE_FLOAT));
+      reflect->SetFloat(params,coeff,1.f);
+    }
+    PcModelAdapter model;
+    QVERIFY2(model.createFromProto(original),"valid coefficients must decode");
+    const double previous=model.forward(10.);
+    QVERIFY(std::isfinite(previous));
+
+    for (int f=0;f<desc->field_count();++f) {
+      const auto* coeff=desc->field(f);
+      for (float invalid : {
+          std::numeric_limits<float>::quiet_NaN(),
+          std::numeric_limits<float>::infinity(),
+          -std::numeric_limits<float>::infinity()}) {
+        auto damaged=original;
+        auto* mutableParams=damaged.GetReflection()->MutableMessage(&damaged,field);
+        mutableParams->GetReflection()->SetFloat(mutableParams,coeff,invalid);
+        QVERIFY2(!model.createFromProto(damaged),
+                 "nonfinite scalar coefficient must not be accepted");
+        QCOMPARE(model.forward(10.),previous);
+      }
+    }
+  }
+}
+
+void CalibModelRobustnessTest::rejectNonfiniteModelDomains() {
+  const float nan=std::numeric_limits<float>::quiet_NaN();
+  const float inf=std::numeric_limits<float>::infinity();
+  for (int method=1;method<=13;++method) {
+    fluor::Fitting fitting;
+    fitting.set_method(method);
+    fitting.set_linemin(1.f);
+    fitting.set_linemax(100.f);
+    const std::array<const char*,13> tags{{
+      "linear","log","exp","power","hill","logist3p",
+      "logist4p","logist5p","exp5p","mmf",
+      "spline","multiline","poly"
+    }};
+    const auto* field=fitting.GetDescriptor()->FindFieldByName(
+      tags[size_t(method-1)]);
+    QVERIFY(field);
+    auto* params=fitting.GetReflection()->MutableMessage(&fitting,field);
+    if (method<=10) {
+      const auto* desc=params->GetDescriptor();
+      for (int i=0;i<desc->field_count();++i)
+        params->GetReflection()->SetFloat(params,desc->field(i),1.f);
+    } else if (method==11) {
+      auto* segment=fitting.mutable_spline()->add_segs();
+      segment->set_x0(1.f);
+      segment->set_b(1.f);
+    } else if (method==12) {
+      auto* segment=fitting.mutable_multiline()->add_segs();
+      segment->set_x0(1.f);
+      segment->set_k(1.f);
+    } else {
+      auto* poly=fitting.mutable_poly();
+      poly->set_degree(2);
+      auto* segment=poly->add_segs();
+      segment->set_x0(1.f);
+      segment->add_coeffs(1.f);
+      segment->add_coeffs(1.f);
+      segment->add_coeffs(0.f);
+    }
+    PcModelAdapter model;
+    QVERIFY2(model.createFromProto(fitting),"valid model domain fixture");
+    const double previous=model.forward(10.);
+    QVERIFY(std::isfinite(previous));
+    for (float bad : {nan,inf,-inf}) {
+      auto damaged=fitting;
+      damaged.set_linemin(bad);
+      QVERIFY(!model.createFromProto(damaged));
+      QCOMPARE(model.forward(10.),previous);
+      damaged=fitting;
+      damaged.set_linemax(bad);
+      QVERIFY(!model.createFromProto(damaged));
+      QCOMPARE(model.forward(10.),previous);
+    }
+    auto reversed=fitting;
+    reversed.set_linemin(101.f);
+    QVERIFY(!model.createFromProto(reversed));
+    QCOMPARE(model.forward(10.),previous);
+  }
 }
 
 QTEST_GUILESS_MAIN(CalibModelRobustnessTest)
