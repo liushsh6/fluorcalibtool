@@ -43,3 +43,14 @@ Additional executable: CalibModelRobustnessTest.
   the same golden vectors. A single successful desktop build is not enough.
 - Compare new and old coefficients and forward/inverse outputs on approved
   reference vectors; intentional behavior changes must be explicitly listed.
+
+## Added fitted-model and portability matrix (2026-10-29)
+
+- 13 independently generated curves are passed through real `fit()`,
+  with model-specific relative RMSE thresholds.
+- 64 deterministic adversarial inputs per model (832 total; seed
+  `0x3b4192f1`) cover 2..16 points, duplicates, invalid samples,
+  noisy/negative responses and manual segment knots.
+- PC and MCU test 13-model `FitResult` decoding, re-encoding and parity
+  with existing model forward calculations.
+- GCC/Clang, model tests, ASan/UBSan and nanopb no-exceptions/no-rtti CI.

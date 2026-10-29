@@ -1,59 +1,58 @@
 # Calibration engine: architecture and acceptance gates
 
-This is an incremental, behavior-preserving migration. The old numerical
-formulas are deliberately not replaced merely to achieve a tidier tree.
+This draft keeps the original 13 numerical regression implementations while
+making model results independent of their transport. Numerical refactoring
+must stay gated by regression tests.
 
-## Current layout
+## Current layers
 
-- `core/Domain.hpp`, `core/Validation.hpp`, `core/Metrics.hpp`: independent
-  of Qt, Protobuf, Eigen and dynamic allocation.
-- `solvers/Inverse.hpp`: direction-aware bounded inverse. `solvers/PiecewiseFitMath.hpp`:
-  fixed-size segmented numerical primitives; arithmetic remains unchanged.
-- `models/`: 13 existing mathematical model implementations.
-- `codec/PbAdapters.hpp`, `codec/ModelAdapters.hpp`: Google Protobuf and
-  nanopb adapters, with old paths kept as forwarding headers.
-- `iface/ICalibModel.hpp`, `ModelCRTP.hpp`, `ModelFactory.hpp`: common runtime
-  interface, factory and code shared between platforms.
-- `legacy/`: existing regression and nonlinear solvers. No Eigen dependency.
+- `core/`: Domain, Validation, Metrics, and read-only fixed-capacity
+  `FitResult` (pure C++ without Qt, Eigen, protobuf or heap allocation).
+- `solvers/`: monotone bisection and fixed-size piecewise mathematics.
+- `models/`: original numerical regression implementations, still internally
+  coupled to protobuf-generated coefficient types.
+- `codec/`: PC protobuf and MCU nanopb adapters; `FitResultCodec` can
+  decode/encode all 13 model families into/from the common result type.
+- `iface/`: model factory and runtime API; `ICalibModel.hpp` no longer
+  includes the generated fitting protobuf or legacy solver header.
+- `legacy/`: existing linear and nonlinear solvers retained.
 
-## Invariants being enforced
+Both PC and MCU expose `adapter.result(FitResult&)` for read-only numeric
+snapshots. Fitting still runs the existing implementations; it has NOT yet
+been converted to a transport-free model-parameter engine.
 
-1. Inputs with non-finite values or unsupported point counts fail; no silent
-   discard of calibration points.
-2. A failed PC fit does not alter a usable previous fitted model.
-3. Domain selection has one source: explicit user setting if present,
-   otherwise the current input concentration span.
-4. Inverse computation must work on both increasing and decreasing curves.
-5. Model/Protobuf algorithm tags must agree; decode failure must not expose
-   partially constructed model state.
-6. MCU model construction/destruction requires no heap and must invoke
-   the derived destructor before reusing static aligned storage.
-7. PC Google Protobuf and MCU nanopb encode the same parameter schema, using
-   explicit field capacities for MCU repeated fields.
+## Validated behavior
 
-## Implemented verification
+- Failed PC fit preserves the previous complete model.
+- Failed MCU replacement invalidates the old single-slot model.
+- Method/oneof and segment structure validation rejects malformed messages.
+- Explicit domain wins over input-based domain; inverse respects decreasing
+  and increasing response curves.
+- No `Eigen3::Eigen` in build dependencies, and no project-owned Eigen usage.
 
-- `CalibModelRangeTest`: existing calibrated forward/inverse, segmented,
-  sorting, polynomial degree and limit tests.
-- `CalibModelRobustnessTest`: invalid inputs for all 13 models, failed-state
-  atomicity, descending segment inversion, knots, codec and domain tests.
-- `CalibPortableCoreTest`: GCC/Clang portable numeric helpers.
-- `McuCalibModelTest`: nanopb generation, all 13 golden forward/inverse
-  vectors, serialization, non-owning model view and repeated placement-new.
-- `.github/workflows/calib-regression.yml`: no vcpkg or Eigen required.
+## Test gates
 
-## Outstanding before a complete algorithm-layer rewrite
+- `CalibModelRangeTest`: previous fitting and inverse reference tests.
+- `CalibModelRobustnessTest`: malformed bytes, invalid points, breakpoints,
+  failed-state invariants and domain cases.
+- `CalibModelFitMatrixTest`: actual fitting against all 13 independently
+  generated mathematical curves; bounded RMSE and typed-result parity.
+- Seeded 832-case (13 x 64) adversarial fit matrix.
+- `CalibPortableCoreTest`: pure C++ GCC/Clang tests.
+- `McuCalibModelTest`: 13 reference vectors, nanopb generation and
+  round-trip, repeated construction and invalid parameter handling.
+- CI includes sanitizers (ASan/UBSan), strict nanopb compilation with
+  -O2/-fno-exceptions/-fno-rtti, a 4 KiB adapter-object bound and
+  project-owned Eigen source/dependency audit.
 
-- Move each mathematical model's stored coefficients out of generated
-  Protobuf types into independent, typed C++ parameters and an immutable
-  `FitResult`. The current CRTP/model parameter coupling remains.
-- Extract and consolidate model-specific nonlinear optimizers into a
-  shared solver without changing their public numerical behavior.
-- Characterize actual fitting (not only evaluation) for every nonlinear
-  model with approved real-data vectors, convergence diagnostics and
-  ill-conditioned cases; compare coefficients and outputs before/after.
-- Add property-based/fuzz/serialization corruption tests and sanitizer jobs.
-- Run the complete Qt application CTest and package workflow on every
-  supported platform, and real MCU toolchain/stack-budget validation.
+## Outstanding — keep this PR a draft
 
-This branch is an unmerged draft until those outstanding items are resolved.
+1. Remove protobuf-generated coefficient types from all model internals;
+   retire redundant CRTP/adapter layers once the pure model is authoritative.
+2. Compare optimizer coefficients and convergence on real historical
+   calibration datasets before consolidating the nonlinear solvers.
+3. Long-duration fuzzing, actual MCU compiler/stack/heap profiling,
+   and PC/MCU byte-format parity.
+4. Full Qt application CTest/build/package on Linux, Windows and macOS.
+
+Green model-only CI does not establish completion of the full project.
