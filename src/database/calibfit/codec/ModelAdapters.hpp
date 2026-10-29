@@ -368,6 +368,9 @@ public:
   // 从 nanopb Fitting 读取：取 which_params 对应的 ParamsXxx → 序列化成字节 →
   // model->deserialize(bytes)
   bool createFromProto(const ProtoFitting &pf) {
+    // MCU has only one aligned-storage slot: a failed replacement must not
+    // leave the previous calibration accidentally active.
+    clear_model();
     core::FitResult verified;
     if (!codec::decode_fit_result(pf,verified)) return false;
     const FittingAlgo algo = static_cast<FittingAlgo>(pf.method);
