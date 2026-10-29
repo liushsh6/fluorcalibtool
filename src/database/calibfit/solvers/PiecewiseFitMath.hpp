@@ -214,7 +214,7 @@ inline bool monotone_power_polynomial(const std::array<double,6>& coeff,
     upper=std::max(upper,v);
   }
   if(!std::isfinite(lower)||!std::isfinite(upper) ||
-     (lower<=0 && upper>=0)) return false;
+     ((lower<=0 && upper>=0))) return false;
   const double sign=lower>0 ? 1.0 : -1.0;
   if (direction && direction!=sign) return false;
   direction=sign;

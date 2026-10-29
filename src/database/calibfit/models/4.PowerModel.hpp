@@ -26,7 +26,6 @@ public:
     std::array<double, Limits::max_points> V{}; // ln(y)
     size_t m = 0;
 
-    double xmin = DBL_MAX, xmax = -DBL_MAX;
 
     // The log-log transformation requires every calibrator to be positive.
     // Previously invalid rows were silently omitted from the regression.
