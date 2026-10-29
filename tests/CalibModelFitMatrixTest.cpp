@@ -152,6 +152,9 @@ private slots:
    calibfit::core::FitResult recovered;
    QVERIFY(calibfit::codec::decode_fit_result(encoded,recovered));
    QVERIFY(recovered.valid());
+   // Both adapters must retain the established serialized wire format.
+   QCOMPARE(QByteArray::fromStdString(wire.SerializeAsString()),
+            QByteArray::fromStdString(encoded.SerializeAsString()));
    QVERIFY(independent.valid());
    double mse=0., yScale=0.;
    for (size_t i=0;i<x.size();++i) {

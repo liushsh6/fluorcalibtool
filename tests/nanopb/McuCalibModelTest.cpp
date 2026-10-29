@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 static_assert(sizeof(calibfit::McuModelAdapter)<4096,
               "MCU calibration adapter exceeds the 4 KiB object-size budget");
@@ -117,6 +118,14 @@ void testAllThirteenModelVectors() {
     fluor_Fitting newWire{};
     assert(calibfit::codec::encode_fit_result(independent,newWire));
     assert(newWire.which_params==proto.which_params);
+    uint8_t original[calibfit::Limits::max_proto_bytes]{};
+    uint8_t reencoded[calibfit::Limits::max_proto_bytes]{};
+    pb_ostream_t originalStream=pb_ostream_from_buffer(original,sizeof(original));
+    pb_ostream_t reencodedStream=pb_ostream_from_buffer(reencoded,sizeof(reencoded));
+    assert(pb_encode(&originalStream,fluor_Fitting_fields,&proto));
+    assert(pb_encode(&reencodedStream,fluor_Fitting_fields,&newWire));
+    assert(originalStream.bytes_written==reencodedStream.bytes_written);
+    assert(std::memcmp(original,reencoded,originalStream.bytes_written)==0);
     calibfit::core::FitResult recovered;
     assert(calibfit::codec::decode_fit_result(newWire,recovered));
     for (double x : {10.,25.,50.,75.,100.}) {

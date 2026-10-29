@@ -2,10 +2,12 @@
 #include "../../src/database/calibfit/core/Validation.hpp"
 #include "../../src/database/calibfit/core/Metrics.hpp"
 #include "../../src/database/calibfit/core/FitResult.hpp"
+#include "../../src/database/calibfit/core/ModelParameters.hpp"
 #include "../../src/database/calibfit/solvers/Inverse.hpp"
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <type_traits>
 
 int main() {
   using calibfit::core::Domain;
@@ -47,6 +49,10 @@ int main() {
   assert(calibfit::core::deviation_r(xs,ys,4,
       [](double){return -100.;},displayR));
   assert(displayR==0.);
+  static_assert(sizeof(calibfit::core::ParamsPoly)<512,"Polynomial coefficients exceed budget");
+  static_assert(sizeof(calibfit::core::ParamsSplineCubic)<512,"Spline coefficients exceed budget");
+  static_assert(std::is_trivially_copyable<calibfit::core::ParamsLinear>::value,
+                "Coefficient type must not require heap allocation");
   calibfit::core::Parameters params;
   params.scalar_count=2; params.scalars[0]=2.f; params.scalars[1]=3.f;
   calibfit::core::FitResult result;

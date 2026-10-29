@@ -18,11 +18,11 @@ namespace calibfit {
 struct ModelFactory;
 
 
-template <class Derived, calibfit::FittingAlgo AlgoTag, class PbAdapter>
+template <class Derived, calibfit::FittingAlgo AlgoTag, class ParamCodec>
 class ModelCRTP : public ICalibModel {
 public:
   using Self = Derived;
-  using Pb = typename PbAdapter::Pb;
+  using Params = typename ParamCodec::Params;
   friend struct ModelFactory;
 
   calibfit::FittingAlgo algo() const override { return AlgoTag; }
@@ -32,7 +32,7 @@ public:
     if (!core::valid_samples(x,y,n,self->min_points(),self->max_points()))
       return false;
     // Preserve the last complete model when fit fails part-way through.
-    const Pb oldParams = params_;
+    const Params oldParams = params_;
     const double oldLow=m_lowLin, oldHigh=m_highLin;
     bool ok=static_cast<Self *>(this)->do_fit(x,y,n);
     if (ok) {
@@ -63,12 +63,12 @@ public:
   }
 
   bool serialize(uint8_t *buf, size_t cap, size_t *out_len) const override {
-    return PbAdapter::serialize(params_, buf, cap, out_len);
+    return ParamCodec::serialize(params_, buf, cap, out_len);
   }
 
   bool deserialize(const uint8_t *buf, size_t len) override {
-    Pb tmp;
-    if (!PbAdapter::parse(tmp, buf, len))
+    Params tmp{};
+    if (!ParamCodec::parse(tmp, buf, len))
       return false;
     params_ = tmp;
     return true;
@@ -95,14 +95,14 @@ public:
   double domain_high() const override { return m_highLin; }
 
 protected:
-  Pb &params() { return params_; }
-  const Pb &params() const { return params_; }
+  Params &params() { return params_; }
+  const Params &params() const { return params_; }
 
 private:
   double m_lowLin = 0.0;
   double m_highLin = 1.0;
 
-  Pb params_{};
+  Params params_{};
 };
 
 } // namespace calibfit

@@ -69,7 +69,7 @@ template<class W> struct IO {
 };
 #endif
 template<class N,class W,class Converter,class WireIO> struct Adapter {
- using Pb=N;
+ using Params=N;
  static bool serialize(const N& n,uint8_t* b,size_t cap,size_t* len) {
    W w{};return Converter::write(n,w)&&WireIO::serialize(w,b,cap,len);
  }
