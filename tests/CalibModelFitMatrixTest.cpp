@@ -85,12 +85,18 @@ private slots:
    calibfit::core::FitResult independent;
    QVERIFY(calibfit::codec::decode_fit_result(wire,independent));
    QCOMPARE(int(independent.algo()),algo);
+   fluor::Fitting encoded;
+   QVERIFY(calibfit::codec::encode_fit_result(independent,encoded));
+   calibfit::core::FitResult recovered;
+   QVERIFY(calibfit::codec::decode_fit_result(encoded,recovered));
+   QVERIFY(recovered.valid());
    QVERIFY(independent.valid());
    double mse=0., yScale=0.;
    for (size_t i=0;i<x.size();++i) {
      const double pred=fit.forward(x[i]);
      QVERIFY(std::isfinite(pred));
      const double v=independent.forward(x[i]);
+     QVERIFY(std::abs(v-recovered.forward(x[i]))<1e-7*std::max(1.,std::abs(v)));
      QVERIFY(std::isfinite(v));
      QVERIFY2(std::abs(v-pred) < 1e-5*std::max(1.,std::abs(pred)),
               "immutable parameter evaluation differs from legacy model");

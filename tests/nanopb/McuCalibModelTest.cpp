@@ -108,10 +108,17 @@ void testAllThirteenModelVectors() {
     calibfit::core::FitResult independent;
     assert(calibfit::codec::decode_fit_result(proto,independent));
     assert(independent.valid());
+    fluor_Fitting newWire{};
+    assert(calibfit::codec::encode_fit_result(independent,newWire));
+    assert(newWire.which_params==proto.which_params);
+    calibfit::core::FitResult recovered;
+    assert(calibfit::codec::decode_fit_result(newWire,recovered));
     for (double x : {10.,25.,50.,75.,100.}) {
       const double expected=goldenResponse(id,x);
       const double actual=adapter.forward(x);
       assert(std::isfinite(actual));
+      assert(std::abs(recovered.forward(x)-independent.forward(x)) <
+             0.0001*std::max(1.,std::abs(actual)));
       assert(std::abs(actual-independent.forward(x)) <
              0.0001*std::max(1.,std::abs(actual)));
       assert(std::abs(actual-expected) <

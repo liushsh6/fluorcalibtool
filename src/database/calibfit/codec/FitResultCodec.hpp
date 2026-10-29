@@ -177,6 +177,164 @@ inline bool decode_fit_result(const WireFitting& fitting,
       data,output);
 }
 
+#if defined(PB_PROTO_HEADER_VERSION)
+#define FR_RESET(f) ((f)=fluor_Fitting{})
+#define FR_WRITE_METHOD(f,v) ((f).method=(v))
+#define FR_WRITE_LOW(f,v) ((f).lineMin=(v))
+#define FR_WRITE_HIGH(f,v) ((f).lineMax=(v))
+#define FR_MUTABLE(f,n) ((f).params.n)
+#define FR_ENABLE(f,n) ((f).which_params=fluor_Fitting_##n##_tag)
+#define FR_SET(p,n,v) ((p).n=(v))
+#define FR_NEW_SEG(p) (&(p).segs[(p).segs_count++])
+#define FR_ADD_COEFF(p,v) ((p).coeffs[(p).coeffs_count++]=(v))
+#else
+#define FR_RESET(f) ((f).Clear())
+#define FR_WRITE_METHOD(f,v) ((f).set_method(v))
+#define FR_WRITE_LOW(f,v) ((f).set_linemin(v))
+#define FR_WRITE_HIGH(f,v) ((f).set_linemax(v))
+#define FR_MUTABLE(f,n) (*(f).mutable_##n())
+#define FR_ENABLE(f,n) ((void)0)
+#define FR_SET(p,n,v) ((p).set_##n(v))
+#define FR_NEW_SEG(p) ((p).add_segs())
+#define FR_ADD_COEFF(p,v) ((p).add_coeffs(v))
+#endif
+
+// Encode a validated, protobuf-independent result into either generated
+// transport. The result never retains a reference to output or heap storage.
+inline bool encode_fit_result(const core::FitResult& result,
+                              WireFitting& output) {
+  if (!result.valid()) return false;
+  const auto domain=result.domain();
+  const float low=float(domain.low),high=float(domain.high);
+  if (!std::isfinite(low) || !std::isfinite(high) || low>high) return false;
+  const auto& p=result.parameters();
+  FR_RESET(output);
+  FR_WRITE_METHOD(output,int(result.algo()));
+  FR_WRITE_LOW(output,low);
+  FR_WRITE_HIGH(output,high);
+  switch(result.algo()) {
+    case FittingAlgo::Linear: {
+      auto& x=FR_MUTABLE(output,linear);
+      FR_ENABLE(output,linear);
+      FR_SET(x,k,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      break;
+    }
+    case FittingAlgo::Log: {
+      auto& x=FR_MUTABLE(output,log);
+      FR_ENABLE(output,log);
+      FR_SET(x,a,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      break;
+    }
+    case FittingAlgo::Exp: {
+      auto& x=FR_MUTABLE(output,exp);
+      FR_ENABLE(output,exp);
+      FR_SET(x,a,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      break;
+    }
+    case FittingAlgo::Power: {
+      auto& x=FR_MUTABLE(output,power);
+      FR_ENABLE(output,power);
+      FR_SET(x,a,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      break;
+    }
+    case FittingAlgo::Hill: {
+      auto& x=FR_MUTABLE(output,hill);
+      FR_ENABLE(output,hill);
+      FR_SET(x,a,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      FR_SET(x,c,p.scalars[2]);
+      break;
+    }
+    case FittingAlgo::Logist3P: {
+      auto& x=FR_MUTABLE(output,logist3p);
+      FR_ENABLE(output,logist3p);
+      FR_SET(x,a,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      FR_SET(x,c,p.scalars[2]);
+      break;
+    }
+    case FittingAlgo::Logist4P: {
+      auto& x=FR_MUTABLE(output,logist4p);
+      FR_ENABLE(output,logist4p);
+      FR_SET(x,a,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      FR_SET(x,c,p.scalars[2]); FR_SET(x,d,p.scalars[3]);
+      break;
+    }
+    case FittingAlgo::Logist5P: {
+      auto& x=FR_MUTABLE(output,logist5p);
+      FR_ENABLE(output,logist5p);
+      FR_SET(x,k,p.scalars[0]); FR_SET(x,a,p.scalars[1]);
+      FR_SET(x,b,p.scalars[2]); FR_SET(x,c,p.scalars[3]);
+      FR_SET(x,r,p.scalars[4]);
+      break;
+    }
+    case FittingAlgo::Exp5P: {
+      auto& x=FR_MUTABLE(output,exp5p);
+      FR_ENABLE(output,exp5p);
+      FR_SET(x,a,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      FR_SET(x,c,p.scalars[2]); FR_SET(x,d,p.scalars[3]);
+      FR_SET(x,e,p.scalars[4]);
+      break;
+    }
+    case FittingAlgo::MMF: {
+      auto& x=FR_MUTABLE(output,mmf);
+      FR_ENABLE(output,mmf);
+      FR_SET(x,a,p.scalars[0]); FR_SET(x,b,p.scalars[1]);
+      FR_SET(x,c,p.scalars[2]); FR_SET(x,d,p.scalars[3]);
+      break;
+    }
+    case FittingAlgo::MultiLine: {
+      auto& x=FR_MUTABLE(output,multiline);
+      FR_ENABLE(output,multiline);
+      for(unsigned i=0;i<p.segment_count;++i) {
+        const auto& s=p.segments[i];
+        auto* dst=FR_NEW_SEG(x);
+        FR_SET(*dst,x0,s.x0);
+        FR_SET(*dst,k,s.coefficients[0]);
+        FR_SET(*dst,b,s.coefficients[1]);
+      }
+      break;
+    }
+    case FittingAlgo::SplineCubic: {
+      auto& x=FR_MUTABLE(output,spline);
+      FR_ENABLE(output,spline);
+      for(unsigned i=0;i<p.segment_count;++i) {
+        const auto& s=p.segments[i];
+        auto* dst=FR_NEW_SEG(x);
+        FR_SET(*dst,x0,s.x0);
+        FR_SET(*dst,c,s.coefficients[0]);
+        FR_SET(*dst,b,s.coefficients[1]);
+        FR_SET(*dst,a,s.coefficients[2]);
+        FR_SET(*dst,d,s.coefficients[3]);
+      }
+      break;
+    }
+    case FittingAlgo::Poly: {
+      auto& x=FR_MUTABLE(output,poly);
+      FR_ENABLE(output,poly);
+      FR_SET(x,degree,p.degree);
+      for(unsigned i=0;i<p.segment_count;++i) {
+        const auto& s=p.segments[i];
+        auto* dst=FR_NEW_SEG(x);
+        FR_SET(*dst,x0,s.x0);
+        for(unsigned j=0;j<s.coefficient_count;++j)
+          FR_ADD_COEFF(*dst,s.coefficients[j]);
+      }
+      break;
+    }
+    default: return false;
+  }
+  return true;
+}
+
+#undef FR_RESET
+#undef FR_WRITE_METHOD
+#undef FR_WRITE_LOW
+#undef FR_WRITE_HIGH
+#undef FR_MUTABLE
+#undef FR_ENABLE
+#undef FR_SET
+#undef FR_NEW_SEG
+#undef FR_ADD_COEFF
+
 } // namespace codec
 } // namespace calibfit
 

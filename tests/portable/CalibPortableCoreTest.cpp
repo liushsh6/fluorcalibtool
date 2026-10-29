@@ -1,6 +1,7 @@
 #include "../../src/database/calibfit/core/Domain.hpp"
 #include "../../src/database/calibfit/core/Validation.hpp"
 #include "../../src/database/calibfit/core/Metrics.hpp"
+#include "../../src/database/calibfit/core/FitResult.hpp"
 #include "../../src/database/calibfit/solvers/Inverse.hpp"
 #include <cassert>
 #include <cmath>
@@ -46,5 +47,19 @@ int main() {
   assert(calibfit::core::deviation_r(xs,ys,4,
       [](double){return -100.;},displayR));
   assert(displayR==0.);
+  calibfit::core::Parameters params;
+  params.scalar_count=2; params.scalars[0]=2.f; params.scalars[1]=3.f;
+  calibfit::core::FitResult result;
+  assert(calibfit::core::FitResult::from_parameters(
+      calibfit::FittingAlgo::Linear,Domain{0,100},params,result));
+  assert(result.valid());
+  assert(result.forward(5.)==13.);
+  assert(std::abs(result.inverse_monotone(13.)-5.)<1e-8);
+  const auto previous=result.forward(5.);
+  params.scalars[0]=std::numeric_limits<float>::quiet_NaN();
+  assert(!calibfit::core::FitResult::from_parameters(
+      calibfit::FittingAlgo::Linear,Domain{0,100},params,result));
+  assert(result.forward(5.)==previous);
+  static_assert(sizeof(calibfit::core::FitResult)<768,"MCU value snapshot too large");
   return 0;
 }
