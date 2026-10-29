@@ -1,0 +1,45 @@
+# Calibration fitting regression matrix
+
+Baseline: commit c861099a069acec1ed4f0665774827c80e307647.
+The baseline test commit precedes any implementation changes.
+
+## Algorithms
+Run every test category against all 13 registered algorithms unless the domain
+is mathematically inapplicable: Linear, Log, Exp, Power, Hill, Logistic3P,
+Logistic4P, Logistic5P, Exp5P, MMF, SplineCubic, MultiLine, Poly.
+
+## Categories
+1. Factory: all supported IDs, invalid IDs, correct method/proto oneof.
+2. Samples: null, zero, one, below minimum, exactly minimum, 16, 17,
+   mismatched x/y, NaN, infinities, repeated and unsorted concentrations.
+3. Domain: negative, zero, strictly positive x; constant responses,
+   increasing/decreasing curves, near-zero gradients, close x-spacing,
+   invalid/exact domain endpoints and out-of-range extrapolation.
+4. Fit: golden synthetic reference, noisy and degenerate data,
+   monotonicity, rank deficiency, known non-convergence, stable parameters,
+   failure atomicity and no state leakage.
+5. Segments: 1/2/12 segments, knots at calibrators, duplicate/reversed/
+   out-of-range/non-calibrator knots, C0/C1/C2 continuity as applicable,
+   polynomial degrees 2/3/4/5, underdetermined fits.
+6. Evaluation: forward/inverse reference values, descending directions,
+   endpoints, clamping, NaN and unique inverse handling.
+7. Codec: Protobuf PC/nanopb MCU, round-trip precision, invalid/truncated/
+   oversized/corrupted bytes, wrong method/oneof, float rounding,
+   capacity bounds, and failure atomicity.
+8. Portability: no Eigen requirement, no heap allocation on MCU model
+   creation/evaluation, fixed-memory limits, consistent wire schema,
+   PC/MCU golden vector parity.
+9. UI: previews match fitted results, manual segment changes, saved knots,
+   invalid configuration status and formatting.
+
+Existing coverage: tests/CalibModelRangeTest.cpp, SegmentConfigDlgTest.cpp.
+Additional executable: CalibModelRobustnessTest.
+
+## Gate
+- Existing tests and new regression cases must pass on the baseline when
+  intended as characterization; new safety invariants may be red initially,
+  and must be green before the refactor is considered complete.
+- Run CTest on Linux/Windows/macOS and run MCU nanopb parity tests against
+  the same golden vectors. A single successful desktop build is not enough.
+- Compare new and old coefficients and forward/inverse outputs on approved
+  reference vectors; intentional behavior changes must be explicitly listed.

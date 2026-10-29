@@ -69,6 +69,24 @@ if(MSVC)
 endif()
 add_test(NAME CalibModelRangeTest COMMAND CalibModelRangeTest)
 
+# Independent regression suite: numeric edge cases and model/codec invariants.
+add_executable(CalibModelRobustnessTest
+    CalibModelRobustnessTest.cpp
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/AlgUtil.cpp"
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Matrix.cpp"
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Scale.cpp"
+    ${CALIB_TEST_PROTO_SRCS} ${CALIB_TEST_PROTO_HDRS}
+)
+set_target_properties(CalibModelRobustnessTest PROPERTIES AUTOMOC ON)
+target_compile_features(CalibModelRobustnessTest PRIVATE cxx_std_17)
+target_link_libraries(CalibModelRobustnessTest PRIVATE Qt5::Core Qt5::Test protobuf::libprotobuf)
+target_include_directories(CalibModelRobustnessTest PRIVATE
+    "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_BINARY_DIR}")
+if(MSVC)
+    target_compile_options(CalibModelRobustnessTest PRIVATE /utf-8)
+endif()
+add_test(NAME CalibModelRobustnessTest COMMAND CalibModelRobustnessTest)
+
 add_executable(PeakFormulaTest
     PeakFormulaTest.cpp
     "${PROJECT_SOURCE_DIR}/src/public/widgets/FormulaCfgWgt.cpp"

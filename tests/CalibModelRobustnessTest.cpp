@@ -1,0 +1,195 @@
+#include <QtTest>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <vector>
+#include "database/calibfit/iface/ModelAdapters.hpp"
+
+using calibfit::FittingAlgo;
+using calibfit::PcModelAdapter;
+
+namespace {
+constexpr double kTol = 0.02;
+const std::vector<double> kX{0., 10., 25., 50., 100., 200.};
+std::vector<double> linearResponse(bool descending) {
+  std::vector<double> y;
+  for (double x : kX) y.push_back(descending ? 405. - 2.*x : 5. + 2.*x);
+  return y;
+}
+const std::array<FittingAlgo, 13> kAll{{
+    FittingAlgo::Linear, FittingAlgo::Log, FittingAlgo::Exp,
+    FittingAlgo::Power, FittingAlgo::Hill, FittingAlgo::Logist3P,
+    FittingAlgo::Logist4P, FittingAlgo::Logist5P, FittingAlgo::Exp5P,
+    FittingAlgo::MMF, FittingAlgo::SplineCubic, FittingAlgo::MultiLine,
+    FittingAlgo::Poly
+}};
+}
+
+class CalibModelRobustnessTest final : public QObject {
+  Q_OBJECT
+private slots:
+  void allModelsRejectUnusableSamples();
+  void allModelsRejectOverLimitPoints();
+  void rejectInvalidModelIdentifiers();
+  void rejectMismatchedProtobufOneof();
+  void failedCreateDoesNotExposeModel();
+  void invalidUpdatePreservesLastGoodResult();
+  void descendingPiecewiseRoundTrip();
+  void rejectImpossiblePiecewiseInputs();
+  void piecewiseCodecRoundTrip();
+  void edgeCasesForLinearRegression();
+  void rejectCorruptedModelBytes();
+};
+
+void CalibModelRobustnessTest::allModelsRejectUnusableSamples() {
+  const double inf = std::numeric_limits<double>::infinity();
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  for (auto algo : kAll) {
+    std::unique_ptr<calibfit::ICalibModel> m;
+    QVERIFY(calibfit::ModelFactory::create_unique(m, algo));
+    const double x[]{0,1,2,3,4,5,6,7};
+    const double y[]{1,2,3,4,5,6,7,8};
+    const double withNan[]{0,1,2,nan,4,5,6,7};
+    const double withInf[]{1,2,3,4,inf,6,7,8};
+    QVERIFY(!m->fit(nullptr, y, 8));
+    QVERIFY(!m->fit(x, nullptr, 8));
+    QVERIFY(!m->fit(x, y, 0));
+    QVERIFY(!m->fit(x, y, 1));
+    QVERIFY(!m->fit(withNan, y, 8));
+    QVERIFY(!m->fit(x, withInf, 8));
+  }
+}
+
+void CalibModelRobustnessTest::allModelsRejectOverLimitPoints() {
+  double x[17]{}, y[17]{};
+  for (int i=0;i<17;++i) { x[i]=double(i+1); y[i]=2*x[i]+3; }
+  for (auto algo : kAll) {
+    std::unique_ptr<calibfit::ICalibModel> m;
+    QVERIFY(calibfit::ModelFactory::create_unique(m,algo));
+    QVERIFY(!m->fit(x,y,17));
+  }
+}
+
+void CalibModelRobustnessTest::rejectInvalidModelIdentifiers() {
+  std::unique_ptr<calibfit::ICalibModel> m;
+  QVERIFY(!calibfit::ModelFactory::create_unique(m,static_cast<FittingAlgo>(0)));
+  QVERIFY(!m);
+  QVERIFY(!calibfit::ModelFactory::create_unique(m,static_cast<FittingAlgo>(255)));
+  QVERIFY(!m);
+}
+
+void CalibModelRobustnessTest::rejectMismatchedProtobufOneof() {
+  fluor::Fitting p;
+  p.set_method(static_cast<int>(FittingAlgo::Log));
+  p.set_linemin(1); p.set_linemax(100);
+  p.mutable_linear()->set_k(2);
+  p.mutable_linear()->set_b(3);
+  PcModelAdapter model;
+  QVERIFY2(!model.createFromProto(p), "method and oneof params must agree");
+  QVERIFY(std::isnan(model.forward(2.)));
+}
+
+void CalibModelRobustnessTest::failedCreateDoesNotExposeModel() {
+  PcModelAdapter model;
+  QVERIFY(!model.create(FittingAlgo::Linear, {0x80}));
+  QVERIFY2(std::isnan(model.forward(10.)), "failed deserialization must leave no active model");
+  fluor::Fitting p; p.set_method(static_cast<int>(FittingAlgo::Linear));
+  QVERIFY(!model.createFromProto(p)); // missing params
+  QVERIFY(std::isnan(model.forward(10.)));
+}
+
+void CalibModelRobustnessTest::invalidUpdatePreservesLastGoodResult() {
+  PcModelAdapter m;
+  m.setDomain(0.,200.);
+  QVERIFY(m.fit(FittingAlgo::Linear,kX,linearResponse(false)));
+  const double before = m.forward(75.);
+  QVERIFY(std::isfinite(before));
+  auto invalid=linearResponse(false);
+  invalid[2]=std::numeric_limits<double>::quiet_NaN();
+  QVERIFY(!m.fit(FittingAlgo::Linear,kX,invalid));
+  QCOMPARE(m.forward(75.),before);
+  std::vector<uint8_t> bytes;
+  QVERIFY(m.serialize(bytes));
+  QVERIFY(!bytes.empty());
+  QVERIFY(!m.deserialize({0x80}));
+  QCOMPARE(m.forward(75.),before);
+}
+
+void CalibModelRobustnessTest::descendingPiecewiseRoundTrip() {
+  for (auto algo : {FittingAlgo::MultiLine,FittingAlgo::Poly,FittingAlgo::SplineCubic}) {
+    for (bool descending : {false,true}) {
+      PcModelAdapter m;
+      m.setDomain(0.,200.);
+      const auto y=linearResponse(descending);
+      QVERIFY2(m.fit(algo,kX,y,{50.},2), "continuous monotone regression should fit");
+      for (double x : {0., 1., 25., 50., 75., 125., 199., 200.}) {
+        const double predicted=m.forward(x);
+        QVERIFY(std::isfinite(predicted));
+        QVERIFY2(std::abs(predicted-(descending?405.-2.*x:5.+2.*x))<kTol,
+                 "piecewise forward result differs from exact linear fixture");
+        const double back=m.inverse(predicted);
+        QVERIFY(std::isfinite(back));
+        QVERIFY2(std::abs(back-x)<kTol, "inverse/forward round-trip failed");
+      }
+      const double low=m.inverse(descending?1000.:-1000.);
+      const double high=m.inverse(descending?-1000.:1000.);
+      QVERIFY(std::abs(low)<kTol);
+      QVERIFY(std::abs(high-200.)<kTol);
+    }
+  }
+}
+
+void CalibModelRobustnessTest::rejectImpossiblePiecewiseInputs() {
+  for (auto algo : {FittingAlgo::MultiLine,FittingAlgo::Poly,FittingAlgo::SplineCubic}) {
+    const auto y=linearResponse(false);
+    PcModelAdapter m; m.setDomain(0,200);
+    QVERIFY(!m.fit(algo,kX,y,{-1.}));
+    QVERIFY(!m.fit(algo,kX,y,{201.}));
+    QVERIFY(!m.fit(algo,kX,y,{25.,25.}));
+    QVERIFY(!m.fit(algo,kX,y,{100.,25.}));
+    QVERIFY(!m.fit(algo,kX,y,{33.})); // manually selected knots must match a calibrator
+    QVERIFY(!m.fit(algo,{0,10,10,50,100,200},y,{50.}));
+    QVERIFY(!m.fit(algo,kX,{5,25,55,12,205,405},{50.}));
+  }
+}
+
+void CalibModelRobustnessTest::piecewiseCodecRoundTrip() {
+  for (auto algo : {FittingAlgo::MultiLine,FittingAlgo::Poly,FittingAlgo::SplineCubic}) {
+    PcModelAdapter a; a.setDomain(0,200);
+    QVERIFY(a.fit(algo,kX,linearResponse(false),{50.},2));
+    std::vector<uint8_t> blob;
+    QVERIFY(a.serialize(blob));
+    QVERIFY(blob.size()<=calibfit::Limits::max_proto_bytes);
+    PcModelAdapter b;
+    QVERIFY(b.create(algo,blob));
+    b.setDomain(0,200);
+    for (double x : {0.,25.,75.,100.,200.}) {
+      QVERIFY(std::abs(a.forward(x)-b.forward(x))<kTol);
+      QVERIFY(std::abs(b.inverse(b.forward(x))-x)<kTol);
+    }
+  }
+}
+
+void CalibModelRobustnessTest::edgeCasesForLinearRegression() {
+  PcModelAdapter m;
+  m.setDomain(0,200);
+  QVERIFY(!m.fit(FittingAlgo::Linear,{1,1,1},{2,3,4}));
+  QVERIFY(!m.fit(FittingAlgo::Linear,{0,1,2},{5,5,5}));
+  QVERIFY(m.fit(FittingAlgo::Linear,{0,1,2,3},{10,8,6,4}));
+  QVERIFY(std::abs(m.inverse(m.forward(1.5))-1.5)<1e-5);
+  QVERIFY(std::abs(m.inverse(100.)-0.)<1e-5);
+  QVERIFY(std::abs(m.inverse(-100.)-200.)<1e-5);
+}
+
+void CalibModelRobustnessTest::rejectCorruptedModelBytes() {
+  for (auto algo : kAll) {
+    PcModelAdapter m;
+    QVERIFY(!m.create(algo,{0xff,0xff}));
+    QVERIFY(std::isnan(m.forward(1.)));
+  }
+}
+
+QTEST_GUILESS_MAIN(CalibModelRobustnessTest)
+#include "CalibModelRobustnessTest.moc"
