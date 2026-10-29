@@ -1,0 +1,79 @@
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <limits>
+#include "database/calibfit/models/1.LinearModel.hpp"
+#include "database/calibfit/models/2.LogModel.hpp"
+#include "database/calibfit/models/3.ExpModel.hpp"
+#include "database/calibfit/models/4.PowerModel.hpp"
+#include "database/calibfit/models/5.HillModel.hpp"
+#include "database/calibfit/models/6.Logist3PModel.hpp"
+#include "database/calibfit/models/7.Logist4PModel.hpp"
+#include "database/calibfit/models/8.Logist5PModel.hpp"
+#include "database/calibfit/models/9.Exp5PModel.hpp"
+#include "database/calibfit/models/10.MMFModel.hpp"
+#include "database/calibfit/models/11.SplineCubicModel.hpp"
+#include "database/calibfit/models/12.MultiLineModel.hpp"
+#include "database/calibfit/models/13.PolyModel.hpp"
+
+using namespace calibfit;
+static constexpr std::array<double,8> x{{1,2,4,8,16,32,64,128}};
+double expected(FittingAlgo a,double v) {
+  const double l=std::log(v),p=std::pow(v,1.2);
+  switch(a) {
+   case FittingAlgo::Linear:return 4+1.2*v;
+   case FittingAlgo::Log:return 3+2*l;
+   case FittingAlgo::Exp:return 2*std::exp(.012*v);
+   case FittingAlgo::Power:return 3*std::pow(v,.6);
+   case FittingAlgo::Hill:return 160*std::pow(v,1.4)/(std::pow(20.,1.4)+std::pow(v,1.4));
+   case FittingAlgo::Logist3P:return 180/(1+5*std::exp(-.045*v));
+   case FittingAlgo::Logist4P:return 4+146/(1+std::pow(v/20,1.5));
+   case FittingAlgo::Logist5P:return 4+150/(1+std::exp(-(-2+l+.01*v)));
+   case FittingAlgo::Exp5P:return 2+1.2*std::exp(.7*l+.02*l*l+.002*l*l*l);
+   case FittingAlgo::MMF:return (500+150*p)/(100+p);
+   case FittingAlgo::SplineCubic:return 3+2*v;
+   case FittingAlgo::MultiLine:return 4+v+.5*std::max(0.,v-8.)+.2*std::max(0.,v-32.);
+   case FittingAlgo::Poly:return 2+.5*v+.001*v*v+
+          .0004*std::pow(std::max(0.,v-8.),2.)+.0002*std::pow(std::max(0.,v-32.),2.);
+  }
+  return std::numeric_limits<double>::quiet_NaN();
+}
+template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented=false) {
+  Model model;
+  model.set_linear_domain(1,128);
+  const double knots[]{8,32};
+  if(segmented) assert(model.configure_breakpoints(knots,2));
+  std::array<double,8> y{};
+  for(std::size_t i=0;i<x.size();++i)y[i]=expected(algo,x[i]);
+  assert(model.fit(x.data(),y.data(),x.size()));
+  double sse=0.,scale=0.;
+  for(std::size_t i=0;i<x.size();++i) {
+    const double actual=model.forward(x[i]);
+    assert(std::isfinite(actual));
+    sse+=std::pow(actual-y[i],2.);
+    scale=std::max(scale,std::abs(y[i]));
+  }
+  const double rel=std::sqrt(sse/double(x.size()))/std::max(1.,scale);
+  if(rel>=tolerance) {
+    std::fprintf(stderr,"Pure model %d failed: RMSE=%g threshold=%g\n",int(algo),rel,tolerance);
+    std::abort();
+  }
+}
+int main() {
+  test<LinearModel>(FittingAlgo::Linear,.0001);
+  test<LogModel>(FittingAlgo::Log,.0001);
+  test<ExpModel>(FittingAlgo::Exp,.0001);
+  test<PowerModel>(FittingAlgo::Power,.0001);
+  test<HillModel>(FittingAlgo::Hill,.04);
+  test<Logist3PModel>(FittingAlgo::Logist3P,.08);
+  test<Logist4PModel>(FittingAlgo::Logist4P,.08);
+  test<Logist5PModel>(FittingAlgo::Logist5P,.12);
+  test<Exp5PModel>(FittingAlgo::Exp5P,.12);
+  test<MMFModel>(FittingAlgo::MMF,.08);
+  test<SplineCubicModel>(FittingAlgo::SplineCubic,.001,true);
+  test<MultiLineModel>(FittingAlgo::MultiLine,.001,true);
+  test<PolyModel>(FittingAlgo::Poly,.001,true);
+  return 0;
+}
