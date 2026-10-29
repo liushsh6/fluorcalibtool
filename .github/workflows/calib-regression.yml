@@ -34,6 +34,8 @@ jobs:
         run: ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Werror tests/portable/CalibPortableCoreTest.cpp -o /tmp/portable-calib-test
       - name: Run portable numerical tests
         run: /tmp/portable-calib-test
+      - name: Compile all mathematical model headers without protobuf or Qt
+        run: ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Werror -I src -c tests/portable/PureModelHeaders.cpp -o /tmp/pure-models.o
   model-regression:
     runs-on: ubuntu-22.04
     steps:
