@@ -65,7 +65,7 @@ jobs:
           cd src/database/calibfit/proto
           python3 /tmp/nanopb/generator/nanopb_generator.py -D "$GITHUB_WORKSPACE/build/nanopb" fitting.proto
       - name: Configure MCU adapter and numeric models without Qt/Protobuf/Eigen
-        run: cmake -S tests/nanopb -B build/calib-mcu -DNANOPB_ROOT=/tmp/nanopb -DNANOPB_GENERATED="$GITHUB_WORKSPACE/build/nanopb"
+        run: cmake -S tests/nanopb -B build/calib-mcu -DNANOPB_ROOT=/tmp/nanopb -DNANOPB_GENERATED="$GITHUB_WORKSPACE/build/nanopb" -DCALIB_MCU_STRICT=ON
       - name: Compile MCU adapter
         run: cmake --build build/calib-mcu -j 2
       - name: Verify MCU placement-new lifecycle and wire tags

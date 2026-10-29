@@ -18,5 +18,10 @@ add_executable(McuCalibModelTest
   "${NANOPB_ROOT}/pb_encode.c")
 target_include_directories(McuCalibModelTest PRIVATE
   "${SRCPATH}" "${NANOPB_ROOT}" "${NANOPB_GENERATED}")
+if(CALIB_MCU_STRICT AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(McuCalibModelTest PRIVATE
+    -O2 -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections)
+  target_link_options(McuCalibModelTest PRIVATE -Wl,--gc-sections)
+endif()
 enable_testing()
 add_test(NAME McuCalibModelTest COMMAND McuCalibModelTest)

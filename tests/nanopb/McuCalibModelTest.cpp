@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+static_assert(sizeof(calibfit::McuModelAdapter)<4096,
+              "MCU calibration adapter exceeds the 4 KiB object-size budget");
 
 namespace {
 
