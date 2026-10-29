@@ -58,11 +58,12 @@ inline bool prepare(const double *x, const double *y, size_t n,
 }
 
 // Pivoted modified Gram-Schmidt QR, avoiding normal-equation conditioning.
-inline bool least_squares(const std::array<std::array<double,MaxDimension>,MaxPoint>& a,
+inline bool least_squares_inplace(std::array<std::array<double,MaxDimension>,MaxPoint>& q,
                           const std::array<double,MaxPoint>& y, size_t n,
                           size_t dim, std::array<double,MaxDimension>& coeff) {
   if (!dim || dim>n || n>MaxPoint) return false;
-  auto q=a;
+  // The caller provides a disposable design matrix; pivoted QR operates
+  // in place to avoid a second 16x16 double buffer on the MCU stack.
   std::array<std::array<double,MaxDimension>,MaxDimension> r{};
   std::array<double,MaxDimension> norms{}, rhs{};
   std::array<size_t,MaxDimension> permutation{};
@@ -110,6 +111,15 @@ inline bool least_squares(const std::array<std::array<double,MaxDimension>,MaxPo
   coeff.fill(0.0);
   for(size_t j=0;j<dim;++j)coeff[permutation[j]]=temp[j];
   return true;
+}
+
+// Keep the non-destructive form for callers that must retain their input.
+inline bool least_squares(
+    const std::array<std::array<double,MaxDimension>,MaxPoint>& a,
+    const std::array<double,MaxPoint>& y, size_t n,
+    size_t dim, std::array<double,MaxDimension>& coeff) {
+  auto copy=a;
+  return least_squares_inplace(copy,y,n,dim,coeff);
 }
 
 // Normalized natural-cubic truncated power spline basis.

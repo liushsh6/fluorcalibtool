@@ -51,7 +51,7 @@ public:
       }
     }
     std::array<double,N> coeff{};
-    if (!segmented::least_squares(mat,data.y,n,dim,coeff)) return false;
+    if (!segmented::least_squares_inplace(mat,data.y,n,dim,coeff)) return false;
 
     auto &p=params();
     CF_PB_SET(p,degree,m_degree);

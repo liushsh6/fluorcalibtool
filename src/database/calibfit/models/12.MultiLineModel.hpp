@@ -53,7 +53,7 @@ public:
     }
     // Column-pivoted, reorthogonalized QR avoids squaring the condition
     // number as the previous normal equations did.
-    if (!segmented::least_squares(design,observed,n,d,coeff))
+    if (!segmented::least_squares_inplace(design,observed,n,d,coeff))
       return false;
 
     // Each piece is y=k_i*x+b_i. Enforce a unique inverse by requiring

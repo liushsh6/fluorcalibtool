@@ -35,7 +35,7 @@ public:
       for(size_t j=0;j<dim;++j)
         mat[i][j]=segmented::natural_basis(data,j,data.x[i]);
     std::array<double,N> coeff{};
-    if(!segmented::least_squares(mat,data.y,n,dim,coeff))return false;
+    if(!segmented::least_squares_inplace(mat,data.y,n,dim,coeff))return false;
     auto &p=params();
     CF_PB_CLEAR_REPEATED(p,segs);
     CF_PB_RESERVE_REPEATED(p,segs,data.segments);
