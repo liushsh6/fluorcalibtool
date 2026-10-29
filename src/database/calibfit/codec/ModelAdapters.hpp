@@ -326,16 +326,23 @@ class McuModelAdapter : public ModelAdapterBase {
 public:
   using ProtoFitting = fluor_Fitting;
 
-  McuModelAdapter() : m_model_raw(nullptr) {}
+  McuModelAdapter() = default;
+  ~McuModelAdapter() override { clear_model(); }
+  McuModelAdapter(const McuModelAdapter &) = delete;
+  McuModelAdapter &operator=(const McuModelAdapter &) = delete;
+  McuModelAdapter(McuModelAdapter &&) = delete;
+  McuModelAdapter &operator=(McuModelAdapter &&) = delete;
 
   // 先默认构造，再用 ICalibModel::deserialize 注入字节
   bool create(FittingAlgo algo, const uint8_t *bytes, std::size_t n) {
-    m_model_raw = nullptr;
-    if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
-      return false;
+    if (n > Limits::max_proto_bytes || (n && !bytes)) return false;
+    clear_model();
+    if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo)) return false;
     set_model(m_model_raw, algo);
-    if (bytes && n)
-      return m_model->deserialize(bytes, n);
+    if (bytes && n && !m_model->deserialize(bytes, n)) {
+      clear_model();
+      return false;
+    }
     return true;
   }
 
@@ -343,7 +350,9 @@ public:
   // model->deserialize(bytes)
   bool createFromProto(const ProtoFitting &pf) {
     const FittingAlgo algo = static_cast<FittingAlgo>(pf.method);
-    m_model_raw = nullptr;
+    if (!std::isfinite(pf.lineMin) || !std::isfinite(pf.lineMax) ||
+        pf.lineMin > pf.lineMax) return false;
+    clear_model();
     if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
       return false;
     set_model(m_model_raw, algo);
@@ -357,65 +366,122 @@ public:
     switch (algo) {
     case FittingAlgo::Linear:
       fields = fluor_ParamsLinear_fields;
+      if (pf.which_params != fluor_Fitting_linear_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.linear;
       break;
     case FittingAlgo::Log:
       fields = fluor_ParamsLog_fields;
+      if (pf.which_params != fluor_Fitting_log_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.log;
       break;
     case FittingAlgo::Exp:
       fields = fluor_ParamsExp_fields;
+      if (pf.which_params != fluor_Fitting_exp_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.exp;
       break;
     case FittingAlgo::Power:
       fields = fluor_ParamsPower_fields;
+      if (pf.which_params != fluor_Fitting_power_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.power;
       break;
     case FittingAlgo::Hill:
       fields = fluor_ParamsHill_fields;
+      if (pf.which_params != fluor_Fitting_hill_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.hill;
       break;
     case FittingAlgo::Logist3P:
       fields = fluor_ParamsLogist3P_fields;
+      if (pf.which_params != fluor_Fitting_logist3p_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.logist3p;
       break;
     case FittingAlgo::Logist4P:
       fields = fluor_ParamsLogist4P_fields;
+      if (pf.which_params != fluor_Fitting_logist4p_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.logist4p;
       break;
     case FittingAlgo::Logist5P:
       fields = fluor_ParamsLogist5P_fields;
+      if (pf.which_params != fluor_Fitting_logist5p_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.logist5p;
       break;
     case FittingAlgo::Exp5P:
       fields = fluor_ParamsExp5P_fields;
+      if (pf.which_params != fluor_Fitting_exp5p_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.exp5p;
       break;
     case FittingAlgo::MMF:
       fields = fluor_ParamsMMF_fields;
+      if (pf.which_params != fluor_Fitting_mmf_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.mmf;
       break;
     case FittingAlgo::Poly:
       fields = fluor_ParamsPoly_fields;
+      if (pf.which_params != fluor_Fitting_poly_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.poly;
       break;
     case FittingAlgo::MultiLine:
       fields = fluor_ParamsMultiLine_fields;
+      if (pf.which_params != fluor_Fitting_multiline_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.multiline;
       break;
     case FittingAlgo::SplineCubic:
       fields = fluor_ParamsSplineCubic_fields;
+      if (pf.which_params != fluor_Fitting_spline_tag) {
+        clear_model();
+        return false;
+      }
       src = &pf.params.spline;
       break;
     default:
+      clear_model();
       return false;
     }
 
-    if (!pb_encode(&os, fields, src))
+    if (!pb_encode(&os, fields, src)) {
+      clear_model();
       return false;
-    size_t bytes_written = os.bytes_written;
-    if (!m_model->deserialize(buf, bytes_written))
+    }
+    const size_t bytes_written = os.bytes_written;
+    if (!m_model->deserialize(buf, bytes_written)) {
+      clear_model();
       return false;
+    }
 
     setDomain(pf.lineMin, pf.lineMax);
     return true;
@@ -516,20 +582,26 @@ public:
   // 拟合时不复制数据：x/y 为 double 数组的字节视图
   bool fit(FittingAlgo algo, const uint8_t *x, const uint8_t *y,
            std::size_t n) {
-    if (!x || !y || n == 0)
+    if (!x || !y || n == 0 || n > Limits::max_points ||
+        reinterpret_cast<std::uintptr_t>(x) % alignof(double) != 0 ||
+        reinterpret_cast<std::uintptr_t>(y) % alignof(double) != 0)
       return false;
     if (!m_model || m_algo != algo) {
-      m_model_raw = nullptr;
+      clear_model();
       if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
         return false;
       set_model(m_model_raw, algo);
     }
     const double *xd = reinterpret_cast<const double *>(x);
     const double *yd = reinterpret_cast<const double *>(y);
-    m_x = xd;
-    m_y = yd;
-    m_n = n; // 视图，不拷贝
-    return m_model->fit(xd, yd, n);
+    if (!m_model->fit(xd, yd, n)) {
+      clear_model();
+      return false;
+    }
+    m_x=xd;
+    m_y=yd;
+    m_n=n; // non-owning view, caller must keep samples alive
+    return true;
   }
 
   bool serialize(uint8_t *bytes, std::size_t n) const {
@@ -572,6 +644,14 @@ private:
   }
 
 private:
+  void clear_model() {
+    ModelFactory::destroy_inplace(m_model_raw);
+    set_model(nullptr,m_algo);
+    m_x=nullptr;
+    m_y=nullptr;
+    m_n=0;
+  }
+
   Storage m_storage{};
   ICalibModel *m_model_raw = nullptr; // 与 base 的 m_model 同步
   const double *m_x = nullptr;
