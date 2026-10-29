@@ -12,6 +12,16 @@ on:
 permissions:
   contents: read
 jobs:
+  dependency-audit:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject Eigen dependency in project-owned sources and build config
+        run: |
+          if git grep -nE 'Eigen3::Eigen|find_package\\(Eigen3|#include[[:space:]]*[<"]Eigen[/"]|"eigen3"' -- src cmake vcpkg.json; then
+            echo "Unexpected Eigen usage remains in project-owned code"
+            exit 1
+          fi
   portable-core:
     strategy:
       fail-fast: false
