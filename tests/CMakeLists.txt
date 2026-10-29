@@ -87,6 +87,23 @@ if(MSVC)
 endif()
 add_test(NAME CalibModelRobustnessTest COMMAND CalibModelRobustnessTest)
 
+add_executable(CalibModelFitMatrixTest
+    CalibModelFitMatrixTest.cpp
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/AlgUtil.cpp"
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Matrix.cpp"
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Scale.cpp"
+    ${CALIB_TEST_PROTO_SRCS} ${CALIB_TEST_PROTO_HDRS}
+)
+set_target_properties(CalibModelFitMatrixTest PROPERTIES AUTOMOC ON)
+target_compile_features(CalibModelFitMatrixTest PRIVATE cxx_std_17)
+target_link_libraries(CalibModelFitMatrixTest PRIVATE Qt5::Core Qt5::Test protobuf::libprotobuf)
+target_include_directories(CalibModelFitMatrixTest PRIVATE
+    "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_BINARY_DIR}")
+if(MSVC)
+    target_compile_options(CalibModelFitMatrixTest PRIVATE /utf-8)
+endif()
+add_test(NAME CalibModelFitMatrixTest COMMAND CalibModelFitMatrixTest)
+
 add_executable(PeakFormulaTest
     PeakFormulaTest.cpp
     "${PROJECT_SOURCE_DIR}/src/public/widgets/FormulaCfgWgt.cpp"

@@ -15,7 +15,7 @@ add_library(CalibLegacy STATIC
   "${SOURCE_ROOT}/database/calibfit/legacy/Scale.cpp")
 target_include_directories(CalibLegacy PUBLIC "${SOURCE_ROOT}")
 target_compile_features(CalibLegacy PUBLIC cxx_std_17)
-foreach(test_target CalibModelRangeTest CalibModelRobustnessTest)
+foreach(test_target CalibModelRangeTest CalibModelRobustnessTest CalibModelFitMatrixTest)
   add_executable(${test_target}
     "${CMAKE_CURRENT_SOURCE_DIR}/../${test_target}.cpp"
     ${CALIB_PROTO_SRCS} ${CALIB_PROTO_HDRS})
