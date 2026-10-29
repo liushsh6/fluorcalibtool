@@ -41,7 +41,7 @@ struct ByteSpan {
   Adapter::parse((OUTPB), (DATA), (N))
 #endif
 
-// ---------- 注册表：Algo → (Model, Adapter) ----------
+// ---------- 注册表：Algo → Model ----------
 #ifndef CALIBFIT_MODEL_TABLE
 #define CALIBFIT_MODEL_TABLE(X)                  \
   X(Linear, LinearModel)          \
@@ -60,7 +60,7 @@ struct ByteSpan {
 #endif
 
 #define CALIBFIT_DECLARE_ONE(Tag, ModelT) \
-  using Model_##Tag = ModelT;                       \
+  using Model_##Tag = ModelT;
 CALIBFIT_MODEL_TABLE(CALIBFIT_DECLARE_ONE)
 #undef CALIBFIT_DECLARE_ONE
 
