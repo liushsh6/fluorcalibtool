@@ -1,0 +1,40 @@
+name: Calibration ARM Cortex-M7 cross-compile
+on:
+  pull_request:
+    paths:
+      - 'src/database/calibfit/**'
+      - 'tests/portable/**'
+      - '.github/workflows/calib-arm-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cortex-m7-no-protobuf:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install actual bare-metal ARM GNU C++ toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            gcc-arm-none-eabi libnewlib-dev libstdc++-arm-none-eabi-dev
+          arm-none-eabi-g++ --version
+      - name: Cross-compile all 13 math models for Cortex-M7
+        run: |
+          mkdir -p build/arm-m7
+          flags="-mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -std=c++17 -Os -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections -I src"
+          arm-none-eabi-g++ $flags -c tests/portable/PureModelRuntime.cpp -o build/arm-m7/fit.o
+          arm-none-eabi-g++ $flags -c src/database/calibfit/codec/NoWire.cpp -o build/arm-m7/no-wire.o
+          arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/AlgUtil.cpp -o build/arm-m7/alg-util.o
+          arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/Matrix.cpp -o build/arm-m7/matrix.o
+          arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/Scale.cpp -o build/arm-m7/scale.o
+          arm-none-eabi-size build/arm-m7/*.o
+      - name: Confirm Cortex-M7 architecture and pure math object code
+        run: |
+          arm-none-eabi-objdump -f build/arm-m7/fit.o
+          arm-none-eabi-objdump -f build/arm-m7/scale.o
+          if arm-none-eabi-nm -C build/arm-m7/*.o | grep -E ' [UT] (Q(Application|Widget)|google::protobuf::|Eigen::)'; then
+            echo "Non-portable dependency found in ARM mathematical objects"
+            exit 1
+          fi
