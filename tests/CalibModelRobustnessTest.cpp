@@ -40,6 +40,7 @@ private slots:
   void rejectImpossiblePiecewiseInputs();
   void piecewiseCodecRoundTrip();
   void edgeCasesForLinearRegression();
+  void inferEffectiveDomainWhenNotExplicit();
   void rejectCorruptedModelBytes();
 };
 
@@ -189,6 +190,29 @@ void CalibModelRobustnessTest::rejectCorruptedModelBytes() {
     QVERIFY(!m.create(algo,{0xff,0xff}));
     QVERIFY(std::isnan(m.forward(1.)));
   }
+}
+
+void CalibModelRobustnessTest::inferEffectiveDomainWhenNotExplicit() {
+  PcModelAdapter model;
+  QVERIFY(model.fit(FittingAlgo::Linear,{10,20,30},{23,43,63}));
+  double lo=0,hi=0;
+  model.getDomain(lo,hi);
+  QCOMPARE(lo,10.);
+  QCOMPARE(hi,30.);
+  QVERIFY(std::abs(model.inverse(model.forward(25.))-25.)<1e-8);
+  // An automatically inferred domain must follow new fit input.
+  QVERIFY(model.fit(FittingAlgo::Linear,{100,110,120},{203,223,243}));
+  model.getDomain(lo,hi);
+  QCOMPARE(lo,100.);
+  QCOMPARE(hi,120.);
+  QVERIFY(std::abs(model.inverse(model.forward(115.))-115.)<1e-8);
+  // Explicit UI-selected limits remain authoritative after fitting.
+  model.setDomain(105.,115.);
+  QVERIFY(model.fit(FittingAlgo::Linear,{100,110,120},{203,223,243}));
+  model.getDomain(lo,hi);
+  QCOMPARE(lo,105.);
+  QCOMPARE(hi,115.);
+  QCOMPARE(model.inverse(300.),115.);
 }
 
 QTEST_GUILESS_MAIN(CalibModelRobustnessTest)
