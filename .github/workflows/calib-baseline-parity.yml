@@ -1,0 +1,42 @@
+name: Calibration numerical baseline parity
+on:
+  pull_request:
+    paths:
+      - 'src/database/calibfit/**'
+      - 'tests/differential/**'
+      - '.github/workflows/calib-baseline-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline-parity:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install protobuf compiler and library
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends protobuf-compiler libprotobuf-dev
+      - name: Create pre-refactor worktree from exact commit
+        run: git worktree add --detach /tmp/fluor-baseline c861099a069acec1ed4f0665774827c80e307647
+      - name: Configure both versions with identical tools
+        run: |
+          cmake -S tests/differential -B build/calib-before -DCMAKE_CXX_COMPILER=${{ matrix.cxx } -DCALIB_SRC_ROOT=/tmp/fluor-baseline/src -DCMAKE_BUILD_TYPE=Release
+          cmake -S tests/differential -B build/calib-after -DCMAKE_CXX_COMPILER=${{ matrix.cxx } -DCALIB_SRC_ROOT="$GITHUB_WORKSPACE/src" -DCMAKE_BUILD_TYPE=Release
+      - name: Compile before and after
+        run: |
+          cmake --build build/calib-before -j 2
+          cmake --build build/calib-after -j 2
+      - name: Compare 65 fitting fingerprints bit-for-bit
+        run: |
+          build/calib-before/CalibFingerprint > /tmp/calib-before.txt
+          build/calib-after/CalibFingerprint > /tmp/calib-after.txt
+          test "$(wc -l < /tmp/calib-before.txt)" -eq 65
+          diff -u /tmp/calib-before.txt /tmp/calib-after.txt
