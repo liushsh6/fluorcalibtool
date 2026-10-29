@@ -23,13 +23,42 @@ jobs:
       - name: Cross-compile all 13 math models for Cortex-M7
         run: |
           mkdir -p build/arm-m7
-          flags="-mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -std=c++17 -Os -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections -I src"
+          flags="-mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -std=c++17 -Os -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections -fstack-usage -I src"
           arm-none-eabi-g++ $flags -c tests/portable/PureModelRuntime.cpp -o build/arm-m7/fit.o
           arm-none-eabi-g++ $flags -c src/database/calibfit/codec/NoWire.cpp -o build/arm-m7/no-wire.o
           arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/AlgUtil.cpp -o build/arm-m7/alg-util.o
           arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/Matrix.cpp -o build/arm-m7/matrix.o
           arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/Scale.cpp -o build/arm-m7/scale.o
           arm-none-eabi-size build/arm-m7/*.o
+      - name: Report compiler-estimated Cortex-M7 stack frames
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          frames=[]
+          for path in sorted(Path("build/arm-m7").glob("*.su")):
+              for line in path.read_text(errors="replace").splitlines():
+                  fields=line.split("\t")
+                  if len(fields) < 3:
+                      continue
+                  try:
+                      count=int(fields[1])
+                  except ValueError:
+                      continue
+                  frames.append((count,path.name,fields[2],fields[0]))
+          if not frames:
+              raise SystemExit("No ARM GCC -fstack-usage reports were generated")
+          for count,path,mode,name in sorted(frames,reverse=True)[:20]:
+              print(f"{count:6d} bytes/frame  {mode:20s} {path}: {name}")
+          if any("unbounded" in mode or "dynamic" in mode for _,_,mode,_ in frames):
+              print("NOTE: compiler reports dynamic frames; high-water stack analysis on MCU is required")
+          print(f"Recorded {len(frames)} compiler-estimated frames; nested call-stack totals are NOT measured.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cortex-m7-compiler-stack-usage
+          path: build/arm-m7/*.su
+          if-no-files-found: error
+          retention-days: 14
       - name: Confirm Cortex-M7 architecture and pure math object code
         run: |
           arm-none-eabi-objdump -f build/arm-m7/fit.o
