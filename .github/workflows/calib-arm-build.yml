@@ -53,12 +53,8 @@ jobs:
               print("NOTE: compiler reports dynamic frames; high-water stack analysis on MCU is required")
           print(f"Recorded {len(frames)} compiler-estimated frames; nested call-stack totals are NOT measured.")
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cortex-m7-compiler-stack-usage
-          path: build/arm-m7/*.su
-          if-no-files-found: error
-          retention-days: 14
+      # Stack frame ranking is printed into the workflow log; no artifact
+      # upload because this repository's artifact quota is exhausted.
       - name: Confirm Cortex-M7 architecture and pure math object code
         run: |
           arm-none-eabi-objdump -f build/arm-m7/fit.o
