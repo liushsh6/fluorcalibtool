@@ -152,10 +152,72 @@ void testAllThirteenModelVectors() {
            0.0001*std::max(1.,std::abs(adapter.forward(50.))));
   }
 }
+
+void testRejectCorruptedWireParameters() {
+  const float nan=std::numeric_limits<float>::quiet_NaN();
+  const float inf=std::numeric_limits<float>::infinity();
+  for (int id=1;id<=13;++id) {
+    const auto original=goldenFixture(id);
+    calibfit::McuModelAdapter m;
+    for (float invalid : {nan,inf,-inf}) {
+      assert(m.createFromProto(original));
+      auto bad=original;
+      bad.lineMin=invalid;
+      assert(!m.createFromProto(bad));
+      assert(std::isnan(m.forward(50.)));
+
+      assert(m.createFromProto(original));
+      bad=original;
+      bad.lineMax=invalid;
+      assert(!m.createFromProto(bad));
+      assert(std::isnan(m.forward(50.)));
+    }
+    assert(m.createFromProto(original));
+    auto reversed=original;
+    reversed.lineMin=reversed.lineMax+1.f;
+    assert(!m.createFromProto(reversed));
+    assert(std::isnan(m.forward(50.)));
+
+    assert(m.createFromProto(original));
+    auto bad=original;
+    switch(static_cast<calibfit::FittingAlgo>(id)) {
+      case calibfit::FittingAlgo::Linear: bad.params.linear.k=nan; break;
+      case calibfit::FittingAlgo::Log: bad.params.log.a=nan; break;
+      case calibfit::FittingAlgo::Exp: bad.params.exp.a=nan; break;
+      case calibfit::FittingAlgo::Power: bad.params.power.a=nan; break;
+      case calibfit::FittingAlgo::Hill: bad.params.hill.a=nan; break;
+      case calibfit::FittingAlgo::Logist3P: bad.params.logist3p.a=nan; break;
+      case calibfit::FittingAlgo::Logist4P: bad.params.logist4p.a=nan; break;
+      case calibfit::FittingAlgo::Logist5P: bad.params.logist5p.k=nan; break;
+      case calibfit::FittingAlgo::Exp5P: bad.params.exp5p.a=nan; break;
+      case calibfit::FittingAlgo::MMF: bad.params.mmf.a=nan; break;
+      case calibfit::FittingAlgo::SplineCubic:
+        bad.params.spline.segs[0].b=nan; break;
+      case calibfit::FittingAlgo::MultiLine:
+        bad.params.multiline.segs[0].k=nan; break;
+      case calibfit::FittingAlgo::Poly:
+        bad.params.poly.segs[0].coeffs[0]=nan; break;
+    }
+    assert(!m.createFromProto(bad));
+    assert(std::isnan(m.forward(50.)));
+
+    if(id>=11) {
+      assert(m.createFromProto(original));
+      bad=original;
+      if(id==11) bad.params.spline.segs_count=16;
+      else if(id==12) bad.params.multiline.segs_count=13;
+      else bad.params.poly.segs_count=13;
+      assert(!m.createFromProto(bad));
+      assert(std::isnan(m.forward(50.)));
+    }
+  }
+}
+
 } // namespace
 
 int main() {
   testAllThirteenModelVectors();
+  testRejectCorruptedWireParameters();
   using calibfit::McuModelAdapter;
   using calibfit::FittingAlgo;
   fluor_Fitting fixture{};
