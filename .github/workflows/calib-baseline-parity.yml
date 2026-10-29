@@ -28,8 +28,8 @@ jobs:
         run: git worktree add --detach /tmp/fluor-baseline c861099a069acec1ed4f0665774827c80e307647
       - name: Configure both versions with identical tools
         run: |
-          cmake -S tests/differential -B build/calib-before -DCMAKE_CXX_COMPILER=${{ matrix.cxx } -DCALIB_SRC_ROOT=/tmp/fluor-baseline/src -DCMAKE_BUILD_TYPE=Release
-          cmake -S tests/differential -B build/calib-after -DCMAKE_CXX_COMPILER=${{ matrix.cxx } -DCALIB_SRC_ROOT="$GITHUB_WORKSPACE/src" -DCMAKE_BUILD_TYPE=Release
+          cmake -S tests/differential -B build/calib-before -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCALIB_SRC_ROOT=/tmp/fluor-baseline/src -DCMAKE_BUILD_TYPE=Release
+          cmake -S tests/differential -B build/calib-after -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCALIB_SRC_ROOT="$GITHUB_WORKSPACE/src" -DCMAKE_BUILD_TYPE=Release
       - name: Compile before and after
         run: |
           cmake --build build/calib-before -j 2
