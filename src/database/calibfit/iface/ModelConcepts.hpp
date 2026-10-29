@@ -27,32 +27,6 @@ inline const T &clamp_value(const T &value, const T &low, const T &high) {
 
 namespace detail {
 
-// C++14兼容的SFINAE检测 - 检测是否存在 eval_inverse(double) const
-template <class T> class has_eval_inverse {
-  template <class U>
-  static auto test(int) -> decltype(std::declval<const U>().eval_inverse(0.0),
-                                    std::true_type());
-  template <class> static auto test(...) -> std::false_type;
-
-public:
-  static constexpr bool value =
-      std::is_same<decltype(test<T>(0)), std::true_type>::value;
-};
-
-// C++14兼容的SFINAE检测 - 检测是否存在 format_params(char*, size_t) const
-template <class T> class has_format_params {
-  template <class U>
-  static auto
-  test(int) -> decltype(std::declval<const U>().format_params((char *)nullptr,
-                                                              std::size_t{}),
-                        std::true_type());
-  template <class> static auto test(...) -> std::false_type;
-
-public:
-  static constexpr bool value =
-      std::is_same<decltype(test<T>(0)), std::true_type>::value;
-};
-
 inline bool append_format(char *&out, std::size_t &remain, const char *fmt,
                           ...) {
   if (!out || !remain)

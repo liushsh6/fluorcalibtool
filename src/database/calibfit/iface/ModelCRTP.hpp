@@ -5,7 +5,6 @@
 #include "../core/Domain.hpp"
 #include "../core/Validation.hpp"
 #include "../core/Metrics.hpp"
-#include "../solvers/Inverse.hpp"
 
 #include <cmath>
 #include <cstdarg>
@@ -54,9 +53,7 @@ public:
   }
 
   double inverse(double y) const override {
-    const double x = inverse_impl(
-        y,
-        std::integral_constant<bool, detail::has_eval_inverse<Self>::value>());
+    const double x = static_cast<const Self *>(this)->eval_inverse(y);
 
     // 所有模型统一处理：仅将有限反算结果截断到有效的线性范围。
     if (std::isfinite(x) && std::isfinite(m_lowLin) &&
@@ -78,9 +75,7 @@ public:
   }
 
   bool to_chars(char *out, size_t cap) const override {
-    return to_chars_impl(
-        out, cap,
-        std::integral_constant<bool, detail::has_format_params<Self>::value>());
+    return static_cast<const Self *>(this)->format_params(out,cap);
   }
 
   size_t min_points() const override { return 2; }
@@ -102,32 +97,6 @@ public:
 protected:
   Pb &params() { return params_; }
   const Pb &params() const { return params_; }
-
-private:
-  double inverse_impl(double y, std::true_type) const {
-    return static_cast<const Self *>(this)->eval_inverse(y);
-  }
-
-  double inverse_impl(double y, std::false_type) const {
-    return bisection_inverse(y);
-  }
-
-  bool to_chars_impl(char *out, size_t cap, std::true_type) const {
-    return static_cast<const Self *>(this)->format_params(out, cap);
-  }
-
-  bool to_chars_impl(char *out, size_t cap, std::false_type) const {
-    int n = std::snprintf(out, cap, "algo=%d, domain=[%.6g,%.6g]", int(AlgoTag),
-                          m_lowLin, m_highLin);
-    return (n > 0 && size_t(n) < cap);
-  }
-
-  double bisection_inverse(double y) const {
-    return solvers::inverse_monotone(
-        [this](double value) {
-          return static_cast<const Self *>(this)->eval_forward(value);
-        }, y, core::Domain{m_lowLin,m_highLin},Limits::inverse_iterations);
-  }
 
 private:
   double m_lowLin = 0.0;
