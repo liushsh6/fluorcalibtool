@@ -2,7 +2,7 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
 #include "../legacy/Scale.h"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -13,7 +13,7 @@ namespace calibfit {
 // 4. 幂函数拟合  y = a * x^b
 class PowerModel final
     : public ModelCRTP<PowerModel, calibfit::FittingAlgo::Power,
-                       PowerAdapter> {
+                       core::ParamsPower> {
 public:
   size_t min_points() const override { return 2; }
   size_t max_points() const override { return Limits::max_points; }

@@ -2,7 +2,7 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
 #include "../legacy/Scale.h"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -13,7 +13,7 @@ namespace calibfit {
 // 6. 逻辑斯蒂3参数  y = a / (1 + b * exp(-c x))
 class Logist3PModel final
     : public ModelCRTP<Logist3PModel, calibfit::FittingAlgo::Logist3P,
-                       Logist3PAdapter> {
+                       core::ParamsLogist3P> {
 public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }

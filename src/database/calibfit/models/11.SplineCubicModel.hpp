@@ -1,6 +1,6 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include "PiecewiseFitMath.hpp"
 
 namespace calibfit {
@@ -8,7 +8,7 @@ namespace calibfit {
 // Natural cubic spline on configurable knots, fitted by least squares over
 // every calibrator. Adjacent spans are C2 continuous (not a polyline).
 class SplineCubicModel final
-    : public ModelCRTP<SplineCubicModel,FittingAlgo::SplineCubic,SplineAdapter> {
+    : public ModelCRTP<SplineCubicModel,FittingAlgo::SplineCubic,core::ParamsSplineCubic> {
 public:
   size_t min_points() const override {return 4;}
   size_t max_points() const override {return Limits::max_points;}

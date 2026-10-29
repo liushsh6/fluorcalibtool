@@ -9,6 +9,7 @@ endif()
 set(SRCPATH "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 add_executable(McuCalibModelTest
   McuCalibModelTest.cpp
+  "${SRCPATH}/database/calibfit/codec/ModelSerialization.cpp"
   "${SRCPATH}/database/calibfit/legacy/AlgUtil.cpp"
   "${SRCPATH}/database/calibfit/legacy/Matrix.cpp"
   "${SRCPATH}/database/calibfit/legacy/Scale.cpp"

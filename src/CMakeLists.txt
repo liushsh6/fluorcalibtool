@@ -210,6 +210,8 @@ set(HDRS
     database/calibfit/core/Metrics.hpp
     database/calibfit/solvers/Inverse.hpp
     database/calibfit/solvers/PiecewiseFitMath.hpp
+    database/calibfit/core/ModelParameters.hpp
+    database/calibfit/codec/ModelSerialization.cpp
     database/calibfit/codec/PbAdapters.hpp
     database/calibfit/codec/ModelAdapters.hpp
     database/calibfit/iface/ModelCRTP.hpp

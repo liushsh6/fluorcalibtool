@@ -1,7 +1,7 @@
 // ==== Logist5PModel.hpp ====
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include "../legacy/Scale.h" // 声明: bool mainlinefit5p(...); void calcons_log5p_WithLinit(...); double log5p(...);
 #include <algorithm>
 #include <array>
@@ -13,7 +13,7 @@ namespace calibfit {
 // 8. 逻辑斯蒂5参数 y = R + K / ( 1 + exp( -(A + B*ln(x) + C*x) ) )
 class Logist5PModel final
     : public ModelCRTP<Logist5PModel, calibfit::FittingAlgo::Logist5P,
-                       Logist5PAdapter> {
+                       core::ParamsLogist5P> {
 public:
   size_t min_points() const override { return 5; }
   size_t max_points() const override { return Limits::max_points; }

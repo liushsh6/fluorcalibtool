@@ -3,6 +3,7 @@
 #include "ICalibModel.hpp"
 #include "ModelConcepts.hpp"
 #include "../core/Domain.hpp"
+#include "../core/ModelParameters.hpp"
 #include "../core/Validation.hpp"
 #include "../core/Metrics.hpp"
 
@@ -18,11 +19,11 @@ namespace calibfit {
 struct ModelFactory;
 
 
-template <class Derived, calibfit::FittingAlgo AlgoTag, class ParamCodec>
+template <class Derived, calibfit::FittingAlgo AlgoTag, class ParamsType>
 class ModelCRTP : public ICalibModel {
 public:
   using Self = Derived;
-  using Params = typename ParamCodec::Params;
+  using Params = ParamsType;
   friend struct ModelFactory;
 
   calibfit::FittingAlgo algo() const override { return AlgoTag; }
@@ -63,12 +64,12 @@ public:
   }
 
   bool serialize(uint8_t *buf, size_t cap, size_t *out_len) const override {
-    return ParamCodec::serialize(params_, buf, cap, out_len);
+    return codec_detail::serialize_params(AlgoTag,&params_,buf,cap,out_len);
   }
 
   bool deserialize(const uint8_t *buf, size_t len) override {
     Params tmp{};
-    if (!ParamCodec::parse(tmp, buf, len))
+    if (!codec_detail::parse_params(AlgoTag,&tmp,buf,len))
       return false;
     params_ = tmp;
     return true;

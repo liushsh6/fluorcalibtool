@@ -2,7 +2,7 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
 #include "../legacy/Scale.h"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -13,7 +13,7 @@ namespace calibfit {
 // 9. 指数5参数  y = e + a · exp( b·ln x + c·(ln x)^2 + d·(ln x)^3 )
 class Exp5PModel final
     : public ModelCRTP<Exp5PModel, calibfit::FittingAlgo::Exp5P,
-                       Exp5PAdapter> {
+                       core::ParamsExp5P> {
 public:
   size_t min_points() const override { return 5; }
   size_t max_points() const override { return Limits::max_points; }

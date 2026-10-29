@@ -49,6 +49,7 @@ protobuf_generate_cpp(CALIB_TEST_PROTO_SRCS CALIB_TEST_PROTO_HDRS
 )
 add_executable(CalibModelRangeTest
     CalibModelRangeTest.cpp
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/codec/ModelSerialization.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/AlgUtil.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Matrix.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Scale.cpp"
@@ -72,6 +73,7 @@ add_test(NAME CalibModelRangeTest COMMAND CalibModelRangeTest)
 # Independent regression suite: numeric edge cases and model/codec invariants.
 add_executable(CalibModelRobustnessTest
     CalibModelRobustnessTest.cpp
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/codec/ModelSerialization.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/AlgUtil.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Matrix.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Scale.cpp"
@@ -89,6 +91,7 @@ add_test(NAME CalibModelRobustnessTest COMMAND CalibModelRobustnessTest)
 
 add_executable(CalibModelFitMatrixTest
     CalibModelFitMatrixTest.cpp
+    "${PROJECT_SOURCE_DIR}/src/database/calibfit/codec/ModelSerialization.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/AlgUtil.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Matrix.cpp"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Scale.cpp"

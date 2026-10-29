@@ -1,7 +1,7 @@
 // ==== Logist4PModel.hpp ====
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include "../legacy/Scale.h"
 #include <algorithm>
 #include <array>
@@ -13,7 +13,7 @@ namespace calibfit {
 // 7. 逻辑斯蒂4参数  y = (a-d)/(1+(x/c)^b)+d
 class Logist4PModel final
     : public ModelCRTP<Logist4PModel, calibfit::FittingAlgo::Logist4P,
-                       Logist4PAdapter> {
+                       core::ParamsLogist4P> {
 public:
   size_t min_points() const override { return 4; }
   size_t max_points() const override { return Limits::max_points; }

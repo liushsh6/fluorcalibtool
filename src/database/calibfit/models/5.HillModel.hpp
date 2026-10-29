@@ -1,7 +1,7 @@
 // ==== HillModel.hpp ====
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -11,7 +11,7 @@ namespace calibfit {
 
 // 5. 希尔曲线  y = a * x^b / (c^b + x^b)
 class HillModel final
-    : public ModelCRTP<HillModel, calibfit::FittingAlgo::Hill, HillAdapter> {
+    : public ModelCRTP<HillModel, calibfit::FittingAlgo::Hill, core::ParamsHill> {
 public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }

@@ -1,6 +1,6 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include "PiecewiseFitMath.hpp"
 
 #include <array>
@@ -11,7 +11,7 @@ namespace calibfit {
 // Configurable 2..5 degree polynomial regression.
 // No knots: one global polynomial; with knots: C^(degree-1) joins.
 // A strictly monotone fit is required to permit unambiguous inversion.
-class PolyModel final : public ModelCRTP<PolyModel,FittingAlgo::Poly,PolyAdapter> {
+class PolyModel final : public ModelCRTP<PolyModel,FittingAlgo::Poly,core::ParamsPoly> {
 public:
   size_t min_points() const override { return size_t(m_degree + 1); }
   size_t max_points() const override { return Limits::max_points; }

@@ -2,7 +2,7 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
 #include "../legacy/Scale.h"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -11,7 +11,7 @@
 namespace calibfit {
 
 class LogModel final
-    : public ModelCRTP<LogModel, calibfit::FittingAlgo::Log, LogAdapter> {
+    : public ModelCRTP<LogModel, calibfit::FittingAlgo::Log, core::ParamsLog> {
 public:
   size_t min_points() const override { return 2; }
   size_t max_points() const override { return Limits::max_points; }

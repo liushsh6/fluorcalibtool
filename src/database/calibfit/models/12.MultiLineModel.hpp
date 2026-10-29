@@ -1,7 +1,7 @@
 // Continuous segmented linear least-squares regression (hinge basis).
 #pragma once
 #include "../iface/ModelCRTP.hpp"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include "PiecewiseFitMath.hpp"
 #include <algorithm>
 #include <array>
@@ -11,7 +11,7 @@
 namespace calibfit {
 
 class MultiLineModel final
-    : public ModelCRTP<MultiLineModel, FittingAlgo::MultiLine, MultiLineAdapter> {
+    : public ModelCRTP<MultiLineModel, FittingAlgo::MultiLine, core::ParamsMultiLine> {
 public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }

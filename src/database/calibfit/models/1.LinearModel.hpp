@@ -2,7 +2,7 @@
 #pragma once
 #include "../iface/ModelCRTP.hpp"
 #include "../legacy/Scale.h"
-#include "../iface/PbAdapters.hpp"
+#include "../core/ModelParameters.hpp"
 #include <array>
 #include <cfloat>
 #include <cmath>
@@ -11,7 +11,7 @@ namespace calibfit {
 
 class LinearModel final
     : public ModelCRTP<LinearModel, calibfit::FittingAlgo::Linear,
-                       LinearAdapter> {
+                       core::ParamsLinear> {
 public:
   size_t min_points() const override { return 2; }
   size_t max_points() const override { return Limits::max_points; }

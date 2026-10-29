@@ -18,6 +18,7 @@ target_compile_features(CalibLegacy PUBLIC cxx_std_17)
 foreach(test_target CalibModelRangeTest CalibModelRobustnessTest CalibModelFitMatrixTest)
   add_executable(${test_target}
     "${CMAKE_CURRENT_SOURCE_DIR}/../${test_target}.cpp"
+    "${SOURCE_ROOT}/database/calibfit/codec/ModelSerialization.cpp"
     ${CALIB_PROTO_SRCS} ${CALIB_PROTO_HDRS})
   target_link_libraries(${test_target} PRIVATE
     CalibLegacy Qt5::Core Qt5::Test ${Protobuf_LIBRARIES})
