@@ -12,6 +12,7 @@
 
 #include "AlgUtil.h"
 #include "Matrix.h"
+#include "../solvers/BoundedExponential.hpp"
 //************************************************************//
 // 算法版本号
 //************************************************************//
@@ -1991,6 +1992,8 @@ void sort(double *x, double *y, int n) {
 bool GetReferParasVal_Exponential5p(double *a, int m, double *fArrC,
                                     double *fArrR, int lDataNum) {
   if (!a || !fArrC || !fArrR || m!=4 || lDataNum<5) return false;
+  if(lDataNum<=16)
+    return calibfit::bounded::exponential5p(a,m,fArrC,fArrR,lDataNum);
   double fTemp; // 记录（R-R0)
   int i;
   double *A, *At, *B;
