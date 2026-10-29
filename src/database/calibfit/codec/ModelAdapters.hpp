@@ -40,6 +40,7 @@ public:
       m_model->set_linear_domain(x_min, x_max);
     m_dom_lo = x_min;
     m_dom_hi = x_max;
+    m_domain_explicit = true;
   }
   void getDomain(double &x_min, double &x_max) const {
     x_min = m_dom_lo;
@@ -108,6 +109,9 @@ protected:
   FittingAlgo m_algo = FittingAlgo::Linear;
   ICalibModel *m_model = nullptr; // 非拥有型
   double m_dom_lo = 0.0, m_dom_hi = 0.0;
+  // False until the client explicitly sets a UI/measurement domain.
+  // Otherwise each successful fit derives the current range from samples.
+  bool m_domain_explicit = false;
 };
 
 } // namespace calibfit
@@ -214,16 +218,21 @@ public:
            const std::vector<double> &breakpoints = {},
            unsigned polynomialDegree = 2) {
     if (x.size()!=y.size() || x.empty()) return false;
+    const auto bounds=std::minmax_element(x.begin(),x.end());
+    const double low=m_domain_explicit ? m_dom_lo : *bounds.first;
+    const double high=m_domain_explicit ? m_dom_hi : *bounds.second;
+    if (!std::isfinite(low) || !std::isfinite(high) || low>high) return false;
     std::unique_ptr<ICalibModel> candidate;
     if (!ModelFactory::create_unique(candidate,algo)) return false;
-    candidate->set_linear_domain(m_dom_lo,m_dom_hi);
+    candidate->set_linear_domain(low,high);
     if (!candidate->configure_polynomial_degree(polynomialDegree) ||
         !candidate->configure_breakpoints(breakpoints.data(),breakpoints.size()) ||
         !candidate->fit(x.data(),y.data(),x.size())) return false;
     // A model may calculate its own working domain during estimation.
-    // User-selected display/inverse limits remain the sole authoritative domain.
-    candidate->set_linear_domain(m_dom_lo,m_dom_hi);
+    // The explicit domain, or the current data span, is authoritative.
+    candidate->set_linear_domain(low,high);
     m_model_ptr=std::move(candidate);
+    m_dom_lo=low; m_dom_hi=high;
     set_model(m_model_ptr.get(),algo);
     m_x=x; m_y=y;
     return true;
