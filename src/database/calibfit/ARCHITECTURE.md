@@ -1,58 +1,57 @@
-# Calibration engine: architecture and acceptance gates
+# Calibration architecture — test-gated migration
 
-This draft keeps the original 13 numerical regression implementations while
-making model results independent of their transport. Numerical refactoring
-must stay gated by regression tests.
+The 13 numerical fitting algorithms are preserved. This branch restructures
+where their state and protocol encoding live, without intentionally replacing
+the existing regression solvers or changing the wire schema.
 
-## Current layers
+## Finalized boundaries in this branch
 
-- `core/`: Domain, Validation, Metrics, and read-only fixed-capacity
-  `FitResult` (pure C++ without Qt, Eigen, protobuf or heap allocation).
-- `solvers/`: monotone bisection and fixed-size piecewise mathematics.
-- `models/`: original numerical regression implementations, still internally
-  coupled to protobuf-generated coefficient types.
-- `codec/`: PC protobuf and MCU nanopb adapters; `FitResultCodec` can
-  decode/encode all 13 model families into/from the common result type.
-- `iface/`: model factory and runtime API; `ICalibModel.hpp` no longer
-  includes the generated fitting protobuf or legacy solver header.
-- `legacy/`: existing linear and nonlinear solvers retained.
+- `core/ModelParameters.hpp`: all 13 native, fixed-capacity coefficient
+  structures. These contain no protobuf, nanopb, Qt or Eigen types.
+- `core/Domain.hpp`, `Validation.hpp`, `Metrics.hpp`,
+  `FitResult.hpp`: pure C++ input/result logic.
+- `models/1..13.*Model.hpp`: numerics and native coefficients; mathematical
+  model headers compile under GCC/Clang without generated message files.
+- `solvers/`: shared inverse/segmented numerical utilities.
+- `iface/ModelCRTP.hpp`, `ICalibModel.hpp`: common fitting, evaluation,
+  result state and protocol-neutral serialization entrypoints.
+- `codec/PbAdapters.hpp`: native <-> Google Protobuf / nanopb converters.
+- `codec/ModelSerialization.cpp`: thin typed dispatch to the selected wire
+  codec, compiled only when persistent calibration messages are wanted.
+- `codec/NoWire.cpp`: alternative no-protocol implementation for pure
+  embedded fitting builds, never link alongside ModelSerialization.cpp.
+- `codec/FitResultCodec.hpp`: independently converts the immutable
+  FitResult to/from the full Fitting message for PC/MCU exchange.
+- `legacy/`: original linear/nonlinear solvers, retained until fit
+  convergence and coefficient parity are demonstrated on customer data.
 
-Both PC and MCU expose `adapter.result(FitResult&)` for read-only numeric
-snapshots. Fitting still runs the existing implementations; it has NOT yet
-been converted to a transport-free model-parameter engine.
+## Verified contracts
 
-## Validated behavior
+1. Existing 13-family synthetic `fit()` references and manual piecewise
+   configurations retain expected residuals and forward curves.
+2. 832 seeded anomalous input combinations cover bounded point counts,
+   duplicate calibrators, negative/noisy signals and nonfinite samples.
+3. PC and MCU fit-message and FitResult codecs preserve the existing
+   parameter wire format; malformed model structures are rejected.
+4. PC failure preserves the last complete model, while MCU invalid
+   replacement clears its single model slot.
+5. All mathematical models can be compiled **and run** without any Qt,
+   Google Protobuf, nanopb or Eigen dependency; no RTTI or exceptions.
+6. nanopb fits compile and run with fixed repeated capacities, strict
+   no-exceptions/no-rtti flags and an adapter object size bound.
+7. Standalone PC regression tests run under AddressSanitizer and
+   UndefinedBehaviorSanitizer.
 
-- Failed PC fit preserves the previous complete model.
-- Failed MCU replacement invalidates the old single-slot model.
-- Method/oneof and segment structure validation rejects malformed messages.
-- Explicit domain wins over input-based domain; inverse respects decreasing
-  and increasing response curves.
-- No `Eigen3::Eigen` in build dependencies, and no project-owned Eigen usage.
+## Work that still needs evidence before merging as final
 
-## Test gates
+- Run the entire Qt application build/CTest (not just model targets) and
+  packaging on supported desktop platforms.
+- Test with real, stored calibration points: lock coefficient values,
+  optimizer success/failure and inverse/precision tolerances before
+  rewriting or merging nonlinear solvers.
+- Validate on the actual ARM embedded target: compiler, flash size, stack
+  high-water mark, runtime, SRAM limits and generated wire compatibility.
+- Expand long-duration fuzz tests and define acceptance thresholds for
+  extrapolation, near-singular regressions and difficult convergence.
 
-- `CalibModelRangeTest`: previous fitting and inverse reference tests.
-- `CalibModelRobustnessTest`: malformed bytes, invalid points, breakpoints,
-  failed-state invariants and domain cases.
-- `CalibModelFitMatrixTest`: actual fitting against all 13 independently
-  generated mathematical curves; bounded RMSE and typed-result parity.
-- Seeded 832-case (13 x 64) adversarial fit matrix.
-- `CalibPortableCoreTest`: pure C++ GCC/Clang tests.
-- `McuCalibModelTest`: 13 reference vectors, nanopb generation and
-  round-trip, repeated construction and invalid parameter handling.
-- CI includes sanitizers (ASan/UBSan), strict nanopb compilation with
-  -O2/-fno-exceptions/-fno-rtti, a 4 KiB adapter-object bound and
-  project-owned Eigen source/dependency audit.
-
-## Outstanding — keep this PR a draft
-
-1. Remove protobuf-generated coefficient types from all model internals;
-   retire redundant CRTP/adapter layers once the pure model is authoritative.
-2. Compare optimizer coefficients and convergence on real historical
-   calibration datasets before consolidating the nonlinear solvers.
-3. Long-duration fuzzing, actual MCU compiler/stack/heap profiling,
-   and PC/MCU byte-format parity.
-4. Full Qt application CTest/build/package on Linux, Windows and macOS.
-
-Green model-only CI does not establish completion of the full project.
+The open PR remains a draft until those release gates are satisfied.

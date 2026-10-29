@@ -54,3 +54,14 @@ Additional executable: CalibModelRobustnessTest.
 - PC and MCU test 13-model `FitResult` decoding, re-encoding and parity
   with existing model forward calculations.
 - GCC/Clang, model tests, ASan/UBSan and nanopb no-exceptions/no-rtti CI.
+
+## Native-model architecture gate (2026-10-29)
+
+- `PureModelHeaders.cpp`: GCC and Clang compile all 13 model headers with
+  neither Qt nor protobuf generated headers available, using `-Werror`.
+- `PureModelRuntime.cpp`: GCC and Clang execute all 13 analytical fitting
+  benchmarks using `NoWire.cpp` and the original numerical solvers.
+  Uses `-O2 -fno-exceptions -fno-rtti` with no protocol library.
+- Native fixed-capacity parameters must serialize to exactly the previous
+  PC / nanopb wire values, verified by matching serialized message bytes.
+- `ModelFactory` no longer registers codec adapters alongside models.
