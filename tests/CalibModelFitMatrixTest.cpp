@@ -84,6 +84,11 @@ private slots:
    QVERIFY(fit.toProto(wire));
    calibfit::core::FitResult independent;
    QVERIFY(calibfit::codec::decode_fit_result(wire,independent));
+   calibfit::core::FitResult fromAdapter;
+   QVERIFY(fit.result(fromAdapter));
+   QVERIFY(fromAdapter.valid());
+   QVERIFY(std::abs(fromAdapter.forward(x[3])-fit.forward(x[3]))<
+           1e-6*std::max(1.,std::abs(fit.forward(x[3]))));
    QCOMPARE(int(independent.algo()),algo);
    fluor::Fitting encoded;
    QVERIFY(calibfit::codec::encode_fit_result(independent,encoded));

@@ -108,6 +108,10 @@ void testAllThirteenModelVectors() {
     calibfit::core::FitResult independent;
     assert(calibfit::codec::decode_fit_result(proto,independent));
     assert(independent.valid());
+    calibfit::core::FitResult adapterResult;
+    assert(adapter.result(adapterResult));
+    assert(std::abs(adapterResult.forward(50.)-independent.forward(50.)) <
+           0.0001*std::max(1.,std::abs(independent.forward(50.))));
     fluor_Fitting newWire{};
     assert(calibfit::codec::encode_fit_result(independent,newWire));
     assert(newWire.which_params==proto.which_params);

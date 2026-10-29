@@ -11,6 +11,7 @@
 #include "../iface/FittingEnumDef.hpp"
 #include "../iface/ICalibModel.hpp"
 #include "../iface/ModelFactory.hpp"
+#include "FitResultCodec.hpp"
 #include "fitting.pb.h"
 
 #ifdef GetMessage
@@ -144,6 +145,8 @@ public:
   // 从 Proto 读取：通过 reflection 取 oneof(params) 里实际消息 → 序列化成字节 →
   // model->deserialize(bytes)
   bool createFromProto(const ProtoFitting &pf) {
+    core::FitResult verified;
+    if (!codec::decode_fit_result(pf,verified)) return false;
     const FittingAlgo algo=static_cast<FittingAlgo>(pf.method());
     const char* expected=field_name_for_algo(algo);
     if (!expected || !std::isfinite(pf.linemin()) ||
@@ -208,6 +211,13 @@ public:
     if (!sub)
       return false;
     return sub->ParseFromArray(blob.data(), static_cast<int>(blob.size()));
+  }
+
+  // Read-only immutable numeric snapshot, independent of generated messages.
+  // For hot-path evaluation callers should cache this value once.
+  bool result(core::FitResult& output) const {
+    ProtoFitting wire;
+    return toProto(wire) && codec::decode_fit_result(wire,output);
   }
 
   // 拟合：拷贝点到内部缓存，避免外部生命周期问题
@@ -358,6 +368,8 @@ public:
   // 从 nanopb Fitting 读取：取 which_params 对应的 ParamsXxx → 序列化成字节 →
   // model->deserialize(bytes)
   bool createFromProto(const ProtoFitting &pf) {
+    core::FitResult verified;
+    if (!codec::decode_fit_result(pf,verified)) return false;
     const FittingAlgo algo = static_cast<FittingAlgo>(pf.method);
     if (!std::isfinite(pf.lineMin) || !std::isfinite(pf.lineMax) ||
         pf.lineMin > pf.lineMax) return false;
@@ -586,6 +598,11 @@ public:
       return false;
     }
     return pb_decode(&is, fields, dst);
+  }
+
+  bool result(core::FitResult& output) const {
+    ProtoFitting wire{};
+    return toProto(wire) && codec::decode_fit_result(wire,output);
   }
 
   // 拟合时不复制数据：x/y 为 double 数组的字节视图

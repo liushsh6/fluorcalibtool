@@ -42,6 +42,7 @@ private slots:
   void edgeCasesForLinearRegression();
   void inferEffectiveDomainWhenNotExplicit();
   void rejectCorruptedModelBytes();
+  void rejectMalformedCoefficientStructures();
 };
 
 void CalibModelRobustnessTest::allModelsRejectUnusableSamples() {
@@ -213,6 +214,40 @@ void CalibModelRobustnessTest::inferEffectiveDomainWhenNotExplicit() {
   QCOMPARE(lo,105.);
   QCOMPARE(hi,115.);
   QCOMPARE(model.inverse(300.),115.);
+}
+
+void CalibModelRobustnessTest::rejectMalformedCoefficientStructures() {
+  const auto modelBase=[] {
+    fluor::Fitting p;
+    p.set_method(int(FittingAlgo::Poly));
+    p.set_linemin(0); p.set_linemax(200);
+    return p;
+  };
+  PcModelAdapter model;
+  auto data=modelBase();
+  auto* poly=data.mutable_poly();
+  poly->set_degree(2);
+  QVERIFY(!model.createFromProto(data)); // No pieces.
+  auto* seg=poly->add_segs();
+  seg->set_x0(0);
+  seg->add_coeffs(1.f); // Not degree+1 coefficients.
+  QVERIFY(!model.createFromProto(data));
+  seg->add_coeffs(2.f);
+  seg->add_coeffs(3.f);
+  QVERIFY(model.createFromProto(data));
+  const double valid=model.forward(12.);
+  QVERIFY(std::isfinite(valid));
+  seg->add_coeffs(4.f); // Too many coefficients.
+  QVERIFY(!model.createFromProto(data));
+  QCOMPARE(model.forward(12.),valid); // Invalid update is atomic.
+  poly->mutable_segs(0)->clear_coeffs();
+  for (int i=0;i<3;++i) poly->mutable_segs(0)->add_coeffs(float(i));
+  auto* repeated=poly->add_segs();
+  repeated->set_x0(0); // Duplicate knots.
+  for (int i=0;i<3;++i) repeated->add_coeffs(float(i));
+  QVERIFY(!model.createFromProto(data));
+  data.set_linemax(std::numeric_limits<float>::infinity());
+  QVERIFY(!model.createFromProto(data));
 }
 
 QTEST_GUILESS_MAIN(CalibModelRobustnessTest)
