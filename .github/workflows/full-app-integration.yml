@@ -1,0 +1,80 @@
+name: Full application integration (Linux)
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'vcpkg.json'
+      - 'vcpkg/**'
+      - '.github/workflows/full-app-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full-app-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
+  SCCACHE_GHA_ENABLED: "true"
+jobs:
+  linux-full-app:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reclaim disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          df -h /
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        with:
+          version: "v0.16.0"
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-x64-linux-dynamic-release-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-${{ runner.arch }}-x64-linux-dynamic-release-
+      - name: Install Qt XCB and build prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ninja-build nasm autoconf autoconf-archive automake \
+            libtool pkg-config libgl1-mesa-dev libx11-xcb-dev libxrender-dev \
+            libxi-dev libxtst-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            '^libxcb.*-dev'
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+      - name: Prepare pinned vcpkg
+        run: cmake -P cmake/PrepareVcpkg.cmake
+      - name: Configure complete application and tests
+        run: >-
+          cmake --preset linux-release
+          -DVCPKG_HOST_TRIPLET=x64-linux-dynamic-release
+          -DVCPKG_TARGET_TRIPLET=x64-linux-dynamic-release
+          -DCMAKE_C_COMPILER_LAUNCHER=sccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          -DBUILD_TESTING=ON
+      - name: Save vcpkg binary cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-x64-linux-dynamic-release-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
+      - name: Build complete application including UI
+        run: cmake --build --preset linux-release --parallel 2
+      - name: Run full CTest, including offscreen Qt widgets and app smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --preset linux-release --output-on-failure --timeout 90
+      - name: Compiler cache diagnostics
+        if: always()
+        shell: bash
+        run: '"${SCCACHE_PATH}" --show-stats'
