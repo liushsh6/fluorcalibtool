@@ -203,6 +203,13 @@ set(HDRS
     widgets/widget/StripRangeWgt.h
     widgets/widget/SubItemWgt.h
 
+    database/calibfit/core/Domain.hpp
+    database/calibfit/core/Validation.hpp
+    database/calibfit/core/Metrics.hpp
+    database/calibfit/solvers/Inverse.hpp
+    database/calibfit/solvers/PiecewiseFitMath.hpp
+    database/calibfit/codec/PbAdapters.hpp
+    database/calibfit/codec/ModelAdapters.hpp
     database/calibfit/iface/ModelCRTP.hpp
     database/calibfit/iface/ICalibModel.hpp
     database/calibfit/iface/ModelConcepts.hpp
@@ -347,8 +354,6 @@ target_include_directories(${APP_CORE_TARGET} PUBLIC
 target_compile_definitions(${APP_CORE_TARGET} PUBLIC
     _QX_ENABLE_SQLITE_FOREIGN_KEYS_ON
     _BUILDING
-    EIGEN_MPL2_ONLY
-    EIGEN_NO_DEBUG
     # LOG_LEVEL：Debug=0，其他=1
     $<$<CONFIG:Debug>:LOG_LEVEL=0>
     $<$<NOT:$<CONFIG:Debug>>:LOG_LEVEL=1>
@@ -373,7 +378,6 @@ target_link_libraries(${APP_CORE_TARGET} PUBLIC
     ZLIB::ZLIB
 
     protobuf::libprotobuf
-    Eigen3::Eigen
     QxOrm::QxOrm
     ZXing::ZXing
 )
