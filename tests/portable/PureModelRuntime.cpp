@@ -5,6 +5,8 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <new>
 #include <limits>
 #include "database/calibfit/models/1.LinearModel.hpp"
 #include "database/calibfit/models/2.LogModel.hpp"
@@ -20,6 +22,26 @@
 #include "database/calibfit/models/12.MultiLineModel.hpp"
 #include "database/calibfit/models/13.PolyModel.hpp"
 #include "database/calibfit/iface/ModelFactory.hpp"
+
+// The allocation counter measures only the fit call, not C++ startup.
+// Detect hidden std::vector/new[] use in the legacy nonlinear fitter.
+static std::size_t g_allocation_calls=0;
+void* operator new(std::size_t n) {
+  ++g_allocation_calls;
+  void* ptr=std::malloc(n==0?1:n);
+  if(!ptr) std::abort();
+  return ptr;
+}
+void* operator new[](std::size_t n) {
+  ++g_allocation_calls;
+  void* ptr=std::malloc(n==0?1:n);
+  if(!ptr) std::abort();
+  return ptr;
+}
+void operator delete(void* ptr) noexcept { std::free(ptr); }
+void operator delete[](void* ptr) noexcept { std::free(ptr); }
+void operator delete(void* ptr,std::size_t) noexcept { std::free(ptr); }
+void operator delete[](void* ptr,std::size_t) noexcept { std::free(ptr); }
 
 using namespace calibfit;
 static constexpr std::array<double,8> x{{1,2,4,8,16,32,64,128}};
@@ -50,7 +72,16 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
   if(segmented) assert(model.configure_breakpoints(knots,2));
   std::array<double,8> y{};
   for(std::size_t i=0;i<x.size();++i)y[i]=expected(algo,x[i]);
+  const std::size_t before=g_allocation_calls;
   assert(model.fit(x.data(),y.data(),x.size()));
+  if(algo==FittingAlgo::Logist4P || algo==FittingAlgo::Logist5P) {
+    if(g_allocation_calls!=before) {
+      std::fprintf(stderr,
+        "Nonlinear model %d allocated %zu times while fitting.\\n",
+        int(algo),g_allocation_calls-before);
+      std::abort();
+    }
+  }
   double sse=0.,scale=0.;
   for(std::size_t i=0;i<x.size();++i) {
     const double actual=model.forward(x[i]);
