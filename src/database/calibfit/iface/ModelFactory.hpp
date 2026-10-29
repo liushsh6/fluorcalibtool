@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-#if !defined(PB_PROTO_HEADER_VERSION)  // PC (protobuf)
+#if !defined(PB_PROTO_HEADER_VERSION) && !defined(CALIBFIT_STATIC_ONLY)  // PC (protobuf)
 #include <memory>
 #endif
 
@@ -22,7 +22,12 @@
 #include "../models/9.Exp5PModel.hpp"
 #include "FittingEnumDef.hpp"
 #include "ICalibModel.hpp"
+// Transport-enabled PC/MCU adapters keep using their generated headers.
+// Algorithm-only firmware explicitly selects CALIBFIT_NO_WIRE and does not
+// need a protobuf compiler or generated message files.
+#if !defined(CALIBFIT_NO_WIRE)
 #include "fitting.pb.h"  // fluor::Fitting (PC) or fluor_Fitting (MCU)
+#endif
 
 namespace calibfit {
 
@@ -153,7 +158,7 @@ static constexpr detail::DtorFn kDtors[kAlgoMax + 1] = {
 };
 
 // ---------- PC 专用：返回 unique_ptr<ICalibModel>（允许堆） ----------
-#if !defined(PB_PROTO_HEADER_VERSION)
+#if !defined(PB_PROTO_HEADER_VERSION) && !defined(CALIBFIT_STATIC_ONLY)
 namespace detail {
 template <typename ModelT>
 static bool construct_heap(std::unique_ptr<ICalibModel> &out, ByteSpan in) {
@@ -237,7 +242,7 @@ struct ModelFactory {
     p = nullptr;
   }
 
-#if !defined(PB_PROTO_HEADER_VERSION)
+#if !defined(PB_PROTO_HEADER_VERSION) && !defined(CALIBFIT_STATIC_ONLY)
   // PC：堆上创建，返回 unique_ptr（虚析构保证正确释放）
   static bool create_unique(std::unique_ptr<ICalibModel> &out,
                             FittingAlgo algo) {

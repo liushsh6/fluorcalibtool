@@ -1,3 +1,5 @@
+#define CALIBFIT_NO_WIRE 1
+#define CALIBFIT_STATIC_ONLY 1
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -17,6 +19,7 @@
 #include "database/calibfit/models/11.SplineCubicModel.hpp"
 #include "database/calibfit/models/12.MultiLineModel.hpp"
 #include "database/calibfit/models/13.PolyModel.hpp"
+#include "database/calibfit/iface/ModelFactory.hpp"
 
 using namespace calibfit;
 static constexpr std::array<double,8> x{{1,2,4,8,16,32,64,128}};
@@ -62,6 +65,21 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
   }
 }
 int main() {
+  static_assert(sizeof(calibfit::Storage)<2048,
+                "Single-slot embedded calibration factory exceeds 2 KiB");
+  // Exercise repeated in-place construction and typed destruction of every
+  // model without allocating heap memory or loading any protobuf headers.
+  for(int id=1;id<=13;++id) {
+    const auto algo=static_cast<calibfit::FittingAlgo>(id);
+    for(int i=0;i<12;++i) {
+      calibfit::Storage slot{};
+      calibfit::ICalibModel* model=nullptr;
+      assert(calibfit::ModelFactory::create_inplace(slot,model,algo));
+      assert(model!=nullptr && model->algo()==algo);
+      calibfit::ModelFactory::destroy_inplace(model);
+      assert(model==nullptr);
+    }
+  }
   test<LinearModel>(FittingAlgo::Linear,.0001);
   test<LogModel>(FittingAlgo::Log,.0001);
   test<ExpModel>(FittingAlgo::Exp,.0001);

@@ -1,3 +1,5 @@
+#define CALIBFIT_NO_WIRE 1
+#define CALIBFIT_STATIC_ONLY 1
 // This file intentionally imports no generated protobuf/nanopb headers.
 #include "database/calibfit/models/1.LinearModel.hpp"
 #include "database/calibfit/models/2.LogModel.hpp"
@@ -12,6 +14,7 @@
 #include "database/calibfit/models/11.SplineCubicModel.hpp"
 #include "database/calibfit/models/12.MultiLineModel.hpp"
 #include "database/calibfit/models/13.PolyModel.hpp"
+#include "database/calibfit/iface/ModelFactory.hpp"
 #include <type_traits>
 static_assert(std::is_same<calibfit::LinearModel::Params,
                             calibfit::core::ParamsLinear>::value,
