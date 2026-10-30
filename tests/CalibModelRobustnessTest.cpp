@@ -37,6 +37,7 @@ private slots:
   void failedCreateDoesNotExposeModel();
   void modelsMustBeFittedBeforeUse();
   void invalidUpdatePreservesLastGoodResult();
+  void loadedCoefficientsDiscardStaleSampleMetrics();
   void descendingPiecewiseRoundTrip();
   void rejectImpossiblePiecewiseInputs();
   void piecewiseCodecRoundTrip();
@@ -189,6 +190,50 @@ void CalibModelRobustnessTest::rejectEmptyPiecewiseByteMessages() {
     fluor::Fitting serialized;
     QVERIFY(!model.toProto(serialized));
   }
+}
+
+void CalibModelRobustnessTest::loadedCoefficientsDiscardStaleSampleMetrics() {
+  const std::vector<double> x{10.,20.,30.,40.};
+  const std::vector<double> y{23.,43.,63.,83.};
+  PcModelAdapter oldModel;
+  QVERIFY(oldModel.fit(FittingAlgo::Linear,x,y));
+  QVERIFY(std::isfinite(oldModel.calculate_deviation_r()));
+  fluor::Fitting saved;
+  QVERIFY(oldModel.toProto(saved));
+  std::vector<uint8_t> raw;
+  QVERIFY(oldModel.serialize(raw));
+  QVERIFY(!raw.empty());
+
+  // Failed loads must not destroy the accepted curve or its samples.
+  QVERIFY(!oldModel.create(FittingAlgo::Linear,{0xff,0xff}));
+  QVERIFY(std::isfinite(oldModel.calculate_deviation_r()));
+  QCOMPARE(oldModel.forward(25.),53.);
+  QVERIFY(!oldModel.deserialize({0xff,0xff}));
+  QVERIFY(std::isfinite(oldModel.calculate_deviation_r()));
+  QCOMPARE(oldModel.forward(25.),53.);
+
+  // A successful raw parameter replacement has no accompanying samples:
+  // the deviation of a previous calibration must not be shown for it.
+  QVERIFY(oldModel.create(FittingAlgo::Linear,raw));
+  QVERIFY(std::isfinite(oldModel.forward(25.)));
+  QVERIFY(std::isnan(oldModel.calculate_deviation_r()));
+
+  // The full protobuf replacement also has no usable sample association.
+  QVERIFY(oldModel.fit(FittingAlgo::Linear,x,y));
+  QVERIFY(oldModel.createFromProto(saved));
+  QVERIFY(std::isnan(oldModel.calculate_deviation_r()));
+
+  // Deserializing a new accepted coefficient payload invalidates prior
+  // sample-dependent metrics, even when the algorithm remains Linear.
+  QVERIFY(oldModel.fit(FittingAlgo::Linear,x,y));
+  QVERIFY(oldModel.deserialize(raw));
+  QVERIFY(std::isnan(oldModel.calculate_deviation_r()));
+
+  // Configuring a new empty model does not inherit old sample metrics.
+  QVERIFY(oldModel.fit(FittingAlgo::Linear,x,y));
+  QVERIFY(oldModel.create(FittingAlgo::Linear,{}));
+  QVERIFY(std::isnan(oldModel.forward(25.)));
+  QVERIFY(std::isnan(oldModel.calculate_deviation_r()));
 }
 
 void CalibModelRobustnessTest::invalidUpdatePreservesLastGoodResult() {
