@@ -393,6 +393,40 @@ int main() {
   assert(afterFailedFit.params.linear.k==beforeFailedFit.params.linear.k);
   assert(afterFailedFit.params.linear.b==beforeFailedFit.params.linear.b);
 
+  // Valid samples may be unusable for a different algorithm: x=0 is
+  // illegal for logarithmic fitting. Switching algorithms must not
+  // erase a previously accepted linear calibration.
+  assert(!m.fit(FittingAlgo::Log,
+      reinterpret_cast<const uint8_t*>(x.data()),
+      reinterpret_cast<const uint8_t*>(y.data()),x.size()));
+  assert(m.algo()==FittingAlgo::Linear);
+  assert(std::abs(m.forward(75.)-beforePrediction)<1e-8);
+  assert(std::abs(m.inverse(153.)-beforeInverse)<1e-8);
+  assert(m.calculate_deviation_r()==beforeDeviation);
+  fluor_Fitting restored{};
+  assert(m.toProto(restored));
+  assert(restored.method==beforeFailedFit.method);
+  assert(restored.which_params==beforeFailedFit.which_params);
+  assert(restored.lineMin==beforeFailedFit.lineMin);
+  assert(restored.lineMax==beforeFailedFit.lineMax);
+  assert(restored.params.linear.k==beforeFailedFit.params.linear.k);
+  assert(restored.params.linear.b==beforeFailedFit.params.linear.b);
+
+  // Another algorithm can subsequently replace the restored calibration
+  // on a valid fit, without requiring a new McuModelAdapter instance.
+  const std::array<double,6> logX{{1.,2.,4.,8.,16.,32.}};
+  std::array<double,6> logY{};
+  for (std::size_t i=0;i<logX.size();++i)
+    logY[i]=1.+2.*std::log(logX[i]);
+  assert(m.fit(FittingAlgo::Log,
+      reinterpret_cast<const uint8_t*>(logX.data()),
+      reinterpret_cast<const uint8_t*>(logY.data()),logX.size()));
+  assert(m.algo()==FittingAlgo::Log);
+  assert(std::abs(m.inverse(m.forward(8.))-8.)<0.01);
+  double logLow=0.,logHigh=0.;
+  m.getDomain(logLow,logHigh);
+  assert(logLow==1. && logHigh==32.);
+
   // Failed decode must not expose half-initialized coefficients.
   const uint8_t invalid[]{0xff,0xff};
   assert(!m.create(FittingAlgo::Linear,invalid,sizeof(invalid)));
