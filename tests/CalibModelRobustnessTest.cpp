@@ -35,6 +35,7 @@ private slots:
   void rejectInvalidModelIdentifiers();
   void rejectMismatchedProtobufOneof();
   void failedCreateDoesNotExposeModel();
+  void modelsMustBeFittedBeforeUse();
   void invalidUpdatePreservesLastGoodResult();
   void descendingPiecewiseRoundTrip();
   void rejectImpossiblePiecewiseInputs();
@@ -103,6 +104,34 @@ void CalibModelRobustnessTest::failedCreateDoesNotExposeModel() {
   fluor::Fitting p; p.set_method(static_cast<int>(FittingAlgo::Linear));
   QVERIFY(!model.createFromProto(p)); // missing params
   QVERIFY(std::isnan(model.forward(10.)));
+}
+
+void CalibModelRobustnessTest::modelsMustBeFittedBeforeUse() {
+  // A constructed model is only configured, not a valid calibration.
+  // In particular, zero-initialized linear coefficients are not an
+  // acceptable signal response.
+  for (auto algo : kAll) {
+    std::unique_ptr<calibfit::ICalibModel> model;
+    QVERIFY(calibfit::ModelFactory::create_unique(model,algo));
+    QVERIFY(model);
+    QVERIFY(std::isnan(model->forward(10.)));
+    QVERIFY(std::isnan(model->inverse(10.)));
+    std::array<uint8_t,128> buffer{};
+    std::size_t written=0;
+    QVERIFY(!model->serialize(buffer.data(),buffer.size(),&written));
+    char display[128]{};
+    QVERIFY(!model->to_chars(display,sizeof(display)));
+    const double x[]{1.,2.}, y[]{3.,5.};
+    double r=0.;
+    QVERIFY(!model->calculateDeviationR(x,y,2,r));
+  }
+
+  PcModelAdapter pc;
+  QVERIFY(pc.create(FittingAlgo::Linear,{}));
+  QVERIFY(std::isnan(pc.forward(10.)));
+  QVERIFY(std::isnan(pc.inverse(10.)));
+  fluor::Fitting out;
+  QVERIFY(!pc.toProto(out));
 }
 
 void CalibModelRobustnessTest::invalidUpdatePreservesLastGoodResult() {
