@@ -80,6 +80,23 @@ tolerances. Include the origin of expected values. Remove patient, customer
 and device identifiers. Only commit the fixtures and comparison runner
 after numerical acceptance criteria have been reviewed.
 
+### Working concentration domain for MCU fit
+
+- A fresh `McuModelAdapter::fit` without an explicitly configured range
+  must adopt `min(x)` and `max(x)` from the accepted calibrators, matching
+  the PC adapter. The previous implicit `[0,0]` range could clamp every
+  successful inverse result to zero.
+- Subsequent successful fits with an implicit domain must refresh the range
+  from their own samples. Explicit `setDomain(low,high)` and a domain loaded
+  from a valid fitting message are authoritative and must not be overwritten.
+- An unsuccessful same-algorithm refit, including numerical failure after
+  domain-dependent evaluation, must retain both coefficients and the last
+  accepted domain; the MCU adapter also retains its previous non-owning
+  sample view. The caller still owns the lifetime of those sample buffers.
+- The nanopb host regression `testFreshFitDomain` asserts that the domain
+  is applied to inverse clamping and saved into `fluor_Fitting.lineMin/lineMax`.
+  **These checks still require a successful full nanopb CTest run.**
+
 ### Refitting failure semantics (single-slot MCU adapter)
 
 - Invalid requests rejected by the early preflight (nonfinite input,
