@@ -751,8 +751,14 @@ public:
     return m_model->deserialize(bytes, n);
   }
 
-  // 提供点集视图（不拷贝）
+  // Non-owning view: the caller must keep at least n doubles in each
+  // aligned buffer alive while this adapter uses the sample set.
+  // Reject malformed views without overwriting the previous accepted set.
   void setPoint(const uint8_t *x, const uint8_t *y, std::size_t n) {
+    if (!x || !y || n < 2 || n > Limits::max_points ||
+        reinterpret_cast<std::uintptr_t>(x) % alignof(double) != 0 ||
+        reinterpret_cast<std::uintptr_t>(y) % alignof(double) != 0)
+      return;
     m_x = reinterpret_cast<const double *>(x);
     m_y = reinterpret_cast<const double *>(y);
     m_n = n;
@@ -769,7 +775,7 @@ public:
 private:
   bool points_view(const double *&x, const double *&y,
                    std::size_t &n) const override {
-    if (!m_x || !m_y || m_n < 1)
+    if (!m_x || !m_y || m_n < 2 || m_n > Limits::max_points)
       return false;
     x = m_x;
     y = m_y;
