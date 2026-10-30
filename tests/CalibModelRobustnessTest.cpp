@@ -113,7 +113,7 @@ void CalibModelRobustnessTest::modelsMustBeFittedBeforeUse() {
   for (auto algo : kAll) {
     std::unique_ptr<calibfit::ICalibModel> model;
     QVERIFY(calibfit::ModelFactory::create_unique(model,algo));
-    QVERIFY(model);
+    QVERIFY(model.get()!=nullptr);
     QVERIFY(std::isnan(model->forward(10.)));
     QVERIFY(std::isnan(model->inverse(10.)));
     std::array<uint8_t,128> buffer{};
