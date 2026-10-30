@@ -38,6 +38,7 @@ private slots:
   void modelsMustBeFittedBeforeUse();
   void invalidUpdatePreservesLastGoodResult();
   void loadedCoefficientsDiscardStaleSampleMetrics();
+  void invalidPcSampleViewsPreserveAcceptedDeviation();
   void descendingPiecewiseRoundTrip();
   void rejectImpossiblePiecewiseInputs();
   void piecewiseCodecRoundTrip();
@@ -190,6 +191,38 @@ void CalibModelRobustnessTest::rejectEmptyPiecewiseByteMessages() {
     fluor::Fitting serialized;
     QVERIFY(!model.toProto(serialized));
   }
+}
+
+void CalibModelRobustnessTest::invalidPcSampleViewsPreserveAcceptedDeviation() {
+  PcModelAdapter model;
+  const std::vector<double> x{10.,20.,30.,40.};
+  const std::vector<double> y{23.,43.,63.,83.};
+  QVERIFY(model.fit(FittingAlgo::Linear,x,y));
+  const double original=model.calculate_deviation_r();
+  QVERIFY(std::isfinite(original) && original>0.99999);
+
+  const double nan=std::numeric_limits<double>::quiet_NaN();
+  model.setPoint(x,{23.,43.,63.}); // unequal lengths
+  QCOMPARE(model.calculate_deviation_r(),original);
+  model.setPoint({10.},{23.}); // insufficient points
+  QCOMPARE(model.calculate_deviation_r(),original);
+  model.setPoint({},{});
+  QCOMPARE(model.calculate_deviation_r(),original);
+  model.setPoint({10.,20.,nan,40.},y);
+  QCOMPARE(model.calculate_deviation_r(),original);
+  std::vector<double> overX(17),overY(17);
+  for (std::size_t i=0;i<overX.size();++i) {
+    overX[i]=10.+double(i);
+    overY[i]=2.*overX[i]+3.;
+  }
+  model.setPoint(overX,overY);
+  QCOMPARE(model.calculate_deviation_r(),original);
+
+  // A valid replacement changes the metrics, proving the setter did run.
+  model.setPoint(x,{25.,45.,65.,85.});
+  const double updated=model.calculate_deviation_r();
+  QVERIFY(std::isfinite(updated));
+  QVERIFY(updated>0.995 && updated<0.997);
 }
 
 void CalibModelRobustnessTest::loadedCoefficientsDiscardStaleSampleMetrics() {
