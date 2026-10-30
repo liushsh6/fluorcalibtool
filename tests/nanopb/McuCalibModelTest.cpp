@@ -217,9 +217,70 @@ void testRejectCorruptedWireParameters() {
   }
 }
 
+void testFreshFitDomain() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  const std::array<double,6> x{{0.,10.,25.,50.,100.,200.}};
+  const std::array<double,6> y{{3.,23.,53.,103.,203.,403.}};
+  const auto* xb=reinterpret_cast<const uint8_t*>(x.data());
+  const auto* yb=reinterpret_cast<const uint8_t*>(y.data());
+
+  // A fresh MCU adapter must infer the working concentration range from
+  // the current calibrators, just like PcModelAdapter::fit.
+  McuModelAdapter fresh;
+  assert(fresh.fit(FittingAlgo::Linear,xb,yb,x.size()));
+  double lo=-1., hi=-1.;
+  fresh.getDomain(lo,hi);
+  assert(lo==0. && hi==200.);
+  assert(std::abs(fresh.inverse(153.)-75.)<1e-4);
+  assert(fresh.inverse(-100.)==0.);
+  assert(fresh.inverse(10000.)==200.);
+  fluor_Fitting wire{};
+  assert(fresh.toProto(wire));
+  assert(wire.lineMin==0.f && wire.lineMax==200.f);
+
+  // A subsequent successful fit without an explicit domain should adopt
+  // the new sample bounds, not keep the previous fit's bounds.
+  const std::array<double,4> nextX{{20.,40.,60.,80.}};
+  const std::array<double,4> nextY{{43.,83.,123.,163.}};
+  assert(fresh.fit(FittingAlgo::Linear,
+      reinterpret_cast<const uint8_t*>(nextX.data()),
+      reinterpret_cast<const uint8_t*>(nextY.data()),nextX.size()));
+  fresh.getDomain(lo,hi);
+  assert(lo==20. && hi==80.);
+  assert(fresh.inverse(-100.)==20.);
+  assert(fresh.inverse(10000.)==80.);
+  assert(fresh.toProto(wire));
+  assert(wire.lineMin==20.f && wire.lineMax==80.f);
+
+  // A numerical failure must retain BOTH the old fitted coefficients
+  // and the domain obtained from the last successful fit.
+  const std::array<double,4> flat{{5.,5.,5.,5.}};
+  assert(!fresh.fit(FittingAlgo::Linear,
+      reinterpret_cast<const uint8_t*>(nextX.data()),
+      reinterpret_cast<const uint8_t*>(flat.data()),nextX.size()));
+  fresh.getDomain(lo,hi);
+  assert(lo==20. && hi==80.);
+  assert(std::abs(fresh.inverse(123.)-60.)<1e-4);
+  assert(fresh.toProto(wire));
+  assert(wire.lineMin==20.f && wire.lineMax==80.f);
+
+  // An explicitly selected range must not be replaced by sample bounds.
+  McuModelAdapter explicitDomain;
+  explicitDomain.setDomain(30.,70.);
+  assert(explicitDomain.fit(FittingAlgo::Linear,xb,yb,x.size()));
+  explicitDomain.getDomain(lo,hi);
+  assert(lo==30. && hi==70.);
+  assert(explicitDomain.inverse(23.)==30.);
+  assert(explicitDomain.inverse(203.)==70.);
+  assert(explicitDomain.toProto(wire));
+  assert(wire.lineMin==30.f && wire.lineMax==70.f);
+}
+
 } // namespace
 
 int main() {
+  testFreshFitDomain();
   testAllThirteenModelVectors();
   testRejectCorruptedWireParameters();
   using calibfit::McuModelAdapter;
