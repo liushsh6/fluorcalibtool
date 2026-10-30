@@ -220,6 +220,21 @@ void testRejectCorruptedWireParameters() {
 void testFreshFitDomain() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
+  // A configured but unfitted MCU model must not expose zero-filled
+  // coefficient defaults as an apparently valid concentration.
+  McuModelAdapter unfitted;
+  assert(unfitted.create(FittingAlgo::Linear,nullptr,0));
+  assert(std::isnan(unfitted.forward(10.)));
+  assert(std::isnan(unfitted.inverse(10.)));
+  fluor_Fitting noCalibration{};
+  assert(!unfitted.toProto(noCalibration));
+  const std::array<double,3> failX{{1.,2.,3.}};
+  const std::array<double,3> failY{{4.,4.,4.}};
+  assert(!unfitted.fit(FittingAlgo::Linear,
+      reinterpret_cast<const uint8_t*>(failX.data()),
+      reinterpret_cast<const uint8_t*>(failY.data()),failX.size()));
+  assert(std::isnan(unfitted.forward(10.)));
+  assert(!unfitted.toProto(noCalibration));
   const std::array<double,6> x{{0.,10.,25.,50.,100.,200.}};
   const std::array<double,6> y{{3.,23.,53.,103.,203.,403.}};
   const auto* xb=reinterpret_cast<const uint8_t*>(x.data());
