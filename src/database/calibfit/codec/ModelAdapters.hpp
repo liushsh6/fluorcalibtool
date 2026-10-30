@@ -149,6 +149,9 @@ public:
         !candidate->deserialize(calibPara.data(), calibPara.size())) return false;
     m_model_ptr = std::move(candidate);
     set_model(m_model_ptr.get(), algo);
+    // Coefficient-only loads contain no associated calibration samples.
+    m_x.clear();
+    m_y.clear();
     return true;
   }
 
@@ -182,6 +185,8 @@ public:
     m_model_ptr=std::move(candidate);
     set_model(m_model_ptr.get(),algo);
     setDomain(pf.linemin(),pf.linemax());
+    m_x.clear();
+    m_y.clear();
     return true;
   }
 
@@ -270,9 +275,13 @@ public:
   }
 
   bool deserialize(const std::vector<uint8_t> &inBytes) {
-    if (!m_model)
+    if (!m_model || !m_model->deserialize(inBytes.data(), inBytes.size()))
       return false;
-    return m_model->deserialize(inBytes.data(), inBytes.size());
+    // A successful coefficient update invalidates the previous
+    // sample-dependent deviation R, not the new fitted coefficients.
+    m_x.clear();
+    m_y.clear();
+    return true;
   }
 
   // 提供点集
