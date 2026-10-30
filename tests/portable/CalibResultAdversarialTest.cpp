@@ -156,6 +156,33 @@ static void test_segments() {
   }
 }
 
+static void test_forward_overflow_is_nan() {
+  // A finite wire coefficient and finite concentration can overflow while
+  // evaluating a curve. Such a value is invalid, not an infinite response.
+  Parameters p{};
+  p.scalar_count=2;
+  p.scalars[0]=std::numeric_limits<float>::max();
+  p.scalars[1]=1.f;
+  FitResult linear;
+  assert(FitResult::from_parameters(FittingAlgo::Linear,
+      Domain{0.,std::numeric_limits<double>::max()},p,linear));
+  assert(std::isfinite(linear.forward(1.)));
+  assert(std::isnan(linear.forward(std::numeric_limits<double>::max())));
+  assert(std::isnan(linear.forward(std::numeric_limits<double>::infinity())));
+  // The inverse must also reject a curve with an infinite endpoint.
+  assert(std::isnan(linear.inverse_monotone(5.)));
+
+  // Exponential overflow does not require extreme coefficients.
+  p.scalars[0]=1.f;
+  p.scalars[1]=1.f;
+  FitResult exponential;
+  assert(FitResult::from_parameters(FittingAlgo::Exp,
+      Domain{0.,1000.},p,exponential));
+  assert(std::isfinite(exponential.forward(5.)));
+  assert(std::isnan(exponential.forward(1000.)));
+  assert(std::isnan(exponential.forward(-std::numeric_limits<double>::infinity())));
+}
+
 static void test_input_bounds() {
   std::array<double,16> x{},y{};
   for(unsigned i=0;i<x.size();++i){x[i]=i+1;y[i]=2*x[i];}
@@ -180,6 +207,7 @@ int main() {
   static_assert(sizeof(FitResult)<768,"MCU fit snapshot size budget");
   test_scalars();
   test_segments();
+  test_forward_overflow_is_nan();
   test_input_bounds();
   return 0;
 }
