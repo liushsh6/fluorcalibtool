@@ -1,3 +1,7 @@
+#if defined(NDEBUG)
+#error "MCU model regression requires active assert checks; disable NDEBUG"
+#endif
+
 #include "database/calibfit/iface/ModelAdapters.hpp"
 #include "database/calibfit/codec/FitResultCodec.hpp"
 #include <algorithm>
