@@ -382,6 +382,49 @@ void testRawCreateFailurePreservesCalibration() {
   assert(model.forward(50.)==103.);
 }
 
+void testSetPointRejectsInvalidExternalViews() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  McuModelAdapter model;
+  assert(model.createFromProto(goldenFixture(int(FittingAlgo::Linear))));
+  const std::array<double,4> x{{10.,20.,30.,40.}};
+  const std::array<double,4> y{{23.,43.,63.,83.}};
+  const auto* xs=reinterpret_cast<const uint8_t*>(x.data());
+  const auto* ys=reinterpret_cast<const uint8_t*>(y.data());
+  model.setPoint(xs,ys,x.size());
+  const double acceptedR=model.calculate_deviation_r();
+  assert(std::isfinite(acceptedR));
+  assert(acceptedR>0.99999);
+
+  // A bad view must not replace a working set of calibration samples:
+  // never dereference these invalid views, even for SIZE_MAX.
+  model.setPoint(nullptr,ys,x.size());
+  assert(model.calculate_deviation_r()==acceptedR);
+  model.setPoint(xs,nullptr,x.size());
+  assert(model.calculate_deviation_r()==acceptedR);
+  model.setPoint(xs,ys,0);
+  assert(model.calculate_deviation_r()==acceptedR);
+  model.setPoint(xs,ys,1);
+  assert(model.calculate_deviation_r()==acceptedR);
+  model.setPoint(xs,ys,calibfit::Limits::max_points+1);
+  assert(model.calculate_deviation_r()==acceptedR);
+  model.setPoint(xs,ys,std::numeric_limits<std::size_t>::max());
+  assert(model.calculate_deviation_r()==acceptedR);
+  model.setPoint(xs+1,ys,x.size());
+  assert(model.calculate_deviation_r()==acceptedR);
+  model.setPoint(xs,ys+1,x.size());
+  assert(model.calculate_deviation_r()==acceptedR);
+
+  // An accepted replacement view remains usable.
+  const std::array<double,3> otherX{{10.,20.,30.}};
+  const std::array<double,3> otherY{{25.,45.,65.}};
+  model.setPoint(reinterpret_cast<const uint8_t*>(otherX.data()),
+                 reinterpret_cast<const uint8_t*>(otherY.data()),
+                 otherX.size());
+  const double updatedR=model.calculate_deviation_r();
+  assert(std::isfinite(updatedR) && updatedR>0.99999);
+}
+
 void testInvalidDomainDoesNotCorruptCalibration() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -513,6 +556,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testSetPointRejectsInvalidExternalViews();
   testRawCreateFailurePreservesCalibration();
   testInvalidDomainDoesNotCorruptCalibration();
   testRejectEmptyPiecewiseByteMessages();
