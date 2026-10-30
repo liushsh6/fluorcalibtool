@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -38,10 +39,9 @@ public:
 
   // 线性工作域
   void setDomain(double x_min, double x_max) {
-    // A rejected UI/device range must not corrupt a previously accepted
-    // calibration or turn an inferred range into an explicit invalid one.
-    if (!std::isfinite(x_min) || !std::isfinite(x_max) || x_min > x_max)
-      return;
+    // The domain is persisted as protobuf float; reject invalid or
+    // unrepresentable doubles before touching an accepted calibration.
+    if (!valid_wire_domain(x_min, x_max)) return;
     if (m_model)
       m_model->set_linear_domain(x_min, x_max);
     m_dom_lo = x_min;
@@ -99,6 +99,12 @@ public:
   }
 
 protected:
+  static bool valid_wire_domain(double low, double high) {
+    const double limit=static_cast<double>(std::numeric_limits<float>::max());
+    return std::isfinite(low) && std::isfinite(high) &&
+           low<=high && low>=-limit && high<=limit;
+  }
+
   // 由派生类调用：设置当前模型指针和算法类型
   void set_model(ICalibModel *p, FittingAlgo a) {
     m_model = p;
@@ -236,7 +242,7 @@ public:
     const auto bounds=std::minmax_element(x.begin(),x.end());
     const double low=m_domain_explicit ? m_dom_lo : *bounds.first;
     const double high=m_domain_explicit ? m_dom_hi : *bounds.second;
-    if (!std::isfinite(low) || !std::isfinite(high) || low>high) return false;
+    if (!valid_wire_domain(low,high)) return false;
     std::unique_ptr<ICalibModel> candidate;
     if (!ModelFactory::create_unique(candidate,algo)) return false;
     candidate->set_linear_domain(low,high);
@@ -634,8 +640,7 @@ public:
     const auto bounds = std::minmax_element(xd, xd + n);
     const double low = m_domain_explicit ? m_dom_lo : *bounds.first;
     const double high = m_domain_explicit ? m_dom_hi : *bounds.second;
-    if (!std::isfinite(low) || !std::isfinite(high) || low > high)
-      return false;
+    if (!valid_wire_domain(low,high)) return false;
 
     const bool replacingModel = !m_model || m_algo != algo;
     const double priorLow = m_model ? m_model->domain_low() : 0.0;
