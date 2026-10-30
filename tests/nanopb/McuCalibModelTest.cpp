@@ -193,24 +193,28 @@ void testRejectCorruptedWireParameters() {
   for (int id=1;id<=13;++id) {
     const auto original=goldenFixture(id);
     calibfit::McuModelAdapter m;
+    calibfit::McuModelAdapter accepted;
+    assert(accepted.createFromProto(original));
+    const double acceptedResponse=accepted.forward(50.);
+    assert(std::isfinite(acceptedResponse));
     for (float invalid : {nan,inf,-inf}) {
       assert(m.createFromProto(original));
       auto bad=original;
       bad.lineMin=invalid;
       assert(!m.createFromProto(bad));
-      assert(std::isnan(m.forward(50.)));
+      assert(m.forward(50.)==acceptedResponse);
 
       assert(m.createFromProto(original));
       bad=original;
       bad.lineMax=invalid;
       assert(!m.createFromProto(bad));
-      assert(std::isnan(m.forward(50.)));
+      assert(m.forward(50.)==acceptedResponse);
     }
     assert(m.createFromProto(original));
     auto reversed=original;
     reversed.lineMin=reversed.lineMax+1.f;
     assert(!m.createFromProto(reversed));
-    assert(std::isnan(m.forward(50.)));
+    assert(m.forward(50.)==acceptedResponse);
 
     assert(m.createFromProto(original));
     auto bad=original;
@@ -233,7 +237,7 @@ void testRejectCorruptedWireParameters() {
         bad.params.poly.segs[0].coeffs[0]=nan; break;
     }
     assert(!m.createFromProto(bad));
-    assert(std::isnan(m.forward(50.)));
+    assert(m.forward(50.)==acceptedResponse);
 
     if(id>=11) {
       assert(m.createFromProto(original));
@@ -242,9 +246,24 @@ void testRejectCorruptedWireParameters() {
       else if(id==12) bad.params.multiline.segs_count=13;
       else bad.params.poly.segs_count=13;
       assert(!m.createFromProto(bad));
-      assert(std::isnan(m.forward(50.)));
+      assert(m.forward(50.)==acceptedResponse);
     }
   }
+
+  // A valid replacement still installs its new coefficients after rejected
+  // inbound payloads, including when the algorithm itself changes.
+  calibfit::McuModelAdapter adapter;
+  auto prior=goldenFixture(int(calibfit::FittingAlgo::Linear));
+  assert(adapter.createFromProto(prior));
+  auto invalid=prior;
+  invalid.lineMax=std::numeric_limits<float>::quiet_NaN();
+  assert(!adapter.createFromProto(invalid));
+  assert(adapter.algo()==calibfit::FittingAlgo::Linear);
+  assert(adapter.forward(50.)==103.);
+  auto replacement=goldenFixture(int(calibfit::FittingAlgo::Log));
+  assert(adapter.createFromProto(replacement));
+  assert(adapter.algo()==calibfit::FittingAlgo::Log);
+  assert(std::abs(adapter.forward(50.)-std::log(50.))<1e-5);
 }
 
 void testMaximalPiecewiseRollback() {
