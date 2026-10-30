@@ -50,6 +50,24 @@ do not silently relax budgets.
 
 ## 3. Numerical and failure matrix
 
+### Non-owning MCU calibration sample views
+
+- `McuModelAdapter::setPoint(x,y,n)` accepts only two nonnull,
+  `alignof(double)`-aligned byte views with `2 <= n <= 16`.
+  Invalid pointers, misaligned views, zero/one-point and oversized
+  requests leave the **previous accepted sample view unchanged**.
+  `points_view` also rejects invalid counts before evaluation.
+- The setter cannot determine allocated buffer lengths or lifetime.
+  The caller must provide at least `n * sizeof(double)` readable bytes
+  in **each** buffer, retain ownership for the entire view lifetime,
+  and avoid concurrent mutation while deviation metrics read them.
+  Pointer alignment and count checks do not prove memory validity.
+- `testSetPointRejectsInvalidExternalViews` exercises these rejections
+  after a valid linear calibration. It verifies previous R is retained,
+  then uses a different valid sample view to verify replacement.
+  Run this nanopb host regression, AddressSanitizer and on-device
+  acceptance before promoting the PR out of Draft.
+
 Run the **same immutable datasets** against the original PC revision,
 the current PC implementation and STM32H7:
 
