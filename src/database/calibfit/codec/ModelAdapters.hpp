@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -635,22 +636,53 @@ public:
     const bool replacingModel = !m_model || m_algo != algo;
     const double priorLow = m_model ? m_model->domain_low() : 0.0;
     const double priorHigh = m_model ? m_model->domain_high() : 0.0;
+
+    // We have one polymorphic model storage slot, so a different algorithm
+    // cannot be constructed beside the old one. Snapshot only the accepted
+    // coefficients in the existing bounded wire format before replacement.
+    // This is a stack buffer, never heap allocation or a second model slot.
+    const bool restoreNeeded = replacingModel && m_model && m_model->ready();
+    std::array<uint8_t, Limits::max_proto_bytes> priorBytes{};
+    size_t priorBytesLength = 0;
+    const FittingAlgo priorAlgo = m_algo;
+    const double *priorX = m_x, *priorY = m_y;
+    const size_t priorCount = m_n;
+    if (restoreNeeded &&
+        (!m_model->serialize(priorBytes.data(),priorBytes.size(),
+                             &priorBytesLength) || !priorBytesLength))
+      return false; // Never destroy a usable model we cannot snapshot.
+
+    const auto restorePrevious = [&]() {
+      if (!restoreNeeded) return;
+      if (!ModelFactory::create_inplace(
+              m_storage,m_model_raw,priorAlgo,
+              priorBytes.data(),priorBytesLength)) return;
+      set_model(m_model_raw,priorAlgo);
+      m_model->set_linear_domain(priorLow,priorHigh);
+      m_x=priorX; m_y=priorY; m_n=priorCount;
+    };
+
     if (replacingModel) {
-      // A single MCU storage slot cannot retain a different old model
-      // while constructing its replacement.
       clear_model();
-      if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
+      if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo)) {
+        restorePrevious();
         return false;
+      }
       set_model(m_model_raw, algo);
     }
     // Some nonlinear models evaluate their forward curve during fitting,
     // so set the working domain before invoking the solver.
     m_model->set_linear_domain(low, high);
     if (!m_model->fit(xd, yd, n)) {
-      // ModelCRTP::fit restores coefficients. The adapter restores the
-      // previous domain too; this attempt must not publish new bounds.
-      if (replacingModel) clear_model();
-      else m_model->set_linear_domain(priorLow, priorHigh);
+      // A same-algorithm fit rolls back its coefficients in ModelCRTP.
+      // On a failed replacement, destroy the candidate and reconstruct
+      // the previous model from its bounded calibration snapshot.
+      if (replacingModel) {
+        clear_model();
+        restorePrevious();
+      } else {
+        m_model->set_linear_domain(priorLow, priorHigh);
+      }
       return false;
     }
     m_model->set_linear_domain(low, high);
