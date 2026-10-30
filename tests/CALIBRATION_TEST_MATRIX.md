@@ -65,3 +65,26 @@ Additional executable: CalibModelRobustnessTest.
 - Native fixed-capacity parameters must serialize to exactly the previous
   PC / nanopb wire values, verified by matching serialized message bytes.
 - `ModelFactory` no longer registers codec adapters alongside models.
+
+## Intentional MMF inverse boundary correction (2026-10-30)
+
+The legacy MMF inverse returned the wrong concentration endpoint for response
+values outside the asymptotes of a **descending** four-parameter MMF curve
+(`a > c`, with `b,d > 0`). The corrected contract is:
+
+- Increasing (`c > a`): response below the lower asymptote => domain low;
+  response above the upper asymptote => domain high.
+- Decreasing (`a > c`): response below the lower asymptote => domain high;
+  response above the upper asymptote => domain low.
+- A constant curve (`a == c`) has no unique inverse: return NaN.
+  Nonfinite requested responses also return NaN.
+
+`CalibModelRobustnessTest::mmfInverseClampsBothDirections` covers both
+directions, inverse/forward round-trips, special values and agreement with the
+wire-independent `FitResult::inverse_monotone` evaluator.
+
+This changes **inverse saturation/invalid-input behavior only**; forward
+coefficients and the serialized wire format are unchanged. Because it is an
+intentional divergence from the original application's inverse behavior,
+customer calibration fixtures and the consuming instrument's out-of-range
+display policy must be explicitly reviewed before merge.
