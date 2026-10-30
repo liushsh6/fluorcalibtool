@@ -40,6 +40,7 @@ private slots:
   void rejectImpossiblePiecewiseInputs();
   void piecewiseCodecRoundTrip();
   void edgeCasesForLinearRegression();
+  void mmfInverseClampsBothDirections();
   void inferEffectiveDomainWhenNotExplicit();
   void rejectCorruptedModelBytes();
   void rejectMalformedCoefficientStructures();
@@ -172,6 +173,36 @@ void CalibModelRobustnessTest::piecewiseCodecRoundTrip() {
     for (double x : {0.,25.,75.,100.,200.}) {
       QVERIFY(std::abs(a.forward(x)-b.forward(x))<kTol);
       QVERIFY(std::abs(b.inverse(b.forward(x))-x)<kTol);
+    }
+  }
+}
+
+void CalibModelRobustnessTest::mmfInverseClampsBothDirections() {
+  // The MMF asymptotes are a (x -> 0) and c (x -> infinity).
+  // For a descending curve, values below c must clamp to the HIGH
+  // concentration boundary, not the low boundary (and vice versa).
+  for (bool descending : {false, true}) {
+    fluor::Fitting wire;
+    wire.set_method(int(FittingAlgo::MMF));
+    wire.set_linemin(1.f);
+    wire.set_linemax(128.f);
+    auto* p=wire.mutable_mmf();
+    p->set_a(descending ? 90.f : 10.f);
+    p->set_b(20.f);
+    p->set_c(descending ? 10.f : 90.f);
+    p->set_d(1.f);
+    PcModelAdapter model;
+    QVERIFY(model.createFromProto(wire));
+    const double left=model.forward(1.);
+    const double right=model.forward(128.);
+    QVERIFY(std::isfinite(left) && std::isfinite(right));
+    QVERIFY(descending ? left>right : left<right);
+    QCOMPARE(model.inverse(-1000.),descending ? 128. : 1.);
+    QCOMPARE(model.inverse(1000.),descending ? 1. : 128.);
+    for (double x : {1.,8.,32.,64.,128.}) {
+      const double reconstructed=model.inverse(model.forward(x));
+      QVERIFY2(std::isfinite(reconstructed) && std::abs(reconstructed-x)<0.02,
+               "MMF inverse/forward round-trip must hold in both directions");
     }
   }
 }
