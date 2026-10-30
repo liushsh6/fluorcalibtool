@@ -41,7 +41,12 @@ template<class W,const pb_msgdesc_t *Fields> struct IO {
  static bool parse(W& w,const uint8_t* b,size_t n) {
    if(!b && n)return false; w={};
    auto stream=pb_istream_from_buffer(b,n);
-   return pb_decode(&stream,Fields,&w);
+   if(!pb_decode(&stream,Fields,&w))return false;
+   // Unknown fields can make a nonempty proto3 payload decode into
+   // all-zero recognized coefficients. Do not publish that as a fit.
+   // Size only: no stack byte buffer or heap allocation required.
+   pb_ostream_t sizing=PB_OSTREAM_SIZING;
+   return pb_encode(&sizing,Fields,&w) && sizing.bytes_written>0;
  }
 };
 #else
@@ -55,7 +60,11 @@ template<class W> struct IO {
  }
  static bool parse(W& w,const uint8_t* b,size_t n) {
    if((!b && n)||n>static_cast<size_t>(std::numeric_limits<int>::max()))return false;
-   return w.ParseFromArray(b,int(n));
+   if(!w.ParseFromArray(b,int(n)))return false;
+   // C++ Protobuf preserves unknown fields, including when none of our
+   // calibration coefficients were supplied. Ignore unknown-only payloads.
+   w.DiscardUnknownFields();
+   return w.ByteSizeLong()>0;
  }
 };
 #endif
