@@ -1,5 +1,6 @@
 #pragma once
 #include "../iface/ICalibModel.hpp"
+#include "Inverse.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -251,23 +252,11 @@ inline bool monotone_polynomial(double b,double c,double d,double width,double &
   return true;
 }
 
+// All strictly-monotone piecewise models use the same overflow-safe
+// inversion as the transport-independent fitting result.
 template<class Func>
 inline double invert(Func forward,double y,double lo,double hi) {
-  const double nan=std::numeric_limits<double>::quiet_NaN();
-  if(!std::isfinite(y)||!std::isfinite(lo)||!std::isfinite(hi)||!(hi>lo))
-    return nan;
-  double yl=forward(lo),yr=forward(hi);
-  if(!std::isfinite(yl)||!std::isfinite(yr)||yl==yr)return nan;
-  const bool growing=yr>yl;
-  if((growing&&y<=yl)||(!growing&&y>=yl))return lo;
-  if((growing&&y>=yr)||(!growing&&y<=yr))return hi;
-  for(int k=0;k<65;++k) {
-    const double mid=lo+(hi-lo)*.5;
-    const double ym=forward(mid);
-    if(!std::isfinite(ym))return nan;
-    if((ym<y)==growing)lo=mid;else hi=mid;
-  }
-  return lo+(hi-lo)*.5;
+  return solvers::inverse_monotone(forward,y,core::Domain{lo,hi});
 }
 
 } // namespace segmented
