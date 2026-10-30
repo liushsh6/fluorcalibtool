@@ -279,6 +279,17 @@ int main() {
   assert(std::abs(m.inverse(153.)-beforeInverse)<1e-8);
   assert(m.calculate_deviation_r()==beforeDeviation);
 
+  // Valid input can still fail the numeric solver. A flat response has
+  // no invertible linear slope; it exercises ModelCRTP::fit's rollback,
+  // not merely the adapter's sample preflight.
+  const std::array<double,6> flatY{{5.,5.,5.,5.,5.,5.}};
+  assert(!m.fit(FittingAlgo::Linear,
+                reinterpret_cast<const uint8_t*>(x.data()),
+                reinterpret_cast<const uint8_t*>(flatY.data()),x.size()));
+  assert(std::abs(m.forward(75.)-beforePrediction)<1e-8);
+  assert(std::abs(m.inverse(153.)-beforeInverse)<1e-8);
+  assert(m.calculate_deviation_r()==beforeDeviation);
+
   // An invalid request for a *different* algorithm must be rejected
   // before destroying the existing model in the single MCU storage slot.
   assert(!m.fit(FittingAlgo::Log,
