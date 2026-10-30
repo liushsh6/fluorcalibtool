@@ -107,7 +107,7 @@ CF_FIELDS_4(MMF,a,b,c,d)
  using Native=core::Params##N;using Wire=CF_WIRE_TYPE(N); \
  static bool read(const Wire& w,Native& out) { \
    Native p{}; const auto count=CF_WIRE_COUNT(w,segs); \
-   if(count>CAP)return false; p.segs_count=static_cast<std::size_t>(count); \
+   if(count<1 || count>CAP)return false; p.segs_count=static_cast<std::size_t>(count); \
    for(std::size_t i=0;i<p.segs_count;++i) { \
      const auto& src=CF_WIRE_AT(w,segs,i);auto& dst=p.segs[i]; \
      READ \
@@ -115,7 +115,7 @@ CF_FIELDS_4(MMF,a,b,c,d)
    }out=p;return true; \
  } \
  static bool write(const Native& p,Wire& w) { \
-   if(p.segs_count>CAP)return false; \
+   if(p.segs_count<1 || p.segs_count>CAP)return false; \
    for(std::size_t i=0;i<p.segs_count;++i) { \
      const auto& src=p.segs[i]; \
      if(i && !(src.x0>p.segs[i-1].x0))return false; \
@@ -141,7 +141,7 @@ struct PolyConverter {
    Native p{};
    p.degree=CF_WIRE_GET(w,degree);
    const auto count=CF_WIRE_COUNT(w,segs);
-   if(count>12 || p.degree<2 || p.degree>5)return false;
+   if(count<1 || count>12 || p.degree<2 || p.degree>5)return false;
    p.segs_count=static_cast<std::size_t>(count);
    for(std::size_t i=0;i<p.segs_count;++i) {
      const auto& src=CF_WIRE_AT(w,segs,i);
@@ -157,7 +157,7 @@ struct PolyConverter {
    }out=p;return true;
  }
  static bool write(const Native& p,Wire& w) {
-   if(p.segs_count>12 || p.degree<2 || p.degree>5)return false;
+   if(p.segs_count<1 || p.segs_count>12 || p.degree<2 || p.degree>5)return false;
    CF_WIRE_SET(w,degree,p.degree);
    for(std::size_t i=0;i<p.segs_count;++i) {
      const auto& src=p.segs[i];
