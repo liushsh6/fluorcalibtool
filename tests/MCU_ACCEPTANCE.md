@@ -113,8 +113,6 @@ after numerical acceptance criteria have been reviewed.
   The Qt/nanopb tests remain **unverified** until full CI or local
   dependency-backed CTest actually runs.
 
-### Working concentration domain for MCU fit
-
 ### Rejecting invalid or unrepresentable concentration ranges
 
 - `ModelAdapterBase::setDomain` is a no-op for reversed, NaN/Inf or
@@ -130,6 +128,8 @@ after numerical acceptance criteria have been reviewed.
   `testInvalidDomainDoesNotCorruptCalibration` cover invalid updates,
   implicit domain derivation, and rejection of finite `1e40` calibrators.
   These additions require the complete Qt/nanopb CTest runs for release.
+
+### Working concentration domain for MCU fit
 
 - A fresh `McuModelAdapter::fit` without an explicitly configured range
   must adopt `min(x)` and `max(x)` from the accepted calibrators, matching
