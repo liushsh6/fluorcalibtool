@@ -1,0 +1,46 @@
+name: Calibration native Windows and macOS core
+on:
+  pull_request:
+    paths:
+      - 'src/database/calibfit/**'
+      - 'tests/portable/**'
+      - '.github/workflows/calib-native-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-portable:
+    name: "${{ matrix.platform }}"
+    runs-on: "${{ matrix.runner }}"
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows MSVC x64
+            runner: windows-2022
+          - platform: macOS Apple Clang arm64
+            runner: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Activate Windows MSVC x64
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        with:
+          arch: x64
+      - name: Verify native environment
+        shell: bash
+        run: |
+          cmake --version
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            test "$(uname -m)" = "arm64"
+            clang++ --version
+          fi
+      - name: Configure pure C++ test targets (no vcpkg or Qt)
+        run: cmake -S tests/portable -B build/portable-native -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+      - name: Build with native compiler
+        run: cmake --build build/portable-native --parallel 2 --config Debug
+      - name: Run native 13-model and numerical tests
+        run: ctest --test-dir build/portable-native --build-config Debug --output-on-failure
