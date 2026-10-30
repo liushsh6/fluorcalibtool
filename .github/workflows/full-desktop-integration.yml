@@ -1,0 +1,119 @@
+name: Full desktop application integration (Windows and macOS)
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'cmake/**'
+      - 'vcpkg/**'
+      - 'vcpkg.json'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - '.github/workflows/full-desktop-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-integration-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
+  VCPKG_MAX_CONCURRENCY: "2"
+  SCCACHE_GHA_ENABLED: "true"
+
+jobs:
+  desktop-full-app:
+    name: "${{ matrix.platform }}"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows x64
+            runner: windows-2022
+            preset: windows-release
+            triplet: x64-windows-release
+          - platform: macOS Apple Silicon
+            runner: macos-15
+            preset: macos-release
+            triplet: arm64-osx-release
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install host tools on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install ninja -y --no-progress
+
+      - name: Configure MSVC x64 command environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        with:
+          arch: x64
+
+      - name: Install host tools on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          brew install ninja nasm autoconf autoconf-archive automake libtool
+
+      - name: Verify native target architecture
+        shell: bash
+        run: |
+          echo "OS=$RUNNER_OS arch=$RUNNER_ARCH"
+          cmake --version
+          ninja --version
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            test "$(uname -m)" = arm64
+          fi
+
+      - name: Set up compiler cache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        with:
+          version: "v0.16.0"
+
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-
+
+      - name: Prepare pinned vcpkg
+        run: cmake -P cmake/PrepareVcpkg.cmake
+
+      - name: Configure full application and its tests
+        shell: bash
+        run: |
+          cmake --preset "${{ matrix.preset }}" \
+            -DVCPKG_HOST_TRIPLET="${{ matrix.triplet }}" \
+            -DVCPKG_TARGET_TRIPLET="${{ matrix.triplet }}" \
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
+            -DBUILD_TESTING=ON
+
+      - name: Save vcpkg binary cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
+
+      - name: Build complete application
+        run: cmake --build --preset "${{ matrix.preset }}" --parallel 2
+
+      - name: Run all application CTests
+        run: ctest --preset "${{ matrix.preset }}" --output-on-failure --timeout 90
+
+      - name: Compiler cache diagnostics
+        if: always()
+        shell: bash
+        run: '"$SCCACHE_PATH" --show-stats'
