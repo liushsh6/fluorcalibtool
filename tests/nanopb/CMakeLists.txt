@@ -3,6 +3,11 @@ project(FluorNanopbCompile LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# This executable uses assert() as its test framework. In optimized
+# Release-like CMake modes, -DNDEBUG would silently skip all checks.
+if(CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
+  message(FATAL_ERROR "MCU calibration regression must run with assertions enabled")
+endif()
 if(NOT DEFINED NANOPB_ROOT OR NOT DEFINED NANOPB_GENERATED)
   message(FATAL_ERROR "NANOPB_ROOT and NANOPB_GENERATED required")
 endif()
