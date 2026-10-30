@@ -122,17 +122,26 @@ after numerical acceptance criteria have been reviewed.
 
 - Invalid requests rejected by the early preflight (nonfinite input,
   fewer than two or more than sixteen samples, or unknown algorithm) must
-  not erase an existing usable calibration. Other algorithm-specific
-  preconditions may still fail after a cross-algorithm replacement begins.
+  not erase an existing usable calibration.
 - A refit of the **same algorithm** must retain the last accepted coefficients,
-  valid domain and sample view on numerical failure. The nanopb acceptance
-  regression covers these cases.
-- **Known remaining limitation**: changing algorithms consumes the single
-  in-place model slot before the numerical fit is known to succeed. If that
-  valid but ill-conditioned or non-convergent new algorithm fails, the previous
-  algorithm cannot currently be recovered. The application must treat the
-  model as unavailable after this failure; full cross-algorithm rollback would
-  require a separately designed snapshot/restore path within SRAM budgets.
+  valid domain and sample view on numerical failure.
+- For a **different algorithm**, the adapter serializes a previously accepted
+  model into a bounded `Limits::max_proto_bytes` (512-byte) stack snapshot
+  before touching the only model slot. After a candidate fit or construction
+  failure, it reconstructs the previous model in that slot and restores its
+  algorithm, domain and non-owning sample pointers. The implementation uses
+  no heap and does not add a second permanent `Storage` member.
+- If a valid old calibration cannot be serialized in the fixed buffer, the
+  replacement is **rejected before destroying it**. The recovery path assumes
+  that the canonical bytes emitted by an accepted model can be decoded by
+  the same model's decoder; a codec defect causing restore failure still
+  results in an unavailable model and must be treated as a release blocker.
+- The nanopb tests now exercise cross-algorithm rollback for all 13 models,
+  including the maximum 15 spline segments and 12 degree-5 polynomial
+  segments, and compare post-recovery wire bytes exactly. **These new tests
+  have not yet executed in the full nanopb build**. Measure fitting-thread
+  stack high-water and worst-case snapshot/restore latency on STM32H7 before
+  accepting this implementation.
 - The MCU regression executable uses `assert()`. Keep `NDEBUG` disabled:
   the source and nanopb CMake configuration reject Release-like builds.
   A compilation check is not a substitute for running its CTest binary.
