@@ -115,6 +115,22 @@ after numerical acceptance criteria have been reviewed.
 
 ### Working concentration domain for MCU fit
 
+### Rejecting invalid or unrepresentable concentration ranges
+
+- `ModelAdapterBase::setDomain` is a no-op for reversed, NaN/Inf or
+  finite-but-unrepresentable float-wire endpoints; it must preserve the
+  previous calibration and must **not** make an inferred domain explicit.
+  The API returns `void`, so callers requiring validation feedback
+  must validate their own inputs before calling it.
+- Both PC and MCU `fit` preflight the effective concentration range
+  against `[-FLT_MAX,FLT_MAX]` before replacing an existing model.
+  This prevents an accepted finite `double` range from becoming
+  Inf when `fluor.Fitting.lineMin/lineMax` is serialized as `float`.
+- Qt `invalidSetDomainPreservesAcceptedCalibration` and MCU
+  `testInvalidDomainDoesNotCorruptCalibration` cover invalid updates,
+  implicit domain derivation, and rejection of finite `1e40` calibrators.
+  These additions require the complete Qt/nanopb CTest runs for release.
+
 - A fresh `McuModelAdapter::fit` without an explicitly configured range
   must adopt `min(x)` and `max(x)` from the accepted calibrators, matching
   the PC adapter. The previous implicit `[0,0]` range could clamp every
