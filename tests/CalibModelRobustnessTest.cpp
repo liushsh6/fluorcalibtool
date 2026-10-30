@@ -334,7 +334,8 @@ void CalibModelRobustnessTest::invalidSetDomainPreservesAcceptedCalibration() {
   // Rejected initial domain must not make the next fit explicitly bounded.
   for (auto range : {std::array<double,2>{nan,10.},
                      std::array<double,2>{0.,inf},
-                     std::array<double,2>{50.,10.}}) {
+                     std::array<double,2>{50.,10.},
+                     std::array<double,2>{0.,std::numeric_limits<double>::max()}}) {
     model.setDomain(range[0],range[1]);
   }
   QVERIFY(model.fit(FittingAlgo::Linear,{10.,20.,30.},{23.,43.,63.}));
@@ -350,7 +351,9 @@ void CalibModelRobustnessTest::invalidSetDomainPreservesAcceptedCalibration() {
   for (auto range : {std::array<double,2>{nan,30.},
                      std::array<double,2>{10.,inf},
                      std::array<double,2>{-inf,30.},
-                     std::array<double,2>{31.,30.}}) {
+                     std::array<double,2>{31.,30.},
+                     std::array<double,2>{0.,std::numeric_limits<double>::max()},
+                     std::array<double,2>{-std::numeric_limits<double>::max(),30.}}) {
     model.setDomain(range[0],range[1]);
     model.getDomain(lo,hi);
     QCOMPARE(lo,10.);
@@ -362,6 +365,12 @@ void CalibModelRobustnessTest::invalidSetDomainPreservesAcceptedCalibration() {
     QCOMPARE(after.linemin(),prior.linemin());
     QCOMPARE(after.linemax(),prior.linemax());
   }
+  // Finite double inputs still cannot be represented by float wire domains.
+  QVERIFY(!model.fit(FittingAlgo::Linear,{1.e40,2.e40,3.e40},{1.,2.,3.}));
+  QCOMPARE(model.forward(25.),prediction);
+  model.getDomain(lo,hi);
+  QCOMPARE(lo,10.);
+  QCOMPARE(hi,30.);
 }
 
 void CalibModelRobustnessTest::rejectMalformedCoefficientStructures() {
