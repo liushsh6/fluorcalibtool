@@ -121,9 +121,11 @@ after numerical acceptance criteria have been reviewed.
   The API returns `void`, so callers requiring validation feedback
   must validate their own inputs before calling it.
 - Both PC and MCU `fit` preflight the effective concentration range
-  against `[-FLT_MAX,FLT_MAX]` before replacing an existing model.
-  This prevents an accepted finite `double` range from becoming
-  Inf when `fluor.Fitting.lineMin/lineMax` is serialized as `float`.
+  against `[-FLT_MAX,FLT_MAX]` before replacing an existing model,
+  and reject nonzero-width double domains whose float endpoints round
+  to the same number. A finite double can otherwise serialize as Inf
+  or collapse distinct limits into a single concentration.
+  Representative cases: `[16777216,16777217]` and `[1e-50,2e-50]`.
 - Qt `invalidSetDomainPreservesAcceptedCalibration` and MCU
   `testInvalidDomainDoesNotCorruptCalibration` cover invalid updates,
   implicit domain derivation, and rejection of finite `1e40` calibrators.
