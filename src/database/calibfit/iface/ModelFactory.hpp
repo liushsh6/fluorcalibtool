@@ -216,6 +216,7 @@ struct ModelFactory {
                              FittingAlgo algo, const uint8_t *bytes,
                              std::size_t n) {
     out = nullptr;
+    if (n != 0 && !bytes) return false;
     const int idx = static_cast<int>(algo);
     if (idx <= 0 || idx > kAlgoMax) return false;
     auto fn = kCtors[idx];
@@ -257,6 +258,7 @@ struct ModelFactory {
   static bool create_unique(std::unique_ptr<ICalibModel> &out, FittingAlgo algo,
                             const uint8_t *bytes, std::size_t n) {
     out.reset();
+    if (n != 0 && !bytes) return false;
     const int idx = static_cast<int>(algo);
     if (idx <= 0 || idx > kAlgoMax) return false;
     auto fn = kHeapCtors[idx];
