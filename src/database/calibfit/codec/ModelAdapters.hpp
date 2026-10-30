@@ -615,6 +615,15 @@ public:
         reinterpret_cast<std::uintptr_t>(x) % alignof(double) != 0 ||
         reinterpret_cast<std::uintptr_t>(y) % alignof(double) != 0)
       return false;
+    // Reject bad requests before touching the existing single-slot
+    // calibration, including attempts to change algorithm.
+    const int algorithmId = static_cast<int>(algo);
+    if (algorithmId <= 0 || algorithmId > kAlgoMax) return false;
+    const double *xd = reinterpret_cast<const double *>(x);
+    const double *yd = reinterpret_cast<const double *>(y);
+    if (!core::valid_samples(xd, yd, n, 2, Limits::max_points))
+      return false;
+
     const bool replacingModel = !m_model || m_algo != algo;
     if (replacingModel) {
       // A single MCU storage slot cannot retain a different old model
@@ -624,8 +633,6 @@ public:
         return false;
       set_model(m_model_raw, algo);
     }
-    const double *xd = reinterpret_cast<const double *>(x);
-    const double *yd = reinterpret_cast<const double *>(y);
     if (!m_model->fit(xd, yd, n)) {
       // ModelCRTP::fit restores the previous coefficients and domain on
       // failure. For the same algorithm, keep that valid calibration and
