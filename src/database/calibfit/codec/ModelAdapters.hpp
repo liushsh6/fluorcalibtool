@@ -624,7 +624,17 @@ public:
     if (!core::valid_samples(xd, yd, n, 2, Limits::max_points))
       return false;
 
+    // Match PC fitting: absent an explicit domain, use the current
+    // calibrator span. The default [0,0] is not a usable working range.
+    const auto bounds = std::minmax_element(xd, xd + n);
+    const double low = m_domain_explicit ? m_dom_lo : *bounds.first;
+    const double high = m_domain_explicit ? m_dom_hi : *bounds.second;
+    if (!std::isfinite(low) || !std::isfinite(high) || low > high)
+      return false;
+
     const bool replacingModel = !m_model || m_algo != algo;
+    const double priorLow = m_model ? m_model->domain_low() : 0.0;
+    const double priorHigh = m_model ? m_model->domain_high() : 0.0;
     if (replacingModel) {
       // A single MCU storage slot cannot retain a different old model
       // while constructing its replacement.
@@ -633,13 +643,19 @@ public:
         return false;
       set_model(m_model_raw, algo);
     }
+    // Some nonlinear models evaluate their forward curve during fitting,
+    // so set the working domain before invoking the solver.
+    m_model->set_linear_domain(low, high);
     if (!m_model->fit(xd, yd, n)) {
-      // ModelCRTP::fit restores the previous coefficients and domain on
-      // failure. For the same algorithm, keep that valid calibration and
-      // its last accepted samples rather than destroying the adapter.
+      // ModelCRTP::fit restores coefficients. The adapter restores the
+      // previous domain too; this attempt must not publish new bounds.
       if (replacingModel) clear_model();
+      else m_model->set_linear_domain(priorLow, priorHigh);
       return false;
     }
+    m_model->set_linear_domain(low, high);
+    m_dom_lo = low;
+    m_dom_hi = high;
     m_x=xd;
     m_y=yd;
     m_n=n; // non-owning view, caller must keep samples alive
