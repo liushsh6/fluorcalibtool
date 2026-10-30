@@ -360,6 +360,13 @@ void testRejectUnknownOnlyScalarCoefficientMessages() {
   McuModelAdapter restored;
   assert(restored.create(FittingAlgo::Linear,bytes,stream.bytes_written));
   assert(restored.forward(50.)==103.);
+  // Known fields mixed with an unknown future tag must still decode.
+  assert(stream.bytes_written+sizeof(unknownOnly)<=sizeof(bytes));
+  std::memcpy(bytes+stream.bytes_written,unknownOnly,sizeof(unknownOnly));
+  McuModelAdapter compatible;
+  assert(compatible.create(FittingAlgo::Linear,bytes,
+      stream.bytes_written+sizeof(unknownOnly)));
+  assert(compatible.forward(50.)==103.);
 }
 
 void testRejectEmptyPiecewiseByteMessages() {

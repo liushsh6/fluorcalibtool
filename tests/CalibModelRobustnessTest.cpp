@@ -155,7 +155,7 @@ void CalibModelRobustnessTest::rejectUnknownOnlyScalarCoefficientMessages() {
              "unknown-only protobuf coefficients must be rejected");
     QVERIFY(std::isnan(fresh.forward(25.)));
     QVERIFY(!current.create(algo,unknownOnly));
-    QCOMPARE(current.algo(),FittingAlgo::Linear);
+    QVERIFY(current.algo()==FittingAlgo::Linear);
     QCOMPARE(current.forward(25.),accepted);
   }
   // A real, recognized nonempty coefficient submessage remains loadable.
@@ -165,6 +165,13 @@ void CalibModelRobustnessTest::rejectUnknownOnlyScalarCoefficientMessages() {
   PcModelAdapter loaded;
   QVERIFY(loaded.create(FittingAlgo::Linear,validBytes));
   QCOMPARE(loaded.forward(25.),accepted);
+  // Newer producers may append fields unknown to this firmware. Preserve
+  // recognized calibration values instead of rejecting mixed messages.
+  auto futureBytes=validBytes;
+  futureBytes.insert(futureBytes.end(),unknownOnly.begin(),unknownOnly.end());
+  PcModelAdapter compatible;
+  QVERIFY(compatible.create(FittingAlgo::Linear,futureBytes));
+  QCOMPARE(compatible.forward(25.),accepted);
 }
 
 void CalibModelRobustnessTest::rejectEmptyPiecewiseByteMessages() {
