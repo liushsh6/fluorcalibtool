@@ -379,19 +379,13 @@ public:
   // 从 nanopb Fitting 读取：取 which_params 对应的 ParamsXxx → 序列化成字节 →
   // model->deserialize(bytes)
   bool createFromProto(const ProtoFitting &pf) {
-    // MCU has only one aligned-storage slot: a failed replacement must not
-    // leave the previous calibration accidentally active.
-    clear_model();
+    // Validate the inbound message before touching a usable calibration.
+    // The single MCU slot is replaced only after the payload can be encoded.
     core::FitResult verified;
     if (!codec::decode_fit_result(pf,verified)) return false;
     const FittingAlgo algo = static_cast<FittingAlgo>(pf.method);
     if (!std::isfinite(pf.lineMin) || !std::isfinite(pf.lineMax) ||
         pf.lineMin > pf.lineMax) return false;
-    clear_model();
-    if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
-      return false;
-    set_model(m_model_raw, algo);
-
     uint8_t buf[Limits::max_proto_bytes]{};
     pb_ostream_t os = pb_ostream_from_buffer(buf, sizeof(buf));
 
@@ -402,7 +396,6 @@ public:
     case FittingAlgo::Linear:
       fields = fluor_ParamsLinear_fields;
       if (pf.which_params != fluor_Fitting_linear_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.linear;
@@ -410,7 +403,6 @@ public:
     case FittingAlgo::Log:
       fields = fluor_ParamsLog_fields;
       if (pf.which_params != fluor_Fitting_log_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.log;
@@ -418,7 +410,6 @@ public:
     case FittingAlgo::Exp:
       fields = fluor_ParamsExp_fields;
       if (pf.which_params != fluor_Fitting_exp_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.exp;
@@ -426,7 +417,6 @@ public:
     case FittingAlgo::Power:
       fields = fluor_ParamsPower_fields;
       if (pf.which_params != fluor_Fitting_power_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.power;
@@ -434,7 +424,6 @@ public:
     case FittingAlgo::Hill:
       fields = fluor_ParamsHill_fields;
       if (pf.which_params != fluor_Fitting_hill_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.hill;
@@ -442,7 +431,6 @@ public:
     case FittingAlgo::Logist3P:
       fields = fluor_ParamsLogist3P_fields;
       if (pf.which_params != fluor_Fitting_logist3p_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.logist3p;
@@ -450,7 +438,6 @@ public:
     case FittingAlgo::Logist4P:
       fields = fluor_ParamsLogist4P_fields;
       if (pf.which_params != fluor_Fitting_logist4p_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.logist4p;
@@ -458,7 +445,6 @@ public:
     case FittingAlgo::Logist5P:
       fields = fluor_ParamsLogist5P_fields;
       if (pf.which_params != fluor_Fitting_logist5p_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.logist5p;
@@ -466,7 +452,6 @@ public:
     case FittingAlgo::Exp5P:
       fields = fluor_ParamsExp5P_fields;
       if (pf.which_params != fluor_Fitting_exp5p_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.exp5p;
@@ -474,7 +459,6 @@ public:
     case FittingAlgo::MMF:
       fields = fluor_ParamsMMF_fields;
       if (pf.which_params != fluor_Fitting_mmf_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.mmf;
@@ -482,7 +466,6 @@ public:
     case FittingAlgo::Poly:
       fields = fluor_ParamsPoly_fields;
       if (pf.which_params != fluor_Fitting_poly_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.poly;
@@ -490,7 +473,6 @@ public:
     case FittingAlgo::MultiLine:
       fields = fluor_ParamsMultiLine_fields;
       if (pf.which_params != fluor_Fitting_multiline_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.multiline;
@@ -498,27 +480,53 @@ public:
     case FittingAlgo::SplineCubic:
       fields = fluor_ParamsSplineCubic_fields;
       if (pf.which_params != fluor_Fitting_spline_tag) {
-        clear_model();
         return false;
       }
       src = &pf.params.spline;
       break;
     default:
-      clear_model();
       return false;
     }
 
-    if (!pb_encode(&os, fields, src)) {
-      clear_model();
+    if (!pb_encode(&os, fields, src) || os.bytes_written == 0)
       return false;
-    }
-    const size_t bytes_written = os.bytes_written;
-    if (!m_model->deserialize(buf, bytes_written)) {
-      clear_model();
-      return false;
-    }
 
-    setDomain(pf.lineMin, pf.lineMax);
+    // Only one model fits in m_storage. Snapshot the last usable model
+    // into a bounded stack buffer before replacing it. Never lose an
+    // accepted calibration merely because a new wire payload fails.
+    const bool hadCalibration = m_model && m_model->ready();
+    std::array<uint8_t, Limits::max_proto_bytes> previousBytes{};
+    size_t previousLength = 0;
+    const FittingAlgo previousAlgo = m_algo;
+    const double previousLow = m_dom_lo, previousHigh = m_dom_hi;
+    const bool previousExplicit = m_domain_explicit;
+    const double *previousX = m_x, *previousY = m_y;
+    const size_t previousN = m_n;
+    if (hadCalibration &&
+        (!m_model->serialize(previousBytes.data(),previousBytes.size(),
+                              &previousLength) || previousLength == 0))
+      return false;
+
+    clear_model();
+    if (!ModelFactory::create_inplace(
+            m_storage,m_model_raw,algo,buf,os.bytes_written)) {
+      // A failed in-place construction leaves the slot empty. Rebuild the
+      // old model and restore its domain and non-owning sample view.
+      if (hadCalibration && ModelFactory::create_inplace(
+              m_storage,m_model_raw,previousAlgo,
+              previousBytes.data(),previousLength)) {
+        m_dom_lo=previousLow;
+        m_dom_hi=previousHigh;
+        m_domain_explicit=previousExplicit;
+        set_model(m_model_raw,previousAlgo);
+        m_x=previousX;
+        m_y=previousY;
+        m_n=previousN;
+      }
+      return false;
+    }
+    set_model(m_model_raw,algo);
+    setDomain(pf.lineMin,pf.lineMax);
     return true;
   }
 
