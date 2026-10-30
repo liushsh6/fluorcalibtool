@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "../core/Domain.hpp"
+#include "../core/Validation.hpp"
 #include "../iface/FittingEnumDef.hpp"
 #include "../iface/ICalibModel.hpp"
 #include "../iface/ModelFactory.hpp"
@@ -284,8 +285,12 @@ public:
     return true;
   }
 
-  // 提供点集
+  // Invalid UI sample views must not overwrite the accepted set,
+  // which also drives the displayed deviation-R value.
   void setPoint(const std::vector<double> &x, const std::vector<double> &y) {
+    if (!core::valid_samples(x.data(),y.data(),x.size(),
+                             2,Limits::max_points) || x.size()!=y.size())
+      return;
     m_x = x;
     m_y = y;
   }
