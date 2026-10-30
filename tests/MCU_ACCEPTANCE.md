@@ -82,8 +82,10 @@ after numerical acceptance criteria have been reviewed.
 
 ### Refitting failure semantics (single-slot MCU adapter)
 
-- An invalid request (nonfinite input, wrong point count or unknown algorithm)
-  must not erase an existing usable calibration.
+- Invalid requests rejected by the early preflight (nonfinite input,
+  fewer than two or more than sixteen samples, or unknown algorithm) must
+  not erase an existing usable calibration. Other algorithm-specific
+  preconditions may still fail after a cross-algorithm replacement begins.
 - A refit of the **same algorithm** must retain the last accepted coefficients,
   valid domain and sample view on numerical failure. The nanopb acceptance
   regression covers these cases.
