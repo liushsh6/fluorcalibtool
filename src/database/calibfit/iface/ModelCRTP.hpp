@@ -80,6 +80,11 @@ public:
   }
 
   bool deserialize(const uint8_t *buf, size_t len) override {
+    // A proto3 empty message can decode into all-zero coefficients.
+    // It is not evidence of a completed calibration. Reject absent,
+    // oversized, and inconsistent buffers before calling any wire codec.
+    if (!buf || len == 0 || len > Limits::max_proto_bytes)
+      return false;
     Params tmp{};
     if (!codec_detail::parse_params(AlgoTag,&tmp,buf,len))
       return false;
