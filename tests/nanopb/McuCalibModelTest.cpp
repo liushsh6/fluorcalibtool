@@ -326,6 +326,40 @@ void testRejectEmptyPiecewiseByteMessages() {
   }
 }
 
+void testInvalidDomainDoesNotCorruptCalibration() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  McuModelAdapter model;
+  const double nan=std::numeric_limits<double>::quiet_NaN();
+  const double inf=std::numeric_limits<double>::infinity();
+  model.setDomain(nan,100.);
+  model.setDomain(100.,0.);
+  const std::array<double,3> x{{10.,20.,30.}}, y{{23.,43.,63.}};
+  assert(model.fit(FittingAlgo::Linear,
+      reinterpret_cast<const uint8_t*>(x.data()),
+      reinterpret_cast<const uint8_t*>(y.data()),x.size()));
+  double low=0.,high=0.;
+  model.getDomain(low,high);
+  assert(low==10. && high==30.);
+  const double result=model.inverse(53.);
+  assert(result==25.);
+  fluor_Fitting before{};
+  assert(model.toProto(before));
+  for (const auto& bounds : {std::array<double,2>{nan,30.},
+                            std::array<double,2>{10.,inf},
+                            std::array<double,2>{-inf,30.},
+                            std::array<double,2>{31.,30.}}) {
+    model.setDomain(bounds[0],bounds[1]);
+    model.getDomain(low,high);
+    assert(low==10. && high==30.);
+    assert(model.inverse(53.)==result);
+    fluor_Fitting after{};
+    assert(model.toProto(after));
+    assert(after.lineMin==before.lineMin);
+    assert(after.lineMax==before.lineMax);
+  }
+}
+
 void testFreshFitDomain() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -409,6 +443,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testInvalidDomainDoesNotCorruptCalibration();
   testRejectEmptyPiecewiseByteMessages();
   testMaximalPiecewiseRollback();
   testFreshFitDomain();

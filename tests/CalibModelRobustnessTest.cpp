@@ -43,6 +43,7 @@ private slots:
   void edgeCasesForLinearRegression();
   void mmfInverseClampsBothDirections();
   void inferEffectiveDomainWhenNotExplicit();
+  void invalidSetDomainPreservesAcceptedCalibration();
   void rejectCorruptedModelBytes();
   void rejectMalformedCoefficientStructures();
   void rejectEmptyPiecewiseByteMessages();
@@ -324,6 +325,43 @@ void CalibModelRobustnessTest::inferEffectiveDomainWhenNotExplicit() {
   QCOMPARE(lo,105.);
   QCOMPARE(hi,115.);
   QCOMPARE(model.inverse(300.),115.);
+}
+
+void CalibModelRobustnessTest::invalidSetDomainPreservesAcceptedCalibration() {
+  const double nan=std::numeric_limits<double>::quiet_NaN();
+  const double inf=std::numeric_limits<double>::infinity();
+  PcModelAdapter model;
+  // Rejected initial domain must not make the next fit explicitly bounded.
+  for (auto range : {std::array<double,2>{nan,10.},
+                     std::array<double,2>{0.,inf},
+                     std::array<double,2>{50.,10.}}) {
+    model.setDomain(range[0],range[1]);
+  }
+  QVERIFY(model.fit(FittingAlgo::Linear,{10.,20.,30.},{23.,43.,63.}));
+  double lo=0.,hi=0.;
+  model.getDomain(lo,hi);
+  QCOMPARE(lo,10.);
+  QCOMPARE(hi,30.);
+  const double prediction=model.forward(25.);
+  const double inverted=model.inverse(prediction);
+  fluor::Fitting prior{};
+  QVERIFY(model.toProto(prior));
+
+  for (auto range : {std::array<double,2>{nan,30.},
+                     std::array<double,2>{10.,inf},
+                     std::array<double,2>{-inf,30.},
+                     std::array<double,2>{31.,30.}}) {
+    model.setDomain(range[0],range[1]);
+    model.getDomain(lo,hi);
+    QCOMPARE(lo,10.);
+    QCOMPARE(hi,30.);
+    QCOMPARE(model.forward(25.),prediction);
+    QCOMPARE(model.inverse(prediction),inverted);
+    fluor::Fitting after{};
+    QVERIFY(model.toProto(after));
+    QCOMPARE(after.linemin(),prior.linemin());
+    QCOMPARE(after.linemax(),prior.linemax());
+  }
 }
 
 void CalibModelRobustnessTest::rejectMalformedCoefficientStructures() {
