@@ -391,6 +391,8 @@ void testInvalidDomainDoesNotCorruptCalibration() {
   model.setDomain(nan,100.);
   model.setDomain(100.,0.);
   model.setDomain(0.,std::numeric_limits<double>::max());
+  model.setDomain(16777216.,16777217.);
+  model.setDomain(1e-50,2e-50);
   const std::array<double,3> x{{10.,20.,30.}}, y{{23.,43.,63.}};
   assert(model.fit(FittingAlgo::Linear,
       reinterpret_cast<const uint8_t*>(x.data()),
@@ -407,7 +409,9 @@ void testInvalidDomainDoesNotCorruptCalibration() {
                             std::array<double,2>{-inf,30.},
                             std::array<double,2>{31.,30.},
                             std::array<double,2>{0.,std::numeric_limits<double>::max()},
-                            std::array<double,2>{-std::numeric_limits<double>::max(),30.}}) {
+                            std::array<double,2>{-std::numeric_limits<double>::max(),30.},
+                            std::array<double,2>{16777216.,16777217.},
+                            std::array<double,2>{1e-50,2e-50}}) {
     model.setDomain(bounds[0],bounds[1]);
     model.getDomain(low,high);
     assert(low==10. && high==30.);

@@ -18,6 +18,14 @@ int main() {
   using calibfit::solvers::inverse_monotone;
   const double nan=std::numeric_limits<double>::quiet_NaN();
   assert((Domain{1,10}.valid()));
+  // The Fitting protobuf stores limits as float, not double.
+  // Distinct finite doubles can collapse to one float endpoint.
+  assert((Domain{10.,30.}.representable_as_float()));
+  assert((Domain{10.,10.}.representable_as_float()));
+  assert((!Domain{16777216.,16777217.}.representable_as_float()));
+  assert((!Domain{1e-50,2e-50}.representable_as_float()));
+  assert((!Domain{0.,std::numeric_limits<double>::max()}.representable_as_float()));
+  assert((!Domain{-1.,nan}.representable_as_float()));
   assert((!Domain{10,1}.valid()));
   assert((!Domain{nan,10}.valid()));
   assert((Domain{1,10}.clamp(-5.)==1.));

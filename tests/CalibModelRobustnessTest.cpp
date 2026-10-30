@@ -335,7 +335,9 @@ void CalibModelRobustnessTest::invalidSetDomainPreservesAcceptedCalibration() {
   for (auto range : {std::array<double,2>{nan,10.},
                      std::array<double,2>{0.,inf},
                      std::array<double,2>{50.,10.},
-                     std::array<double,2>{0.,std::numeric_limits<double>::max()}}) {
+                     std::array<double,2>{0.,std::numeric_limits<double>::max()},
+                     std::array<double,2>{16777216.,16777217.},
+                     std::array<double,2>{1e-50,2e-50}}) {
     model.setDomain(range[0],range[1]);
   }
   QVERIFY(model.fit(FittingAlgo::Linear,{10.,20.,30.},{23.,43.,63.}));
@@ -353,7 +355,9 @@ void CalibModelRobustnessTest::invalidSetDomainPreservesAcceptedCalibration() {
                      std::array<double,2>{-inf,30.},
                      std::array<double,2>{31.,30.},
                      std::array<double,2>{0.,std::numeric_limits<double>::max()},
-                     std::array<double,2>{-std::numeric_limits<double>::max(),30.}}) {
+                     std::array<double,2>{-std::numeric_limits<double>::max(),30.},
+                     std::array<double,2>{16777216.,16777217.},
+                     std::array<double,2>{1e-50,2e-50}}) {
     model.setDomain(range[0],range[1]);
     model.getDomain(lo,hi);
     QCOMPARE(lo,10.);
