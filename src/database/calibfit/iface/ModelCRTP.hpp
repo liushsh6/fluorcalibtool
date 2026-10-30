@@ -54,11 +54,16 @@ public:
   }
 
   double inverse(double y) const override {
+    // Invalid signals and nonfinite inverse results must not escape into
+    // concentration displays. Preserve the last valid calibration domain.
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    if (!std::isfinite(y)) return nan;
     const double x = static_cast<const Self *>(this)->eval_inverse(y);
+    if (!std::isfinite(x)) return nan;
 
-    // 所有模型统一处理：仅将有限反算结果截断到有效的线性范围。
-    if (std::isfinite(x) && std::isfinite(m_lowLin) &&
-        std::isfinite(m_highLin) && m_lowLin <= m_highLin)
+    // All finite inverse results are clamped to the current calibration range.
+    if (std::isfinite(m_lowLin) && std::isfinite(m_highLin) &&
+        m_lowLin <= m_highLin)
       return clamp_value(x, m_lowLin, m_highLin);
     return x;
   }
