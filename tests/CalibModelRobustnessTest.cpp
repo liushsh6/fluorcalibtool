@@ -47,6 +47,7 @@ private slots:
   void rejectCorruptedModelBytes();
   void rejectMalformedCoefficientStructures();
   void rejectEmptyPiecewiseByteMessages();
+  void rejectUnknownOnlyScalarCoefficientMessages();
   void rejectNonfiniteScalarProtobufCoefficients();
   void rejectNonfiniteModelDomains();
 };
@@ -138,6 +139,32 @@ void CalibModelRobustnessTest::modelsMustBeFittedBeforeUse() {
   QVERIFY(std::isnan(pc.inverse(10.)));
   fluor::Fitting out;
   QVERIFY(!pc.toProto(out));
+}
+
+void CalibModelRobustnessTest::rejectUnknownOnlyScalarCoefficientMessages() {
+  // A nonempty proto3 blob containing only an unknown field must not
+  // turn default-zero scalar coefficients into a completed calibration.
+  const std::vector<uint8_t> unknownOnly{0xf8,0x03,0x01};
+  PcModelAdapter current;
+  QVERIFY(current.fit(FittingAlgo::Linear,{10.,20.,30.},{23.,43.,63.}));
+  const double accepted=current.forward(25.);
+  for (int id=1;id<=10;++id) {
+    const auto algo=static_cast<FittingAlgo>(id);
+    PcModelAdapter fresh;
+    QVERIFY2(!fresh.create(algo,unknownOnly),
+             "unknown-only protobuf coefficients must be rejected");
+    QVERIFY(std::isnan(fresh.forward(25.)));
+    QVERIFY(!current.create(algo,unknownOnly));
+    QCOMPARE(current.algo(),FittingAlgo::Linear);
+    QCOMPARE(current.forward(25.),accepted);
+  }
+  // A real, recognized nonempty coefficient submessage remains loadable.
+  std::vector<uint8_t> validBytes;
+  QVERIFY(current.serialize(validBytes));
+  QVERIFY(!validBytes.empty());
+  PcModelAdapter loaded;
+  QVERIFY(loaded.create(FittingAlgo::Linear,validBytes));
+  QCOMPARE(loaded.forward(25.),accepted);
 }
 
 void CalibModelRobustnessTest::rejectEmptyPiecewiseByteMessages() {

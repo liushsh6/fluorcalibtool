@@ -325,6 +325,43 @@ void testMaximalPiecewiseRollback() {
   }
 }
 
+void testRejectUnknownOnlyScalarCoefficientMessages() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  // Field 63 varint=1 is a syntactically valid unknown proto3 field.
+  // Decoding it must not publish all-zero known coefficients as a model.
+  const uint8_t unknownOnly[]{0xf8,0x03,0x01};
+  for (int id=1;id<=10;++id) {
+    const auto algo=static_cast<FittingAlgo>(id);
+    McuModelAdapter fresh;
+    assert(!fresh.create(algo,unknownOnly,sizeof(unknownOnly)));
+    assert(std::isnan(fresh.forward(50.)));
+
+    McuModelAdapter current;
+    assert(current.createFromProto(goldenFixture(id)));
+    const double accepted=current.forward(50.);
+    fluor_Fitting before{},after{};
+    assert(current.toProto(before));
+    assert(!current.create(algo,unknownOnly,sizeof(unknownOnly)));
+    assert(current.algo()==algo);
+    assert(current.forward(50.)==accepted);
+    assert(current.toProto(after));
+    assert(after.method==before.method);
+    assert(after.which_params==before.which_params);
+    assert(after.lineMin==before.lineMin);
+    assert(after.lineMax==before.lineMax);
+  }
+  // A recognized scalar payload still decodes normally.
+  const auto known=goldenFixture(int(FittingAlgo::Linear));
+  uint8_t bytes[64]{};
+  auto stream=pb_ostream_from_buffer(bytes,sizeof(bytes));
+  assert(pb_encode(&stream,fluor_ParamsLinear_fields,&known.params.linear));
+  assert(stream.bytes_written>0);
+  McuModelAdapter restored;
+  assert(restored.create(FittingAlgo::Linear,bytes,stream.bytes_written));
+  assert(restored.forward(50.)==103.);
+}
+
 void testRejectEmptyPiecewiseByteMessages() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -556,6 +593,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testRejectUnknownOnlyScalarCoefficientMessages();
   testSetPointRejectsInvalidExternalViews();
   testRawCreateFailurePreservesCalibration();
   testInvalidDomainDoesNotCorruptCalibration();
