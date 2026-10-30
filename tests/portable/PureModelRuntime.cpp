@@ -116,7 +116,8 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
   // allocate through C++ new/new[] either.
   const std::size_t beforeEval=g_allocation_calls;
   const double fittedY=model.forward(8.);
-  (void)model.inverse(fittedY);
+  volatile double inverseResult=model.inverse(fittedY);
+  (void)inverseResult;
   if(g_allocation_calls!=beforeEval) {
     std::fprintf(stderr,"Model %d allocated during forward/inverse evaluation.\n",
                  int(algo));
@@ -142,6 +143,7 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
     std::fprintf(stderr,"Model %d rejected valid 16-point fixture.\n",int(algo));
     std::abort();
   }
+  const std::size_t beforeDenseEval=g_allocation_calls;
   double denseSse=0.,denseScale=0.;
   for(std::size_t i=0;i<dense.size();++i) {
     const double actual=model.forward(dense[i]);
@@ -151,6 +153,11 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
     }
     denseSse+=std::pow(actual-expectedDense[i],2.);
     denseScale=std::max(denseScale,std::abs(expectedDense[i]));
+  }
+  if(g_allocation_calls!=beforeDenseEval) {
+    std::fprintf(stderr,"Model %d allocated during 16-point forward evaluation.\n",
+                 int(algo));
+    std::abort();
   }
   const double denseRel=std::sqrt(denseSse/double(dense.size()))/
                         std::max(1.,denseScale);
