@@ -110,6 +110,56 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
       int(algo),g_allocation_calls-beforeDense);
     std::abort();
   }
+  // Every supported point count, including underdetermined configurations,
+  // must stay heap-free. A failed fit is legitimate for some point counts,
+  // but below-minimum data must never be accepted.
+  for(std::size_t count=0;count<=dense.size();++count) {
+    const std::size_t beforeCount=g_allocation_calls;
+    const bool fitted=model.fit(dense.data(),expectedDense.data(),count);
+    if(g_allocation_calls!=beforeCount) {
+      std::fprintf(stderr,"Model %d allocated during %zu-point fit.\\n",
+                   int(algo),count);
+      std::abort();
+    }
+    if(count<model.min_points()&&fitted) {
+      std::fprintf(stderr,"Model %d accepted %zu points below its minimum.\\n",
+                   int(algo),count);
+      std::abort();
+    }
+  }
+  // Reject invalid buffers and nonfinite calibrators without allocation
+  // or losing the last accepted coefficient state.
+  auto rejects_without_allocation=[&](const double *xp,const double *yp,
+                                      std::size_t count) {
+    const double oldValue=model.forward(8.0);
+    const std::size_t beforeInvalid=g_allocation_calls;
+    const bool accepted=model.fit(xp,yp,count);
+    if(accepted||g_allocation_calls!=beforeInvalid) {
+      std::fprintf(stderr,
+        "Model %d accepted or allocated for invalid %zu-point fit.\\n",
+        int(algo),count);
+      std::abort();
+    }
+    const double newValue=model.forward(8.0);
+    if((std::isfinite(oldValue)&&newValue!=oldValue)||
+       (std::isnan(oldValue)&&!std::isnan(newValue))) {
+      std::fprintf(stderr,"Model %d changed state after invalid fit.\\n",
+                   int(algo));
+      std::abort();
+    }
+  };
+  rejects_without_allocation(nullptr,expectedDense.data(),dense.size());
+  rejects_without_allocation(dense.data(),nullptr,dense.size());
+  // With n>16, valid_samples must reject before dereferencing either input.
+  rejects_without_allocation(dense.data(),expectedDense.data(),17);
+  auto invalidY=expectedDense;
+  invalidY[4]=std::numeric_limits<double>::quiet_NaN();
+  rejects_without_allocation(dense.data(),invalidY.data(),dense.size());
+  invalidY[4]=std::numeric_limits<double>::infinity();
+  rejects_without_allocation(dense.data(),invalidY.data(),dense.size());
+  auto invalidX=dense;
+  invalidX[3]=-std::numeric_limits<double>::infinity();
+  rejects_without_allocation(invalidX.data(),expectedDense.data(),dense.size());
 }
 int main() {
   static_assert(sizeof(calibfit::Storage)<2048,
