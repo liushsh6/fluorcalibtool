@@ -45,19 +45,24 @@ public:
     if (!ok) {
       params_=oldParams;
       m_lowLin=oldLow; m_highLin=oldHigh;
+    } else {
+      m_ready=true;
     }
     return ok;
   }
 
   double forward(double x) const override {
-    return static_cast<const Self *>(this)->eval_forward(x);
+    const double nan=std::numeric_limits<double>::quiet_NaN();
+    if (!m_ready || !std::isfinite(x)) return nan;
+    const double y=static_cast<const Self *>(this)->eval_forward(x);
+    return std::isfinite(y) ? y : nan;
   }
 
   double inverse(double y) const override {
     // Invalid signals and nonfinite inverse results must not escape into
     // concentration displays. Preserve the last valid calibration domain.
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    if (!std::isfinite(y)) return nan;
+    if (!m_ready || !std::isfinite(y)) return nan;
     const double x = static_cast<const Self *>(this)->eval_inverse(y);
     if (!std::isfinite(x)) return nan;
 
@@ -69,7 +74,8 @@ public:
   }
 
   bool serialize(uint8_t *buf, size_t cap, size_t *out_len) const override {
-    return codec_detail::serialize_params(AlgoTag,&params_,buf,cap,out_len);
+    return m_ready &&
+        codec_detail::serialize_params(AlgoTag,&params_,buf,cap,out_len);
   }
 
   bool deserialize(const uint8_t *buf, size_t len) override {
@@ -77,17 +83,19 @@ public:
     if (!codec_detail::parse_params(AlgoTag,&tmp,buf,len))
       return false;
     params_ = tmp;
+    m_ready = true;
     return true;
   }
 
   bool to_chars(char *out, size_t cap) const override {
-    return static_cast<const Self *>(this)->format_params(out,cap);
+    return m_ready && static_cast<const Self *>(this)->format_params(out,cap);
   }
 
   size_t min_points() const override { return 2; }
 
   bool calculateDeviationR(const double *x, const double *y, size_t n,
                            double &outR) const override {
+    if (!m_ready) return false;
     return core::deviation_r(x,y,n,
         [this](double value){ return forward(value); },outR);
   }
@@ -105,6 +113,9 @@ protected:
   const Params &params() const { return params_; }
 
 private:
+  // An allocated model is not necessarily a completed calibration.
+  // Only successful fitting or parameter decoding publishes usable values.
+  bool m_ready = false;
   double m_lowLin = 0.0;
   double m_highLin = 1.0;
 
