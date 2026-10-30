@@ -30,27 +30,25 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Compile dependency-free numerical tests
-        run: ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Werror tests/portable/CalibPortableCoreTest.cpp -o /tmp/portable-calib-test
-      - name: Run portable numerical tests
-        run: /tmp/portable-calib-test
-      - name: Compile and run malformed coefficient and bounds regression
+      # Drive the same six-test CTest suite as tools/verify-calibfit.sh.
+      # Hand-picking a few sources here used to skip new MMF, inverse
+      # overflow, and nonfinite-input regressions entirely.
+      - name: Configure complete portable core suite
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: |
+          cmake -S tests/portable -B build/calib-portable \
+            -DCMAKE_BUILD_TYPE=Debug \
+            '-DCMAKE_CXX_FLAGS=-O2 -fno-exceptions -fno-rtti'
+      - name: Build all portable models and regression tests
+        run: cmake --build build/calib-portable --parallel 2
+      - name: Run the entire portable CTest suite (assertions enabled)
+        run: ctest --test-dir build/calib-portable --output-on-failure --timeout 90
+      - name: Run adversarial parameter regression under ASan and UBSan
         run: |
           ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
             tests/portable/CalibResultAdversarialTest.cpp -o /tmp/calib-result-adversarial
           ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 /tmp/calib-result-adversarial
-      - name: Build and execute 13 regression models without any wire protocol
-        run: |
-          ${{ matrix.compiler }} -std=c++17 -O2 -fno-exceptions -fno-rtti -I src \
-            tests/portable/PureModelRuntime.cpp \
-            src/database/calibfit/codec/NoWire.cpp \
-            src/database/calibfit/legacy/AlgUtil.cpp \
-            src/database/calibfit/legacy/Matrix.cpp \
-            src/database/calibfit/legacy/Scale.cpp \
-            -o /tmp/calib-no-wire
-          /tmp/calib-no-wire
-      - name: Compile all mathematical model headers without protobuf or Qt
-        run: ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Werror -I src -c tests/portable/PureModelHeaders.cpp -o /tmp/pure-models.o
   model-regression:
     runs-on: ubuntu-22.04
     steps:
