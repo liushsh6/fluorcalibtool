@@ -331,15 +331,19 @@ public:
     const double b = static_cast<double>(CF_PB_GET(p, b));
     const double c = static_cast<double>(CF_PB_GET(p, c));
     const double d = static_cast<double>(CF_PB_GET(p, d));
-    if (!(b > 0.0) || !(d > 0.0))
+    if (!(b > 0.0) || !(d > 0.0) ||
+        !std::isfinite(a) || !std::isfinite(c) || !std::isfinite(y) ||
+        a == c)
       return std::numeric_limits<double>::quiet_NaN();
 
-    // 上升或下降两种情形：确保 y 在 (min(a,c), max(a,c)) 内
+    // MMF tends to a as x -> 0, and c as x -> infinity.
+    // The concentration boundary must follow the response direction.
+    const bool increasing = c > a;
     const double loY = std::min(a, c), hiY = std::max(a, c);
     if (y <= loY)
-      return domain_low();
+      return increasing ? domain_low() : domain_high();
     if (y >= hiY)
-      return domain_high();
+      return increasing ? domain_high() : domain_low();
 
     const double num = b * (y - a);
     const double den = (c - y);
