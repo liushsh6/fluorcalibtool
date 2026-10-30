@@ -615,7 +615,10 @@ public:
         reinterpret_cast<std::uintptr_t>(x) % alignof(double) != 0 ||
         reinterpret_cast<std::uintptr_t>(y) % alignof(double) != 0)
       return false;
-    if (!m_model || m_algo != algo) {
+    const bool replacingModel = !m_model || m_algo != algo;
+    if (replacingModel) {
+      // A single MCU storage slot cannot retain a different old model
+      // while constructing its replacement.
       clear_model();
       if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo))
         return false;
@@ -624,7 +627,10 @@ public:
     const double *xd = reinterpret_cast<const double *>(x);
     const double *yd = reinterpret_cast<const double *>(y);
     if (!m_model->fit(xd, yd, n)) {
-      clear_model();
+      // ModelCRTP::fit restores the previous coefficients and domain on
+      // failure. For the same algorithm, keep that valid calibration and
+      // its last accepted samples rather than destroying the adapter.
+      if (replacingModel) clear_model();
       return false;
     }
     m_x=xd;
