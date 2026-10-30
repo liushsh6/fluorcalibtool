@@ -26,6 +26,14 @@ public:
 int main() {
   const double probeX[]{1., 2.}, probeY[]{1., 2.};
   EchoInverseModel neverFitted;
+  // A malformed or absent parameter buffer must never publish a default fit.
+  std::uint8_t nonnullEmpty[1]{};
+  assert(!neverFitted.deserialize(nullptr,0));
+  assert(!neverFitted.deserialize(nonnullEmpty,0));
+  assert(!neverFitted.deserialize(nullptr,1));
+  assert(!neverFitted.deserialize(nonnullEmpty,
+      calibfit::Limits::max_proto_bytes+1));
+  assert(!neverFitted.ready());
   assert(std::isnan(neverFitted.forward(5.)));
   assert(std::isnan(neverFitted.inverse(5.)));
   double ignoredR=0.;
