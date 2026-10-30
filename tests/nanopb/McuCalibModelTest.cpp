@@ -313,6 +313,11 @@ void testFreshFitDomain() {
   // coefficient defaults as an apparently valid concentration.
   McuModelAdapter unfitted;
   assert(unfitted.create(FittingAlgo::Linear,nullptr,0));
+  // Protobuf3 accepts an empty parameter submessage syntactically; this
+  // API must not publish its default zero coefficients as a fit.
+  std::uint8_t nonnullEmpty[1]{};
+  assert(!unfitted.deserialize(nullptr,0));
+  assert(!unfitted.deserialize(nonnullEmpty,0));
   assert(std::isnan(unfitted.forward(10.)));
   assert(std::isnan(unfitted.inverse(10.)));
   fluor_Fitting noCalibration{};

@@ -131,6 +131,7 @@ void CalibModelRobustnessTest::modelsMustBeFittedBeforeUse() {
 
   PcModelAdapter pc;
   QVERIFY(pc.create(FittingAlgo::Linear,{}));
+  QVERIFY(!pc.deserialize({}));
   QVERIFY(std::isnan(pc.forward(10.)));
   QVERIFY(std::isnan(pc.inverse(10.)));
   fluor::Fitting out;
