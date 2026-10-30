@@ -1105,7 +1105,9 @@ private slots:
     FormulaCfgWgt widget;
     widget.setValue(PeakType::PT_T1, PeakType::PT_T2, PeakType::PT_C, FormulaType::P1PlusP2OverP3);
     QCOMPARE(widget.findChild<QComboBox *>("cbbFormulaType")->currentText(), QString("(P1 + P2) / P3"));
-    QCOMPARE(widget.findChild<QLabel *>("label_4")->text(), QString("Amplitude formula:"));
+    auto *methodLabel = widget.findChild<QLabel *>("label_5");
+    QVERIFY(methodLabel);
+    QCOMPARE(methodLabel->text(), QString("Calculation method:"));
     widget.resize(945, 72); widget.show(); QCoreApplication::processEvents();
     QVERIFY(widget.grab().save(QDir::temp().filePath("peak-ct-formula-en.png")));
     qApp->removeTranslator(&translator);

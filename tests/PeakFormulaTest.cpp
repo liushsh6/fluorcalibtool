@@ -2,6 +2,7 @@
 #include <QDir>
 #include <QComboBox>
 #include <QLabel>
+#include <QLineEdit>
 #include "database/codec/PkgCodec.hpp"
 #include "public/widgets/FormulaCfgWgt.h"
 #include "database/calibfit/fluor/SignalAnalyzer.h"
@@ -12,7 +13,11 @@ private slots:
   void originalPFormulaInteraction() {
     FormulaCfgWgt widget;
     auto *method = widget.findChild<QComboBox *>("cbbFormulaType");
+    auto *preview = widget.findChild<QLineEdit *>("letPreview");
     QVERIFY(method);
+    QVERIFY(preview);
+    QVERIFY(preview->isReadOnly());
+    QVERIFY(!preview->isEnabled());
     const QStringList formulas{"P1 / P2", "P1", "P1 + P2", "P1 + P2 + P3",
       "(P1 + P2) / P3", "P1 / (P1 + P2 + P3)", "P1 / (P1 + P2)", "P1 / (P2 + P3)", "P1 / P2 / P3"};
     const QStringList previews{"T1 / T2", "T1", "T1 + T2", "T1 + T2 + C",
@@ -26,7 +31,7 @@ private slots:
       PeakType p1, p2, p3; FormulaType type;
       widget.getValue(p1, p2, p3, type);
       QCOMPARE(int(p1), 1); QCOMPARE(int(p2), 2); QCOMPARE(int(p3), 0); QCOMPARE(int(type), i);
-      QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), previews[i]);
+      QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(), previews[i]);
       for (int p = 1; p <= 3; ++p) {
         auto *combo = widget.findChild<QComboBox *>(QString("cbbP%1").arg(p));
         QVERIFY(combo); QVERIFY(!combo->isHidden());
@@ -51,7 +56,7 @@ private slots:
     QCOMPARE(int(p1), 0); QCOMPARE(int(p2), 1); QCOMPARE(int(p3), 3);
     widget.findChild<QComboBox *>("cbbP1")->setCurrentIndex(2);
     QCOMPARE(changes, 1);
-    QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("T2 / T1"));
+    QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(), QString("T2 / T1"));
     widget.getValue(p1, p2, p3, type);
     QCOMPARE(int(p1), 2); QCOMPARE(int(p2), 1); QCOMPARE(int(p3), 3);
   }
@@ -84,7 +89,7 @@ private slots:
     const auto &saved = fromQr.item().subitems(0);
     widget.setValue(static_cast<PeakType>(saved.p1()), static_cast<PeakType>(saved.p2()),
         static_cast<PeakType>(saved.p3()), static_cast<FormulaType>(saved.formulatype()));
-    QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("C / T1"));
+    QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(), QString("C / T1"));
   }
   void widgetRenderSmoke() {
     FormulaCfgWgt widget;
@@ -267,7 +272,7 @@ private slots:
     FormulaCfgWgt widget;
     widget.setValue(static_cast<PeakType>(saved.p1()), static_cast<PeakType>(saved.p2()),
                     static_cast<PeakType>(saved.p3()), static_cast<FormulaType>(saved.formulatype()));
-    QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("T4 / C"));
+    QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(), QString("T4 / C"));
     PeakType p1, p2, p3; FormulaType type;
     widget.getValue(p1, p2, p3, type);
     QCOMPARE(int(p1), 4); QCOMPARE(int(p2), 0); QCOMPARE(int(p3), 2);

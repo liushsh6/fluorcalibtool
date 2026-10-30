@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QDialogButtonBox>
 #include <QFrame>
+#include <QGroupBox>
 #include <QPushButton>
 #include <QComboBox>
 #include <QChartView>
@@ -40,13 +41,25 @@ void SegmentConfigDlgTest::usesDesignerLayoutAndReflows() {
   QApplication::processEvents();
 
   const auto *chart = dlg.findChild<QFrame *>("frameChart");
-  const auto *panel = dlg.findChild<QWidget *>("panelSettings");
+  const auto *segments = dlg.findChild<QGroupBox *>("groupSegments");
+  const auto *ranges = dlg.findChild<QGroupBox *>("groupRanges");
+  const auto *quality = dlg.findChild<QGroupBox *>("groupQuality");
   const auto *table = dlg.findChild<QTableWidget *>("tableBreakpoints");
   QVERIFY(chart);
-  QVERIFY(panel);
+  QVERIFY(segments);
+  QVERIFY(ranges);
+  QVERIFY(quality);
   QVERIFY(table);
+  // Designer now uses three independent groups in the right column,
+  // rather than the former "panelSettings" wrapper. Test geometry
+  // structurally instead of depending on one screen's font metrics.
   QVERIFY(chart->width() >= 460);
-  QVERIFY(panel->width() >= 314 && panel->width() <= 340);
+  QVERIFY(segments->width() >= 200);
+  QVERIFY(segments->geometry().left() > chart->geometry().right());
+  QCOMPARE(ranges->geometry().left(), segments->geometry().left());
+  QCOMPARE(quality->geometry().left(), segments->geometry().left());
+  QVERIFY(segments->geometry().top() <= ranges->geometry().top());
+  QVERIFY(ranges->geometry().top() <= quality->geometry().top());
   QCOMPARE(table->rowCount(), 1);
   QVERIFY(table->cellWidget(0, 1));
 }
