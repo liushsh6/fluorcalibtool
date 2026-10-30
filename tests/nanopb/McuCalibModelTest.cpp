@@ -146,6 +146,36 @@ void testAllThirteenModelVectors() {
       assert(std::isfinite(recovered));
       assert(std::abs(recovered-x)<0.002);
     }
+    // A failed switch to a different model must restore the exact
+    // previously accepted wire parameters. Exercise ALL 13 model types,
+    // including segmented coefficient storage and nonlinear parameters.
+    fluor_Fitting prior{};
+    assert(adapter.toProto(prior));
+    const double priorResponse=adapter.forward(50.);
+    const double priorConcentration=adapter.inverse(priorResponse);
+    const std::array<double,3> trialX{{0.,1.,2.}};
+    const std::array<double,3> trialY{{1.,2.,3.}};
+    // Spline needs >=4 samples. For the spline's own prior model,
+    // choose Log, which rejects the zero concentration.
+    const auto candidate=(id==int(FittingAlgo::SplineCubic))
+        ? FittingAlgo::Log : FittingAlgo::SplineCubic;
+    assert(!adapter.fit(candidate,
+        reinterpret_cast<const uint8_t*>(trialX.data()),
+        reinterpret_cast<const uint8_t*>(trialY.data()),trialX.size()));
+    assert(adapter.algo()==static_cast<FittingAlgo>(id));
+    assert(adapter.forward(50.)==priorResponse);
+    assert(adapter.inverse(priorResponse)==priorConcentration);
+    fluor_Fitting recoveredWire{};
+    assert(adapter.toProto(recoveredWire));
+    uint8_t priorBytes[2048]{}, recoveredBytes[2048]{};
+    pb_ostream_t priorOs=pb_ostream_from_buffer(priorBytes,sizeof(priorBytes));
+    pb_ostream_t recoveredOs=pb_ostream_from_buffer(
+        recoveredBytes,sizeof(recoveredBytes));
+    assert(pb_encode(&priorOs,fluor_Fitting_fields,&prior));
+    assert(pb_encode(&recoveredOs,fluor_Fitting_fields,&recoveredWire));
+    assert(priorOs.bytes_written==recoveredOs.bytes_written);
+    assert(std::memcmp(priorBytes,recoveredBytes,priorOs.bytes_written)==0);
+
     fluor_Fitting roundtripped{};
     assert(adapter.toProto(roundtripped));
     assert(roundtripped.method==id);
