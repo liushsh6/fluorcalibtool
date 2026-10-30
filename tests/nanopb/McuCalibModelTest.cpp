@@ -256,6 +256,40 @@ int main() {
   assert(std::abs(m.forward(75.)-153.)<1e-4);
   assert(std::abs(m.inverse(153.)-75.)<1e-4);
 
+  // Recalibrating an existing algorithm must be failure-atomic: the
+  // low-level model already restores its coefficients on fit failure.
+  // The MCU adapter must not erase the last usable calibration.
+  fluor_Fitting beforeFailedFit{};
+  assert(m.toProto(beforeFailedFit));
+  const double beforePrediction=m.forward(75.);
+  const double beforeInverse=m.inverse(153.);
+  const double beforeDeviation=m.calculate_deviation_r();
+  assert(std::isfinite(beforeDeviation));
+
+  auto invalidY=y;
+  invalidY[2]=std::numeric_limits<double>::quiet_NaN();
+  assert(!m.fit(FittingAlgo::Linear,
+                reinterpret_cast<const uint8_t*>(x.data()),
+                reinterpret_cast<const uint8_t*>(invalidY.data()),x.size()));
+  assert(std::abs(m.forward(75.)-beforePrediction)<1e-8);
+  assert(std::abs(m.inverse(153.)-beforeInverse)<1e-8);
+  assert(m.calculate_deviation_r()==beforeDeviation);
+
+  // Valid pointers with too few points reach ModelCRTP::fit and must
+  // preserve the same model just like a malformed response.
+  assert(!m.fit(FittingAlgo::Linear,
+                reinterpret_cast<const uint8_t*>(x.data()),
+                reinterpret_cast<const uint8_t*>(y.data()),1));
+  assert(std::abs(m.forward(75.)-beforePrediction)<1e-8);
+  fluor_Fitting afterFailedFit{};
+  assert(m.toProto(afterFailedFit));
+  assert(afterFailedFit.method==beforeFailedFit.method);
+  assert(afterFailedFit.lineMin==beforeFailedFit.lineMin);
+  assert(afterFailedFit.lineMax==beforeFailedFit.lineMax);
+  assert(afterFailedFit.which_params==beforeFailedFit.which_params);
+  assert(afterFailedFit.params.linear.k==beforeFailedFit.params.linear.k);
+  assert(afterFailedFit.params.linear.b==beforeFailedFit.params.linear.b);
+
   // Failed decode must not expose half-initialized coefficients.
   const uint8_t invalid[]{0xff,0xff};
   assert(!m.create(FittingAlgo::Linear,invalid,sizeof(invalid)));
