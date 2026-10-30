@@ -83,6 +83,9 @@ public:
     const double nan=std::numeric_limits<double>::quiet_NaN();
     if (!valid_ || !std::isfinite(x)) return nan;
     const auto& v=params_.scalars;
+    // Keep this read-only snapshot consistent with ModelCRTP::forward:
+    // finite coefficients and inputs can still produce an overflowing result.
+    const double result = [&]() -> double {
     switch(algo_) {
       case FittingAlgo::Linear: return double(v[0])*x+double(v[1]);
       case FittingAlgo::Log:
@@ -150,6 +153,8 @@ public:
       }
     }
     return nan;
+    }();
+    return std::isfinite(result) ? result : nan;
   }
 
   // For models validated to be monotone over the calibrated domain.
