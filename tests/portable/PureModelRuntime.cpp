@@ -121,11 +121,32 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
   for(std::size_t i=0;i<dense.size();++i)
     expectedDense[i]=expected(algo,dense[i]);
   const std::size_t beforeDense=g_allocation_calls;
-  (void)model.fit(dense.data(),expectedDense.data(),dense.size());
+  const bool denseFitted=model.fit(dense.data(),expectedDense.data(),dense.size());
   if(g_allocation_calls!=beforeDense) {
     std::fprintf(stderr,
       "Model %d allocated %zu times during 16-point fitting.\\n",
       int(algo),g_allocation_calls-beforeDense);
+    std::abort();
+  }
+  if(!denseFitted) {
+    std::fprintf(stderr,"Model %d rejected valid 16-point fixture.\n",int(algo));
+    std::abort();
+  }
+  double denseSse=0.,denseScale=0.;
+  for(std::size_t i=0;i<dense.size();++i) {
+    const double actual=model.forward(dense[i]);
+    if(!std::isfinite(actual)) {
+      std::fprintf(stderr,"Model %d returned nonfinite 16-point evaluation.\n",int(algo));
+      std::abort();
+    }
+    denseSse+=std::pow(actual-expectedDense[i],2.);
+    denseScale=std::max(denseScale,std::abs(expectedDense[i]));
+  }
+  const double denseRel=std::sqrt(denseSse/double(dense.size()))/
+                        std::max(1.,denseScale);
+  if(!(denseRel<tolerance)) {
+    std::fprintf(stderr,"Model %d 16-point relative RMSE=%g, limit=%g\n",
+                 int(algo),denseRel,tolerance);
     std::abort();
   }
   // Every supported point count, including underdetermined configurations,
