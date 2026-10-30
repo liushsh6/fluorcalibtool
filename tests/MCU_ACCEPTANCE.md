@@ -80,6 +80,23 @@ tolerances. Include the origin of expected values. Remove patient, customer
 and device identifiers. Only commit the fixtures and comparison runner
 after numerical acceptance criteria have been reviewed.
 
+### Refitting failure semantics (single-slot MCU adapter)
+
+- An invalid request (nonfinite input, wrong point count or unknown algorithm)
+  must not erase an existing usable calibration.
+- A refit of the **same algorithm** must retain the last accepted coefficients,
+  valid domain and sample view on numerical failure. The nanopb acceptance
+  regression covers these cases.
+- **Known remaining limitation**: changing algorithms consumes the single
+  in-place model slot before the numerical fit is known to succeed. If that
+  valid but ill-conditioned or non-convergent new algorithm fails, the previous
+  algorithm cannot currently be recovered. The application must treat the
+  model as unavailable after this failure; full cross-algorithm rollback would
+  require a separately designed snapshot/restore path within SRAM budgets.
+- The MCU regression executable uses `assert()`. Keep `NDEBUG` disabled:
+  the source and nanopb CMake configuration reject Release-like builds.
+  A compilation check is not a substitute for running its CTest binary.
+
 ## 4. Timing and operational stability
 
 - Record initial and steady-state CPU frequency.
