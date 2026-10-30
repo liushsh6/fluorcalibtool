@@ -1,0 +1,112 @@
+# STM32H7 / Zephyr calibration acceptance protocol
+
+Status: **not executed on real hardware**. This document defines the evidence
+needed to promote the calibration refactor PR out of Draft. Passing a
+Cortex-M7 compiler check, a host test, or a simulator is not equivalent to
+real hardware measurements.
+
+## 1. Hardware and build record
+
+Capture the target environment for each measurement:
+
+- MCU part/revision, board, Zephyr commit/version, FPU/ABI, CPU clock.
+- Compiler name/version, optimization, LTO, exception/RTTI settings.
+- Firmware commit SHA, complete Kconfig, linker map, fixture version.
+- Which numerical components and codecs were linked. In a pure embedded
+  build, link codec/NoWire.cpp **instead of** codec/ModelSerialization.cpp.
+  Do not link both.
+- The owning fitting thread's configured stack size and priority, and whether
+  fitting runs concurrently with ADC/DMA, display and communication tasks.
+
+Keep the existing -fno-exceptions -fno-rtti ARM cross-compile CI.
+That CI enforces compiler-estimated **per-function** frame budgets:
+all <= 4096 bytes and segmented QR <= 3072 bytes. These are regression
+budgets, **not** thread stack-size recommendations or measured high-water.
+
+## 2. SRAM, stack, and heap
+
+Use a representative production Zephyr build, not an empty test application.
+
+1. Enable supported Zephyr thread-stack instrumentation, e.g.
+   CONFIG_THREAD_STACK_INFO=y, CONFIG_INIT_STACKS=y,
+   CONFIG_THREAD_MONITOR=y, CONFIG_THREAD_ANALYZER=y,
+   if supported by the specific board/Kconfig. Verify the resolved config.
+2. Record the fitting thread's configured stack and **maximum used /
+   minimum free stack** before, during and after worst-case fits. Measure
+   nested calls and task switching with normal ISR load; GCC .su only
+   reports per-function frames.
+3. Record .text, .rodata, .data, .bss and total flash/SRAM in the actual
+   linked ELF/map. Use arm-none-eabi-size -A firmware.elf as a starting point.
+4. Record heap allocation count and peak consumption around a **single
+   fit call**, covering operator new, new[] and any relevant C allocators.
+   Scope instrumentation to avoid counting unrelated Zephyr allocations.
+5. Separately measure in-place factory construction, serialization and
+   inverse evaluation. The host no-heap test covers C++ new/new[] during
+   bounded fitting; it does not establish that every legacy helper or
+   application function is allocation-free.
+
+A failed stack/allocation check needs diagnosis and a repeated measurement;
+do not silently relax budgets.
+
+## 3. Numerical and failure matrix
+
+Run the **same immutable datasets** against the original PC revision,
+the current PC implementation and STM32H7:
+
+- All 13 algorithms, at supported minimum, 8 and 16 samples where valid.
+- Invalid 0, 1 and 17-point requests, null buffers, NaN/Inf, duplicates,
+  unsorted concentrations, constant/noisy signals, near-singular data and
+  inputs likely to overflow. Verify last-accepted model state remains intact.
+- Segmented manual breakpoints: valid/invalid counts, ascending ordering,
+  duplicate/out-of-range knots; polynomial degrees 2, 3, 4 and 5.
+- Ascending and descending curves, endpoint/inside/outside-domain forward
+  and inverse results, including clamping and NaN behavior.
+- Repeated creation/destruction in a single static factory slot.
+- PC protobuf and MCU nanopb: bytes, wrong method, malformed, truncated
+  and oversized inputs. Preserve the exact wire schema.
+
+Record **fit success/failure, all coefficients, evaluation results and wire
+bytes**, not just RMSE. Compare PC/MCU using agreed per-model absolute and
+relative tolerances, accounting explicitly for float wire rounding.
+A synthetic reference set cannot substitute for accepted historical data.
+
+### Real-data fixture contract
+
+Each anonymized fixture must record a stable ID and version, algorithm ID,
+ordered concentrations and responses, units, calibration domain, knots,
+degree where relevant, expected success/failure, approved baseline
+coefficients, forward/inverse checkpoints and the accepted numerical
+tolerances. Include the origin of expected values. Remove patient, customer
+and device identifiers. Only commit the fixtures and comparison runner
+after numerical acceptance criteria have been reviewed.
+
+## 4. Timing and operational stability
+
+- Record initial and steady-state CPU frequency.
+- For each case, time at least 100 repetitions in the fitting thread:
+  median, p95, maximum and failure-path latency.
+- Use a Zephyr-supported cycle counter/timing API or Cortex-M7 DWT CYCCNT
+  if enabled. Handle 32-bit wrap and convert cycles using measured clock.
+- Perform at least 1000 accepted/invalid fit attempts while normal display,
+  ADC/DMA and communication activity runs. Observe watchdog behavior,
+  acquisition deadlines and memory drift.
+- Include the intended operating temperatures if product timing requires it.
+
+Do not invent latency or SRAM budgets. Derive limits from the production
+real-time and available-memory constraints and record them before sign-off.
+
+## 5. Release gate status
+
+| Gate | Required evidence | Status |
+| --- | --- | --- |
+| Native compiler core | GCC, Clang, MSVC, Apple Clang CTests | Previously passed; recheck merge head |
+| Full desktop application | Linux/Windows/macOS CTest | Linux/macOS previously passed; Windows pending |
+| MCU memory | ELF/map, flash/SRAM attribution | Pending |
+| MCU stack | Production thread high-water and margin | Pending |
+| MCU heap | Success/failure allocation counts and peak | Pending |
+| MCU timing | Under-load cycle and latency distribution | Pending |
+| Real samples | Signed-off PC/MCU numerical and wire fixtures | Pending |
+| macOS 14 compatibility | Rebuilt dependencies and macOS 14 test | Pending |
+
+Keep the PR Draft until applicable gates have verifiable evidence and the
+device/application owner has approved measured budgets.
