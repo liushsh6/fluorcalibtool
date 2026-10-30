@@ -50,6 +50,26 @@ do not silently relax budgets.
 
 ## 3. Numerical and failure matrix
 
+### PC sample-dependent deviation after model replacement
+
+- `PcModelAdapter` owns its calibration point vectors after a successful
+  `fit` or explicitly accepted `setPoint`. The displayed deviation R
+  is only meaningful while those samples belong to the active coefficients.
+- After a successful `create`, `createFromProto`, or `deserialize`
+  coefficient load, discard the old point vectors: the incoming payload
+  carries **coefficients, not the sample set**. Deviation R must remain
+  unavailable (NaN) until new samples are supplied. A rejected load leaves
+  the previously accepted coefficients **and** sample vectors unchanged.
+- `PcModelAdapter::setPoint` accepts exactly paired finite vectors of
+  2–16 observations. It checks `x.size()==y.size()` **before** reading
+  either vector's elements; malformed or oversized views must preserve
+  the previously accepted samples. The setter is deliberately `void`;
+  the caller must independently report input validation errors.
+- Qt regressions `loadedCoefficientsDiscardStaleSampleMetrics` and
+  `invalidPcSampleViewsPreserveAcceptedDeviation` cover the above.
+  Standalone guarded setter logic passed GCC/Clang `-O0/-O2` with UBSan,
+  and GCC ASan. **The actual Qt test target has not yet executed**.
+
 ### Non-owning MCU calibration sample views
 
 - `McuModelAdapter::setPoint(x,y,n)` accepts only two nonnull,
