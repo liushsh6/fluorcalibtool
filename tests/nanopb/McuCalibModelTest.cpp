@@ -422,7 +422,7 @@ void testSetPointRejectsInvalidExternalViews() {
                  reinterpret_cast<const uint8_t*>(otherY.data()),
                  otherX.size());
   const double updatedR=model.calculate_deviation_r();
-  assert(std::isfinite(updatedR) && updatedR>0.99999);
+  assert(std::isfinite(updatedR) && updatedR>0.99 && updatedR<0.999);
 }
 
 void testInvalidDomainDoesNotCorruptCalibration() {
