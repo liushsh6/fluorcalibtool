@@ -345,6 +345,43 @@ void testRejectEmptyPiecewiseByteMessages() {
   }
 }
 
+void testRawCreateFailurePreservesCalibration() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  // Raw coefficient messages use the same single-slot storage as full
+  // fluor_Fitting loads. Corrupt data must not erase the old calibration.
+  const uint8_t malformed[]{0xff,0xff};
+  for (int id=1;id<=13;++id) {
+    McuModelAdapter model;
+    assert(model.createFromProto(goldenFixture(id)));
+    const double accepted=model.forward(50.);
+    assert(std::isfinite(accepted));
+    fluor_Fitting prior{}, after{};
+    assert(model.toProto(prior));
+    assert(!model.create(FittingAlgo::Linear,malformed,sizeof(malformed)));
+    assert(model.algo()==static_cast<FittingAlgo>(id));
+    assert(model.forward(50.)==accepted);
+    assert(model.toProto(after));
+    uint8_t a[1024]{},b[1024]{};
+    auto streamA=pb_ostream_from_buffer(a,sizeof(a));
+    auto streamB=pb_ostream_from_buffer(b,sizeof(b));
+    assert(pb_encode(&streamA,fluor_Fitting_fields,&prior));
+    assert(pb_encode(&streamB,fluor_Fitting_fields,&after));
+    assert(streamA.bytes_written==streamB.bytes_written);
+    assert(std::memcmp(a,b,streamA.bytes_written)==0);
+  }
+
+  McuModelAdapter model;
+  assert(model.createFromProto(goldenFixture(int(FittingAlgo::Log))));
+  auto linear=goldenFixture(int(FittingAlgo::Linear));
+  uint8_t bytes[64]{};
+  auto stream=pb_ostream_from_buffer(bytes,sizeof(bytes));
+  assert(pb_encode(&stream,fluor_ParamsLinear_fields,&linear.params.linear));
+  assert(model.create(FittingAlgo::Linear,bytes,stream.bytes_written));
+  assert(model.algo()==FittingAlgo::Linear);
+  assert(model.forward(50.)==103.);
+}
+
 void testInvalidDomainDoesNotCorruptCalibration() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -472,6 +509,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testRawCreateFailurePreservesCalibration();
   testInvalidDomainDoesNotCorruptCalibration();
   testRejectEmptyPiecewiseByteMessages();
   testMaximalPiecewiseRollback();
@@ -607,9 +645,12 @@ int main() {
   m.getDomain(logLow,logHigh);
   assert(logLow==1. && logHigh==32.);
 
-  // Failed decode must not expose half-initialized coefficients.
+  // A rejected raw coefficient replacement must retain the last
+  // successfully fitted Log model, not expose any half-decoded parameters.
   const uint8_t invalid[]{0xff,0xff};
+  const double logResponse=m.forward(8.);
   assert(!m.create(FittingAlgo::Linear,invalid,sizeof(invalid)));
-  assert(std::isnan(m.forward(1.)));
+  assert(m.algo()==FittingAlgo::Log);
+  assert(m.forward(8.)==logResponse);
   return 0;
 }
