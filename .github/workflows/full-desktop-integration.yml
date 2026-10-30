@@ -15,10 +15,9 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: desktop-integration-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
+# Concurrency belongs to each matrix job, not the whole workflow:
+# an expensive first-time Windows vcpkg build must not block macOS CI
+# for subsequent PR commits (or vice versa).
 env:
   VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
   VCPKG_MAX_CONCURRENCY: "2"
@@ -28,6 +27,9 @@ jobs:
   desktop-full-app:
     name: "${{ matrix.platform }}"
     runs-on: ${{ matrix.runner }}
+    concurrency:
+      group: desktop-integration-${{ github.ref }}-${{ matrix.runner }}
+      cancel-in-progress: false
     timeout-minutes: 180
     strategy:
       fail-fast: false
