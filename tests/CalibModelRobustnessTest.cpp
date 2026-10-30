@@ -197,11 +197,21 @@ void CalibModelRobustnessTest::mmfInverseClampsBothDirections() {
     const double right=model.forward(128.);
     QVERIFY(std::isfinite(left) && std::isfinite(right));
     QVERIFY(descending ? left>right : left<right);
+    calibfit::core::FitResult independent;
+    QVERIFY(model.result(independent));
+    QVERIFY(independent.valid());
     QCOMPARE(model.inverse(-1000.),descending ? 128. : 1.);
     QCOMPARE(model.inverse(1000.),descending ? 1. : 128.);
     QVERIFY(std::isnan(model.inverse(std::numeric_limits<double>::quiet_NaN())));
     QVERIFY(std::isnan(model.inverse(std::numeric_limits<double>::infinity())));
     QVERIFY(std::isnan(model.inverse(-std::numeric_limits<double>::infinity())));
+    for (double y : {-1000.,1000.,left,right,(left+right)*0.5}) {
+      const double pc=model.inverse(y);
+      const double portable=independent.inverse_monotone(y);
+      QVERIFY2(std::isfinite(pc) && std::isfinite(portable) &&
+               std::abs(pc-portable)<0.02,
+               "PC MMF inverse and protocol-free monotone inverse diverged");
+    }
     for (double x : {1.,8.,32.,64.,128.}) {
       const double reconstructed=model.inverse(model.forward(x));
       QVERIFY2(std::isfinite(reconstructed) && std::abs(reconstructed-x)<0.02,
