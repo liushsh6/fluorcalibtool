@@ -84,6 +84,9 @@ void CalibModelRobustnessTest::rejectInvalidModelIdentifiers() {
   QVERIFY(!m);
   QVERIFY(!calibfit::ModelFactory::create_unique(m,static_cast<FittingAlgo>(255)));
   QVERIFY(!m);
+  QVERIFY(!calibfit::ModelFactory::create_unique(
+      m,FittingAlgo::Linear,static_cast<const uint8_t*>(nullptr),5));
+  QVERIFY(!m);
 }
 
 void CalibModelRobustnessTest::rejectMismatchedProtobufOneof() {

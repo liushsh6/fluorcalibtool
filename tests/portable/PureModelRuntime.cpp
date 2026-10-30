@@ -234,6 +234,11 @@ int main() {
       calibfit::Storage slot{};
       calibfit::ICalibModel* model=nullptr;
       const std::size_t beforeLifecycle=g_allocation_calls;
+      // Nonzero byte count without a byte buffer must never be treated
+      // as a successful empty/default model construction.
+      assert(!calibfit::ModelFactory::create_inplace(
+          slot,model,algo,static_cast<const uint8_t*>(nullptr),1));
+      assert(model==nullptr);
       assert(calibfit::ModelFactory::create_inplace(slot,model,algo));
       assert(model!=nullptr && model->algo()==algo);
       calibfit::ModelFactory::destroy_inplace(model);
