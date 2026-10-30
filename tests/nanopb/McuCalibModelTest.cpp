@@ -275,6 +275,18 @@ int main() {
   assert(std::abs(m.inverse(153.)-beforeInverse)<1e-8);
   assert(m.calculate_deviation_r()==beforeDeviation);
 
+  // An invalid request for a *different* algorithm must be rejected
+  // before destroying the existing model in the single MCU storage slot.
+  assert(!m.fit(FittingAlgo::Log,
+                reinterpret_cast<const uint8_t*>(x.data()),
+                reinterpret_cast<const uint8_t*>(invalidY.data()),x.size()));
+  assert(std::abs(m.forward(75.)-beforePrediction)<1e-8);
+  assert(std::abs(m.inverse(153.)-beforeInverse)<1e-8);
+  assert(!m.fit(static_cast<FittingAlgo>(999),
+                reinterpret_cast<const uint8_t*>(x.data()),
+                reinterpret_cast<const uint8_t*>(y.data()),x.size()));
+  assert(std::abs(m.forward(75.)-beforePrediction)<1e-8);
+
   // Valid pointers with too few points reach ModelCRTP::fit and must
   // preserve the same model just like a malformed response.
   assert(!m.fit(FittingAlgo::Linear,
