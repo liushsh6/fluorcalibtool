@@ -247,6 +247,65 @@ void testRejectCorruptedWireParameters() {
   }
 }
 
+void testMaximalPiecewiseRollback() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  // Exercise the fixed 512-byte snapshot at supported maximum segment
+  // counts. These are valid coefficient structures, independent of fit.
+  for (auto algorithm : {FittingAlgo::SplineCubic,
+                         FittingAlgo::MultiLine,FittingAlgo::Poly}) {
+    fluor_Fitting fixture{};
+    fixture.method=static_cast<int>(algorithm);
+    fixture.lineMin=1.f; fixture.lineMax=100.f;
+    const unsigned count=algorithm==FittingAlgo::SplineCubic ? 15u : 12u;
+    if (algorithm==FittingAlgo::SplineCubic) {
+      fixture.which_params=fluor_Fitting_spline_tag;
+      fixture.params.spline.segs_count=count;
+      for (unsigned i=0;i<count;++i) {
+        auto& s=fixture.params.spline.segs[i];
+        s.x0=1.f+6.f*i; s.c=2.f+float(i); s.b=1.f;
+      }
+    } else if (algorithm==FittingAlgo::MultiLine) {
+      fixture.which_params=fluor_Fitting_multiline_tag;
+      fixture.params.multiline.segs_count=count;
+      for (unsigned i=0;i<count;++i) {
+        auto& s=fixture.params.multiline.segs[i];
+        s.x0=1.f+7.f*i; s.k=1.f; s.b=float(i);
+      }
+    } else {
+      fixture.which_params=fluor_Fitting_poly_tag;
+      fixture.params.poly.degree=5;
+      fixture.params.poly.segs_count=count;
+      for (unsigned i=0;i<count;++i) {
+        auto& s=fixture.params.poly.segs[i];
+        s.x0=1.f+7.f*i;
+        s.coeffs_count=6;
+        s.coeffs[0]=float(i); s.coeffs[1]=1.f;
+      }
+    }
+    McuModelAdapter adapter;
+    assert(adapter.createFromProto(fixture));
+    fluor_Fitting before{},after{};
+    assert(adapter.toProto(before));
+    const double expected=adapter.forward(50.);
+    const std::array<double,3> x{{0.,1.,2.}}, y{{1.,2.,3.}};
+    // Log rejects x=0 and cannot replace the previous valid fit.
+    assert(!adapter.fit(FittingAlgo::Log,
+        reinterpret_cast<const uint8_t*>(x.data()),
+        reinterpret_cast<const uint8_t*>(y.data()),x.size()));
+    assert(adapter.algo()==algorithm);
+    assert(adapter.forward(50.)==expected);
+    assert(adapter.toProto(after));
+    uint8_t bytesA[1024]{},bytesB[1024]{};
+    auto streamA=pb_ostream_from_buffer(bytesA,sizeof(bytesA));
+    auto streamB=pb_ostream_from_buffer(bytesB,sizeof(bytesB));
+    assert(pb_encode(&streamA,fluor_Fitting_fields,&before));
+    assert(pb_encode(&streamB,fluor_Fitting_fields,&after));
+    assert(streamA.bytes_written==streamB.bytes_written);
+    assert(std::memcmp(bytesA,bytesB,streamA.bytes_written)==0);
+  }
+}
+
 void testFreshFitDomain() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -325,6 +384,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testMaximalPiecewiseRollback();
   testFreshFitDomain();
   testAllThirteenModelVectors();
   testRejectCorruptedWireParameters();
