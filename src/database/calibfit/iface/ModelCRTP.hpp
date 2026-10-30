@@ -27,6 +27,7 @@ public:
   friend struct ModelFactory;
 
   calibfit::FittingAlgo algo() const override { return AlgoTag; }
+  bool ready() const override { return m_ready; }
 
   bool fit(const double *x, const double *y, size_t n) override {
     const auto *self = static_cast<const Self *>(this);

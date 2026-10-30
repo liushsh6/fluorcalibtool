@@ -21,6 +21,8 @@ class ICalibModel {
 public:
   virtual ~ICalibModel() {}
   virtual calibfit::FittingAlgo algo() const = 0;
+  // A model has usable coefficients only after a successful fit or decode.
+  virtual bool ready() const = 0;
 
   // 1 拟合
   virtual bool fit(const double *x, const double *y, std::size_t n) = 0;
