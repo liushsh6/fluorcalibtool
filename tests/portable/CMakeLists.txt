@@ -10,6 +10,8 @@ add_executable(calib-portable-core CalibPortableCoreTest.cpp)
 add_executable(calib-result-adversarial CalibResultAdversarialTest.cpp)
 add_executable(calib-mmf-inverse MMFInversePortableTest.cpp)
 add_executable(calib-inverse-extremes InverseExtremesTest.cpp)
+add_executable(calib-inverse-input ModelInverseInvalidInputTest.cpp
+    "${CALIB_ROOT}/database/calibfit/codec/NoWire.cpp")
 add_executable(calib-pure-models
     PureModelRuntime.cpp
     "${CALIB_ROOT}/database/calibfit/codec/NoWire.cpp"
@@ -19,8 +21,9 @@ add_executable(calib-pure-models
 add_library(calib-model-headers OBJECT PureModelHeaders.cpp)
 
 target_include_directories(calib-pure-models PRIVATE "${CALIB_ROOT}")
+target_include_directories(calib-inverse-input PRIVATE "${CALIB_ROOT}")
 target_include_directories(calib-model-headers PRIVATE "${CALIB_ROOT}")
-foreach(target calib-portable-core calib-result-adversarial calib-mmf-inverse calib-inverse-extremes calib-pure-models calib-model-headers)
+foreach(target calib-portable-core calib-result-adversarial calib-mmf-inverse calib-inverse-extremes calib-inverse-input calib-pure-models calib-model-headers)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /utf-8)
     else()
@@ -38,4 +41,5 @@ add_test(NAME PortableCoreNumerics COMMAND calib-portable-core)
 add_test(NAME MalformedParametersAndFailureAtomicity COMMAND calib-result-adversarial)
 add_test(NAME MMFInverseDirectionsAndBoundaries COMMAND calib-mmf-inverse)
 add_test(NAME InverseFiniteWideDomain COMMAND calib-inverse-extremes)
+add_test(NAME InverseRejectsNonfiniteInputs COMMAND calib-inverse-input)
 add_test(NAME ThirteenModelsWithoutWireOrHeap COMMAND calib-pure-models)

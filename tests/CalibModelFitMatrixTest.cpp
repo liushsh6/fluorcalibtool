@@ -137,6 +137,15 @@ private slots:
      qInfo() << "FITTING BASELINE REJECTED" << algo;
      QFAIL("synthetic reference curve was not fitted");
    }
+   // The shared inverse interface must reject invalid requested responses
+   // even when an individual algorithm's inverse implementation does not.
+   for (double invalid : {
+       std::numeric_limits<double>::quiet_NaN(),
+       std::numeric_limits<double>::infinity(),
+       -std::numeric_limits<double>::infinity()}) {
+     QVERIFY2(std::isnan(fit.inverse(invalid)),
+              "fitted model accepted nonfinite inverse input");
+   }
    fluor::Fitting wire;
    QVERIFY(fit.toProto(wire));
    calibfit::core::FitResult independent;
