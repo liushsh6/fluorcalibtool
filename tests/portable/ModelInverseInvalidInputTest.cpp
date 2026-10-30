@@ -12,8 +12,11 @@
 class EchoInverseModel final : public calibfit::ModelCRTP<
     EchoInverseModel, calibfit::FittingAlgo::Linear, calibfit::core::ParamsLinear> {
 public:
-  bool do_fit(const double*, const double*, std::size_t) { return true; }
-  double eval_forward(double x) const { return x; }
+  bool allowFit = true;
+  bool do_fit(const double*, const double*, std::size_t) { return allowFit; }
+  double eval_forward(double x) const {
+    return x == 77. ? std::numeric_limits<double>::infinity() : x;
+  }
   double eval_inverse(double y) const {
     return y==77. ? std::numeric_limits<double>::infinity() : y;
   }
@@ -21,10 +24,31 @@ public:
 };
 
 int main() {
+  const double probeX[]{1., 2.}, probeY[]{1., 2.};
+  EchoInverseModel neverFitted;
+  assert(std::isnan(neverFitted.forward(5.)));
+  assert(std::isnan(neverFitted.inverse(5.)));
+  double ignoredR=0.;
+  assert(!neverFitted.calculateDeviationR(probeX,probeY,2,ignoredR));
+  std::uint8_t out[32]{};
+  std::size_t written=0;
+  assert(!neverFitted.serialize(out,sizeof(out),&written));
+  neverFitted.allowFit=false;
+  assert(!neverFitted.fit(probeX,probeY,2));
+  assert(std::isnan(neverFitted.forward(5.)));
+  assert(std::isnan(neverFitted.inverse(5.)));
+
   EchoInverseModel model;
   model.set_linear_domain(1., 100.);
   const double xs[]{1., 2.}, ys[]{1., 2.};
   assert(model.fit(xs,ys,2));
+  assert(model.forward(50.)==50.);
+  assert(std::isnan(model.forward(77.)));
+  assert(std::isnan(model.forward(std::numeric_limits<double>::infinity())));
+  assert(model.inverse(50.)==50.);
+  model.allowFit=false;
+  assert(!model.fit(xs,ys,2));
+  assert(model.forward(50.)==50.);
   assert(model.inverse(50.)==50.);
   assert(model.inverse(-100.)==1.);
   assert(model.inverse(1000.)==100.);
