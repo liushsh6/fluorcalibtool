@@ -92,6 +92,18 @@ after numerical acceptance criteria have been reviewed.
   readiness. A successful decoding operation makes a model usable;
   a decoding failure must not turn a previously unready model into
   a usable one.
+- `ModelCRTP::deserialize` must reject null, zero-length and
+  over-`Limits::max_proto_bytes` parameter buffers **before** invoking the
+  protobuf codec. Proto3's valid empty-message syntax does not imply a
+  valid completed calibration: empty parameters must never publish default
+  zero coefficients. Likewise, heap and in-place `ModelFactory` constructors
+  reject nonzero byte lengths paired with null pointers.
+- The supported maximum parameter layouts, according to the current
+  `fitting.proto` field types and `fitting.options` counts, have conservative
+  encoded upper estimates below the 512-byte buffer (15 spline spans:
+  405 bytes; 12 multiline spans: 204 bytes; 12 degree-5 polynomial
+  spans: 398 bytes). These are **schema calculations**, not measured
+  nanopb output or proof of successful restore.
 - This readiness flag gates publication, not clinical acceptance:
   parameter validation and domain-specific invertibility checks remain
   independent, and an inverse that has no unique concentration can still
