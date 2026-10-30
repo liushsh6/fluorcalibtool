@@ -306,6 +306,26 @@ void testMaximalPiecewiseRollback() {
   }
 }
 
+void testRejectEmptyPiecewiseByteMessages() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  // Syntactically valid protobuf unknown field, no actual segments.
+  const uint8_t unknownField[]{0xf8,0x03,0x01};
+  // Poly's degree=2 (field 2), but still no polynomial segments.
+  const uint8_t noPolySegments[]{0x10,0x02};
+  for (auto algo : {FittingAlgo::SplineCubic,FittingAlgo::MultiLine,
+                    FittingAlgo::Poly}) {
+    const bool poly=algo==FittingAlgo::Poly;
+    const uint8_t *src=poly ? noPolySegments : unknownField;
+    const size_t len=poly ? sizeof(noPolySegments) : sizeof(unknownField);
+    McuModelAdapter model;
+    assert(!model.create(algo,src,len));
+    assert(std::isnan(model.forward(10.)));
+    fluor_Fitting serialized{};
+    assert(!model.toProto(serialized));
+  }
+}
+
 void testFreshFitDomain() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -389,6 +409,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testRejectEmptyPiecewiseByteMessages();
   testMaximalPiecewiseRollback();
   testFreshFitDomain();
   testAllThirteenModelVectors();

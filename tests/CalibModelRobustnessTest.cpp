@@ -45,6 +45,7 @@ private slots:
   void inferEffectiveDomainWhenNotExplicit();
   void rejectCorruptedModelBytes();
   void rejectMalformedCoefficientStructures();
+  void rejectEmptyPiecewiseByteMessages();
   void rejectNonfiniteScalarProtobufCoefficients();
   void rejectNonfiniteModelDomains();
 };
@@ -136,6 +137,23 @@ void CalibModelRobustnessTest::modelsMustBeFittedBeforeUse() {
   QVERIFY(std::isnan(pc.inverse(10.)));
   fluor::Fitting out;
   QVERIFY(!pc.toProto(out));
+}
+
+void CalibModelRobustnessTest::rejectEmptyPiecewiseByteMessages() {
+  // These syntactically valid proto3 messages have no segments.
+  // Field 63 is unknown, and Poly has degree=2 but zero segments.
+  const std::vector<uint8_t> unknownField{0xf8,0x03,0x01};
+  const std::vector<uint8_t> emptyPoly{0x10,0x02};
+  for (auto algo : {FittingAlgo::SplineCubic,FittingAlgo::MultiLine,
+                    FittingAlgo::Poly}) {
+    PcModelAdapter model;
+    const auto& wire=algo==FittingAlgo::Poly ? emptyPoly : unknownField;
+    QVERIFY2(!model.create(algo,wire),
+             "piecewise model with zero segments was marked as calibrated");
+    QVERIFY(std::isnan(model.forward(10.)));
+    fluor::Fitting serialized;
+    QVERIFY(!model.toProto(serialized));
+  }
 }
 
 void CalibModelRobustnessTest::invalidUpdatePreservesLastGoodResult() {
