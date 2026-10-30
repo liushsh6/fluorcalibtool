@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "../core/Domain.hpp"
 #include "../iface/FittingEnumDef.hpp"
 #include "../iface/ICalibModel.hpp"
 #include "../iface/ModelFactory.hpp"
@@ -100,9 +101,7 @@ public:
 
 protected:
   static bool valid_wire_domain(double low, double high) {
-    const double limit=static_cast<double>(std::numeric_limits<float>::max());
-    return std::isfinite(low) && std::isfinite(high) &&
-           low<=high && low>=-limit && high<=limit;
+    return core::Domain{low,high}.representable_as_float();
   }
 
   // 由派生类调用：设置当前模型指针和算法类型
