@@ -146,6 +146,27 @@ after numerical acceptance criteria have been reviewed.
   is applied to inverse clamping and saved into `fluor_Fitting.lineMin/lineMax`.
   **These checks still require a successful full nanopb CTest run.**
 
+### Failure-atomic loading of existing calibrations
+
+- A valid, previously accepted MCU calibration must remain available when
+  `createFromProto` receives an invalid algorithm, field mismatch, malformed
+  parameter structure, invalid range or failed nanopb encoding. Validation
+  occurs **before** the in-place model is destroyed.
+- The raw `create(algo,bytes,n)` path also snapshots any currently accepted
+  model before trying a new decoder. When construction/decoding fails,
+  restore the previous algorithm, coefficients, working domain, explicit-domain
+  flag and non-owning sample view. A successful replacement still installs
+  the requested model.
+- Both paths use a bounded 512-byte stack snapshot, not dynamic allocation or
+  a second permanent model. If the existing model cannot be serialized,
+  reject the replacement without modifying it. If a malformed codec cannot
+  reconstruct a previously serialized model, recovery can still fail: treat
+  this as a release blocker, not a successful rollback.
+- The nanopb regression now requires failed full-protobuf and raw-byte loads
+  to retain the last accepted result across all 13 model types and checks
+  that a later valid replacement succeeds. Full generated-code CTest execution
+  and MCU stack measurements are still pending.
+
 ### Refitting failure semantics (single-slot MCU adapter)
 
 - Invalid requests rejected by the early preflight (nonfinite input,
