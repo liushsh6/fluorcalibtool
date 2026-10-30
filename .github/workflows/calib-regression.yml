@@ -17,10 +17,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Reject Eigen dependency in project-owned sources and build config
+        shell: bash
         run: |
-          if git grep -nE 'Eigen3::Eigen|find_package\\(Eigen3|#include[[:space:]]*[<"]Eigen[/"]|"eigen3"' -- src cmake vcpkg.json; then
+          # Keep the regexp in one variable to avoid shell/YAML double escaping.
+          pattern='Eigen3::Eigen|find_package[[:space:]]*\([[:space:]]*Eigen3|#include[[:space:]]*[<"]([Ee]igen3/)?Eigen[/"]|"eigen3"'
+          if git grep -nE "$pattern" -- src cmake vcpkg.json; then
             echo "Unexpected Eigen usage remains in project-owned code"
             exit 1
+          else
+            grep_status=$?
+            if [ "$grep_status" -ne 1 ]; then
+              echo "Eigen dependency audit failed to scan (git grep exit=$grep_status)"
+              exit "$grep_status"
+            fi
           fi
   portable-core:
     strategy:
