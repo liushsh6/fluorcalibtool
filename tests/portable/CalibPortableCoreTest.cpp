@@ -1,3 +1,7 @@
+#if defined(NDEBUG)
+#error "calibfit portable regression tests require active assertions; build Debug"
+#endif
+
 #include "../../src/database/calibfit/core/Domain.hpp"
 #include "../../src/database/calibfit/core/Validation.hpp"
 #include "../../src/database/calibfit/core/Metrics.hpp"

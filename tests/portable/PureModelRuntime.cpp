@@ -1,3 +1,7 @@
+#if defined(NDEBUG)
+#error "calibfit portable regression tests require active assertions; build Debug"
+#endif
+
 #define CALIBFIT_NO_WIRE 1
 #define CALIBFIT_STATIC_ONLY 1
 #include <algorithm>
@@ -44,6 +48,10 @@ void operator delete(void* ptr,std::size_t) noexcept { std::free(ptr); }
 void operator delete[](void* ptr,std::size_t) noexcept { std::free(ptr); }
 
 using namespace calibfit;
+
+static bool same_value(double a,double b) {
+  return a==b || (std::isnan(a)&&std::isnan(b));
+}
 static constexpr std::array<double,8> x{{1,2,4,8,16,32,64,128}};
 double expected(FittingAlgo a,double v) {
   const double l=std::log(v),p=std::pow(v,1.2);
@@ -70,6 +78,16 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
   model.set_linear_domain(1,128);
   const double knots[]{8,32};
   if(segmented) assert(model.configure_breakpoints(knots,2));
+  const auto snapshot=[&]() {
+    return std::array<double,4>{{model.forward(1.),model.forward(8.),
+                                  model.forward(32.),model.forward(128.)}};
+  };
+  const auto state_unchanged=[&](const std::array<double,4>& before) {
+    const auto after=snapshot();
+    for(std::size_t i=0;i<before.size();++i)
+      if(!same_value(before[i],after[i]))return false;
+    return true;
+  };
   std::array<double,8> y{};
   for(std::size_t i=0;i<x.size();++i)y[i]=expected(algo,x[i]);
   const std::size_t before=g_allocation_calls;
@@ -114,6 +132,7 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
   // must stay heap-free. A failed fit is legitimate for some point counts,
   // but below-minimum data must never be accepted.
   for(std::size_t count=0;count<=dense.size();++count) {
+    const auto stateBefore=snapshot();
     const std::size_t beforeCount=g_allocation_calls;
     const bool fitted=model.fit(dense.data(),expectedDense.data(),count);
     if(g_allocation_calls!=beforeCount) {
@@ -126,12 +145,17 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
                    int(algo),count);
       std::abort();
     }
+    if(!fitted&&!state_unchanged(stateBefore)) {
+      std::fprintf(stderr,"Model %d changed state after rejected %zu-point fit.\\n",
+                   int(algo),count);
+      std::abort();
+    }
   }
   // Reject invalid buffers and nonfinite calibrators without allocation
   // or losing the last accepted coefficient state.
   auto rejects_without_allocation=[&](const double *xp,const double *yp,
                                       std::size_t count) {
-    const double oldValue=model.forward(8.0);
+    const auto stateBefore=snapshot();
     const std::size_t beforeInvalid=g_allocation_calls;
     const bool accepted=model.fit(xp,yp,count);
     if(accepted||g_allocation_calls!=beforeInvalid) {
@@ -140,9 +164,7 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
         int(algo),count);
       std::abort();
     }
-    const double newValue=model.forward(8.0);
-    if((std::isfinite(oldValue)&&newValue!=oldValue)||
-       (std::isnan(oldValue)&&!std::isnan(newValue))) {
+    if(!state_unchanged(stateBefore)) {
       std::fprintf(stderr,"Model %d changed state after invalid fit.\\n",
                    int(algo));
       std::abort();
@@ -152,6 +174,8 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
   rejects_without_allocation(dense.data(),nullptr,dense.size());
   // With n>16, valid_samples must reject before dereferencing either input.
   rejects_without_allocation(dense.data(),expectedDense.data(),17);
+  rejects_without_allocation(dense.data(),expectedDense.data(),
+                             std::numeric_limits<std::size_t>::max());
   auto invalidY=expectedDense;
   invalidY[4]=std::numeric_limits<double>::quiet_NaN();
   rejects_without_allocation(dense.data(),invalidY.data(),dense.size());

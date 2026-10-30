@@ -1,3 +1,7 @@
+#if defined(NDEBUG)
+#error "calibfit portable regression tests require active assertions; build Debug"
+#endif
+
 // Protocol-free malformed fitting coefficient and failure-atomicity regression.
 #include "../../src/database/calibfit/core/FitResult.hpp"
 #include "../../src/database/calibfit/core/Validation.hpp"
@@ -16,12 +20,18 @@ static void rejected_unchanged(FitResult& out,FittingAlgo algo,
   const bool wasValid=out.valid();
   const auto oldAlgo=out.algo();
   const auto oldDomain=out.domain();
-  const double oldValue=out.forward(3.25);
+  const std::array<double,5> oldValues{{out.forward(1.),out.forward(3.25),
+                                        out.forward(5.),out.forward(8.),
+                                        out.forward(19.)}};
   assert(!FitResult::from_parameters(algo,domain,candidate,out));
   assert(out.valid()==wasValid && out.algo()==oldAlgo);
   assert(out.domain().low==oldDomain.low && out.domain().high==oldDomain.high);
-  const double newValue=out.forward(3.25);
-  assert((std::isnan(oldValue)&&std::isnan(newValue))||oldValue==newValue);
+  const std::array<double,5> newValues{{out.forward(1.),out.forward(3.25),
+                                        out.forward(5.),out.forward(8.),
+                                        out.forward(19.)}};
+  for (std::size_t i=0;i<oldValues.size();++i)
+    assert((std::isnan(oldValues[i])&&std::isnan(newValues[i]))||
+           oldValues[i]==newValues[i]);
 }
 
 static void test_scalars() {
@@ -155,6 +165,8 @@ static void test_input_bounds() {
   }
   // n=17 with 16 entries must be rejected before dereferencing element 16.
   assert(!core::valid_samples(x.data(),y.data(),17,4,16));
+  assert(!core::valid_samples(x.data(),y.data(),
+                              std::numeric_limits<std::size_t>::max(),4,16));
   assert(!core::valid_samples(nullptr,y.data(),16,4,16));
   assert(!core::valid_samples(x.data(),nullptr,16,4,16));
   x[15]=std::numeric_limits<double>::infinity();
