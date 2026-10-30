@@ -34,6 +34,11 @@ jobs:
         run: ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Werror tests/portable/CalibPortableCoreTest.cpp -o /tmp/portable-calib-test
       - name: Run portable numerical tests
         run: /tmp/portable-calib-test
+      - name: Compile and run malformed coefficient and bounds regression
+        run: |
+          ${{ matrix.compiler }} -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            tests/portable/CalibResultAdversarialTest.cpp -o /tmp/calib-result-adversarial
+          ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 /tmp/calib-result-adversarial
       - name: Build and execute 13 regression models without any wire protocol
         run: |
           ${{ matrix.compiler }} -std=c++17 -O2 -fno-exceptions -fno-rtti -I src \
