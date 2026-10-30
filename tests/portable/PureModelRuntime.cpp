@@ -112,6 +112,16 @@ template<class Model> void test(FittingAlgo algo,double tolerance,bool segmented
     std::fprintf(stderr,"Pure model %d failed: RMSE=%g threshold=%g\n",int(algo),rel,tolerance);
     std::abort();
   }
+  // Evaluation is called frequently on the embedded target and must not
+  // allocate through C++ new/new[] either.
+  const std::size_t beforeEval=g_allocation_calls;
+  const double fittedY=model.forward(8.);
+  (void)model.inverse(fittedY);
+  if(g_allocation_calls!=beforeEval) {
+    std::fprintf(stderr,"Model %d allocated during forward/inverse evaluation.\n",
+                 int(algo));
+    std::abort();
+  }
   // Largest supported input, including both manually selected knots.
   // Count allocations for both successful and failed fits.
   constexpr std::array<double,16> dense{{
@@ -216,10 +226,16 @@ int main() {
     for(int i=0;i<12;++i) {
       calibfit::Storage slot{};
       calibfit::ICalibModel* model=nullptr;
+      const std::size_t beforeLifecycle=g_allocation_calls;
       assert(calibfit::ModelFactory::create_inplace(slot,model,algo));
       assert(model!=nullptr && model->algo()==algo);
       calibfit::ModelFactory::destroy_inplace(model);
       assert(model==nullptr);
+      if(g_allocation_calls!=beforeLifecycle) {
+        std::fprintf(stderr,
+          "Model %d allocated during in-place factory lifecycle.\n",id);
+        std::abort();
+      }
     }
   }
   test<LinearModel>(FittingAlgo::Linear,.0001);
