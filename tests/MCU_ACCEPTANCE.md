@@ -80,6 +80,27 @@ tolerances. Include the origin of expected values. Remove patient, customer
 and device identifiers. Only commit the fixtures and comparison runner
 after numerical acceptance criteria have been reviewed.
 
+### Model readiness and publication
+
+- Constructing a model with `create(algo, empty)` reserves its type and
+  storage but does **not** make zero-filled coefficients a valid fit.
+  Before the first successful `fit` or coefficient `deserialize`,
+  `ICalibModel::forward/inverse` return NaN, serialization and
+  formatting return false, and deviation-R is unavailable.
+- A failed initial fit leaves the model unready. A failed re-fit of a
+  previously accepted model preserves both the prior coefficients and
+  readiness. A successful decoding operation makes a model usable;
+  a decoding failure must not turn a previously unready model into
+  a usable one.
+- This readiness flag gates publication, not clinical acceptance:
+  parameter validation and domain-specific invertibility checks remain
+  independent, and an inverse that has no unique concentration can still
+  return NaN.
+- The portable `ModelInverseInvalidInputTest`, Qt 13-model robustness
+  regression, and nanopb MCU regression now contain readiness checks.
+  The Qt/nanopb tests remain **unverified** until full CI or local
+  dependency-backed CTest actually runs.
+
 ### Working concentration domain for MCU fit
 
 - A fresh `McuModelAdapter::fit` without an explicitly configured range
