@@ -38,6 +38,10 @@ public:
 
   // 线性工作域
   void setDomain(double x_min, double x_max) {
+    // A rejected UI/device range must not corrupt a previously accepted
+    // calibration or turn an inferred range into an explicit invalid one.
+    if (!std::isfinite(x_min) || !std::isfinite(x_max) || x_min > x_max)
+      return;
     if (m_model)
       m_model->set_linear_domain(x_min, x_max);
     m_dom_lo = x_min;
