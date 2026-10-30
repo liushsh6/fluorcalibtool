@@ -288,8 +288,11 @@ public:
   // Invalid UI sample views must not overwrite the accepted set,
   // which also drives the displayed deviation-R value.
   void setPoint(const std::vector<double> &x, const std::vector<double> &y) {
-    if (!core::valid_samples(x.data(),y.data(),x.size(),
-                             2,Limits::max_points) || x.size()!=y.size())
+    // Check both vector lengths before reading any sample. A mismatched
+    // y vector can be shorter than x and must never be accessed using x.size().
+    if (x.size()!=y.size() ||
+        !core::valid_samples(x.data(),y.data(),x.size(),
+                             2,Limits::max_points))
       return;
     m_x = x;
     m_y = y;
