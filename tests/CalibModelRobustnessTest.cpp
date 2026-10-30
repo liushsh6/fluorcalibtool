@@ -199,12 +199,28 @@ void CalibModelRobustnessTest::mmfInverseClampsBothDirections() {
     QVERIFY(descending ? left>right : left<right);
     QCOMPARE(model.inverse(-1000.),descending ? 128. : 1.);
     QCOMPARE(model.inverse(1000.),descending ? 1. : 128.);
+    QVERIFY(std::isnan(model.inverse(std::numeric_limits<double>::quiet_NaN())));
+    QVERIFY(std::isnan(model.inverse(std::numeric_limits<double>::infinity())));
+    QVERIFY(std::isnan(model.inverse(-std::numeric_limits<double>::infinity())));
     for (double x : {1.,8.,32.,64.,128.}) {
       const double reconstructed=model.inverse(model.forward(x));
       QVERIFY2(std::isfinite(reconstructed) && std::abs(reconstructed-x)<0.02,
                "MMF inverse/forward round-trip must hold in both directions");
     }
   }
+
+  // A constant MMF curve has no unique inverse concentration.
+  fluor::Fitting constant;
+  constant.set_method(int(FittingAlgo::MMF));
+  constant.set_linemin(1.f);
+  constant.set_linemax(128.f);
+  auto* p=constant.mutable_mmf();
+  p->set_a(50.f); p->set_b(20.f); p->set_c(50.f); p->set_d(1.f);
+  PcModelAdapter model;
+  QVERIFY(model.createFromProto(constant));
+  QVERIFY(std::isnan(model.inverse(50.)));
+  QVERIFY(std::isnan(model.inverse(40.)));
+  QVERIFY(std::isnan(model.inverse(60.)));
 }
 
 void CalibModelRobustnessTest::edgeCasesForLinearRegression() {
