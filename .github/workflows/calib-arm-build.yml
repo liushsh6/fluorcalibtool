@@ -51,6 +51,23 @@ jobs:
               print(f"{count:6d} bytes/frame  {mode:20s} {path}: {name}")
           if any("unbounded" in mode or "dynamic" in mode for _,_,mode,_ in frames):
               print("NOTE: compiler reports dynamic frames; high-water stack analysis on MCU is required")
+          # Fail a regression in any compiler-estimated per-function frame.
+          # A 4 KiB frame is a CI limit, not an RTOS thread stack guarantee:
+          # nested calls, interrupt frames, and libc use remain unmeasured.
+          max_frame_bytes=4096
+          oversized=[(count,path,mode,name) for count,path,mode,name in frames
+                     if count>max_frame_bytes]
+          if oversized:
+              for count,path,mode,name in sorted(oversized,reverse=True):
+                  print(f"OVER BUDGET: {count} bytes/frame {path}: {name}")
+              raise SystemExit("Cortex-M7 stack-frame budget exceeded")
+          qr=[count for count,_,_,name in frames
+              if "calibfit::segmented::least_squares_inplace" in name]
+          if not qr:
+              raise SystemExit("Expected bounded in-place QR stack report missing")
+          if max(qr)>3072:
+              raise SystemExit(f"Segmented QR stack frame regressed: {max(qr)} > 3072 bytes")
+          print("PASS: all compiler-estimated stack frames <= 4096 bytes; bounded segmented QR <= 3072 bytes.")
           print(f"Recorded {len(frames)} compiler-estimated frames; nested call-stack totals are NOT measured.")
           PY
       # Stack frame ranking is printed into the workflow log; no artifact
