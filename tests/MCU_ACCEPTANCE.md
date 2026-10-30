@@ -116,6 +116,18 @@ after numerical acceptance criteria have been reviewed.
   valid completed calibration: empty parameters must never publish default
   zero coefficients. Likewise, heap and in-place `ModelFactory` constructors
   reject nonzero byte lengths paired with null pointers.
+- A **nonempty Proto3 message containing only unknown fields** is also
+  not a completed calibration: its decoded known scalar coefficients are
+  all default zero. The shared parameter codec now rejects messages
+  whose recognized-field encoding is empty. PC first discards retained
+  unknown fields before its canonical size check; nanopb re-encodes the
+  decoded message in a sizing-only output stream (no 512-byte extra
+  stack buffer or dynamic allocation). Mixed known + unknown fields
+  must still decode successfully to support schema evolution.
+  The Qt and nanopb tests cover all ten scalar model types for rejection,
+  preservation of a previously accepted fit and a valid mixed-message
+  acceptance case. Actual generated C++/nanopb integration execution
+  remains a release gate.
 - The supported maximum parameter layouts, according to the current
   `fitting.proto` field types and `fitting.options` counts, have conservative
   encoded upper estimates below the 512-byte buffer (15 spline spans:
