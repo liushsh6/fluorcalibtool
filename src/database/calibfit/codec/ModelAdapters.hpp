@@ -366,13 +366,41 @@ public:
   // 先默认构造，再用 ICalibModel::deserialize 注入字节
   bool create(FittingAlgo algo, const uint8_t *bytes, std::size_t n) {
     if (n > Limits::max_proto_bytes || (n && !bytes)) return false;
+    const int algorithmId=static_cast<int>(algo);
+    if (algorithmId<=0 || algorithmId>kAlgoMax) return false;
+
+    // Use the same bounded single-slot transaction as a full protobuf
+    // load. An invalid raw parameter message must not erase the most
+    // recently accepted calibration.
+    const bool hadCalibration=m_model && m_model->ready();
+    std::array<uint8_t, Limits::max_proto_bytes> previousBytes{};
+    size_t previousLength=0;
+    const FittingAlgo previousAlgo=m_algo;
+    const double previousLow=m_dom_lo, previousHigh=m_dom_hi;
+    const bool previousExplicit=m_domain_explicit;
+    const double *previousX=m_x, *previousY=m_y;
+    const size_t previousN=m_n;
+    if (hadCalibration &&
+        (!m_model->serialize(previousBytes.data(),previousBytes.size(),
+                              &previousLength) || previousLength==0))
+      return false;
+
     clear_model();
-    if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo)) return false;
-    set_model(m_model_raw, algo);
-    if (bytes && n && !m_model->deserialize(bytes, n)) {
-      clear_model();
+    if (!ModelFactory::create_inplace(m_storage,m_model_raw,algo,bytes,n)) {
+      if (hadCalibration && ModelFactory::create_inplace(
+              m_storage,m_model_raw,previousAlgo,
+              previousBytes.data(),previousLength)) {
+        m_dom_lo=previousLow;
+        m_dom_hi=previousHigh;
+        m_domain_explicit=previousExplicit;
+        set_model(m_model_raw,previousAlgo);
+        m_x=previousX;
+        m_y=previousY;
+        m_n=previousN;
+      }
       return false;
     }
+    set_model(m_model_raw,algo);
     return true;
   }
 
