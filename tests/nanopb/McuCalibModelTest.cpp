@@ -697,7 +697,14 @@ int main() {
   fluor_Fitting mismatch=fixture;
   mismatch.which_params=fluor_Fitting_log_tag;
   assert(!m.createFromProto(mismatch));
-  assert(std::isnan(m.forward(10.)));
+  // Failed protobuf replacement must preserve the last good calibration.
+  assert(m.algo()==FittingAlgo::Linear);
+  assert(m.forward(10.)==23.);
+  fluor_Fitting unchanged{};
+  assert(m.toProto(unchanged));
+  assert(unchanged.which_params==fluor_Fitting_linear_tag);
+  assert(unchanged.params.linear.k==2.f);
+  assert(unchanged.params.linear.b==3.f);
 
   assert(!m.create(FittingAlgo::Linear,nullptr,3));
   assert(m.create(FittingAlgo::Linear,nullptr,0));
