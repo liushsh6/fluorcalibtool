@@ -65,7 +65,13 @@ inline bool least_squares_inplace(std::array<std::array<double,MaxDimension>,Max
   if (!dim || dim>n || n>MaxPoint) return false;
   // The caller provides a disposable design matrix; pivoted QR operates
   // in place to avoid a second 16x16 double buffer on the MCU stack.
-  std::array<std::array<double,MaxDimension>,MaxDimension> r{};
+  // R is upper triangular: store the 16*17/2 used doubles rather than
+  // a full 16*16 matrix. Retains the same QR arithmetic and pivot order.
+  constexpr size_t UpperSize=MaxDimension*(MaxDimension+1)/2;
+  std::array<double,UpperSize> r{};
+  const auto upper_index=[](size_t row,size_t col) {
+    return row*(2*MaxDimension-row+1)/2+(col-row);
+  };
   std::array<double,MaxDimension> norms{}, rhs{};
   std::array<size_t,MaxDimension> permutation{};
   for (size_t j=0;j<dim;++j) {
@@ -79,15 +85,15 @@ inline bool least_squares_inplace(std::array<std::array<double,MaxDimension>,Max
     for(size_t j=k+1;j<dim;++j) if(norms[j]>norms[best])best=j;
     if(best!=k) {
       for(size_t i=0;i<n;++i) std::swap(q[i][k],q[i][best]);
-      for(size_t i=0;i<k;++i)std::swap(r[i][k],r[i][best]);
+      for(size_t i=0;i<k;++i)std::swap(r[upper_index(i,k)],r[upper_index(i,best)]);
       std::swap(norms[k],norms[best]);
       std::swap(permutation[k],permutation[best]);
     }
     double sq=0.0;
     for(size_t i=0;i<n;++i)sq+=q[i][k]*q[i][k];
     if (!(sq>scale*1e-13) || !std::isfinite(sq))return false;
-    r[k][k]=std::sqrt(sq);
-    for(size_t i=0;i<n;++i)q[i][k]/=r[k][k];
+    r[upper_index(k,k)]=std::sqrt(sq);
+    for(size_t i=0;i<n;++i)q[i][k]/=r[upper_index(k,k)];
     for(size_t i=0;i<n;++i)rhs[k]+=q[i][k]*y[i];
     for(size_t j=k+1;j<dim;++j) {
       double dot=0.0;
@@ -97,7 +103,7 @@ inline bool least_squares_inplace(std::array<std::array<double,MaxDimension>,Max
       double correction=0.0;
       for(size_t i=0;i<n;++i)correction+=q[i][k]*q[i][j];
       for(size_t i=0;i<n;++i)q[i][j]-=correction*q[i][k];
-      r[k][j]=dot+correction;
+      r[upper_index(k,j)]=dot+correction;
       norms[j]=0.0;
       for(size_t i=0;i<n;++i)norms[j]+=q[i][j]*q[i][j];
     }
@@ -105,8 +111,8 @@ inline bool least_squares_inplace(std::array<std::array<double,MaxDimension>,Max
   std::array<double,MaxDimension> temp{};
   for(size_t k=dim;k-- > 0;) {
     double v=rhs[k];
-    for(size_t j=k+1;j<dim;++j)v-=r[k][j]*temp[j];
-    temp[k]=v/r[k][k];
+    for(size_t j=k+1;j<dim;++j)v-=r[upper_index(k,j)]*temp[j];
+    temp[k]=v/r[upper_index(k,k)];
     if(!std::isfinite(temp[k]))return false;
   }
   coeff.fill(0.0);
