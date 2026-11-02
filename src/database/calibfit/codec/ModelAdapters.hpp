@@ -672,86 +672,41 @@ public:
   }
 
   // 拟合时不复制数据：x/y 为 double 数组的字节视图
+  // Common same-algorithm fit stays free of the 512-byte rollback
+  // snapshot. Only changing algorithms needs the cross-model transaction.
   bool fit(FittingAlgo algo, const uint8_t *x, const uint8_t *y,
            std::size_t n) {
     if (!x || !y || n == 0 || n > Limits::max_points ||
         reinterpret_cast<std::uintptr_t>(x) % alignof(double) != 0 ||
         reinterpret_cast<std::uintptr_t>(y) % alignof(double) != 0)
       return false;
-    // Reject bad requests before touching the existing single-slot
-    // calibration, including attempts to change algorithm.
-    const int algorithmId = static_cast<int>(algo);
-    if (algorithmId <= 0 || algorithmId > kAlgoMax) return false;
-    const double *xd = reinterpret_cast<const double *>(x);
-    const double *yd = reinterpret_cast<const double *>(y);
-    if (!core::valid_samples(xd, yd, n, 2, Limits::max_points))
+    const int algorithmId=static_cast<int>(algo);
+    if (algorithmId<=0 || algorithmId>kAlgoMax) return false;
+    const double *xd=reinterpret_cast<const double*>(x);
+    const double *yd=reinterpret_cast<const double*>(y);
+    if (!core::valid_samples(xd,yd,n,2,Limits::max_points))
       return false;
-
-    // Match PC fitting: absent an explicit domain, use the current
-    // calibrator span. The default [0,0] is not a usable working range.
-    const auto bounds = std::minmax_element(xd, xd + n);
-    const double low = m_domain_explicit ? m_dom_lo : *bounds.first;
-    const double high = m_domain_explicit ? m_dom_hi : *bounds.second;
+    const auto bounds=std::minmax_element(xd,xd+n);
+    const double low=m_domain_explicit ? m_dom_lo : *bounds.first;
+    const double high=m_domain_explicit ? m_dom_hi : *bounds.second;
     if (!valid_wire_domain(low,high)) return false;
 
-    const bool replacingModel = !m_model || m_algo != algo;
-    const double priorLow = m_model ? m_model->domain_low() : 0.0;
-    const double priorHigh = m_model ? m_model->domain_high() : 0.0;
+    if (!m_model || m_algo!=algo)
+      return fit_replacing_model(algo,xd,yd,n,low,high);
 
-    // We have one polymorphic model storage slot, so a different algorithm
-    // cannot be constructed beside the old one. Snapshot only the accepted
-    // coefficients in the existing bounded wire format before replacement.
-    // This is a stack buffer, never heap allocation or a second model slot.
-    const bool restoreNeeded = replacingModel && m_model && m_model->ready();
-    std::array<uint8_t, Limits::max_proto_bytes> priorBytes{};
-    size_t priorBytesLength = 0;
-    const FittingAlgo priorAlgo = m_algo;
-    const double *priorX = m_x, *priorY = m_y;
-    const size_t priorCount = m_n;
-    if (restoreNeeded &&
-        (!m_model->serialize(priorBytes.data(),priorBytes.size(),
-                             &priorBytesLength) || !priorBytesLength))
-      return false; // Never destroy a usable model we cannot snapshot.
-
-    const auto restorePrevious = [&]() {
-      if (!restoreNeeded) return;
-      if (!ModelFactory::create_inplace(
-              m_storage,m_model_raw,priorAlgo,
-              priorBytes.data(),priorBytesLength)) return;
-      set_model(m_model_raw,priorAlgo);
+    // ModelCRTP::fit snapshots and restores same-algorithm coefficients.
+    // Preserve the working domain and sample view on numerical failure.
+    const double priorLow=m_model->domain_low();
+    const double priorHigh=m_model->domain_high();
+    m_model->set_linear_domain(low,high);
+    if (!m_model->fit(xd,yd,n)) {
       m_model->set_linear_domain(priorLow,priorHigh);
-      m_x=priorX; m_y=priorY; m_n=priorCount;
-    };
-
-    if (replacingModel) {
-      clear_model();
-      if (!ModelFactory::create_inplace(m_storage, m_model_raw, algo)) {
-        restorePrevious();
-        return false;
-      }
-      set_model(m_model_raw, algo);
-    }
-    // Some nonlinear models evaluate their forward curve during fitting,
-    // so set the working domain before invoking the solver.
-    m_model->set_linear_domain(low, high);
-    if (!m_model->fit(xd, yd, n)) {
-      // A same-algorithm fit rolls back its coefficients in ModelCRTP.
-      // On a failed replacement, destroy the candidate and reconstruct
-      // the previous model from its bounded calibration snapshot.
-      if (replacingModel) {
-        clear_model();
-        restorePrevious();
-      } else {
-        m_model->set_linear_domain(priorLow, priorHigh);
-      }
       return false;
     }
-    m_model->set_linear_domain(low, high);
-    m_dom_lo = low;
-    m_dom_hi = high;
-    m_x=xd;
-    m_y=yd;
-    m_n=n; // non-owning view, caller must keep samples alive
+    m_model->set_linear_domain(low,high);
+    m_dom_lo=low;
+    m_dom_hi=high;
+    m_x=xd; m_y=yd; m_n=n;
     return true;
   }
 
@@ -795,6 +750,55 @@ public:
   using ModelAdapterBase::toString;
 
 private:
+  // Never inline into fit(): the bounded cross-model snapshot must not
+  // inflate the fast same-algorithm fit frame on Cortex-M7.
+#if defined(__GNUC__) || defined(__clang__)
+  __attribute__((noinline))
+#endif
+  bool fit_replacing_model(FittingAlgo algo, const double *xd,
+                           const double *yd, std::size_t n,
+                           double low, double high) {
+    const bool restoreNeeded=m_model && m_model->ready();
+    std::array<uint8_t, Limits::max_proto_bytes> priorBytes{};
+    size_t priorBytesLength=0;
+    const FittingAlgo priorAlgo=m_algo;
+    const double priorLow=m_model ? m_model->domain_low():0.;
+    const double priorHigh=m_model ? m_model->domain_high():0.;
+    const double *priorX=m_x, *priorY=m_y;
+    const size_t priorCount=m_n;
+    if (restoreNeeded &&
+        (!m_model->serialize(priorBytes.data(),priorBytes.size(),
+                             &priorBytesLength) || !priorBytesLength))
+      return false;
+
+    const auto restorePrevious=[&]() {
+      if (!restoreNeeded) return;
+      if (!ModelFactory::create_inplace(
+              m_storage,m_model_raw,priorAlgo,
+              priorBytes.data(),priorBytesLength)) return;
+      set_model(m_model_raw,priorAlgo);
+      m_model->set_linear_domain(priorLow,priorHigh);
+      m_x=priorX; m_y=priorY; m_n=priorCount;
+    };
+
+    clear_model();
+    if (!ModelFactory::create_inplace(m_storage,m_model_raw,algo)) {
+      restorePrevious();
+      return false;
+    }
+    set_model(m_model_raw,algo);
+    m_model->set_linear_domain(low,high);
+    if (!m_model->fit(xd,yd,n)) {
+      clear_model();
+      restorePrevious();
+      return false;
+    }
+    m_model->set_linear_domain(low,high);
+    m_dom_lo=low; m_dom_hi=high;
+    m_x=xd; m_y=yd; m_n=n;
+    return true;
+  }
+
   bool points_view(const double *&x, const double *&y,
                    std::size_t &n) const override {
     if (!m_x || !m_y || m_n < 2 || m_n > Limits::max_points)
