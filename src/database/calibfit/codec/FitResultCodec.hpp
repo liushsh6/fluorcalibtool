@@ -205,8 +205,11 @@ inline bool encode_fit_result(const core::FitResult& result,
                               WireFitting& output) {
   if (!result.valid()) return false;
   const auto domain=result.domain();
+  // Immutable results may have a wider double domain than the wire's
+  // float endpoints. Reject both overflow and nonzero intervals rounded
+  // to equal float limits; do not modify output on validation failure.
+  if (!domain.representable_as_float()) return false;
   const float low=float(domain.low),high=float(domain.high);
-  if (!std::isfinite(low) || !std::isfinite(high) || low>high) return false;
   const auto& p=result.parameters();
   FR_RESET(output);
   FR_WRITE_METHOD(output,int(result.algo()));
