@@ -21,7 +21,6 @@ add_executable(calib-pure-models
 add_library(calib-model-headers OBJECT PureModelHeaders.cpp)
 
 target_include_directories(calib-pure-models PRIVATE "${CALIB_ROOT}")
-target_compile_definitions(calib-pure-models PRIVATE CALIBFIT_DIAG_POLY)
 target_include_directories(calib-inverse-input PRIVATE "${CALIB_ROOT}")
 target_include_directories(calib-model-headers PRIVATE "${CALIB_ROOT}")
 foreach(target calib-portable-core calib-result-adversarial calib-mmf-inverse calib-inverse-extremes calib-inverse-input calib-pure-models calib-model-headers)

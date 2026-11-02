@@ -5,9 +5,6 @@
 
 #include <array>
 #include <cmath>
-#if defined(CALIBFIT_DIAG_POLY)
-#include <cstdio>
-#endif
 
 namespace calibfit {
 
@@ -50,12 +47,7 @@ public:
   bool do_fit(const double *x,const double *y,size_t n) {
     segmented::Data data{};
     if (!segmented::prepare(x,y,n,m_cuts.data(),m_count,data) ||
-        n < m_degree + 1 + m_count) {
-#if defined(CALIBFIT_DIAG_POLY)
-      std::fprintf(stderr,"Poly diagnostic: prepare rejected n=%zu degree=%u cuts=%zu\\n",n,m_degree,m_count);
-#endif
-      return false;
-    }
+        n < m_degree + 1 + m_count) return false;
     constexpr size_t N=segmented::MaxPoint;
     const size_t dim=m_degree+1+m_count;
     std::array<std::array<double,N>,N> mat{};
@@ -72,12 +64,7 @@ public:
       }
     }
     std::array<double,N> coeff{};
-    if (!segmented::least_squares_inplace(mat,data.y,n,dim,coeff)) {
-#if defined(CALIBFIT_DIAG_POLY)
-      std::fprintf(stderr,"Poly diagnostic: QR rejected n=%zu dim=%zu\\n",n,dim);
-#endif
-      return false;
-    }
+    if (!segmented::least_squares_inplace(mat,data.y,n,dim,coeff)) return false;
 
     auto &p=params();
     CF_PB_SET(p,degree,m_degree);
@@ -98,30 +85,20 @@ public:
                     std::pow(h,int(m_degree-j));
         }
       }
-      if (!segmented::monotone_power_polynomial(local,m_degree,width,direction)) {
-#if defined(CALIBFIT_DIAG_POLY)
-        std::fprintf(stderr,"Poly diagnostic: monotonicity rejected n=%zu seg=%zu width=%g local=%g,%g,%g,%g,%g,%g\\n",n,i,width,local[0],local[1],local[2],local[3],local[4],local[5]);
-#endif
+      if (!segmented::monotone_power_polynomial(local,m_degree,width,direction))
         return false;
-      }
       auto *seg=CF_PB_ADD_MESSAGE(p,segs);
       if (!seg) return false;
+      // Repeated refits reuse fixed-capacity segment slots. Reset each
+      // nested coefficient count before appending the new polynomial;
+      // otherwise it grows from degree+1 to 2*(degree+1) on the next fit.
+      CF_PB_CLEAR_REPEATED(*seg,coeffs);
       const float x0=static_cast<float>(data.left+t*data.span);
-      if (!std::isfinite(x0)) {
-#if defined(CALIBFIT_DIAG_POLY)
-        std::fprintf(stderr,"Poly diagnostic: x0 not finite n=%zu seg=%zu\\n",n,i);
-#endif
-        return false;
-      }
+      if (!std::isfinite(x0)) return false;
       CF_PB_SET(*seg,x0,x0);
       for (size_t j=0;j<=m_degree;++j) {
         const float value=static_cast<float>(local[j]/std::pow(data.span,int(j)));
-        if (!std::isfinite(value)) {
-#if defined(CALIBFIT_DIAG_POLY)
-          std::fprintf(stderr,"Poly diagnostic: coeff not finite n=%zu seg=%zu power=%zu\\n",n,i,j);
-#endif
-          return false;
-        }
+        if (!std::isfinite(value)) return false;
         CF_PB_ADD_SCALAR(*seg,coeffs,value);
       }
     }
