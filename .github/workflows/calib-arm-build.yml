@@ -65,9 +65,25 @@ jobs:
               if "calibfit::segmented::least_squares_inplace" in name]
           if not qr:
               raise SystemExit("Expected bounded in-place QR stack report missing")
-          if max(qr)>3072:
-              raise SystemExit(f"Segmented QR stack frame regressed: {max(qr)} > 3072 bytes")
-          print("PASS: all compiler-estimated stack frames <= 4096 bytes; bounded segmented QR <= 3072 bytes.")
+          # The packed upper-triangular QR uses 1,640 bytes under the
+          # current Cortex-M7 -Os toolchain, down from 2,608 bytes.
+          # Keep this improvement as a measurable regression gate.
+          qr_limit=2048
+          if max(qr)>qr_limit:
+              raise SystemExit(f"Segmented QR stack frame regressed: {max(qr)} > {qr_limit} bytes")
+          # These three fitters directly call the QR routine. A sum of
+          # their compiler-estimated frames is a useful lower bound on
+          # call-chain usage, NOT a full Zephyr RTOS stack high-water.
+          for model in ("MultiLineModel","PolyModel","SplineCubicModel"):
+              candidates=[count for count,_,_,name in frames
+                          if f"calibfit::{model}::do_fit" in name]
+              if not candidates:
+                  raise SystemExit(f"Missing Cortex-M7 stack frame for {model}::do_fit")
+              pair=max(candidates)+max(qr)
+              print(f"{model} + QR: {max(candidates)} + {max(qr)} = {pair} bytes (two-frame subtotal)")
+              if pair>5120:
+                  raise SystemExit(f"Direct fit+QR frame subtotal regressed: {model} {pair} > 5120")
+          print("PASS: individual frames <= 4096 bytes; QR <= 2048; three two-frame subtotals <= 5120.")
           print(f"Recorded {len(frames)} compiler-estimated frames; nested call-stack totals are NOT measured.")
           PY
       # Stack frame ranking is printed into the workflow log; no artifact
