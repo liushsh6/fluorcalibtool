@@ -570,6 +570,37 @@ void testSetPointRejectsInvalidExternalViews() {
   assert(std::isfinite(updatedR) && updatedR>0.99 && updatedR<0.999);
 }
 
+void testFitResultCodecRejectsFloatCollapsedDomains() {
+  using calibfit::FittingAlgo;
+  using calibfit::core::Domain;
+  using calibfit::core::FitResult;
+  calibfit::core::Parameters params{};
+  params.scalar_count=2;
+  params.scalars[0]=2.f;
+  params.scalars[1]=3.f;
+  FitResult snapshot;
+  fluor_Fitting encoded{};
+  assert(FitResult::from_parameters(FittingAlgo::Linear,Domain{10.,30.},
+                                    params,snapshot));
+  assert(calibfit::codec::encode_fit_result(snapshot,encoded));
+  assert(encoded.lineMin==10.f && encoded.lineMax==30.f);
+  for (const auto& range : {Domain{16777216.,16777217.},
+                            Domain{1e-50,2e-50},
+                            Domain{0.,std::numeric_limits<double>::max()}}) {
+    assert(FitResult::from_parameters(FittingAlgo::Linear,range,
+                                     params,snapshot));
+    assert(!calibfit::codec::encode_fit_result(snapshot,encoded));
+    assert(encoded.lineMin==10.f && encoded.lineMax==30.f);
+    assert(encoded.which_params==fluor_Fitting_linear_tag);
+    assert(encoded.params.linear.k==2.f);
+    assert(encoded.params.linear.b==3.f);
+  }
+  assert(FitResult::from_parameters(FittingAlgo::Linear,Domain{10.,10.},
+                                    params,snapshot));
+  assert(calibfit::codec::encode_fit_result(snapshot,encoded));
+  assert(encoded.lineMin==10.f && encoded.lineMax==10.f);
+}
+
 void testInvalidDomainDoesNotCorruptCalibration() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -701,6 +732,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testFitResultCodecRejectsFloatCollapsedDomains();
   testMcuDirectDeserializeInvalidatesStaleSamples();
   testLoadedPiecewiseRetainsRefitConfiguration();
   testRejectUnknownOnlyScalarCoefficientMessages();

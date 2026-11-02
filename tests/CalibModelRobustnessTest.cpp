@@ -46,6 +46,7 @@ private slots:
   void mmfInverseClampsBothDirections();
   void inferEffectiveDomainWhenNotExplicit();
   void invalidSetDomainPreservesAcceptedCalibration();
+  void resultCodecRejectsFloatCollapsedDomains();
   void rejectCorruptedModelBytes();
   void rejectMalformedCoefficientStructures();
   void rejectEmptyPiecewiseByteMessages();
@@ -437,6 +438,42 @@ void CalibModelRobustnessTest::inferEffectiveDomainWhenNotExplicit() {
   QCOMPARE(lo,105.);
   QCOMPARE(hi,115.);
   QCOMPARE(model.inverse(300.),115.);
+}
+
+void CalibModelRobustnessTest::resultCodecRejectsFloatCollapsedDomains() {
+  using calibfit::core::Domain;
+  using calibfit::core::FitResult;
+  calibfit::core::Parameters params{};
+  params.scalar_count=2;
+  params.scalars[0]=2.f;
+  params.scalars[1]=3.f;
+  FitResult snapshot;
+  fluor::Fitting encoded;
+
+  QVERIFY(FitResult::from_parameters(FittingAlgo::Linear,Domain{10.,30.},
+                                     params,snapshot));
+  QVERIFY(calibfit::codec::encode_fit_result(snapshot,encoded));
+  QCOMPARE(encoded.linemin(),10.f);
+  QCOMPARE(encoded.linemax(),30.f);
+
+  for (const auto& range : {Domain{16777216.,16777217.},
+                            Domain{1e-50,2e-50},
+                            Domain{0.,std::numeric_limits<double>::max()}}) {
+    QVERIFY(FitResult::from_parameters(FittingAlgo::Linear,range,
+                                       params,snapshot));
+    // The failed export must leave the last accepted output unchanged.
+    QVERIFY(!calibfit::codec::encode_fit_result(snapshot,encoded));
+    QCOMPARE(encoded.method(),int(FittingAlgo::Linear));
+    QCOMPARE(encoded.linemin(),10.f);
+    QCOMPARE(encoded.linemax(),30.f);
+    QVERIFY(encoded.has_linear());
+    QCOMPARE(encoded.linear().k(),2.f);
+    QCOMPARE(encoded.linear().b(),3.f);
+  }
+  QVERIFY(FitResult::from_parameters(FittingAlgo::Linear,Domain{10.,10.},
+                                     params,snapshot));
+  QVERIFY(calibfit::codec::encode_fit_result(snapshot,encoded));
+  QCOMPARE(encoded.linemax(),10.f);
 }
 
 void CalibModelRobustnessTest::invalidSetDomainPreservesAcceptedCalibration() {
