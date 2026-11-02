@@ -450,6 +450,46 @@ void testRejectEmptyPiecewiseByteMessages() {
   }
 }
 
+void testMcuDirectDeserializeInvalidatesStaleSamples() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  McuModelAdapter model;
+  const std::array<double,4> x{{10.,20.,30.,40.}};
+  const std::array<double,4> y{{23.,43.,63.,83.}};
+  assert(model.fit(FittingAlgo::Linear,
+      reinterpret_cast<const uint8_t*>(x.data()),
+      reinterpret_cast<const uint8_t*>(y.data()),x.size()));
+  const double previousR=model.calculate_deviation_r();
+  assert(std::isfinite(previousR) && previousR>0.99999);
+  const double previousForward=model.forward(25.);
+  assert(previousForward==53.);
+
+  // A failed coefficient update must preserve the prior model and points.
+  const uint8_t invalid[]{0xff,0xff};
+  assert(!model.deserialize(invalid,sizeof(invalid)));
+  assert(model.forward(25.)==previousForward);
+  assert(model.calculate_deviation_r()==previousR);
+
+  // A successful direct deserialize carries coefficients, not the samples
+  // that originally calibrated them. The old deviation R must disappear.
+  fluor_ParamsLinear changed{};
+  changed.k=3.f;
+  changed.b=7.f;
+  uint8_t bytes[64]{};
+  auto stream=pb_ostream_from_buffer(bytes,sizeof(bytes));
+  assert(pb_encode(&stream,fluor_ParamsLinear_fields,&changed));
+  assert(stream.bytes_written>0);
+  assert(model.deserialize(bytes,stream.bytes_written));
+  assert(model.algo()==FittingAlgo::Linear);
+  assert(model.forward(25.)==82.);
+  assert(std::isnan(model.calculate_deviation_r()));
+
+  // New samples may be explicitly associated and evaluated again.
+  model.setPoint(reinterpret_cast<const uint8_t*>(x.data()),
+                 reinterpret_cast<const uint8_t*>(y.data()),x.size());
+  assert(std::isfinite(model.calculate_deviation_r()));
+}
+
 void testRawCreateFailurePreservesCalibration() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -661,6 +701,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testMcuDirectDeserializeInvalidatesStaleSamples();
   testLoadedPiecewiseRetainsRefitConfiguration();
   testRejectUnknownOnlyScalarCoefficientMessages();
   testSetPointRejectsInvalidExternalViews();
