@@ -108,6 +108,7 @@ double goldenResponse(int id,double x) {
 }
 
 void testAllThirteenModelVectors() {
+  using calibfit::FittingAlgo;
   for (int id=1;id<=13;++id) {
     const auto proto=goldenFixture(id);
     calibfit::McuModelAdapter adapter;
