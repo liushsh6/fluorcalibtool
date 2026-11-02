@@ -266,6 +266,66 @@ void testRejectCorruptedWireParameters() {
   assert(std::abs(adapter.forward(50.)-std::log(50.))<1e-5);
 }
 
+void testLoadedPiecewiseRetainsRefitConfiguration() {
+  using calibfit::FittingAlgo;
+  using calibfit::McuModelAdapter;
+  // A round-tripped fitted model has more than its coefficient bytes:
+  // subsequent re-fit must reuse the manual boundaries and Poly degree.
+  const std::array<double,16> x{{10.,15.,20.,25.,30.,35.,40.,45.,
+                                  50.,55.,60.,65.,70.,80.,90.,100.}};
+  std::array<double,16> y{};
+  for (std::size_t i=0;i<x.size();++i) y[i]=2.*x[i]+3.;
+  for (auto algo:{FittingAlgo::SplineCubic,FittingAlgo::MultiLine,
+                 FittingAlgo::Poly}) {
+    auto saved=goldenFixture(int(algo));
+    if (algo==FittingAlgo::Poly) {
+      saved.params.poly.degree=5;
+      saved.params.poly.segs_count=3;
+      for (int i=0;i<3;++i) {
+        auto& seg=saved.params.poly.segs[i];
+        seg.x0=10.f+30.f*i;
+        seg.coeffs_count=6;
+        for (int j=0;j<6;++j)seg.coeffs[j]=0.f;
+        seg.coeffs[0]=2.f*seg.x0+3.f;
+        seg.coeffs[1]=2.f;
+      }
+    }
+    for (bool afterRollback:{false,true}) {
+      McuModelAdapter model;
+      assert(model.createFromProto(saved));
+      if (afterRollback) {
+        // Replacement fails after destroying the candidate storage slot.
+        // Restoring the saved model must also restore its fit settings.
+        const std::array<double,3> badX{{0.,1.,2.}},badY{{1.,2.,3.}};
+        assert(!model.fit(FittingAlgo::Log,
+            reinterpret_cast<const uint8_t*>(badX.data()),
+            reinterpret_cast<const uint8_t*>(badY.data()),badX.size()));
+        assert(model.algo()==algo);
+      }
+      assert(model.fit(algo,
+          reinterpret_cast<const uint8_t*>(x.data()),
+          reinterpret_cast<const uint8_t*>(y.data()),x.size()));
+      fluor_Fitting fitted{};
+      assert(model.toProto(fitted));
+      assert(fitted.method==int(algo));
+      if (algo==FittingAlgo::SplineCubic) {
+        assert(fitted.params.spline.segs_count==3);
+        assert(fitted.params.spline.segs[1].x0==40.f);
+        assert(fitted.params.spline.segs[2].x0==70.f);
+      } else if (algo==FittingAlgo::MultiLine) {
+        assert(fitted.params.multiline.segs_count==3);
+        assert(fitted.params.multiline.segs[1].x0==40.f);
+        assert(fitted.params.multiline.segs[2].x0==70.f);
+      } else {
+        assert(fitted.params.poly.degree==5);
+        assert(fitted.params.poly.segs_count==3);
+        assert(fitted.params.poly.segs[1].x0==40.f);
+        assert(fitted.params.poly.segs[2].x0==70.f);
+      }
+    }
+  }
+}
+
 void testMaximalPiecewiseRollback() {
   using calibfit::FittingAlgo;
   using calibfit::McuModelAdapter;
@@ -600,6 +660,7 @@ void testFreshFitDomain() {
 } // namespace
 
 int main() {
+  testLoadedPiecewiseRetainsRefitConfiguration();
   testRejectUnknownOnlyScalarCoefficientMessages();
   testSetPointRejectsInvalidExternalViews();
   testRawCreateFailurePreservesCalibration();
