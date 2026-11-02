@@ -763,9 +763,14 @@ public:
   }
 
   bool deserialize(const uint8_t *bytes, std::size_t n) {
-    if (!m_model)
+    if (!m_model || !m_model->deserialize(bytes, n))
       return false;
-    return m_model->deserialize(bytes, n);
+    // A coefficient-only update has no associated calibration samples.
+    // Preserve the previous sample view on failure, discard it on success.
+    m_x=nullptr;
+    m_y=nullptr;
+    m_n=0;
+    return true;
   }
 
   // Non-owning view: the caller must keep at least n doubles in each
