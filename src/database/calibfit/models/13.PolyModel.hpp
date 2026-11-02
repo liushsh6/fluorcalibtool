@@ -16,6 +16,19 @@ public:
   size_t min_points() const override { return size_t(m_degree + 1); }
   size_t max_points() const override { return Limits::max_points; }
 
+  bool restore_fit_configuration(const core::ParamsPoly& p) {
+    if (p.segs_count<1 || p.segs_count>Limits::max_multiline_segments ||
+        p.degree<2 || p.degree>5) return false;
+    const size_t count=p.segs_count-1;
+    for (size_t i=0;i<count;++i)
+      if (!std::isfinite(p.segs[i+1].x0) ||
+          !(p.segs[i+1].x0>p.segs[i].x0)) return false;
+    m_degree=p.degree;
+    m_count=count;
+    for (size_t i=0;i<count;++i) m_cuts[i]=p.segs[i+1].x0;
+    return true;
+  }
+
   bool configure_polynomial_degree(unsigned degree) override {
     if (degree < 2 || degree > 5) return false;
     m_degree = degree;

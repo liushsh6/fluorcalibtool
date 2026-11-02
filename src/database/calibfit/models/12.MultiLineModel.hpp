@@ -16,6 +16,18 @@ public:
   size_t min_points() const override { return 3; }
   size_t max_points() const override { return Limits::max_points; }
 
+  bool restore_fit_configuration(const core::ParamsMultiLine& p) {
+    if (p.segs_count<1 || p.segs_count>Limits::max_multiline_segments)
+      return false;
+    const size_t count=p.segs_count-1;
+    for (size_t i=0;i<count;++i)
+      if (!std::isfinite(p.segs[i+1].x0) ||
+          !(p.segs[i+1].x0>p.segs[i].x0)) return false;
+    m_knotCount=count;
+    for (size_t i=0;i<count;++i) m_knots[i]=p.segs[i+1].x0;
+    return true;
+  }
+
   bool configure_breakpoints(const double *knots, size_t count) override {
     if (count >= Limits::max_multiline_segments || (count && !knots))
       return false;

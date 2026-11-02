@@ -13,6 +13,20 @@ public:
   size_t min_points() const override {return 4;}
   size_t max_points() const override {return Limits::max_points;}
 
+  // The first segment x0 is the domain start; every later x0 is an
+  // interior manual knot. Loading must restore these fit settings.
+  bool restore_fit_configuration(const core::ParamsSplineCubic& p) {
+    if (p.segs_count<1 || p.segs_count>Limits::max_spline_segments)
+      return false;
+    const size_t count=p.segs_count-1;
+    for (size_t i=0;i<count;++i)
+      if (!std::isfinite(p.segs[i+1].x0) ||
+          !(p.segs[i+1].x0>p.segs[i].x0)) return false;
+    m_count=count;
+    for (size_t i=0;i<count;++i) m_cuts[i]=p.segs[i+1].x0;
+    return true;
+  }
+
   // One or more manually chosen interior knots are required.
   bool configure_breakpoints(const double *cuts,size_t count) override {
     if (!cuts || count == 0 || count >= Limits::max_spline_segments) return false;

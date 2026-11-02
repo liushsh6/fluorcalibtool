@@ -88,6 +88,15 @@ public:
     Params tmp{};
     if (!codec_detail::parse_params(AlgoTag,&tmp,buf,len))
       return false;
+    // Piecewise algorithms store their manual knots and degree as
+    // derived-model configuration, not just fitted coefficient bytes.
+    // Validate/adopt it before publishing the parsed coefficients.
+    if constexpr (AlgoTag==FittingAlgo::SplineCubic ||
+                  AlgoTag==FittingAlgo::MultiLine ||
+                  AlgoTag==FittingAlgo::Poly) {
+      if (!static_cast<Self*>(this)->restore_fit_configuration(tmp))
+        return false;
+    }
     params_ = tmp;
     m_ready = true;
     return true;
