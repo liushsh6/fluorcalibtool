@@ -213,8 +213,10 @@ void CalibModelRangeTest::preservesNonFiniteResults_data() {
   const double largest = std::numeric_limits<double>::max();
   QTest::newRow("singular") << 0.0 << 50.0 << nan;
   QTest::newRow("nan") << 1.0 << nan << nan;
-  QTest::newRow("positive-overflow") << 0.5 << largest << inf;
-  QTest::newRow("negative-overflow") << 0.5 << -largest << -inf;
+  // ModelCRTP::inverse deliberately rejects overflow as NaN rather
+  // than exposing infinities as a concentration to UI/device clients.
+  QTest::newRow("positive-overflow") << 0.5 << largest << nan;
+  QTest::newRow("negative-overflow") << 0.5 << -largest << nan;
 }
 
 void CalibModelRangeTest::preservesNonFiniteResults() {
