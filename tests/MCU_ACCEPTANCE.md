@@ -198,6 +198,27 @@ after numerical acceptance criteria have been reviewed.
   is applied to inverse clamping and saved into `fluor_Fitting.lineMin/lineMax`.
   **These checks still require a successful full nanopb CTest run.**
 
+### Restore fit settings when reloading segmented coefficients
+
+- Parameter decoding must restore the **manual interior knots** for
+  `SplineCubic`, `MultiLine` and `Poly`, and the **degree (2–5)**
+  for `Poly`, in addition to the visible coefficient arrays.
+  Otherwise a successfully loaded model can evaluate correctly, but a
+  later fit silently uses default nodes or a quadratic instead of the
+  saved polynomial degree. The MCU single-slot rollback path also
+  reconstructs models through this same decoder.
+- `testLoadedPiecewiseRetainsRefitConfiguration` loads a three-span
+  spline, multiline and degree-five polynomial, repeats a 16-point
+  monotone fit, and checks that segment boundaries `40` and `70`,
+  segment count three and polynomial degree five survive. Each case
+  also exercises a failed different-algorithm refit and reloading from
+  the snapshot before the subsequent successful fit.
+- `ModelCRTP::deserialize` now validates/reconstructs the configuration
+  before publishing the decoded coefficients. The derived models keep
+  their fixed arrays; no additional permanent state or heap allocation
+  is introduced. Full nanopb execution and real MCU stack measurements
+  are still required before release.
+
 ### Failure-atomic loading of existing calibrations
 
 - A valid, previously accepted MCU calibration must remain available when
