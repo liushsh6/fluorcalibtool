@@ -103,6 +103,16 @@ jobs:
               raise SystemExit("No actual McuModelAdapter method stack reports found")
           for count,name in methods:
               print(f"MCU adapter method: {count} bytes/frame: {name}")
+          # A same-algorithm fit must never inherit the rollback snapshot.
+          # Keep the separately compiled fit and replacement frames bounded.
+          for symbol,budget in (("McuModelAdapter::fit(",192),
+                                ("McuModelAdapter::fit_replacing_model(",1024)):
+              matches=[count for count,name in methods if symbol in name]
+              if not matches:
+                  raise SystemExit(f"Missing required MCU adapter frame: {symbol}")
+              if max(matches)>budget:
+                  raise SystemExit(f"MCU adapter stack regression: {symbol} {max(matches)} > {budget}")
+              print(f"PASS: {symbol} frame {max(matches)} <= {budget} bytes")
           # These three fitters directly call the QR routine. A sum of
           # their compiler-estimated frames is a useful lower bound on
           # call-chain usage, NOT a full Zephyr RTOS stack high-water.

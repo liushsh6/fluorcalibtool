@@ -26,6 +26,26 @@ the real nanopb `McuModelAdapter` and reports its C++ methods and exported
 entry-point frames. These are regression budgets, **not** thread stack-size
 recommendations or measured high-water.
 
+### Fast-path stack isolation verified by ARM compiler
+
+The actual Cortex-M7 ARM GCC `-Os -fstack-usage` reports (compile-only,
+not real Zephyr high-water) were:
+
+| MCU method | Before isolated rollback | After |
+| --- | ---: | ---: |
+| `McuModelAdapter::fit` | 664 B | **88 B** |
+| `McuModelAdapter::fit_replacing_model` | inlined in `fit` | **648 B** |
+| `McuModelAdapter::create` | 600 B | **600 B** |
+| `McuModelAdapter::createFromProto` | 1,688 B | **1,688 B** |
+
+The non-inlined replacement helper owns the fixed 512-byte prior-parameter
+snapshot; the normal same-algorithm fit now avoids this frame. The ARM CI
+enforces `fit <= 192 B` and `fit_replacing_model <= 1024 B` to prevent
+regression. This does not remove the full segmented fitting/QR call frames;
+a 4 KiB fitting thread remains **unproven and potentially undersized**.
+Collect stack high-water with actual production Zephyr Kconfig, interrupts,
+ADC and display load.
+
 ## 2. SRAM, stack, and heap
 
 Use a representative production Zephyr build, not an empty test application.
