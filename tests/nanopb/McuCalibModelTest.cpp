@@ -805,6 +805,16 @@ int main() {
   assert(std::abs(m.inverse(m.forward(8.))-8.)<0.01);
   double logLow=0.,logHigh=0.;
   m.getDomain(logLow,logHigh);
+  // This adapter previously loaded an explicitly persisted [0,200]
+  // domain. A later algorithm change preserves that selected range.
+  assert(logLow==0. && logHigh==200.);
+  // Without a previously explicit domain, a fresh Log fit infers
+  // the bounds from its own calibrator set instead.
+  McuModelAdapter freshLog;
+  assert(freshLog.fit(FittingAlgo::Log,
+      reinterpret_cast<const uint8_t*>(logX.data()),
+      reinterpret_cast<const uint8_t*>(logY.data()),logX.size()));
+  freshLog.getDomain(logLow,logHigh);
   assert(logLow==1. && logHigh==32.);
 
   // A rejected raw coefficient replacement must retain the last
