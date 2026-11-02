@@ -25,9 +25,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends protobuf-compiler python3-protobuf
           git clone --depth 1 --branch nanopb-0.4.9.1 https://github.com/nanopb/nanopb.git /tmp/nanopb
           mkdir -p build/arm-m7/proto
+          cd src/database/calibfit/proto
           python3 /tmp/nanopb/generator/nanopb_generator.py \
             -D "$GITHUB_WORKSPACE/build/arm-m7/proto" \
-            src/database/calibfit/proto/fitting.proto
+            fitting.proto
       - name: Cross-compile all 13 math models for Cortex-M7
         run: |
           mkdir -p build/arm-m7
