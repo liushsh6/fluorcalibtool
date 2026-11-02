@@ -20,6 +20,14 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             gcc-arm-none-eabi libnewlib-dev libstdc++-arm-none-eabi-dev
           arm-none-eabi-g++ --version
+      - name: Prepare pinned nanopb generator for MCU adapter stack check
+        run: |
+          sudo apt-get install -y --no-install-recommends protobuf-compiler python3-protobuf
+          git clone --depth 1 --branch nanopb-0.4.9.1 https://github.com/nanopb/nanopb.git /tmp/nanopb
+          mkdir -p build/arm-m7/proto
+          python3 /tmp/nanopb/generator/nanopb_generator.py \
+            -D "$GITHUB_WORKSPACE/build/arm-m7/proto" \
+            src/database/calibfit/proto/fitting.proto
       - name: Cross-compile all 13 math models for Cortex-M7
         run: |
           mkdir -p build/arm-m7
@@ -29,6 +37,11 @@ jobs:
           arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/AlgUtil.cpp -o build/arm-m7/alg-util.o
           arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/Matrix.cpp -o build/arm-m7/matrix.o
           arm-none-eabi-g++ $flags -c src/database/calibfit/legacy/Scale.cpp -o build/arm-m7/scale.o
+          # Compile the actual MCU nanopb adapter, not just NoWire math.
+          # Undefined nanopb symbols are permitted in compile-only objects;
+          # the standalone nanopb CTest links and executes those calls.
+          arm-none-eabi-g++ $flags -I /tmp/nanopb -I build/arm-m7/proto \
+            -c tests/nanopb/ArmMcuAdapterStack.cpp -o build/arm-m7/mcu-adapter.o
           arm-none-eabi-size build/arm-m7/*.o
       - name: Report compiler-estimated Cortex-M7 stack frames
         run: |
@@ -71,6 +84,18 @@ jobs:
           qr_limit=2048
           if max(qr)>qr_limit:
               raise SystemExit(f"Segmented QR stack frame regressed: {max(qr)} > {qr_limit} bytes")
+          # The MCU adapter's fit/create/deserialize paths carry the
+          # fixed-capacity failure-rollback snapshot. Require an actual
+          # arm-none-eabi compile and readable -fstack-usage reports.
+          adapter=[(count,name) for count,path,_,name in frames
+                   if path=="mcu-adapter.su"]
+          for symbol in ("calibfit_arm_mcu_fit","calibfit_arm_mcu_create_raw",
+                         "calibfit_arm_mcu_create_proto",
+                         "calibfit_arm_mcu_decode_existing"):
+              matched=[count for count,name in adapter if symbol in name]
+              if not matched:
+                  raise SystemExit(f"Missing MCU adapter stack report: {symbol}")
+              print(f"MCU adapter {symbol}: {max(matched)} bytes/frame (wrapper, not call-chain total)")
           # These three fitters directly call the QR routine. A sum of
           # their compiler-estimated frames is a useful lower bound on
           # call-chain usage, NOT a full Zephyr RTOS stack high-water.
