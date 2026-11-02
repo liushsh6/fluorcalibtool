@@ -8,12 +8,58 @@
 #include "../../src/database/calibfit/core/FitResult.hpp"
 #include "../../src/database/calibfit/core/ModelParameters.hpp"
 #include "../../src/database/calibfit/solvers/Inverse.hpp"
+#include "../../src/database/calibfit/solvers/PiecewiseFitMath.hpp"
+#include <array>
+#include <cstddef>
 #include <cassert>
 #include <cmath>
 #include <limits>
 #include <type_traits>
 
+namespace {
+
+void test_full_rank_pivoted_qr() {
+  using calibfit::segmented::MaxDimension;
+  using calibfit::segmented::MaxPoint;
+  static_assert(MaxPoint==16 && MaxDimension==16,
+                "The maximum-dimension QR regression must match the MCU limit");
+  using Matrix=std::array<std::array<double,MaxDimension>,MaxPoint>;
+  Matrix design{};
+  std::array<double,MaxPoint> y{};
+  std::array<double,MaxDimension> actual{};
+  std::array<double,MaxDimension> expected{};
+  // Sylvester/Hadamard matrix: orthogonal at all 16 dimensions. Different
+  // column scales force the column-pivoting branch during factorization.
+  for(std::size_t j=0;j<MaxDimension;++j)
+    expected[j]=(j%2 ? -1.0:1.0)*(0.2+0.03*double(j));
+  for(std::size_t i=0;i<MaxPoint;++i) {
+    for(std::size_t j=0;j<MaxDimension;++j) {
+      unsigned bits=unsigned(i&j);
+      bool odd=false;
+      while(bits){odd=!odd; bits&=bits-1;}
+      const double scale=0.5+0.125*double(j%7);
+      design[i][j]=(odd ? -1.0:1.0)*scale;
+      y[i]+=design[i][j]*expected[j];
+    }
+  }
+  assert(calibfit::segmented::least_squares_inplace(
+      design,y,MaxPoint,MaxDimension,actual));
+  for(std::size_t j=0;j<MaxDimension;++j)
+    assert(std::abs(actual[j]-expected[j])<1e-10);
+
+  // A singular matrix must be rejected even after column swaps.
+  Matrix singular{};
+  for(std::size_t i=0;i<MaxPoint;++i)
+    for(std::size_t j=0;j<MaxDimension;++j)
+      singular[i][j]=j==0 ? 1.0:double(i+1);
+  assert(!calibfit::segmented::least_squares_inplace(
+      singular,y,MaxPoint,MaxDimension,actual));
+}
+
+} // namespace
+
 int main() {
+  test_full_rank_pivoted_qr();
   using calibfit::core::Domain;
   using calibfit::solvers::inverse_monotone;
   const double nan=std::numeric_limits<double>::quiet_NaN();
