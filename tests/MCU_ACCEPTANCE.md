@@ -20,8 +20,11 @@ Capture the target environment for each measurement:
 
 Keep the existing -fno-exceptions -fno-rtti ARM cross-compile CI.
 That CI enforces compiler-estimated **per-function** frame budgets:
-all <= 4096 bytes and segmented QR <= 3072 bytes. These are regression
-budgets, **not** thread stack-size recommendations or measured high-water.
+all <= 4096 bytes, the packed segmented QR <= 2048 bytes, and three direct
+piecewise fitter + QR frame subtotals <= 5120 bytes. It also cross-compiles
+the real nanopb `McuModelAdapter` and reports its C++ methods and exported
+entry-point frames. These are regression budgets, **not** thread stack-size
+recommendations or measured high-water.
 
 ## 2. SRAM, stack, and heap
 
@@ -67,8 +70,21 @@ do not silently relax budgets.
   the caller must independently report input validation errors.
 - Qt regressions `loadedCoefficientsDiscardStaleSampleMetrics` and
   `invalidPcSampleViewsPreserveAcceptedDeviation` cover the above.
-  Standalone guarded setter logic passed GCC/Clang `-O0/-O2` with UBSan,
-  and GCC ASan. **The actual Qt test target has not yet executed**.
+  The current-head GitHub Linux, Windows, and macOS application CI
+  has now executed and passed the complete Qt CTest suite, including
+  these regressions. This still does not establish MCU thread safety.
+
+### MCU direct coefficient decoding and stale samples
+
+- `McuModelAdapter::deserialize(raw,n)` is transactional for its
+  coefficient update: failed parses keep the accepted model and associated
+  sample view; on success the adapter clears `m_x/m_y/m_n` because the
+  coefficient message carries no samples. `calculate_deviation_r()` then
+  returns NaN until `setPoint()` associates a new valid view.
+- `testMcuDirectDeserializeInvalidatesStaleSamples` verifies the
+  failure-atomic case, successful coefficient replacement, unavailable
+  previous R, and explicit reassociation. This ran in the actual
+  generated-nanopb CI, not only in a standalone mock.
 
 ### Non-owning MCU calibration sample views
 
@@ -85,8 +101,9 @@ do not silently relax budgets.
 - `testSetPointRejectsInvalidExternalViews` exercises these rejections
   after a valid linear calibration. It verifies previous R is retained,
   then uses a different valid sample view to verify replacement.
-  Run this nanopb host regression, AddressSanitizer and on-device
-  acceptance before promoting the PR out of Draft.
+  The generated nanopb host regression and sanitizer suites have
+  passed on hosted CI; on-device memory/lifetime acceptance is still required
+  before promoting the PR out of Draft.
 
 Run the **same immutable datasets** against the original PC revision,
 the current PC implementation and STM32H7:
@@ -287,8 +304,9 @@ real-time and available-memory constraints and record them before sign-off.
 
 | Gate | Required evidence | Status |
 | --- | --- | --- |
-| Native compiler core | GCC, Clang, MSVC, Apple Clang CTests | Previously passed; recheck merge head |
-| Full desktop application | Linux/Windows/macOS CTest | Linux/macOS previously passed; Windows pending |
+| Native compiler core | GCC, Clang, MSVC, Apple Clang CTests | Passed on fully green `57b9825`; recheck merge head |
+| Full desktop application | Linux/Windows/macOS CTest | 11/11 passed on all three OS at `57b9825`; recheck merge head |
+| Cortex-M7 + nanopb adapter static frames | ARM GNU `-Os -fstack-usage`, bounds and function coverage | Passed on `e03e2fb`; measured `createFromProto` = 1688 B/frame |
 | MCU memory | ELF/map, flash/SRAM attribution | Pending |
 | MCU stack | Production thread high-water and margin | Pending |
 | MCU heap | Success/failure allocation counts and peak | Pending |

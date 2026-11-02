@@ -97,6 +97,12 @@ jobs:
               if not matched:
                   raise SystemExit(f"Missing MCU adapter stack report: {symbol}")
               print(f"MCU adapter {symbol}: {max(matched)} bytes/frame (wrapper, not call-chain total)")
+          methods=sorted([(count,name) for count,name in adapter
+                          if "calibfit::McuModelAdapter::" in name],reverse=True)
+          if not methods:
+              raise SystemExit("No actual McuModelAdapter method stack reports found")
+          for count,name in methods:
+              print(f"MCU adapter method: {count} bytes/frame: {name}")
           # These three fitters directly call the QR routine. A sum of
           # their compiler-estimated frames is a useful lower bound on
           # call-chain usage, NOT a full Zephyr RTOS stack high-water.
