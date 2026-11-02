@@ -14,6 +14,7 @@ message Range {
     float minValue    = 1;    /** 最小值 **/
     float maxValue    = 2;    /** 最大值 **/
     string label      = 3;    /** 标签 **/
+    bool isNormal     = 4;    /** 正常范围（每个子项目只能有一个） **/
 }
 
 // ====== 子项目 ======

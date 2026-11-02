@@ -106,6 +106,13 @@ target_link_libraries(PeakPageTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
 add_test(NAME PeakPageTest COMMAND PeakPageTest)
 set_tests_properties(PeakPageTest PROPERTIES TIMEOUT 45)
 
+add_executable(NormalRangeTest NormalRangeTest.cpp)
+set_target_properties(NormalRangeTest PROPERTIES AUTOMOC ON)
+target_compile_features(NormalRangeTest PRIVATE cxx_std_17)
+target_link_libraries(NormalRangeTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
+add_test(NAME NormalRangeTest COMMAND NormalRangeTest)
+set_tests_properties(NormalRangeTest PROPERTIES TIMEOUT 45)
+
 # Match the application smoke test's platform/plugin setup on each host.
 if(APPLE)
     set(_peak_test_platform "cocoa")
@@ -118,10 +125,10 @@ set(_peak_test_environment "QT_QPA_PLATFORM=${_peak_test_platform}")
 if(WIN32)
     list(APPEND _peak_test_environment
         "QT_PLUGIN_PATH=${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/plugins")
-    set_property(TEST DeviceServerTest PeakFormulaTest PeakPageTest PROPERTY ENVIRONMENT_MODIFICATION
+    set_property(TEST DeviceServerTest PeakFormulaTest PeakPageTest NormalRangeTest PROPERTY ENVIRONMENT_MODIFICATION
         "PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
 endif()
-set_tests_properties(PeakFormulaTest PeakPageTest PROPERTIES ENVIRONMENT "${_peak_test_environment}")
+set_tests_properties(PeakFormulaTest PeakPageTest NormalRangeTest PROPERTIES ENVIRONMENT "${_peak_test_environment}")
 
 # UI regression: Designer-defined chart space and dynamic breakpoint rows.
 add_executable(SegmentConfigDlgTest SegmentConfigDlgTest.cpp)

@@ -1385,6 +1385,10 @@
 <context>
     <name>ItemInfoHtmlRenderer</name>
     <message>
+        <source>正常范围</source>
+        <translation>Normal range</translation>
+    </message>
+    <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="4"/>
         <source>试剂配置信息</source>
         <translation>Reagent config</translation>
@@ -1651,6 +1655,10 @@
 </context>
 <context>
     <name>ItemPageWgt</name>
+    <message>
+        <source>每个检测项目必须且只能选择一个正常范围！</source>
+        <translation>Each test item must have exactly one normal range.</translation>
+    </message>
     <message>
         <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="29"/>
         <source>基本参数</source>
@@ -2609,6 +2617,14 @@ y = %2</translation>
 </context>
 <context>
     <name>SubItemWgt</name>
+    <message>
+        <source>正常范围</source>
+        <translation>Normal range</translation>
+    </message>
+    <message>
+        <source>请先选择其他正常范围，再删除当前范围。</source>
+        <translation>Select another normal range before deleting this one.</translation>
+    </message>
     <message>
         <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="32"/>
         <source>项目名称：</source>

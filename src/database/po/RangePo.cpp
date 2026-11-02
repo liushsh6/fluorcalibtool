@@ -17,6 +17,7 @@ void register_class(QxClass<RangePo> &t) {
   t.data(&RangePo::m_maxValue, "max_value");
   t.data(&RangePo::m_minValue, "min_value");
   t.data(&RangePo::m_label, "label");
+  t.data(&RangePo::m_isNormal, "is_normal");
 
   t.relationManyToOne(&RangePo::m_subItemPtr, "sub_item_id");
 }

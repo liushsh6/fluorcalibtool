@@ -13,6 +13,7 @@
 #include "../po/FittPointPo.h"
 #include "../po/FittingPo.h"
 #include "../po/ItemPo.h"
+#include "../po/NormalRange.h"
 #include "../po/PeakPo.h"
 #include "../po/RangePo.h"
 #include "../po/SampTypePo.h"
@@ -74,6 +75,7 @@ private:
       range_msg->set_minvalue(static_cast<float>(rangePtr->m_minValue));
       range_msg->set_maxvalue(static_cast<float>(rangePtr->m_maxValue));
       range_msg->set_label(toStdString(rangePtr->m_label));
+      range_msg->set_isnormal(rangePtr->m_isNormal);
     }
   }
   static void fillSubItems(const ItemPtr &item, fluor::Item *item_msg) {
@@ -238,6 +240,7 @@ private:
       range->m_minValue = range_msg.minvalue();
       range->m_maxValue = range_msg.maxvalue();
       range->m_label = toQString(range_msg.label());
+      range->m_isNormal = range_msg.isnormal();
       range->m_subItemPtr = sub;
       sub->m_rangePtrVect.append(range);
     }
@@ -388,6 +391,10 @@ QxOrmAdapter::itemWithFittingsToProto(const ItemPtr &item,
                                       const QVector<FittingPtr> &fittings,
                                       ProtoMessage &proto) {
 #if !defined(PB_PROTO_HEADER_VERSION)
+  if (item.isNull() || item->m_subItemPtrVect.isEmpty()) return false;
+  for (const auto &sub : item->m_subItemPtrVect)
+    if (sub.isNull() || !normal_range::isValid(sub->m_rangePtrVect))
+      return false;
   proto = buildPackage(item, fittings); // PC: fluor::ItemPackage
   return true;
 #else

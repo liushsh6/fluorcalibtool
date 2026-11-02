@@ -211,15 +211,17 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
       h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
       h += "<tr><th width=\"10%\">" + esc(tr("区间")) +
-           "</th><th width=\"25%\">" + esc(tr("最小值")) +
-           "</th><th width=\"25%\">" + esc(tr("最大值")) +
-           "</th><th width=\"40%\">" + esc(tr("标签")) + "</th></tr>\n";
+           "</th><th width=\"20%\">" + esc(tr("最小值")) +
+           "</th><th width=\"20%\">" + esc(tr("最大值")) +
+           "</th><th width=\"30%\">" + esc(tr("标签")) +
+           "</th><th width=\"20%\">" + esc(tr("正常范围")) + "</th></tr>\n";
 
       for (int j = 0; j < sitPtr->m_rangePtrVect.size(); j++) {
         const auto &rgPtr = sitPtr->m_rangePtrVect[j];
-        h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
+        h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td>")
                        .arg(QString::number(j + 1), num(rgPtr->m_minValue, 6),
-                            num(rgPtr->m_maxValue, 6), esc(rgPtr->m_label)));
+                            num(rgPtr->m_maxValue, 6), esc(rgPtr->m_label),
+                            esc(rgPtr->m_isNormal ? tr("是") : tr("否"))));
       }
       h += "</table>\n<br/>\n";
     } else {

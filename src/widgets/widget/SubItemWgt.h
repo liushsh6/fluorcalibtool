@@ -23,6 +23,7 @@ class SubItemWgt : public QWidget {
   void clearDelRangeVect() { m_delRangeVect.clear(); }
 
   bool rangeIsInvalid() const;
+  bool normalRangeIsInvalid() const;
 
  signals:
   void valueChange();

@@ -80,6 +80,10 @@ void ItemPageWgt::onEnter(EPageModel) {
 }
 
 bool ItemPageWgt::onLeave(EPageModel next) {
+  // Do not block navigation from unedited legacy items with no normal range.
+  if (!isChangeData())
+    return true;
+
   const auto validation = ensureValidOrPrompt();
   if (validation == ValidationResult::ContinueEdit)
     return false;
@@ -637,6 +641,11 @@ QString ItemPageWgt::firstInvalidMessage() const {
   // 4.检测项目区间终点必须大于起点！
   if (hasInvalidItemRange())
     return tr("检测项目区间终点必须大于起点！");
+
+  for (int i = 0; i < ui->tabWidget->count(); ++i) {
+    if (m_subItemWgtVect[i]->normalRangeIsInvalid())
+      return tr("每个检测项目必须且只能选择一个正常范围！");
+  }
 
   return QString();
 }

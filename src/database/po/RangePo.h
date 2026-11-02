@@ -17,6 +17,7 @@ class APP_DLL_EXPORT RangePo {
   float m_minValue; /** 最小值 **/
   float m_maxValue; /** 最大值 **/
   QString m_label;  /** 标签 **/
+  bool m_isNormal = false; /** 是否为所属子项目的正常范围 **/
 
   SubItemPtr m_subItemPtr; /** 所属项目 **/
 };

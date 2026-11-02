@@ -68,6 +68,7 @@ class PeakPageTest : public QObject {
       peak->m_startPos = starts[i]; peak->m_endPos = ends[i]; peak->m_number = 21;
     }
     item->m_subItemPtrVect[0]->m_name = QStringLiteral("Joint");
+    item->m_subItemPtrVect[0]->m_rangePtrVect[0]->m_isNormal = true;
     // Simulate a saved legacy X1/X2 formula with an unused X4 parameter.
     item->m_subItemPtrVect[0]->m_p1 = PeakType::PT_C;
     item->m_subItemPtrVect[0]->m_p2 = PeakType::PT_T1;
@@ -784,6 +785,8 @@ private slots:
     formula->findChild<QComboBox *>("cbbP1")->setCurrentIndex(4);
     formula->findChild<QComboBox *>("cbbP2")->setCurrentIndex(0);
     QCOMPARE(int(item->m_subItemPtrVect[3]->m_p1), 4);
+    for (int i = 1; i < item->m_subItemPtrVect.size(); ++i)
+      item->m_subItemPtrVect[i]->m_rangePtrVect[0]->m_isNormal = true;
     item_io::QtPackage codec;
     QByteArray qr;
     QVERIFY(codec.toQrBytes(item, {}, qr));
