@@ -3,7 +3,7 @@
 
 #include "../base/APo.h"
 #include "../calibfit/iface/FittingEnumDef.hpp"
-#include "../calibfit/iface/ModelAdapters.hpp"
+#include "../calibfit/iface/PcModelAdapter.hpp"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
@@ -26,7 +26,6 @@ public:
   float m_lineMin = 0;   /** 线性最小值 **/
   float m_lineMax = 100; /** 线性最大值 **/
 
-  double m_deviationR;                 /** 偏差R **/
   QByteArray m_calibPara;              /** 定标参数 **/
   FittPointPtrVect m_fittingPointVect; /** {浓度,反应度}列表 **/
 

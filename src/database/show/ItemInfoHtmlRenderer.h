@@ -11,7 +11,7 @@
 #include "database/po/RangePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
-#include "database/calibfit/iface/ModelAdapters.hpp"
+#include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "middle/service/DataSrv.h"
 #include "PoEnumMappings.h"
 

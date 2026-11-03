@@ -1,5 +1,5 @@
-fluor.ParamsPoly.segs max_count:12
-fluor.ParamsMultiLine.segs max_count:12
-fluor.ParamsSplineCubic.segs max_count:15
+fluor.Coefficients.scalars max_count:5
+fluor.Coefficients.segments max_count:15
+fluor.Segment.coeffs max_count:6
 
 fluor.Fitting.points max_count:16

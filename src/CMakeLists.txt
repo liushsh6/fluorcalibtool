@@ -23,6 +23,8 @@ set(OPTION_FILES
 
 protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${PROTO_FILES})
 
+include(database/calibfit/sources.cmake)
+
 
 # ===== 目标与源文件 =====
 set(TARGET_NAME ${PROJECT_NAME})
@@ -58,10 +60,7 @@ set(SRCS
     middle/delegate/SpinBoxDelegate.cpp
     middle/service/DataSrv.cpp
     middle/service/SignalExport.cpp
-    database/calibfit/legacy/AlgUtil.cpp
-    database/calibfit/legacy/CurveFitting.cpp
-    database/calibfit/legacy/Matrix.cpp
-    database/calibfit/legacy/Scale.cpp
+    ${CALIBFIT_SOURCES}
     database/calibfit/fluor/SignalAnalyzer.cpp
     public/cardreader/CardReader.cpp
     public/cardreader/HXW523.cpp
@@ -137,11 +136,17 @@ set(HDRS
     middle/model/RangeModel.h
     middle/service/DataSrv.h
     middle/service/SignalExport.h
-    database/calibfit/legacy/AlgUtil.h
-    database/calibfit/legacy/BaseType.h
-    database/calibfit/legacy/CurveFitting.h
-    database/calibfit/legacy/Matrix.h
-    database/calibfit/legacy/Scale.h
+    database/calibfit/codec/ModelCodec.hpp
+    database/calibfit/core/Coefficients.hpp
+    database/calibfit/core/Domain.hpp
+    database/calibfit/core/FitOptions.hpp
+    database/calibfit/core/Limits.hpp
+    database/calibfit/solvers/Dense.hpp
+    database/calibfit/solvers/Inverse.hpp
+    database/calibfit/solvers/LevenbergMarquardt.hpp
+    database/calibfit/solvers/LineFit.hpp
+    database/calibfit/solvers/Piecewise.hpp
+    database/calibfit/solvers/SortSamples.hpp
     database/calibfit/iface/FittingEnumDef.hpp
     database/calibfit/fluor/SignalAnalyzer.h
     database/calibfit/fluor/SignalAdapter.hpp
@@ -203,23 +208,25 @@ set(HDRS
     widgets/widget/StripRangeWgt.h
     widgets/widget/SubItemWgt.h
 
-    database/calibfit/iface/ModelCRTP.hpp
+    database/calibfit/iface/CalibEngine.hpp
     database/calibfit/iface/ICalibModel.hpp
-    database/calibfit/iface/ModelConcepts.hpp
-    database/calibfit/models/1.LinearModel.hpp
-    database/calibfit/models/2.LogModel.hpp
-    database/calibfit/models/3.ExpModel.hpp
-    database/calibfit/models/4.PowerModel.hpp
-    database/calibfit/models/5.HillModel.hpp
-    database/calibfit/models/6.Logist3PModel.hpp
-    database/calibfit/models/7.Logist4PModel.hpp
-    database/calibfit/models/8.Logist5PModel.hpp
-    database/calibfit/models/9.Exp5PModel.hpp
-    database/calibfit/models/10.MMFModel.hpp
-    database/calibfit/models/PiecewiseFitMath.hpp
-    database/calibfit/models/11.SplineCubicModel.hpp
-    database/calibfit/models/12.MultiLineModel.hpp
-    database/calibfit/models/13.PolyModel.hpp
+    database/calibfit/iface/ModelFactory.hpp
+    database/calibfit/iface/McuModelAdapter.hpp
+    database/calibfit/iface/ModelText.hpp
+    database/calibfit/iface/PcModelAdapter.hpp
+    database/calibfit/models/Exp5PModel.hpp
+    database/calibfit/models/ExpModel.hpp
+    database/calibfit/models/HillModel.hpp
+    database/calibfit/models/LinearModel.hpp
+    database/calibfit/models/LogModel.hpp
+    database/calibfit/models/Logist3PModel.hpp
+    database/calibfit/models/Logist4PModel.hpp
+    database/calibfit/models/Logist5PModel.hpp
+    database/calibfit/models/MMFModel.hpp
+    database/calibfit/models/MultiLineModel.hpp
+    database/calibfit/models/PolyModel.hpp
+    database/calibfit/models/PowerModel.hpp
+    database/calibfit/models/SplineCubicModel.hpp
 )
 
 set(UIS
@@ -347,8 +354,6 @@ target_include_directories(${APP_CORE_TARGET} PUBLIC
 target_compile_definitions(${APP_CORE_TARGET} PUBLIC
     _QX_ENABLE_SQLITE_FOREIGN_KEYS_ON
     _BUILDING
-    EIGEN_MPL2_ONLY
-    EIGEN_NO_DEBUG
     # LOG_LEVEL：Debug=0，其他=1
     $<$<CONFIG:Debug>:LOG_LEVEL=0>
     $<$<NOT:$<CONFIG:Debug>>:LOG_LEVEL=1>
@@ -373,7 +378,6 @@ target_link_libraries(${APP_CORE_TARGET} PUBLIC
     ZLIB::ZLIB
 
     protobuf::libprotobuf
-    Eigen3::Eigen
     QxOrm::QxOrm
     ZXing::ZXing
 )

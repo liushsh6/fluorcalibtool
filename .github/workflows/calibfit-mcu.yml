@@ -1,0 +1,25 @@
+name: Calibration firmware checks
+
+# Pull requests are reviewed without automatic CI; run this workflow manually when needed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calibfit-mcu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            g++ gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib \
+            protobuf-compiler libprotobuf-dev python3-protobuf
+      - name: Fetch nanopb
+        run: git clone --depth 1 --branch nanopb-0.4.9.1 https://github.com/nanopb/nanopb.git "$RUNNER_TEMP/nanopb"
+      - name: Run firmware checks
+        run: tools/verify-calibfit.sh --nanopb "$RUNNER_TEMP/nanopb"

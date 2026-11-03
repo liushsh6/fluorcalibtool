@@ -22,7 +22,7 @@
 #include <vector>
 
 #include "database/po/FittingPo.h"
-#include "database/calibfit/iface/ModelAdapters.hpp"
+#include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "ui_CurveChartView.h"
 
 class XRangeSlider final : public QWidget {

@@ -15,7 +15,7 @@
 #include "widgets/page/SegmentFitStatus.h"
 
 #include "widgets/dialog/SegmentConfigDlg.h"
-#include "database/calibfit/iface/ModelAdapters.hpp"
+#include "database/calibfit/iface/PcModelAdapter.hpp"
 
 class SegmentConfigDlgTest : public QObject {
   Q_OBJECT

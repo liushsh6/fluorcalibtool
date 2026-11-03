@@ -24,7 +24,7 @@
 #include "widgets/page/SegmentFitStatus.h"
 #include "database/po/PoCleanup.h"
 #include "database/show/PoEnumMappings.h"
-#include "database/calibfit/iface/ModelAdapters.hpp"
+#include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "middle/delegate/DoubleSpinBoxDelegate.h"
 #include "middle/service/DataSrv.h"
 #include "ui_CalibPageWgt.h"
@@ -1012,40 +1012,17 @@ void CalibPageWgt::handleLineRangeEdit(bool fromMin) {
 
 QVector<double> CalibPageWgt::storedBreakpoints(const FittingPtr &fit) const {
   QVector<double> knots;
-  if(!fit || fit->m_calibPara.isEmpty())return knots;
-  const char *bytes=fit->m_calibPara.constData();
-  const int size=fit->m_calibPara.size();
-  switch(fit->m_calibMethod) {
-  case calibfit::FittingAlgo::MultiLine: {
-    fluor::ParamsMultiLine p;
-    if(!p.ParseFromArray(bytes,size))return knots;
-    for(int i=1;i<p.segs_size();++i)knots.push_back(p.segs(i).x0());
-    break;
-  }
-  case calibfit::FittingAlgo::Poly: {
-    fluor::ParamsPoly p;
-    if(!p.ParseFromArray(bytes,size))return knots;
-    for(int i=1;i<p.segs_size();++i)knots.push_back(p.segs(i).x0());
-    break;
-  }
-  case calibfit::FittingAlgo::SplineCubic: {
-    fluor::ParamsSplineCubic p;
-    if(!p.ParseFromArray(bytes,size))return knots;
-    for(int i=1;i<p.segs_size();++i)knots.push_back(p.segs(i).x0());
-    break;
-  }
-  default: break;
-  }
+  const auto model=fit ? fit->toCalibModel() : nullptr;
+  if(!model)return knots;
+  for(double knot:model->breakpoints())knots.push_back(knot);
   return knots;
 }
 
 unsigned CalibPageWgt::storedPolynomialDegree(const FittingPtr &fit) const {
   if (!fit || fit->m_calibMethod!=calibfit::FittingAlgo::Poly ||
       fit->m_calibPara.isEmpty()) return 2;
-  fluor::ParamsPoly p;
-  if (!p.ParseFromArray(fit->m_calibPara.constData(),
-                        fit->m_calibPara.size())) return 0;
-  return p.degree()>=2 && p.degree()<=5 ? p.degree() : 0;
+  const auto model=fit->toCalibModel();
+  return model ? model->polynomialDegree() : 0;
 }
 
 unsigned CalibPageWgt::currentPolynomialDegree(const QString &key) const {

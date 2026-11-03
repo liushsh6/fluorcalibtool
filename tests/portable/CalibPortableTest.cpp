@@ -1,0 +1,157 @@
+// The shared calibration core alone: no Qt, protobuf or nanopb, built as strict
+// C++11 without exceptions or RTTI. Global operator new is counted to prove that
+// fitting and evaluating use no heap.
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
+
+#include "database/calibfit/codec/ModelCodec.hpp"
+#include "database/calibfit/iface/CalibEngine.hpp"
+#include "database/calibfit/solvers/Dense.hpp"
+#include "database/calibfit/solvers/Inverse.hpp"
+#include "database/calibfit/solvers/LevenbergMarquardt.hpp"
+#include "database/calibfit/solvers/LineFit.hpp"
+#include "database/calibfit/solvers/Piecewise.hpp"
+
+static std::size_t g_allocations = 0;
+
+void *operator new(std::size_t size) {
+  ++g_allocations;
+  void *memory = std::malloc(size ? size : 1);
+  if (!memory) std::abort();
+  return memory;
+}
+void *operator new[](std::size_t size) { return operator new(size); }
+void operator delete(void *memory) noexcept { std::free(memory); }
+void operator delete[](void *memory) noexcept { std::free(memory); }
+
+// This test links no wire format.
+namespace calibfit {
+namespace codec {
+bool encode(const Coefficients &, std::uint8_t *, std::size_t, std::size_t *) {
+  return false;
+}
+bool decode(const std::uint8_t *, std::size_t, Coefficients &) { return false; }
+}  // namespace codec
+}  // namespace calibfit
+
+namespace {
+
+using namespace calibfit;
+
+int failures = 0;
+
+void check(bool condition, const char *what, int algo = 0) {
+  if (condition) return;
+  std::printf("FAILED: %s (algo %d)\n", what, algo);
+  ++failures;
+}
+
+double straightLine(const double *p, int, double x) { return p[0] + p[1] * x; }
+
+void solversWork() {
+  const double x[] = {0, 1, 2, 3};
+  const double y[] = {3, 5, 7, 9};
+  double line[2];
+  check(solvers::line_fit(line, x, y, 4), "line_fit succeeds");
+  check(std::fabs(line[0] - 2) < 1e-12 && std::fabs(line[1] - 3) < 1e-12,
+        "line_fit coefficients");
+
+  double parameters[] = {1, 1};
+  check(solvers::levenberg_marquardt(straightLine, parameters, 2, x, y, 4),
+        "levenberg_marquardt converges");
+  check(std::fabs(parameters[0] - 3) < 1e-6, "levenberg_marquardt intercept");
+
+  double identity[] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+  double inverse[16];
+  check(solvers::invert4(inverse, identity) && inverse[0] == 1 && inverse[5] == 1,
+        "invert4 of the identity");
+
+  const double halfway = solvers::invert([](double value) { return 2 * value; },
+                                         5.0, 0.0, 10.0);
+  check(std::fabs(halfway - 2.5) < 1e-9, "invert on a line");
+}
+
+double reference(FittingAlgo algo, double x) {
+  const double l = std::log(x);
+  switch (algo) {
+    case FittingAlgo::Linear: return 4. + 1.2 * x;
+    case FittingAlgo::Log: return 3. + 2. * l;
+    case FittingAlgo::Exp: return 2. * std::exp(.012 * x);
+    case FittingAlgo::Power: return 3. * std::pow(x, .6);
+    case FittingAlgo::Hill:
+      return 160. * std::pow(x, 1.4) / (std::pow(20., 1.4) + std::pow(x, 1.4));
+    case FittingAlgo::Logist3P: return 180. / (1. + 5. * std::exp(-.045 * x));
+    case FittingAlgo::Logist4P: return 4. + 146. / (1. + std::pow(x / 20., 1.5));
+    case FittingAlgo::Logist5P:
+      return 4. + 150. / (1. + std::exp(-(-2. + l + .01 * x)));
+    case FittingAlgo::Exp5P:
+      return 2. + 1.2 * std::exp(.7 * l + .02 * l * l + .002 * l * l * l);
+    case FittingAlgo::MMF:
+      return (500. + 150. * std::pow(x, 1.2)) / (100. + std::pow(x, 1.2));
+    case FittingAlgo::SplineCubic: return 3. + 2. * x;
+    case FittingAlgo::MultiLine:
+      return 4. + x + .5 * (x > 8. ? x - 8. : 0.) + .2 * (x > 32. ? x - 32. : 0.);
+    case FittingAlgo::Poly: return 2. + .5 * x + .001 * x * x;
+  }
+  return 0.0;
+}
+
+void everyModelFitsWithoutHeap() {
+  const double x[] = {1, 2, 4, 8, 16, 32, 64, 128};
+  const double knots[] = {8.0, 32.0};
+  CalibEngine engine;
+  engine.setDomain(1.0, 128.0);
+  for (int id = 1; id <= 13; ++id) {
+    const FittingAlgo algo = static_cast<FittingAlgo>(id);
+    double y[8];
+    for (int i = 0; i < 8; ++i) y[i] = reference(algo, x[i]);
+    FitOptions options;
+    if (id >= 11) {
+      options.knots = knots;
+      options.knot_count = 2;
+    }
+
+    const std::size_t before = g_allocations;
+    const bool fitted = engine.fit(algo, x, y, 8, options);
+    double r = 0.0;
+    const bool correlated = engine.deviationR(x, y, 8, r);
+    const double forward = engine.forward(10.0);
+    const double inverse = engine.inverse(forward);
+    check(g_allocations == before, "no heap use", id);
+
+    check(fitted && correlated, "fit and correlation", id);
+    // Logist3P is a linearized approximation, about 0.998 on an exact curve.
+    check(r > 0.99, "correlation of an exact curve", id);
+    check(std::fabs(inverse - 10.0) < 0.01, "inverse round trip", id);
+  }
+}
+
+void failedFitsKeepTheCalibration() {
+  const double x[] = {1, 2, 3, 4, 5};
+  const double y[] = {3, 5, 7, 9, 11};
+  CalibEngine engine;
+  check(std::isnan(engine.forward(1.0)), "uncalibrated forward is NaN");
+  check(engine.fit(FittingAlgo::Linear, x, y, 5, FitOptions()), "valid fit");
+  const double before = engine.forward(10.0);
+
+  const double repeated[] = {1, 1, 1, 1, 1};
+  check(!engine.fit(FittingAlgo::Linear, repeated, y, 5, FitOptions()),
+        "repeated concentrations");
+  // MMF needs four points, so this is a failure across algorithms.
+  check(!engine.fit(FittingAlgo::MMF, x, y, 3, FitOptions()), "too few points");
+  check(engine.forward(10.0) == before, "calibration survives");
+  check(engine.algo() == FittingAlgo::Linear, "algorithm survives");
+}
+
+}  // namespace
+
+int main() {
+  solversWork();
+  everyModelFitsWithoutHeap();
+  failedFitsKeepTheCalibration();
+  std::printf("sizeof(CalibEngine)=%u\n", unsigned(sizeof(CalibEngine)));
+  if (!failures) std::printf("PASS\n");
+  return failures ? 1 : 0;
+}

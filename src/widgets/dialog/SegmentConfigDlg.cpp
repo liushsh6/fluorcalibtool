@@ -1,5 +1,5 @@
 #include "SegmentConfigDlg.h"
-#include "database/calibfit/iface/ModelAdapters.hpp"
+#include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "ui_SegmentConfigDlg.h"
 
 #include <QAbstractAxis>

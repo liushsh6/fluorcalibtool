@@ -1,3 +1,5 @@
+include("${PROJECT_SOURCE_DIR}/src/database/calibfit/sources.cmake")
+
 add_executable(LoggerTest
     LoggerTest.cpp
     "${PROJECT_SOURCE_DIR}/src/public/utils/Logger.cpp"
@@ -47,11 +49,49 @@ set_tests_properties(DeviceServerTest PROPERTIES TIMEOUT 45)
 protobuf_generate_cpp(CALIB_TEST_PROTO_SRCS CALIB_TEST_PROTO_HDRS
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/proto/fitting.proto"
 )
+# The algorithm code is limited to C++11 so firmware can share it. Generated
+# protobuf code is not ours to restrict, so it builds separately.
+add_library(CalibProtoObjects OBJECT ${CALIB_TEST_PROTO_SRCS} ${CALIB_TEST_PROTO_HDRS})
+target_compile_features(CalibProtoObjects PRIVATE cxx_std_17)
+target_link_libraries(CalibProtoObjects PRIVATE protobuf::libprotobuf)
+target_include_directories(CalibProtoObjects PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+
+add_executable(CalibCpp11Check
+    portable/CalibCpp11Check.cpp
+    ${CALIBFIT_SOURCES}
+    $<TARGET_OBJECTS:CalibProtoObjects>
+)
+set_target_properties(CalibCpp11Check PROPERTIES
+    CXX_STANDARD 11
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+target_link_libraries(CalibCpp11Check PRIVATE protobuf::libprotobuf)
+target_include_directories(CalibCpp11Check PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_include_directories(CalibCpp11Check SYSTEM PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+if(NOT MSVC)
+    target_compile_options(CalibCpp11Check PRIVATE -pedantic-errors)
+endif()
+add_test(NAME CalibCpp11Check COMMAND CalibCpp11Check)
+
+add_executable(CalibPortableTest
+    portable/CalibPortableTest.cpp
+    ${CALIBFIT_PORTABLE_SOURCES}
+)
+set_target_properties(CalibPortableTest PROPERTIES
+    CXX_STANDARD 11
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF
+)
+target_include_directories(CalibPortableTest PRIVATE "${PROJECT_SOURCE_DIR}/src")
+if(NOT MSVC)
+    target_compile_options(CalibPortableTest PRIVATE -pedantic-errors -fno-exceptions -fno-rtti)
+endif()
+add_test(NAME CalibPortableTest COMMAND CalibPortableTest)
+
 add_executable(CalibModelRangeTest
     CalibModelRangeTest.cpp
-    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/AlgUtil.cpp"
-    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Matrix.cpp"
-    "${PROJECT_SOURCE_DIR}/src/database/calibfit/legacy/Scale.cpp"
+    ${CALIBFIT_SOURCES}
     ${CALIB_TEST_PROTO_SRCS}
     ${CALIB_TEST_PROTO_HDRS}
 )

@@ -1,73 +1,40 @@
-#ifndef CALIBIFACE_H
-#define CALIBIFACE_H
+#pragma once
 
-#include "FittingEnumDef.hpp"
-#include "ModelConcepts.hpp"
-#include "fitting.pb.h"
+#include <cstddef>
 
-#include "../legacy/Scale.h"
-
-#include <algorithm>
-#include <vector>
+#include "../core/Coefficients.hpp"
+#include "../core/Domain.hpp"
+#include "../core/FitOptions.hpp"
 
 namespace calibfit {
 
-struct Limits {
-  static constexpr std::size_t max_points = 16;
-  static constexpr std::size_t max_poly_degree = 6;        // degree ≤ 6
-  static constexpr std::size_t max_multiline_segments = 12; // piecewise segments
-  static constexpr std::size_t max_spline_segments = 15;    // n <= 16 => at most 15 automatic spans
-  static constexpr std::size_t max_proto_bytes = 512;      // raw proto buffer
-  static constexpr int inverse_iterations = 60;            // bisection steps
-};
-
-// 定标模型接口
+// A calibration curve. Models hold no state: the coefficients and the linear
+// range are passed in, so one constant object serves every calibration.
 class ICalibModel {
 public:
-  virtual ~ICalibModel() {}
-  virtual calibfit::FittingAlgo algo() const = 0;
+  constexpr ICalibModel() {}
 
-  // 1 拟合
-  virtual bool fit(const double *x, const double *y, size_t n) = 0;
+  virtual std::size_t min_points(const FitOptions &options) const = 0;
 
-  // Optional interior knots for continuous segmented regression; other models reject them.
-  virtual bool configure_breakpoints(const double *knots, size_t n) {
-    (void)knots;
-    return n == 0;
+  // Rejects settings the model cannot use, before any sample is looked at.
+  virtual bool accepts(const FitOptions &options) const {
+    return options.knot_count == 0 && options.degree == 2;
   }
 
-  // Optional polynomial order. Piecewise polynomial supports 2..5;
-  // other fitting models accept the default order used by PcModelAdapter.
-  virtual bool configure_polynomial_degree(unsigned degree) {
-    return degree == 2;
-  }
+  // Samples are finite and within the point limits. `out` starts zeroed.
+  virtual bool fit(const double *x, const double *y, std::size_t n,
+                   const FitOptions &options, Coefficients &out) const = 0;
 
-  // 2 正算 & 3 反算（失败一律返回 NaN）
-  virtual double forward(double x) const = 0;
-  // 反算得到有限浓度后，统一截断到有效线性范围 [domain_low(), domain_high()]。
-  virtual double inverse(double y) const = 0;
+  // Failures return NaN.
+  virtual double forward(const Coefficients &c, double x) const = 0;
+  virtual double inverse(const Coefficients &c, double y,
+                         const Domain &domain) const = 0;
 
-  // 4/5 序列化/反序列化（使用 proto 承载）
-  virtual bool serialize(uint8_t *buf, size_t cap, size_t *out_len) const = 0;
-  virtual bool deserialize(const uint8_t *buf, size_t len) = 0;
+  // Whether loaded coefficients describe this model.
+  virtual bool valid(const Coefficients &c) const = 0;
 
-  // 6 可视字符
-  virtual bool to_chars(char *out, size_t cap) const = 0;
-
-  // 7 最少样本点数
-  virtual size_t min_points() const { return 2; }
-  virtual size_t max_points() const { return Limits::max_points; }
-
-  // 8 线性范围（域）
-  virtual void set_linear_domain(double lo, double hi) = 0;
-  virtual double domain_low() const = 0;
-  virtual double domain_high() const = 0;
-
-  // 9 模型评估指标
-  virtual bool calculateDeviationR(const double *x, const double *y, size_t n,
-                                   double &outR) const = 0;
+protected:
+  ~ICalibModel() = default;
 };
 
-} // namespace calibfit
-
-#endif // CALIBIFACE_H
+}  // namespace calibfit

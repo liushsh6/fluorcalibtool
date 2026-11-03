@@ -19,8 +19,7 @@
 #include "../po/SampTypePo.h"
 // Model meta
 #include "../calibfit/iface/FittingEnumDef.hpp"
-#include "../calibfit/iface/ICalibModel.hpp"
-#include "../calibfit/iface/ModelAdapters.hpp"
+#include "../calibfit/iface/PcModelAdapter.hpp"
 #endif
 
 namespace item_io {

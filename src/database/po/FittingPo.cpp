@@ -26,7 +26,6 @@ void register_class(QxClass<FittingPo> &t) {
   t.data(&FittingPo::m_lineMin, "line_min");
   t.data(&FittingPo::m_lineMax, "line_max");
 
-  t.data(&FittingPo::m_deviationR, "deviation_r");
   t.data(&FittingPo::m_calibPara, "calib_para");
   t.relationOneToMany(&FittingPo::m_fittingPointVect, "list_fitting_point",
                       "fitting_id");
@@ -38,18 +37,16 @@ void register_class(QxClass<FittingPo> &t) {
 }  // namespace qx
 
 bool FittingPo::fromCalibModel(const calibfit::PcModelAdapter &adapter) {
-  calibfit::PcModelAdapter::ProtoFitting proto;
-  if (!adapter.toProto(proto)) return false;
   std::vector<uint8_t> bytes;
   if (!adapter.serialize(bytes)) return false;
-  if (bytes.size() > calibfit::Limits::max_proto_bytes) return false;
 
-  m_lineMin = proto.linemin();
-  m_lineMax = proto.linemax();
-  m_calibMethod = static_cast<calibfit::FittingAlgo>(proto.method());
+  double low = 0.0, high = 0.0;
+  adapter.getDomain(low, high);
+  m_lineMin = static_cast<float>(low);
+  m_lineMax = static_cast<float>(high);
+  m_calibMethod = adapter.algo();
   m_calibPara = QByteArray(reinterpret_cast<const char *>(bytes.data()),
                            static_cast<int>(bytes.size()));
-  m_deviationR = adapter.calculate_deviation_r();
 
   return true;
 }
@@ -63,7 +60,7 @@ std::shared_ptr<calibfit::PcModelAdapter> FittingPo::toCalibModel() const {
   auto adapter = std::make_shared<calibfit::PcModelAdapter>();
   std::vector<uint8_t> bytes(payloadSize);
   std::memcpy(bytes.data(), m_calibPara.constData(), payloadSize);
-  if (!adapter->create(m_calibMethod, std::move(bytes))) return {};
+  if (!adapter->create(m_calibMethod, bytes)) return {};
 
   adapter->setDomain(m_lineMin, m_lineMax);
 

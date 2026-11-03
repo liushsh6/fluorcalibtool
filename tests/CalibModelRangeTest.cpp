@@ -3,107 +3,76 @@
 #include <cmath>
 #include <limits>
 
-#include "database/calibfit/iface/ModelAdapters.hpp"
+#include "fitting.pb.h"
+#include "database/calibfit/iface/ModelFactory.hpp"
+#include "database/calibfit/iface/PcModelAdapter.hpp"
+#include "database/calibfit/solvers/LevenbergMarquardt.hpp"
+#include "database/calibfit/solvers/LineFit.hpp"
 
 namespace {
+
+void addSegment(fluor::Coefficients *coefficients, float x0,
+                std::initializer_list<float> values) {
+  auto *segment = coefficients->add_segments();
+  segment->set_x0(x0);
+  for (float value : values)
+    segment->add_coeffs(value);
+}
 
 fluor::Fitting fittingFor(int algo) {
   fluor::Fitting fitting;
   fitting.set_method(algo);
   fitting.set_linemin(10.0f);
   fitting.set_linemax(100.0f);
+  auto *c = fitting.mutable_coefficients();
+  const auto scalars = [c](std::initializer_list<float> values) {
+    for (float value : values)
+      c->add_scalars(value);
+  };
   switch (static_cast<calibfit::FittingAlgo>(algo)) {
-  case calibfit::FittingAlgo::Linear: {
-    auto *p = fitting.mutable_linear();
-    p->set_k(2.0f);
-    p->set_b(3.0f);
+  case calibfit::FittingAlgo::Linear:
+    scalars({2.0f, 3.0f});
     break;
-  }
   case calibfit::FittingAlgo::Log:
-    fitting.mutable_log()->set_b(1.0f);
+    scalars({0.0f, 1.0f});
     break;
-  case calibfit::FittingAlgo::Exp: {
-    auto *p = fitting.mutable_exp();
-    p->set_a(1.0f);
-    p->set_b(1.0f);
+  case calibfit::FittingAlgo::Exp:
+    scalars({1.0f, 1.0f});
     break;
-  }
-  case calibfit::FittingAlgo::Power: {
-    auto *p = fitting.mutable_power();
-    p->set_a(1.0f);
-    p->set_b(2.0f);
+  case calibfit::FittingAlgo::Power:
+    scalars({1.0f, 2.0f});
     break;
-  }
-  case calibfit::FittingAlgo::Hill: {
-    auto *p = fitting.mutable_hill();
-    p->set_a(100.0f);
-    p->set_b(1.0f);
-    p->set_c(50.0f);
+  case calibfit::FittingAlgo::Hill:
+    scalars({100.0f, 1.0f, 50.0f});
     break;
-  }
-  case calibfit::FittingAlgo::Logist3P: {
-    auto *p = fitting.mutable_logist3p();
-    p->set_a(100.0f);
-    p->set_b(1.0f);
-    p->set_c(1.0f / 64.0f);
+  case calibfit::FittingAlgo::Logist3P:
+    scalars({100.0f, 1.0f, 1.0f / 64.0f});
     break;
-  }
-  case calibfit::FittingAlgo::Logist4P: {
-    auto *p = fitting.mutable_logist4p();
-    p->set_a(101.0f);
-    p->set_b(50.0f); // Scale parameter in the legacy representation.
-    p->set_c(1.0f);
-    p->set_d(1.0f);
+  case calibfit::FittingAlgo::Logist4P:
+    scalars({101.0f, 1.0f, 50.0f, 1.0f});
     break;
-  }
-  case calibfit::FittingAlgo::Logist5P: {
-    auto *p = fitting.mutable_logist5p();
-    p->set_k(100.0f);
-    p->set_b(1.0f);
-    p->set_r(1.0f);
+  case calibfit::FittingAlgo::Logist5P:
+    scalars({100.0f, 0.0f, 1.0f, 0.0f, 1.0f});
     break;
-  }
-  case calibfit::FittingAlgo::Exp5P: {
-    auto *p = fitting.mutable_exp5p();
-    p->set_a(1.0f);
-    p->set_b(1.0f);
+  case calibfit::FittingAlgo::Exp5P:
+    scalars({1.0f, 1.0f, 0.0f, 0.0f, 0.0f});
     break;
-  }
-  case calibfit::FittingAlgo::MMF: {
-    auto *p = fitting.mutable_mmf();
-    p->set_a(1.0f);
-    p->set_b(50.0f);
-    p->set_c(101.0f);
-    p->set_d(1.0f);
+  case calibfit::FittingAlgo::MMF:
+    scalars({1.0f, 50.0f, 101.0f, 1.0f});
     break;
-  }
-  case calibfit::FittingAlgo::Poly: {
-    auto *params = fitting.mutable_poly();
-    params->set_degree(2);
-    auto *segment = params->add_segs();
-    segment->set_x0(10.0f);
-    // (x-10)^2 + 20(x-10) + 100 = x^2.
-    // New parameter schema stores coefficients in ascending power order.
-    segment->add_coeffs(100.0f);
-    segment->add_coeffs(20.0f);
-    segment->add_coeffs(1.0f);
+  case calibfit::FittingAlgo::Poly:
+    c->set_degree(2);
+    // (x-10)^2 + 20(x-10) + 100 = x^2, in ascending powers.
+    addSegment(c, 10.0f, {100.0f, 20.0f, 1.0f});
     break;
-  }
   case calibfit::FittingAlgo::MultiLine:
-    for (float x0 : {10.0f, 40.0f, 70.0f}) {
-      auto *segment = fitting.mutable_multiline()->add_segs();
-      segment->set_x0(x0);
-      segment->set_k(1.0f);
-    }
+    for (float x0 : {10.0f, 40.0f, 70.0f})
+      addSegment(c, x0, {1.0f, 0.0f});
     break;
   case calibfit::FittingAlgo::SplineCubic:
-    // Local polynomial: y = c + b*(x-x0) = x.
-    for (float x0 : {10.0f, 40.0f, 70.0f}) {
-      auto *segment = fitting.mutable_spline()->add_segs();
-      segment->set_x0(x0);
-      segment->set_b(1.0f);
-      segment->set_c(x0);
-    }
+    // Local polynomial: y = x0 + (x-x0) = x.
+    for (float x0 : {10.0f, 40.0f, 70.0f})
+      addSegment(c, x0, {x0, 1.0f, 0.0f, 0.0f});
     break;
   }
   return fitting;
@@ -153,6 +122,21 @@ private slots:
   void supportsEqualLimits();
   void leavesForwardCalculationUnchanged();
   void enumAndModelFactoryOrder();
+  void everyModelSurvivesSaveAndLoad();
+  void savedModelsKeepTheirSegmentation();
+  void forwardIgnoresTheLinearRange_data();
+  void forwardIgnoresTheLinearRange();
+  void deviationIgnoresTheLinearRange();
+  void mmfAcceptsABlankCalibrator();
+  void mmfInverseFollowsTheResponseDirection();
+  void nonPositiveResponsesClampToAnEndpoint();
+  void fitWithoutRangeUsesItsSamples();
+  void invalidRangeLeavesInverseUnbounded();
+  void uncalibratedModelIsUnavailable();
+  void loadRejectsInvalidCoefficients();
+  void failedFitKeepsTheCalibration();
+  void rowOrderDoesNotChangeLogisticFits();
+  void logistic4PReportsCoefficientsByFormula();
   void segmentedRegressionRoundTrip();
   void segmentedRegressionRejectsInvalid();
   void segmentedPolynomialRoundTrip();
@@ -222,7 +206,7 @@ void CalibModelRangeTest::preservesNonFiniteResults() {
   QFETCH(double, response);
   QFETCH(double, expected);
   auto fitting = fittingFor(1);
-  fitting.mutable_linear()->set_k(static_cast<float>(slope));
+  fitting.mutable_coefficients()->set_scalars(0, static_cast<float>(slope));
   calibfit::PcModelAdapter model;
   QVERIFY(model.createFromProto(fitting));
   const double actual = model.inverse(response);
@@ -265,11 +249,253 @@ void CalibModelRangeTest::enumAndModelFactoryOrder() {
   for (const auto algo : {calibfit::FittingAlgo::SplineCubic,
                           calibfit::FittingAlgo::MultiLine,
                           calibfit::FittingAlgo::Poly}) {
-    std::unique_ptr<calibfit::ICalibModel> model;
-    QVERIFY(calibfit::ModelFactory::create_unique(model, algo));
-    QVERIFY(model);
-    QCOMPARE(model->algo(), algo);
+    QVERIFY(calibfit::model_for(algo) != nullptr);
   }
+}
+
+void CalibModelRangeTest::everyModelSurvivesSaveAndLoad() {
+  const std::vector<double> x{1, 2, 4, 8, 16, 32, 64, 128};
+  for (int id = 1; id <= 13; ++id) {
+    const auto algo = static_cast<calibfit::FittingAlgo>(id);
+    const bool segmented = id >= 11;
+    const std::vector<double> knots =
+        segmented ? std::vector<double>{8.0} : std::vector<double>{};
+    // Segmented fits must stay monotone, which a saturating curve would not.
+    std::vector<double> y;
+    for (double value : x)
+      y.push_back(segmented ? 4.0 + value + 0.5 * std::max(0.0, value - 8.0)
+                            : 1.0 + 100.0 * value / (20.0 + value));
+    calibfit::PcModelAdapter fitted;
+    fitted.setDomain(1.0, 128.0);
+    QVERIFY2(fitted.fit(algo, x, y, knots), qPrintable(QString::number(id)));
+
+    std::vector<uint8_t> bytes;
+    QVERIFY(fitted.serialize(bytes));
+    QVERIFY(bytes.size() <= calibfit::Limits::max_proto_bytes);
+    calibfit::PcModelAdapter restored;
+    QVERIFY(restored.create(algo, bytes));
+    restored.setDomain(1.0, 128.0);
+    QCOMPARE(restored.toString(), fitted.toString());
+    for (size_t i = 0; i < x.size(); ++i) {
+      QCOMPARE(restored.forward(x[i]), fitted.forward(x[i]));
+      QCOMPARE(restored.inverse(y[i]), fitted.inverse(y[i]));
+    }
+
+    fluor::Fitting message;
+    QVERIFY(fitted.toProto(message));
+    calibfit::PcModelAdapter fromMessage;
+    QVERIFY(fromMessage.createFromProto(message));
+    QCOMPARE(fromMessage.forward(10.0), fitted.forward(10.0));
+  }
+}
+
+void CalibModelRangeTest::savedModelsKeepTheirSegmentation() {
+  const std::vector<double> x{1, 2, 4, 8, 16, 32, 64, 128};
+  std::vector<double> y;
+  for (double value : x)
+    y.push_back(3.0 + 2.0 * value + 0.01 * value * value);
+  calibfit::PcModelAdapter fitted;
+  QVERIFY(fitted.fit(calibfit::FittingAlgo::Poly, x, y, {8.0, 32.0}, 3));
+  std::vector<uint8_t> bytes;
+  QVERIFY(fitted.serialize(bytes));
+  calibfit::PcModelAdapter restored;
+  QVERIFY(restored.create(calibfit::FittingAlgo::Poly, bytes));
+  QCOMPARE(restored.polynomialDegree(), 3u);
+  QCOMPARE(restored.breakpoints(), std::vector<double>({8.0, 32.0}));
+}
+
+void CalibModelRangeTest::forwardIgnoresTheLinearRange_data() {
+  QTest::addColumn<int>("algo");
+  QTest::newRow("logistic3p") << int(calibfit::FittingAlgo::Logist3P);
+  QTest::newRow("logistic4p") << int(calibfit::FittingAlgo::Logist4P);
+  QTest::newRow("mmf") << int(calibfit::FittingAlgo::MMF);
+}
+
+void CalibModelRangeTest::forwardIgnoresTheLinearRange() {
+  QFETCH(int, algo);
+  calibfit::PcModelAdapter model;
+  QVERIFY(model.createFromProto(fittingFor(algo)));
+  for (double x : {5.0, 120.0})
+    QVERIFY(std::abs(model.forward(x) - responseFor(algo, x)) < 1e-3);
+}
+
+void CalibModelRangeTest::deviationIgnoresTheLinearRange() {
+  const std::vector<double> x{1, 2, 4, 8, 16, 32, 64, 128};
+  std::vector<double> y;
+  for (double value : x)
+    y.push_back(1.0 + 100.0 / (1.0 + value / 50.0));
+  calibfit::PcModelAdapter model;
+  model.setDomain(1.0, 128.0);
+  QVERIFY(model.fit(calibfit::FittingAlgo::Logist4P, x, y));
+  const double covering = model.calculate_deviation_r();
+  model.setDomain(10.0, 20.0);
+  QCOMPARE(model.calculate_deviation_r(), covering);
+}
+
+void CalibModelRangeTest::mmfAcceptsABlankCalibrator() {
+  const std::vector<double> x{0, 1, 2, 4, 8, 16, 32, 64};
+  std::vector<double> y;
+  for (double value : x) {
+    const double power = std::pow(value, 1.2);
+    y.push_back((500.0 + 150.0 * power) / (100.0 + power));
+  }
+  calibfit::PcModelAdapter model;
+  model.setDomain(0.0, 64.0);
+  QVERIFY(model.fit(calibfit::FittingAlgo::MMF, x, y));
+  QVERIFY(std::abs(model.forward(0.0) - y.front()) < 1e-3);
+  QVERIFY(std::abs(model.inverse(y[4]) - x[4]) < 1e-3);
+
+  auto negative = x;
+  negative.front() = -1.0;
+  QVERIFY(!model.fit(calibfit::FittingAlgo::MMF, negative, y));
+}
+
+void CalibModelRangeTest::mmfInverseFollowsTheResponseDirection() {
+  auto fitting = fittingFor(int(calibfit::FittingAlgo::MMF));
+  auto *c = fitting.mutable_coefficients();
+  c->set_scalars(0, 101.0f);  // Falls from a=101 towards c=1.
+  c->set_scalars(2, 1.0f);
+  calibfit::PcModelAdapter falling;
+  QVERIFY(falling.createFromProto(fitting));
+  QCOMPARE(falling.inverse(1000.0), 10.0);
+  QCOMPARE(falling.inverse(-5.0), 100.0);
+
+  c->set_scalars(2, 101.0f);  // No response change, so no unique inverse.
+  calibfit::PcModelAdapter flat;
+  QVERIFY(flat.createFromProto(fitting));
+  QVERIFY(std::isnan(flat.inverse(50.0)));
+}
+
+void CalibModelRangeTest::nonPositiveResponsesClampToAnEndpoint() {
+  for (const auto algo :
+       {calibfit::FittingAlgo::Exp, calibfit::FittingAlgo::Power}) {
+    auto fitting = fittingFor(int(algo));
+    calibfit::PcModelAdapter rising;
+    QVERIFY(rising.createFromProto(fitting));
+    QCOMPARE(rising.inverse(0.0), 10.0);
+    QCOMPARE(rising.inverse(-1.0), 10.0);
+
+    fitting.mutable_coefficients()->set_scalars(1, -1.0f);
+    calibfit::PcModelAdapter falling;
+    QVERIFY(falling.createFromProto(fitting));
+    QCOMPARE(falling.inverse(0.0), 100.0);
+  }
+}
+
+void CalibModelRangeTest::fitWithoutRangeUsesItsSamples() {
+  calibfit::PcModelAdapter model;
+  QVERIFY(model.fit(calibfit::FittingAlgo::Linear, {1, 2, 3, 4}, {3, 5, 7, 9}));
+  QCOMPARE(model.inverse(5.0), 2.0);
+  QCOMPARE(model.inverse(100.0), 4.0);
+  double low = 0.0, high = 0.0;
+  model.getDomain(low, high);
+  QCOMPARE(low, 1.0);
+  QCOMPARE(high, 4.0);
+}
+
+void CalibModelRangeTest::invalidRangeLeavesInverseUnbounded() {
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  calibfit::PcModelAdapter linear;
+  QVERIFY(linear.createFromProto(fittingFor(1)));
+  linear.setDomain(100.0, 10.0);
+  QCOMPARE(linear.inverse(243.0), 120.0);
+  linear.setDomain(nan, nan);
+  QCOMPARE(linear.inverse(243.0), 120.0);
+
+  calibfit::PcModelAdapter bisected;
+  QVERIFY(bisected.createFromProto(
+      fittingFor(int(calibfit::FittingAlgo::Logist4P))));
+  bisected.setDomain(100.0, 10.0);
+  QVERIFY(std::isnan(bisected.inverse(50.0)));
+}
+
+void CalibModelRangeTest::uncalibratedModelIsUnavailable() {
+  calibfit::PcModelAdapter model;
+  QVERIFY(std::isnan(model.forward(10.0)));
+  QVERIFY(std::isnan(model.inverse(10.0)));
+  QVERIFY(std::isnan(model.calculate_deviation_r()));
+  QVERIFY(model.toString().empty());
+  std::vector<uint8_t> bytes;
+  QVERIFY(!model.serialize(bytes));
+  fluor::Fitting message;
+  QVERIFY(!model.toProto(message));
+}
+
+void CalibModelRangeTest::loadRejectsInvalidCoefficients() {
+  const auto bytesOf = [](const fluor::Coefficients &c) {
+    const std::string text = c.SerializeAsString();
+    return std::vector<uint8_t>(text.begin(), text.end());
+  };
+  calibfit::PcModelAdapter model;
+  QVERIFY(model.createFromProto(fittingFor(1)));
+  const double before = model.forward(5.0);
+
+  fluor::Coefficients tooMany;
+  for (int i = 0; i < 3; ++i)
+    tooMany.add_scalars(1.0f);
+  fluor::Coefficients notFinite;
+  notFinite.add_scalars(std::numeric_limits<float>::quiet_NaN());
+  notFinite.add_scalars(1.0f);
+  fluor::Coefficients segments;
+  addSegment(&segments, 0.0f, {1.0f, 2.0f});
+  // The previous format: two fixed32 fields, 1 and 2.
+  const std::vector<uint8_t> oldFormat{0x0d, 0, 0, 0x80, 0x3f,
+                                       0x15, 0, 0, 0x80, 0x3f};
+  for (const auto &bytes :
+       {std::vector<uint8_t>{}, std::vector<uint8_t>{0xff, 0xff}, oldFormat,
+        bytesOf(tooMany), bytesOf(notFinite), bytesOf(segments)}) {
+    QVERIFY(!model.create(calibfit::FittingAlgo::Linear, bytes));
+    QCOMPARE(model.forward(5.0), before);
+    QCOMPARE(model.algo(), calibfit::FittingAlgo::Linear);
+  }
+
+  fluor::Coefficients unordered;
+  addSegment(&unordered, 5.0f, {1.0f, 0.0f});
+  addSegment(&unordered, 1.0f, {1.0f, 0.0f});
+  QVERIFY(!model.create(calibfit::FittingAlgo::MultiLine, bytesOf(unordered)));
+
+  fluor::Coefficients wrongDegree;
+  wrongDegree.set_degree(3);
+  addSegment(&wrongDegree, 0.0f, {1.0f, 2.0f, 3.0f});
+  QVERIFY(!model.create(calibfit::FittingAlgo::Poly, bytesOf(wrongDegree)));
+  QCOMPARE(model.forward(5.0), before);
+}
+
+void CalibModelRangeTest::failedFitKeepsTheCalibration() {
+  calibfit::PcModelAdapter model;
+  model.setDomain(0.0, 10.0);
+  QVERIFY(model.fit(calibfit::FittingAlgo::Linear, {1, 2, 3}, {3, 5, 7}));
+  const double before = model.forward(10.0);
+  QVERIFY(!model.fit(calibfit::FittingAlgo::Linear, {1, 1, 1}, {1, 2, 3}));
+  QCOMPARE(model.forward(10.0), before);
+  // A segmented fit that fails after writing some segments.
+  QVERIFY(!model.fit(calibfit::FittingAlgo::MultiLine, {0, 1, 2, 3, 4, 5},
+                     {10, 20, 30, 20, 10, 0}, {2.0}));
+  QCOMPARE(model.forward(10.0), before);
+  QCOMPARE(model.algo(), calibfit::FittingAlgo::Linear);
+}
+
+void CalibModelRangeTest::rowOrderDoesNotChangeLogisticFits() {
+  std::vector<double> x{1, 2, 4, 8, 16, 32, 64, 128}, y;
+  for (double value : x)
+    y.push_back(4.0 + 146.0 / (1.0 + std::pow(value / 20.0, 1.5)));
+  std::vector<double> reversedX(x.rbegin(), x.rend());
+  std::vector<double> reversedY(y.rbegin(), y.rend());
+  for (const auto algo : {calibfit::FittingAlgo::Logist4P,
+                          calibfit::FittingAlgo::Logist5P}) {
+    calibfit::PcModelAdapter sorted, reversed;
+    QVERIFY(sorted.fit(algo, x, y));
+    QVERIFY(reversed.fit(algo, reversedX, reversedY));
+    QCOMPARE(reversed.forward(10.0), sorted.forward(10.0));
+  }
+}
+
+void CalibModelRangeTest::logistic4PReportsCoefficientsByFormula() {
+  calibfit::PcModelAdapter model;
+  QVERIFY(model.createFromProto(
+      fittingFor(int(calibfit::FittingAlgo::Logist4P))));
+  QCOMPARE(QString::fromStdString(model.toString()),
+           QString("Logistic4P [10 ~ 100]\na=101\nb=1\nc=50\nd=1"));
 }
 
 void CalibModelRangeTest::segmentedRegressionRoundTrip() {
@@ -290,10 +516,10 @@ void CalibModelRangeTest::segmentedRegressionRoundTrip() {
   QVERIFY(std::abs(restored.forward(75.0) - 130.0) < 1e-4);
   QVERIFY(std::abs(restored.inverse(130.0) - 75.0) < 1e-4);
 
-  fluor::ParamsMultiLine saved;
+  fluor::Coefficients saved;
   QVERIFY(saved.ParseFromArray(bytes.data(), static_cast<int>(bytes.size())));
-  QCOMPARE(saved.segs_size(), 2);
-  QCOMPARE(saved.segs(1).x0(), 50.0f);
+  QCOMPARE(saved.segments_size(), 2);
+  QCOMPARE(saved.segments(1).x0(), 50.0f);
 }
 
 void CalibModelRangeTest::segmentedRegressionRejectsInvalid() {
@@ -333,10 +559,10 @@ void CalibModelRangeTest::segmentedPolynomialRoundTrip() {
   }
   std::vector<uint8_t> bytes;
   QVERIFY(fit.serialize(bytes));
-  fluor::ParamsPoly params;
+  fluor::Coefficients params;
   QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-  QCOMPARE(params.segs_size(),2);
-  QCOMPARE(params.segs(1).x0(),50.0f);
+  QCOMPARE(params.segments_size(),2);
+  QCOMPARE(params.segments(1).x0(),50.0f);
   calibfit::PcModelAdapter decoded;
   QVERIFY(decoded.create(calibfit::FittingAlgo::Poly,bytes));
   decoded.setDomain(0.0,200.0);
@@ -362,12 +588,12 @@ void CalibModelRangeTest::configurablePolynomialDegrees() {
                "polynomial order must fit monotonically with/without knots");
       std::vector<uint8_t> bytes;
       QVERIFY(fit.serialize(bytes));
-      fluor::ParamsPoly params;
+      fluor::Coefficients params;
       QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
       QCOMPARE(params.degree(),degree);
-      QCOMPARE(params.segs_size(),segments);
+      QCOMPARE(params.segments_size(),segments);
       for (int i=0;i<segments;++i)
-        QCOMPARE(params.segs(i).coeffs_size(),int(degree+1));
+        QCOMPARE(params.segments(i).coeffs_size(),int(degree+1));
       calibfit::PcModelAdapter copy;
       QVERIFY(copy.create(calibfit::FittingAlgo::Poly,bytes));
       copy.setDomain(0,15);
@@ -395,11 +621,11 @@ void CalibModelRangeTest::segmentedSplineRoundTrip() {
   }
   std::vector<uint8_t> bytes;
   QVERIFY(fit.serialize(bytes));
-  fluor::ParamsSplineCubic params;
+  fluor::Coefficients params;
   QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-  QCOMPARE(params.segs_size(),3);
-  QCOMPARE(params.segs(1).x0(),25.0f);
-  QCOMPARE(params.segs(2).x0(),100.0f);
+  QCOMPARE(params.segments_size(),3);
+  QCOMPARE(params.segments(1).x0(),25.0f);
+  QCOMPARE(params.segments(2).x0(),100.0f);
   calibfit::PcModelAdapter decoded;
   QVERIFY(decoded.create(calibfit::FittingAlgo::SplineCubic,bytes));
   decoded.setDomain(0.0,200.0);
@@ -421,11 +647,11 @@ void CalibModelRangeTest::manualSplineRoundTrip() {
     }
     std::vector<uint8_t> bytes;
     QVERIFY(fit.serialize(bytes));
-    fluor::ParamsSplineCubic params;
+    fluor::Coefficients params;
     QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-    QCOMPARE(params.segs_size(),int(cuts.size()+1));
+    QCOMPARE(params.segments_size(),int(cuts.size()+1));
     for (int i=0;i<int(cuts.size());++i)
-      QCOMPARE(params.segs(i+1).x0(),float(cuts[size_t(i)]));
+      QCOMPARE(params.segments(i+1).x0(),float(cuts[size_t(i)]));
     calibfit::PcModelAdapter decoded;
     QVERIFY(decoded.create(calibfit::FittingAlgo::SplineCubic,bytes));
     decoded.setDomain(0.0,200.0);
@@ -489,12 +715,12 @@ void CalibModelRangeTest::stableLinearFitAndSingularity() {
   double coeff[2]{};
   const double x[]{1000000.0,1000001.0,1000002.0,1000003.0};
   const double y[]{2000003.0,2000005.0,2000007.0,2000009.0};
-  QVERIFY(linefit(coeff,x,y,4));
+  QVERIFY(calibfit::solvers::line_fit(coeff,x,y,4));
   QVERIFY(std::abs(coeff[0]-2.0)<1e-10);
   QVERIFY(std::abs(coeff[1]-3.0)<1e-4);
   const double repeated[]{1.0,1.0,1.0};
   const double responses[]{1.0,2.0,3.0};
-  QVERIFY(!linefit(coeff,repeated,responses,3));
+  QVERIFY(!calibfit::solvers::line_fit(coeff,repeated,responses,3));
   calibfit::PcModelAdapter model;
   QVERIFY(!model.fit(calibfit::FittingAlgo::Linear,
                      {1,1,1},{1,2,3}));
@@ -522,18 +748,18 @@ void CalibModelRangeTest::invalidPointRejection() {
 }
 
 void CalibModelRangeTest::legacyLmReportsFailureAndConverges() {
-  auto model=+[](double *p,int n,double x)->double {
+  auto model=+[](const double *p,int n,double x)->double {
     return n==2 ? p[0]+p[1]*x :
            std::numeric_limits<double>::quiet_NaN();
   };
   double xx[]{0,1,2,3,4,5};
   double yy[]{3,5,7,9,11,13};
   double params[]{1,1};
-  QVERIFY(nlinfit(model,params,2,xx,yy,6));
+  QVERIFY(calibfit::solvers::levenberg_marquardt(model,params,2,xx,yy,6));
   QVERIFY(std::abs(params[0]-3.0)<1e-6);
   QVERIFY(std::abs(params[1]-2.0)<1e-6);
   double yyBad[]{3,5,7,9,11,std::numeric_limits<double>::infinity()};
-  QVERIFY(!nlinfit(model,params,2,xx,yyBad,6));
+  QVERIFY(!calibfit::solvers::levenberg_marquardt(model,params,2,xx,yyBad,6));
 }
 
 QTEST_GUILESS_MAIN(CalibModelRangeTest)

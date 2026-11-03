@@ -12,7 +12,7 @@
 
 #include "database/po/FittingPo.h"
 #include "database/po/SubItemPo.h"
-#include "database/calibfit/iface/ModelAdapters.hpp"
+#include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "widgets/widget/CurveChartView.h"
 #include "widgets/widget/IPageWidget.h"
 

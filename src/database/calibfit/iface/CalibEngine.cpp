@@ -1,0 +1,105 @@
+#include "CalibEngine.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+#include "../codec/ModelCodec.hpp"
+#include "ModelFactory.hpp"
+
+namespace calibfit {
+
+namespace {
+
+const double kNaN = std::numeric_limits<double>::quiet_NaN();
+
+}  // namespace
+
+void CalibEngine::adopt(const ICalibModel *model, FittingAlgo algo) {
+  m_model = model;
+  m_algo = algo;
+  m_active = 1 - m_active;
+}
+
+bool CalibEngine::fit(FittingAlgo algo, const double *x, const double *y,
+                      std::size_t n, const FitOptions &options) {
+  const ICalibModel *model = model_for(algo);
+  if (!model || !x || !y || !model->accepts(options) ||
+      n < model->min_points(options) || n > Limits::max_points)
+    return false;
+  // A calibration must use every displayed point; silently dropping bad
+  // samples changes the regression and masks missing measurements.
+  for (std::size_t i = 0; i < n; ++i)
+    if (!std::isfinite(x[i]) || !std::isfinite(y[i])) return false;
+
+  Coefficients &next = spare();
+  next = Coefficients();
+  if (!model->fit(x, y, n, options, next) || !model->valid(next)) return false;
+  // Optimizers can report success while the curve is undefined at a sample.
+  for (std::size_t i = 0; i < n; ++i)
+    if (!std::isfinite(model->forward(next, x[i]))) return false;
+  adopt(model, algo);
+  if (!m_domainConfigured)
+    m_domain = Domain(*std::min_element(x, x + n), *std::max_element(x, x + n));
+  return true;
+}
+
+bool CalibEngine::load(FittingAlgo algo, const std::uint8_t *bytes,
+                       std::size_t size) {
+  const ICalibModel *model = model_for(algo);
+  if (!model || !bytes || size == 0) return false;
+  Coefficients &next = spare();
+  if (!codec::decode(bytes, size, next) || !model->valid(next)) return false;
+  adopt(model, algo);
+  return true;
+}
+
+bool CalibEngine::save(std::uint8_t *buffer, std::size_t capacity,
+                       std::size_t *written) const {
+  return ready() && codec::encode(coefficients(), buffer, capacity, written);
+}
+
+double CalibEngine::forward(double x) const {
+  return ready() ? m_model->forward(coefficients(), x) : kNaN;
+}
+
+double CalibEngine::inverse(double y) const {
+  if (!ready()) return kNaN;
+  return m_domain.clamp(m_model->inverse(coefficients(), y, m_domain));
+}
+
+bool CalibEngine::deviationR(const double *x, const double *y, std::size_t n,
+                             double &r) const {
+  if (!ready() || !x || !y || n < 2) return false;
+
+  const auto usable = [&](std::size_t i) -> bool {
+    return std::isfinite(x[i]) && std::isfinite(y[i]) &&
+           std::isfinite(forward(x[i]));
+  };
+  std::size_t count = 0;
+  double sumY = 0.0;
+  for (std::size_t i = 0; i < n; ++i) {
+    if (!usable(i)) continue;
+    sumY += y[i];
+    ++count;
+  }
+  if (count < 2) return false;
+
+  const double meanY = sumY / static_cast<double>(count);
+  double sse = 0.0, sst = 0.0;
+  for (std::size_t i = 0; i < n; ++i) {
+    if (!usable(i)) continue;
+    const double residual = y[i] - forward(x[i]);
+    sse += residual * residual;
+    const double spread = y[i] - meanY;
+    sst += spread * spread;
+  }
+  if (sst <= 0.0 || !std::isfinite(sse) || !std::isfinite(sst)) return false;
+
+  const double r2 = 1.0 - (sse / sst);
+  if (!std::isfinite(r2)) return false;
+  r = std::sqrt(clamp_value(r2, 0.0, 1.0));
+  return std::isfinite(r);
+}
+
+}  // namespace calibfit
