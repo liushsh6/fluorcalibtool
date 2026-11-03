@@ -141,6 +141,7 @@ set(HDRS
     database/calibfit/core/Domain.hpp
     database/calibfit/core/FitOptions.hpp
     database/calibfit/core/Limits.hpp
+    database/calibfit/solvers/TrustRegionLM.hpp
     database/calibfit/solvers/Dense.hpp
     database/calibfit/solvers/Inverse.hpp
     database/calibfit/solvers/LevenbergMarquardt.hpp

@@ -128,6 +128,84 @@ void everyModelFitsWithoutHeap() {
   }
 }
 
+
+void hillNativeRegression() {
+  // Exact Hill calibrators including the blank and the saturation plateau.
+  const double x[] = {0, .5, 1, 2, 5, 8, 10, 20, 40, 80};
+  double y[10];
+  for (int i = 0; i < 10; ++i)
+    y[i] = 140.0 * x[i] * x[i] / (64.0 + x[i] * x[i]);
+
+  CalibEngine fitted;
+  const std::size_t before = g_allocations;
+  check(fitted.fit(FittingAlgo::Hill, x, y, 10, FitOptions()),
+        "native QR LM fits a saturated Hill curve");
+  check(g_allocations == before, "native QR LM never allocates memory");
+  if (fitted.ready()) {
+    const Coefficients &coeff = fitted.coefficients();
+    check(std::fabs(coeff.scalars[0] - 140.0) < .3,
+          "Hill plateau parameter");
+    check(std::fabs(coeff.scalars[1] - 2.0) < .02,
+          "Hill slope parameter");
+    check(std::fabs(coeff.scalars[2] - 8.0) < .03,
+          "Hill half-saturation parameter");
+    check(std::fabs(fitted.forward(8.0) - 70.0) < .3,
+          "Hill forward fit at half saturation");
+    check(std::fabs(fitted.inverse(fitted.forward(20.0)) - 20.0) < .05,
+          "Hill inverse roundtrip");
+  }
+
+  // The same curve in reverse and with concentrations scaled 100x smaller.
+  double reversedX[10], reversedY[10];
+  for (int i = 0; i < 10; ++i) {
+    reversedX[i] = x[9 - i] * .01;
+    reversedY[i] = y[9 - i];
+  }
+  CalibEngine scaled;
+  check(scaled.fit(FittingAlgo::Hill, reversedX, reversedY, 10, FitOptions()),
+        "Hill row-order and x-scaling invariance");
+  if (scaled.ready())
+    check(std::fabs(scaled.forward(.08) - 70.0) < .3,
+          "Hill rescaled forward fit");
+
+  // Input from the reported failure: non-saturating data may have weakly
+  // identifiable asymptote parameters; never emit non-finite predictions.
+  const double fieldX[] = {1, 2, 3, 4, 5};
+  const double fieldY[] = {22, 33, 55, 88, 111};
+  CalibEngine field;
+  const bool good = field.fit(FittingAlgo::Hill, fieldX, fieldY, 5, FitOptions());
+  if (good) {
+    double error = 0.0;
+    for (int i = 0; i < 5; ++i) {
+      const double prediction = field.forward(fieldX[i]);
+      check(std::isfinite(prediction), "field Hill predictions finite");
+      error += (prediction - fieldY[i]) * (prediction - fieldY[i]);
+    }
+    check(error < 3000.0, "field Hill improves residual sum of squares");
+  } else check(!field.ready(), "failed Hill does not publish coefficients");
+
+  const double duplicateX[] = {1, 1, 1, 1, 1};
+  check(!field.fit(FittingAlgo::Hill, duplicateX, fieldY, 5, FitOptions()),
+        "Hill rejects duplicate x values");
+  const double negativeX[] = {-1, 1, 2, 3, 4};
+  check(!field.fit(FittingAlgo::Hill, negativeX, fieldY, 5, FitOptions()),
+        "Hill rejects negative x values");
+
+  // A physically meaningful Hill with a flat blank and a different slope.
+  const double simpleX[] = {0, 1, 2, 4, 8, 16, 32, 64};
+  double simpleY[8];
+  for (int i = 0; i < 8; ++i) {
+    const double v = std::sqrt(simpleX[i]);
+    simpleY[i] = simpleX[i] == 0 ? 0.0 : 200.0*v / (4.0 + v);
+  }
+  CalibEngine shallow;
+  check(shallow.fit(FittingAlgo::Hill, simpleX, simpleY, 8, FitOptions()),
+        "Hill supports exponent below one");
+  if (shallow.ready())
+    check(std::fabs(shallow.forward(16.0) - 100.0) < .5,
+          "Hill shallow exponent forward");
+}
+
 void failedFitsKeepTheCalibration() {
   const double x[] = {1, 2, 3, 4, 5};
   const double y[] = {3, 5, 7, 9, 11};
@@ -150,6 +228,7 @@ void failedFitsKeepTheCalibration() {
 int main() {
   solversWork();
   everyModelFitsWithoutHeap();
+  hillNativeRegression();
   failedFitsKeepTheCalibration();
   std::printf("sizeof(CalibEngine)=%u\n", unsigned(sizeof(CalibEngine)));
   if (!failures) std::printf("PASS\n");

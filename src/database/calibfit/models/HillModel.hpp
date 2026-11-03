@@ -6,7 +6,7 @@
 #include <limits>
 
 #include "../iface/ICalibModel.hpp"
-#include "../solvers/Dense.hpp"
+#include "../solvers/TrustRegionLM.hpp"
 
 namespace calibfit {
 
@@ -17,10 +17,14 @@ public:
 
   std::size_t min_points(const FitOptions &) const override { return 3; }
 
+
   bool fit(const double *x, const double *y, std::size_t n, const FitOptions &,
            Coefficients &out) const override {
-    double xmin = DBL_MAX, xmax = -DBL_MAX, ymax = -DBL_MAX;
+    if (!x || !y || n < 3 || n > Limits::max_points) return false;
+    double xmin = DBL_MAX, xmax = 0.0, ymax = 0.0;
     for (std::size_t i = 0; i < n; ++i) {
+      if (!std::isfinite(x[i]) || !std::isfinite(y[i]) || x[i] < 0.0)
+        return false;
       if (x[i] > 0.0) {
         xmin = std::min(xmin, x[i]);
         xmax = std::max(xmax, x[i]);
@@ -28,115 +32,57 @@ public:
       ymax = std::max(ymax, y[i]);
     }
     if (!(xmin < xmax) || !(ymax > 0.0)) return false;
+    const double logXscale = 0.5 * (std::log(xmin) + std::log(xmax));
+    const HillResidual function = {x, y, n, ymax, logXscale};
+    // Multi-start minimizes dependence on the initial asymptote estimate.
+    const double seeds[4][3] = {
+        {std::log(1.5), 0.0, 0.0},
+        {std::log(3.0), std::log(2.0), std::log(xmax) - logXscale},
+        {std::log(1.1), std::log(0.7), std::log(xmin) - logXscale},
+        {std::log(1.5), std::log(3.0), 0.0}
+    };
+    double best[3] = {};
+    double bestCost = std::numeric_limits<double>::infinity();
+    bool solved = false;
+    for (int start = 0; start < 4; ++start) {
+      double parameters[3] = {seeds[start][0], seeds[start][1],
+                              seeds[start][2]};
+      const solvers::Lm3Result result =
+          solvers::levenberg_marquardt_qr3(function, parameters, n);
+      if (result.status != solvers::Lm3Status::Converged ||
+          !std::isfinite(result.cost))
+        continue;
+      const double a = ymax * std::exp(parameters[0]);
+      const double b = std::exp(parameters[1]);
+      const double c = std::exp(logXscale + parameters[2]);
+      const float fa = static_cast<float>(a);
+      const float fb = static_cast<float>(b);
+      const float fc = static_cast<float>(c);
+      if (!(fa > 0.0f && fb > 0.0f && fc > 0.0f) ||
+          !std::isfinite(fa) || !std::isfinite(fb) || !std::isfinite(fc))
+        continue;
 
-    double a = std::max(ymax, 1e-6);
-    double b = 1.0;
-    double c = std::sqrt(xmin * xmax);
-    if (!(c > 0.0)) c = 1.0;
-
-    double lambda = 1e-3;
-    const int kMaxIter = 50;
-    const double kTolRel = 1e-10;
-    const double kTolAbs = 1e-12;
-
-    const auto sse_of = [&](double aa, double bb, double cc) -> double {
       double sse = 0.0;
       for (std::size_t i = 0; i < n; ++i) {
-        const double fi = curve(aa, bb, cc, x[i]);
-        if (!std::isfinite(fi)) return std::numeric_limits<double>::infinity();
-        const double ri = y[i] - fi;
-        sse += ri * ri;
-      }
-      return sse;
-    };
-
-    double sse = sse_of(a, b, c);
-    if (!std::isfinite(sse)) return false;
-    bool converged = sse < 1e-24;
-
-    for (int it = 0; it < kMaxIter && !converged; ++it) {
-      double H[3][3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}};  // J^T J
-      double g[3] = {0, 0, 0};                             // J^T r
-
-      for (std::size_t i = 0; i < n; ++i) {
-        const double xi = x[i], yi = y[i];
-        if (!(xi > 0.0)) continue;
-
-        double t = b * (std::log(c) - std::log(xi));
-        t = clamp_value(t, -50.0, 50.0);
-        const double et = std::exp(t);
-        const double s = 1.0 / (1.0 + et);
-        const double f = a * s;
-        const double r = yi - f;
-
-        // ds/dt = -s(1-s)
-        const double s1 = s * (1.0 - s);
-        const double dfdA = s;
-        const double dfdB = a * (-s1) * (std::log(c) - std::log(xi));
-        const double dfdC = a * (-s1) * (b / c);
-
-        const double J[3] = {dfdA, dfdB, dfdC};
-        for (int r1 = 0; r1 < 3; ++r1) {
-          g[r1] += J[r1] * r;
-          for (int c1 = 0; c1 < 3; ++c1) H[r1][c1] += J[r1] * J[c1];
-        }
-      }
-
-      H[0][0] += lambda;
-      H[1][1] += lambda;
-      H[2][2] += lambda;
-
-      double dp[3];
-      if (!solvers::gauss_jordan<3>(H, g, dp)) break;
-
-      // Backtrack until the parameters stay positive and the SSE drops.
-      double step = 1.0;
-      bool accepted = false;
-      double a_new = a, b_new = b, c_new = c, sse_new = sse;
-      for (int ls = 0; ls < 10; ++ls) {
-        a_new = a + step * dp[0];
-        b_new = b + step * dp[1];
-        c_new = c + step * dp[2];
-        if (a_new <= 0.0 || b_new <= 0.0 || c_new <= 0.0) {
-          step *= 0.5;
-          continue;
-        }
-        sse_new = sse_of(a_new, b_new, c_new);
-        if (std::isfinite(sse_new) && sse_new < sse) {
-          accepted = true;
+        const double prediction = curve(a, b, c, x[i]);
+        if (!std::isfinite(prediction)) {
+          sse = std::numeric_limits<double>::infinity();
           break;
         }
-        step *= 0.5;
+        const double scaledResidual = (prediction - y[i]) / ymax;
+        sse += scaledResidual * scaledResidual;
       }
-
-      if (!accepted) {
-        lambda *= 10.0;
-        if (lambda > 1e12) break;
-        continue;
+      if (sse < bestCost) {
+        bestCost = sse;
+        best[0] = a;
+        best[1] = b;
+        best[2] = c;
+        solved = true;
       }
-
-      const double da = std::fabs(a_new - a);
-      const double db = std::fabs(b_new - b);
-      const double dc = std::fabs(c_new - c);
-      a = a_new;
-      b = b_new;
-      c = c_new;
-      sse = sse_new;
-      lambda = std::max(1e-12, lambda * 0.3);
-
-      if (sse < 1e-24 || (da <= kTolAbs && db <= kTolAbs && dc <= kTolAbs) ||
-          (da <= kTolRel * std::max(1.0, std::fabs(a)) &&
-           db <= kTolRel * std::max(1.0, std::fabs(b)) &&
-           dc <= kTolRel * std::max(1.0, std::fabs(c)))) {
-        converged = true;
-        break;
-      }
+      if (bestCost < 1e-24) break;
     }
-
-    if (!converged || !(a > 0.0 && b > 0.0 && c > 0.0) || !std::isfinite(sse))
-      return false;
-    const double scalars[] = {a, b, c};
-    set_scalars(out, scalars, 3);
+    if (!solved) return false;
+    set_scalars(out, best, 3);
     return true;
   }
 
@@ -165,9 +111,57 @@ public:
     return std::isfinite(x) ? x : std::numeric_limits<double>::quiet_NaN();
   }
 
-  bool valid(const Coefficients &c) const override { return scalars_valid(c, 3); }
+  bool valid(const Coefficients &c) const override {
+    return scalars_valid(c, 3) && c.scalars[0] > 0.0f &&
+           c.scalars[1] > 0.0f && c.scalars[2] > 0.0f;
+  }
+
 
 private:
+  struct HillResidual {
+    const double *x;
+    const double *y;
+    std::size_t n;
+    double yscale;
+    double logXscale;
+
+    // Parameters are log(a/yscale), log(b), log(c/xscale). Reject extreme
+    // trials instead of silently clamping parameters and corrupting Jacobians.
+    bool operator()(const double p[3], double *residual,
+                    double (*jac)[3]) const {
+      if (!residual || !std::isfinite(p[0]) || !std::isfinite(p[1]) ||
+          !std::isfinite(p[2]) ||
+          std::fabs(p[0]) > 25.0 || std::fabs(p[1]) > 7.0 ||
+          std::fabs(p[2]) > 25.0)
+        return false;
+      const double ratioA = std::exp(p[0]);
+      const double b = std::exp(p[1]);
+      const double logC = logXscale + p[2];
+      for (std::size_t i = 0; i < n; ++i) {
+        if (x[i] == 0.0) {
+          residual[i] = -y[i] / yscale;
+          if (jac) for (int j = 0; j < 3; ++j) jac[i][j] = 0.0;
+          continue;
+        }
+        const double raw = b * (logC - std::log(x[i]));
+        const double clipped = clamp_value(raw, -50.0, 50.0);
+        const double sigmoid = 1.0 / (1.0 + std::exp(clipped));
+        const double predicted = ratioA * sigmoid;
+        residual[i] = predicted - y[i] / yscale;
+        if (jac) {
+          const double derivative =
+              raw > -50.0 && raw < 50.0
+                  ? ratioA * sigmoid * (1.0 - sigmoid) : 0.0;
+          jac[i][0] = predicted;
+          jac[i][1] = -derivative * raw;
+          jac[i][2] = -derivative * b;
+        }
+        if (!std::isfinite(residual[i])) return false;
+      }
+      return true;
+    }
+  };
+
   static double curve(double a, double b, double c, double x) {
     if (!(x >= 0.0) || !(a > 0.0) || !(b > 0.0) || !(c > 0.0))
       return std::numeric_limits<double>::quiet_NaN();

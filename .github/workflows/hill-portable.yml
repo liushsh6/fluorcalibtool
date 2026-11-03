@@ -1,0 +1,17 @@
+name: Hill native QR-LM portable regression
+on:
+  push:
+    paths:
+      - "src/database/calibfit/**"
+      - "tests/portable/**"
+      - "tools/check-hill.sh"
+      - ".github/workflows/hill-portable.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hill-portable:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/check-hill.sh

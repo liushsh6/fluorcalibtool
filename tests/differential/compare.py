@@ -92,6 +92,11 @@ def exp5p_bisection_step(row, field, key, old, new):
     return abs(old - new) <= (narrowed(row["high"]) - narrowed(row["low"])) / 2**31
 
 
+def hill_qr_lm(row, field, key, old, new):
+    # Deliberate Hill optimizer replacement; other algorithms remain unchanged.
+    return row["algo"] == 5
+
+
 def sorted_rows(row, field, key, old, new):
     return row["algo"] in (LOGIST4P, LOGIST5P) and row["case"].startswith("rev-")
 
@@ -111,6 +116,7 @@ RULES = {
     "exp-power-nonpositive": exp_power_nonpositive,
     "exp5p-bisection-step": exp5p_bisection_step,
     "sorted-rows": sorted_rows,
+    "hill-qr-lm": hill_qr_lm,
     "l4p-labels": l4p_labels,
 }
 

@@ -2,6 +2,13 @@ name: Calibration firmware checks
 
 # Pull requests are reviewed without automatic CI; run this workflow manually when needed.
 on:
+  push:
+    paths:
+      - "src/database/calibfit/**"
+      - "tests/portable/**"
+      - "tests/nanopb/**"
+      - "tools/verify-calibfit.sh"
+      - ".github/workflows/calibfit-mcu.yml"
   workflow_dispatch:
 
 permissions:
