@@ -29,7 +29,6 @@ message SubItem {
     uint32 p3             = 6;    /** P3映射关系 **/
     uint32 formulaType    = 7;    /** 幅值计算公式 **/
 
-    repeated Range ranges = 20;  /** 范围标准 1...6 **/
 }
 
 

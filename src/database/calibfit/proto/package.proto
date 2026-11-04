@@ -1,12 +1,19 @@
 syntax = "proto3";
 package fluor;
-
-
 import "item.proto";
 import "fitting.proto";
 
-
+// One runtime link per sub-item x sample combination.
+// 0-based indices point into Item arrays and Fitting array.
+message CalibrationBinding {
+  uint32 subItemIndex = 1;
+  uint32 sampTypeIndex = 2;
+  uint32 fittingIndex = 3;
+  float dilutionFactor = 4;
+  repeated Range ranges = 5;
+}
 message ItemPackage {
-  Item item               = 1;
+  Item item = 1;
   repeated Fitting fittings = 2;
+  repeated CalibrationBinding bindings = 3;
 }

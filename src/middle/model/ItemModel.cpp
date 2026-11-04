@@ -115,15 +115,15 @@ bool ItemModel::pushBack(const ItemPtr &item, QVector<FittingPtr> fittings,
                          QString *errorMessage) {
   if (errorMessage)
     errorMessage->clear();
-  if (item.isNull() && fittings.isEmpty())
+  if (item.isNull())
     return false;
+  item->m_fittingPtrVect = fittings;
+  for (const auto &fit : fittings)
+    if (fit) fit->m_itemPtr = item;
 
   qx::QxSession session;
   session += qx::dao::save_with_relation_recursive(
       item, qx::dao::save_mode::e_check_insert_or_update, session.database());
-  session += qx::dao::save_with_relation_recursive(
-      fittings, qx::dao::save_mode::e_check_insert_or_update, session.database());
-
   if (!session.isValid() || !session.commit()) {
     const QString message = session.lastError().text();
     if (errorMessage)

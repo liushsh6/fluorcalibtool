@@ -41,6 +41,7 @@ set_source_files_properties(${PROJECT_SOURCE_DIR}/src/public/utils/base45/base45
 set(SRCS
     database/base/APo.cpp
     database/po/FittingPo.cpp
+    database/po/CalibrationBindingPo.cpp
     database/po/ItemPo.cpp
     database/po/PeakPo.cpp
     database/po/RangePo.cpp
@@ -83,6 +84,7 @@ set(SRCS
     public/widgets/NetWorkEdit.cpp
     public/widgets/FormulaCfgWgt.cpp
     public/widgets/ToggleButton.cpp
+    widgets/dialog/BindingMatrixDlg.cpp
     widgets/dialog/ClientOnlineDlg.cpp
     widgets/dialog/LoginDlg.cpp
     widgets/dialog/NewItemDlg.cpp
@@ -109,6 +111,7 @@ set(HDRS
     database/base/export.h
     database/base/precompiled.h
     database/po/FittingPo.h
+    database/po/CalibrationBindingPo.h
     database/po/ItemPo.h
     database/po/PeakPo.h
     database/po/PoCleanup.h
@@ -190,6 +193,7 @@ set(HDRS
     public/widgets/FormulaCfgWgt.h
     public/widgets/ToggleButton.h
     public/widgets/RoundedItemDelegate.hpp
+    widgets/dialog/BindingMatrixDlg.hpp
     widgets/dialog/ClientOnlineDlg.h
     widgets/dialog/LoginDlg.h
     widgets/dialog/NewItemDlg.h
