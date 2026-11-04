@@ -146,6 +146,12 @@ target_link_libraries(PeakPageTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
 add_test(NAME PeakPageTest COMMAND PeakPageTest)
 set_tests_properties(PeakPageTest PROPERTIES TIMEOUT 45)
 
+add_executable(SharedCalibrationTest SharedCalibrationTest.cpp)
+set_target_properties(SharedCalibrationTest PROPERTIES AUTOMOC ON)
+target_compile_features(SharedCalibrationTest PRIVATE cxx_std_17)
+target_link_libraries(SharedCalibrationTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
+add_test(NAME SharedCalibrationTest COMMAND SharedCalibrationTest)
+
 add_executable(NormalRangeTest NormalRangeTest.cpp)
 set_target_properties(NormalRangeTest PROPERTIES AUTOMOC ON)
 target_compile_features(NormalRangeTest PRIVATE cxx_std_17)
