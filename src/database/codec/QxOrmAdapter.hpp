@@ -99,7 +99,7 @@ private:
       sub_msg->set_p3(static_cast<int32_t>(subPtr->m_p3));
       sub_msg->set_formulatype(static_cast<int32_t>(subPtr->m_formulaType));
 
-      // SubItem reference ranges are PC-side templates. Runtime ranges live in each binding.
+      // Reference ranges belong to CalibrationBinding.
     }
   }
   static void fillPeaks(const PeakPtrVect &peaks, fluor::Item *item_msg) {
@@ -221,7 +221,8 @@ private:
       binding->m_subItemPtr = item->m_subItemPtrVect.at(subIdx);
       binding->m_sampTypePtr = item->m_sampTypePtrVect.at(sampleIdx);
       binding->m_fittingPtr = fits.at(fitIdx);
-      binding->m_dilutionFactor = entry.dilutionfactor();
+      binding->m_dilutionFactor = entry.dilutionfactor() == 0.0f
+          ? 1.0 : entry.dilutionfactor();
       for (const auto &src : entry.ranges()) {
         auto range = QSharedPointer<RangePo>::create();
         range->m_id = -1;
@@ -255,21 +256,6 @@ private:
     return true;
   }
 
-  static void hydrateRanges(const fluor::SubItem &sub_msg,
-                            const SubItemPtr &sub) {
-    sub->m_rangePtrVect.clear();
-    sub->m_rangePtrVect.reserve(sub_msg.ranges_size());
-    for (const auto &range_msg : sub_msg.ranges()) {
-      auto range = QSharedPointer<RangePo>::create();
-      range->m_id = -1;
-      range->m_minValue = range_msg.minvalue();
-      range->m_maxValue = range_msg.maxvalue();
-      range->m_label = toQString(range_msg.label());
-      range->m_isNormal = range_msg.isnormal();
-      range->m_subItemPtr = sub;
-      sub->m_rangePtrVect.append(range);
-    }
-  }
   static SubItemPtr makeSubItem(const ItemPtr &owner,
                                 const fluor::SubItem &sub_msg) {
     auto sub = QSharedPointer<SubItemPo>::create();
@@ -283,7 +269,6 @@ private:
     sub->m_p3 = static_cast<PeakType>(sub_msg.p3());
     sub->m_formulaType = static_cast<FormulaType>(sub_msg.formulatype());
     sub->m_itemPtr = owner;
-    hydrateRanges(sub_msg, sub);
     return sub;
   }
   static void hydrateSubItems(const ItemPtr &item,
@@ -371,7 +356,8 @@ private:
       payload->set_samptypeindex(static_cast<uint32_t>(
           sampTypeIndex(item, binding->m_sampTypePtr)));
       payload->set_fittingindex(static_cast<uint32_t>(index));
-      payload->set_dilutionfactor(static_cast<float>(binding->m_dilutionFactor));
+      if (binding->m_dilutionFactor != 1.0)
+        payload->set_dilutionfactor(static_cast<float>(binding->m_dilutionFactor));
       fillRanges(binding->m_rangePtrVect, payload);
     }
     return true;

@@ -9,7 +9,8 @@
 class SubItemPo;
 class SampTypePo;
 class FittingPo;
-class CalibrationBindingPo;class PeakPo;
+class CalibrationBindingPo;
+class PeakPo;
 
 typedef QSharedPointer<SubItemPo> SubItemPtr;
 typedef QVector<SubItemPtr> SubItemPtrVect;

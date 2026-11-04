@@ -191,12 +191,12 @@ void MainWindow::createDb() {
                   "BEGIN "
                   "  DELETE FROM t_sub_item WHERE item_id = OLD.id; "
                   "  DELETE FROM t_samp_type WHERE item_id = OLD.id; "
-                   "  DELETE FROM d_peak WHERE item_id = OLD.id; "
+                  "  DELETE FROM d_peak WHERE item_id = OLD.id; "
                   "END")) {
     qCritical() << "create trg_item_delete fail:" << query.lastError().text();
   }
 
-  // 2) 创建 trg_sub_item_delete ⇒ 连锁删除 t_range d_fitting
+  // 2) Delete child ranges and bindings for removed sub-items.
   if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_sub_item_delete "
                   "AFTER DELETE ON t_sub_item "
                   "FOR EACH ROW "
@@ -208,15 +208,14 @@ void MainWindow::createDb() {
                 << query.lastError().text();
   }
 
-  // 3) 创建 trg_samp_type_delete ⇒ 连锁删除 d_fitting
+  // 3) Delete bindings when removing a sample type.
   if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_samp_type_delete "
                   "AFTER DELETE ON t_samp_type "
                   "FOR EACH ROW "
                   "BEGIN "
                   "  DELETE FROM d_calibration_binding WHERE samp_type_id = OLD.id; "
-                  "END;")) // 记得加分号
-  {
-    qCritical() << "create trg_samp_type_delete fail:"
+                  "END;")) {
+    qCritical() << "create trg_samp_type_delete failed:"
                 << query.lastError().text();
   }
 
@@ -240,10 +239,10 @@ void MainWindow::createDb() {
                   "AFTER DELETE ON d_fitting "
                   "FOR EACH ROW "
                   "BEGIN "
-                   "  DELETE FROM d_fitt_point WHERE fitting_id = OLD.id; "
-                  "END;")) // 记得加分号
-  {
-    qCritical() << "create trg_fitting_delete fail:"
+                  "  DELETE FROM d_calibration_binding WHERE fitting_id = OLD.id; "
+                  "  DELETE FROM d_fitt_point WHERE fitting_id = OLD.id; "
+                  "END;")) {
+    qCritical() << "create trg_fitting_delete failed:"
                 << query.lastError().text();
   }
 }

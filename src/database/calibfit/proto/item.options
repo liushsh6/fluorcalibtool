@@ -10,5 +10,4 @@ fluor.Item.peaks        max_count:6
 fluor.Item.subItems     max_count:5
 fluor.Item.sampTypes    max_count:6
 
-fluor.SubItem.ranges    max_count:6
 
