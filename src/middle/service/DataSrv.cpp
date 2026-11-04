@@ -11,6 +11,7 @@
 #include "database/po/CalibrationBindingPo.h"
 #include "database/po/FittPointPo.h"
 #include "database/po/RangePo.h"
+#include "database/po/RangeProfilePo.h"
 #include "database/po/RawDataPo.h"
 #include "database/po/SampTypePo.h"
 
@@ -67,6 +68,12 @@ void attachProfilesAndBindings(const ItemPtr &item,
       if (point) point->m_fittingPtr = fit;
     cache.insert(QString::number(i), fit);
   }
+  for (const auto &profile : item->m_rangeProfilePtrVect) {
+    if (!profile) continue;
+    profile->m_itemPtr = item;
+    for (const auto &range : profile->m_rangePtrVect)
+      if (range) range->m_rangeProfilePtr = profile;
+  }
   for (const auto &binding : item->m_bindingPtrVect) {
     if (!binding) continue;
     binding->m_itemPtr = item;
@@ -82,8 +89,10 @@ void attachProfilesAndBindings(const ItemPtr &item,
       auto fit = byId(item->m_fittingPtrVect, binding->m_fittingPtr->m_id);
       if (fit) binding->m_fittingPtr = fit;
     }
-    for (const auto &range : binding->m_rangePtrVect)
-      if (range) range->m_bindingPtr = binding;
+    if (binding->m_rangeProfilePtr) {
+      auto profile = byId(item->m_rangeProfilePtrVect, binding->m_rangeProfilePtr->m_id);
+      if (profile) binding->m_rangeProfilePtr = profile;
+    }
   }
 }
 } // namespace
@@ -101,12 +110,9 @@ void DataSrv::setSelectRow(int row) {
 ItemPtr DataSrv::itemPtr() {
   if (!m_itemPtr || m_itemLoaded) return m_itemPtr;
   qx::QxSession session;
-  for (auto &sub : m_itemPtr->m_subItemPtrVect)
-    if (sub && sub->m_rangePtrVect.isEmpty())
-      session += qx::dao::fetch_by_id_with_all_relation(sub);
-  for (auto &binding : m_itemPtr->m_bindingPtrVect)
-    if (binding && binding->m_rangePtrVect.isEmpty())
-      session += qx::dao::fetch_by_id_with_all_relation(binding);
+  for (auto &profile : m_itemPtr->m_rangeProfilePtrVect)
+    if (profile)
+      session += qx::dao::fetch_by_id_with_all_relation(profile);
   if (session.isValid()) session.commit();
   else {
     LOG_WARN << "Fetch item relations failed:" << session.lastError().text();
@@ -125,10 +131,8 @@ void DataSrv::resetItemPtr() {
   qx::QxSession session;
   session += qx::dao::fetch_by_id_with_all_relation(loaded);
   if (session.isValid()) {
-    for (auto &sub : loaded->m_subItemPtrVect)
-      session += qx::dao::fetch_by_id_with_all_relation(sub);
-    for (auto &binding : loaded->m_bindingPtrVect)
-      session += qx::dao::fetch_by_id_with_all_relation(binding);
+    for (auto &profile : loaded->m_rangeProfilePtrVect)
+      if (profile) session += qx::dao::fetch_by_id_with_all_relation(profile);
   }
   if (!session.isValid()) {
     LOG_WARN << "Reset item failed:" << session.lastError().text();

@@ -3,7 +3,6 @@
 #include <QxOrm_Impl.h>
 
 #include "../base/precompiled.h"
-#include "RangePo.h"
 
 QX_REGISTER_CPP_PO(SubItemPo)
 QX_PERSISTABLE_CPP(SubItemPo)
@@ -26,7 +25,6 @@ void register_class(QxClass<SubItemPo> &t) {
   t.data(&SubItemPo::m_formulaType, "formula_type");
 
   t.relationManyToOne(&SubItemPo::m_itemPtr, "item_id");
-  t.relationOneToMany(&SubItemPo::m_rangePtrVect, "list_range", "sub_item_id");
 }
 
 }  // namespace qx

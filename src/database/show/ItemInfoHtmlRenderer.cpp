@@ -1,5 +1,6 @@
 #include "database/show/ItemInfoHtmlRenderer.h"
 #include "database/po/CalibrationBindingPo.h"
+#include "database/po/RangeProfilePo.h"
 
 ItemInfoHtmlRenderer::HtmlOptions::HtmlOptions()
     : title(ItemInfoHtmlRenderer::tr("试剂配置信息")),
@@ -208,26 +209,7 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
     h += trrow(r);
     h += "</table>\n";
 
-    if (!sitPtr->m_rangePtrVect.isEmpty()) {
-      h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
-               .arg(pad(opt.tableCellPadding));
-      h += "<tr><th width=\"10%\">" + esc(tr("区间")) +
-           "</th><th width=\"20%\">" + esc(tr("最小值")) +
-           "</th><th width=\"20%\">" + esc(tr("最大值")) +
-           "</th><th width=\"30%\">" + esc(tr("标签")) +
-           "</th><th width=\"20%\">" + esc(tr("正常范围")) + "</th></tr>\n";
-
-      for (int j = 0; j < sitPtr->m_rangePtrVect.size(); j++) {
-        const auto &rgPtr = sitPtr->m_rangePtrVect[j];
-        h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td>")
-                       .arg(QString::number(j + 1), num(rgPtr->m_minValue, 6),
-                            num(rgPtr->m_maxValue, 6), esc(rgPtr->m_label),
-                            esc(rgPtr->m_isNormal ? tr("是") : tr("否"))));
-      }
-      h += "</table>\n<br/>\n";
-    } else {
-      h += "<br/>\n";
-    }
+    h += "<br/>\n";
   }
 
   // 六、独立拟合曲线库（每条曲线只存储一份系数）
@@ -311,67 +293,76 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
     }
   }
 
-  // 七、项目 × 样本类型的绑定矩阵及独立参考范围
+  // 七、共享参考范围配置库。
+  if (!itPtr->m_rangeProfilePtrVect.isEmpty()) {
+    h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
+             .arg(pad(opt.tableCellPadding));
+    h += trrow(QString("<td colspan=\"4\" bgcolor=\"%1\" style=\"color:%2;\">"
+                       "<b>%3</b></td>")
+                   .arg(opt.sectionBg, opt.sectionTextColor,
+                        esc(tr("七、参考范围配置库"))));
+    h += "<tr><th>" + esc(tr("配置名称")) + "</th><th>" +
+         esc(tr("最小值")) + "</th><th>" +
+         esc(tr("最大值")) + "</th><th>" +
+         esc(tr("标签 / 正常范围")) + "</th></tr>\n";
+    for (const auto &profile : itPtr->m_rangeProfilePtrVect) {
+      if (!profile) continue;
+      for (const auto &range : profile->m_rangePtrVect) {
+        if (!range) continue;
+        h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
+                       .arg(esc(profile->m_name),
+                            num(range->m_minValue, 6),
+                            num(range->m_maxValue, 6),
+                            esc(range->m_label +
+                                (range->m_isNormal ? tr("（正常）") : QString()))));
+      }
+    }
+    h += "</table>\n<br/>\n";
+  }
+
+  // 八、绑定矩阵只引用曲线和参考范围配置，不复制范围。
   if (!itPtr->m_subItemPtrVect.isEmpty() &&
       !itPtr->m_sampTypePtrVect.isEmpty()) {
     h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
              .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td colspan=\"5\" bgcolor=\"%1\" "
-                       "style=\"color:%2;\"><b>%3</b></td>")
+    h += trrow(QString("<td colspan=\"5\" bgcolor=\"%1\" style=\"color:%2;\">"
+                       "<b>%3</b></td>")
                    .arg(opt.sectionBg, opt.sectionTextColor,
-                        esc(tr("七、项目 × 样本类型绑定矩阵"))));
+                        esc(tr("八、项目 × 样本类型绑定矩阵"))));
     h += "<tr><th>" + esc(tr("检测项目")) + "</th><th>" +
          esc(tr("样本类型")) + "</th><th>" +
          esc(tr("拟合曲线")) + "</th><th>" +
-         esc(tr("浓度倍率")) + "</th><th>" +
-         esc(tr("独立参考范围")) + "</th></tr>\n";
-
+         esc(tr("参考范围配置")) + "</th><th>" +
+         esc(tr("浓度倍率")) + "</th></tr>\n";
     const auto samePo = [](const auto &a, const auto &b) {
       return a && b &&
              (a == b || (a->m_id > 0 && b->m_id > 0 && a->m_id == b->m_id));
     };
     for (const auto &sub : itPtr->m_subItemPtrVect) {
-      if (!sub)
-        continue;
+      if (!sub) continue;
       for (const auto &sample : itPtr->m_sampTypePtrVect) {
-        if (!sample)
-          continue;
+        if (!sample) continue;
         CalibrationBindingPtr binding;
-        for (const auto &candidate : itPtr->m_bindingPtrVect) {
+        for (const auto &candidate : itPtr->m_bindingPtrVect)
           if (candidate && samePo(candidate->m_subItemPtr, sub) &&
               samePo(candidate->m_sampTypePtr, sample)) {
             binding = candidate;
             break;
           }
-        }
         const QString subName = esc(sub->m_name);
         const QString sampleName = esc(EnumMappings::toText(sample->m_sampType));
-        if (!binding || !binding->m_fittingPtr) {
+        if (!binding || !binding->m_fittingPtr ||
+            !binding->m_rangeProfilePtr) {
           h += trrow(QString("<td>%1</td><td>%2</td><td colspan=\"3\">%3</td>")
                          .arg(subName, sampleName, esc(tr("未绑定"))));
           continue;
         }
-        const QString curveName = binding->m_fittingPtr->m_name.isEmpty()
-                                      ? tr("未命名曲线")
-                                      : binding->m_fittingPtr->m_name;
-        QStringList ranges;
-        for (const auto &range : binding->m_rangePtrVect) {
-          if (!range)
-            continue;
-          const QString rangeText =
-              QString("%1 ~ %2 %3%4")
-                  .arg(num(range->m_minValue, 6),
-                       num(range->m_maxValue, 6),
-                       range->m_label,
-                       range->m_isNormal ? tr("（正常）") : QString());
-          ranges << esc(rangeText);
-        }
         h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td>"
                            "<td>%4</td><td>%5</td>")
-                       .arg(subName, sampleName, esc(curveName),
-                            num(binding->m_dilutionFactor, 6),
-                            ranges.isEmpty() ? QStringLiteral("-")
-                                             : ranges.join("<br/>")));
+                       .arg(subName, sampleName,
+                            esc(binding->m_fittingPtr->m_name),
+                            esc(binding->m_rangeProfilePtr->m_name),
+                            num(binding->m_dilutionFactor, 6)));
       }
     }
     h += "</table>\n<br/>\n";

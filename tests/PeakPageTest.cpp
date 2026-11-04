@@ -20,6 +20,7 @@
 #include <QtEndian>
 #include "database/codec/Package.hpp"
 #include "database/po/RangePo.h"
+#include "database/po/RangeProfilePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/FittPointPo.h"
 #include "database/po/CalibrationBindingPo.h"
@@ -69,7 +70,6 @@ class PeakPageTest : public QObject {
       peak->m_startPos = starts[i]; peak->m_endPos = ends[i]; peak->m_number = 21;
     }
     item->m_subItemPtrVect[0]->m_name = QStringLiteral("Joint");
-    item->m_subItemPtrVect[0]->m_rangePtrVect[0]->m_isNormal = true;
     // Simulate a saved legacy X1/X2 formula with an unused X4 parameter.
     item->m_subItemPtrVect[0]->m_p1 = PeakType::PT_C;
     item->m_subItemPtrVect[0]->m_p2 = PeakType::PT_T1;
@@ -171,16 +171,7 @@ class PeakPageTest : public QObject {
         binding->m_subItemPtr = sub;
         binding->m_sampTypePtr = sample;
         binding->m_fittingPtr = fit;
-        for (const auto &original : sub->m_rangePtrVect) {
-          auto range = QSharedPointer<RangePo>::create();
-          range->m_id = -1;
-          range->m_bindingPtr = binding;
-          range->m_minValue = original->m_minValue;
-          range->m_maxValue = original->m_maxValue;
-          range->m_label = original->m_label;
-          range->m_isNormal = original->m_isNormal;
-          binding->m_rangePtrVect.append(range);
-        }
+        binding->m_rangeProfilePtr = item->m_rangeProfilePtrVect.first();
         item->m_bindingPtrVect.append(binding);
       }
     }
@@ -212,65 +203,51 @@ private slots:
     QVERIFY(!qx::dao::create_table<SubItemPo>().isValid());
     QVERIFY(!qx::dao::create_table<SampTypePo>().isValid());
     QVERIFY(!qx::dao::create_table<PeakPo>().isValid());
+    QVERIFY(!qx::dao::create_table<RangeProfilePo>().isValid());
     QVERIFY(!qx::dao::create_table<RangePo>().isValid());
     QVERIFY(!qx::dao::create_table<FittingPo>().isValid());
     QVERIFY(!qx::dao::create_table<CalibrationBindingPo>().isValid());
     QVERIFY(!qx::dao::create_table<RawDataPo>().isValid());
     QVERIFY(!qx::dao::create_table<FittPointPo>().isValid());
   }
-  void newProjectsDefaultToFirstNormalRange() {
+  void newProjectsStartWithReusableRangeProfile() {
     for (int count : {1, 5}) {
       NewItemDlg creator;
       auto item = creator.getData(count);
       QCOMPARE(item->m_subItemPtrVect.size(), count);
-      for (const auto &sub : item->m_subItemPtrVect) {
-        QCOMPARE(sub->m_rangePtrVect.size(), 6);
-        int normalCount = 0;
-        for (int i = 0; i < sub->m_rangePtrVect.size(); ++i) {
-          const bool normal = sub->m_rangePtrVect[i]->m_isNormal;
-          QCOMPARE(normal, i == 0);
-          normalCount += normal ? 1 : 0;
-        }
-        QCOMPARE(normalCount, 1);
-      }
+      QCOMPARE(item->m_rangeProfilePtrVect.size(), 1);
+      const auto rangeProfile = item->m_rangeProfilePtrVect.first();
+      QCOMPARE(rangeProfile->m_rangePtrVect.size(), 6);
+      QVERIFY(rangeProfile->m_rangePtrVect.first()->m_isNormal);
       item_io::QtPackage codec;
       item_io::ProtoMessage proto;
-      QVERIFY(!codec.toProto(item, {}, proto)); // no bindings until a curve is assigned
-      const auto profiles = prepareCodecProfiles(item);
-      QCOMPARE(profiles.size(), 1);
-      QVERIFY(codec.toProto(item, profiles, proto));
+      QVERIFY(!codec.toProto(item, {}, proto));
+      const auto curves = prepareCodecProfiles(item);
+      QVERIFY(codec.toProto(item, curves, proto));
       QCOMPARE(proto.item().subitems_size(), count);
-      for (int i = 0; i < count; ++i) {
-        QVERIFY(proto.bindings(i).ranges(0).isnormal());
-        for (int j = 1; j < 6; ++j)
-          QVERIFY(!proto.bindings(i).ranges(j).isnormal());
-      }
+      QCOMPARE(proto.rangeprofiles_size(), 1);
+      QCOMPARE(proto.rangeprofiles(0).ranges_size(), 6);
+      for (int i = 0; i < count; ++i)
+        QCOMPARE(proto.bindings(i).rangeprofileindex(), 0u);
     }
   }
-  void addedSubItemsDefaultToFirstNormalRangeAndKeepManualSelection() {
+
+  void addingProjectsDoesNotDuplicateReferenceRangeProfiles() {
     auto item = fixture(2); QVERIFY(item);
     ItemPageWgt page; bindPage(page); page.onEnter(EItem);
-    auto *subCount = page.findChild<QComboBox *>("cbbSubItemSize"); QVERIFY(subCount);
+    auto *subCount = page.findChild<QComboBox *>("cbbSubItemSize");
+    QVERIFY(subCount);
+    const int before = item->m_rangeProfilePtrVect.size();
+    QCOMPARE(before, 1);
     subCount->setCurrentIndex(4);
     QCOMPARE(item->m_subItemPtrVect.size(), 5);
-    for (const auto &sub : item->m_subItemPtrVect) {
-      QCOMPARE(sub->m_rangePtrVect.size(), 6);
-      QVERIFY(sub->m_rangePtrVect[0]->m_isNormal);
-      for (int i = 1; i < sub->m_rangePtrVect.size(); ++i)
-        QVERIFY(!sub->m_rangePtrVect[i]->m_isNormal);
-    }
-    auto *tabs = page.findChild<QTabWidget *>("tabWidget"); QVERIFY(tabs);
-    auto *rangeTable = tabs->widget(4)->findChild<QTableView *>("tableVRange");
-    QVERIFY(rangeTable);
-    QVERIFY(rangeTable->model()->setData(
-        rangeTable->model()->index(2, 3), Qt::Checked, Qt::CheckStateRole));
-    QVERIFY(item->m_subItemPtrVect[4]->m_rangePtrVect[2]->m_isNormal);
-    QVERIFY(!item->m_subItemPtrVect[4]->m_rangePtrVect[0]->m_isNormal);
+    QCOMPARE(item->m_rangeProfilePtrVect.size(), before);
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget");
+    QVERIFY(tabs);
+    QVERIFY(!tabs->widget(4)->findChild<QTableView *>("tableVRange"));
     subCount->setCurrentIndex(3);
     subCount->setCurrentIndex(4);
-    QCOMPARE(item->m_subItemPtrVect.size(), 5);
-    QVERIFY(item->m_subItemPtrVect[4]->m_rangePtrVect[2]->m_isNormal);
-    QVERIFY(!item->m_subItemPtrVect[4]->m_rangePtrVect[0]->m_isNormal);
+    QCOMPARE(item->m_rangeProfilePtrVect.size(), before);
   }
   void loadedRowsFollowPeakIds() {
     auto item = fixture(2); QVERIFY(item);
@@ -520,7 +497,6 @@ private slots:
       QCOMPARE(int(sub->m_p2), config.m_formulaP2Vect[i]);
       QCOMPARE(int(sub->m_p3), config.m_formulaP3Vect[i]);
       QCOMPARE(sub->m_name, QString("Item%1").arg(i + 1));
-      QCOMPARE(sub->m_rangePtrVect.size(), 6);
       QVERIFY(sub->m_id > 0);
       QCOMPARE(sub->m_itemPtr->m_id, item->m_id);
     }
@@ -879,8 +855,6 @@ private slots:
     formula->findChild<QComboBox *>("cbbP1")->setCurrentIndex(5);
     formula->findChild<QComboBox *>("cbbP2")->setCurrentIndex(0);
     QCOMPARE(int(item->m_subItemPtrVect[4]->m_p1), int(PeakType::PT_T5));
-    for (int i = 1; i < 5; ++i)
-      item->m_subItemPtrVect[i]->m_rangePtrVect[0]->m_isNormal = true;
     item_io::QtPackage codec;
     QByteArray qr, card;
     const auto profiles = prepareCodecProfiles(item);
@@ -922,8 +896,6 @@ private slots:
     formula->findChild<QComboBox *>("cbbP1")->setCurrentIndex(4);
     formula->findChild<QComboBox *>("cbbP2")->setCurrentIndex(0);
     QCOMPARE(int(item->m_subItemPtrVect[3]->m_p1), 4);
-    for (int i = 1; i < item->m_subItemPtrVect.size(); ++i)
-      item->m_subItemPtrVect[i]->m_rangePtrVect[0]->m_isNormal = true;
     item_io::QtPackage codec;
     QByteArray qr;
     const auto profiles = prepareCodecProfiles(item);

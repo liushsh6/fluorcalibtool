@@ -15,7 +15,7 @@ public:
   SubItemPtr m_subItemPtr;
   SampTypePtr m_sampTypePtr;
   FittingPtr m_fittingPtr;
-  RangePtrVect m_rangePtrVect;
+  RangeProfilePtr m_rangeProfilePtr;
 };
 
 QX_REGISTER_HPP_PO(CalibrationBindingPo, APo, 0)

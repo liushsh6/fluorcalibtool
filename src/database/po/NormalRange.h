@@ -3,7 +3,7 @@
 
 #include "RangePo.h"
 
-// Rules are scoped to one sub-item's reference ranges.
+// One normal range is required within each reusable reference range profile.
 namespace normal_range {
 
 inline int count(const RangePtrVect &ranges) {

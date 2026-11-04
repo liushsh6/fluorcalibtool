@@ -6,15 +6,6 @@
 #include "../base/APo.h"
 #include "ItemPo.h"
 
-class RangePo;
-class FittingPo;
-
-typedef QSharedPointer<RangePo> RangePtr;
-typedef QVector<RangePtr> RangePtrVect;
-
-typedef QSharedPointer<FittingPo> FittingPtr;
-typedef QVector<FittingPtr> FittingPtrVect;
-
 class APP_DLL_EXPORT SubItemPo : public APo {
   QX_PERSISTABLE_HPP(SubItemPo)
 
@@ -33,7 +24,6 @@ public:
   FormulaType m_formulaType = FormulaType::P1OverP2; /** 幅值计算公式 **/
 
   ItemPtr m_itemPtr;           /** 所属项目组 **/
-  RangePtrVect m_rangePtrVect; /** 范围标准 1->n **/
 };
 
 QX_REGISTER_HPP_PO(SubItemPo, APo, 0)

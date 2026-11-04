@@ -2,6 +2,7 @@
 #include "FittingPo.h"
 #include "SubItemPo.h"
 #include "SampTypePo.h"
+#include "RangeProfilePo.h"
 #include <QxOrm_Impl.h>
 #include "../base/precompiled.h"
 QX_REGISTER_CPP_PO(CalibrationBindingPo)
@@ -15,7 +16,6 @@ template <> void register_class(QxClass<CalibrationBindingPo> &t) {
   t.relationManyToOne(&CalibrationBindingPo::m_subItemPtr, "sub_item_id");
   t.relationManyToOne(&CalibrationBindingPo::m_sampTypePtr, "samp_type_id");
   t.relationManyToOne(&CalibrationBindingPo::m_fittingPtr, "fitting_id");
-  t.relationOneToMany(&CalibrationBindingPo::m_rangePtrVect,
-                      "list_binding_range", "binding_id");
+  t.relationManyToOne(&CalibrationBindingPo::m_rangeProfilePtr, "range_profile_id");
 }
 } // namespace qx

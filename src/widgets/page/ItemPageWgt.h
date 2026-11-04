@@ -48,7 +48,6 @@ private slots:
   void on_btnAddSt_clicked();
 
   void on_btnDelSt_clicked();
-  void on_btnBindings_clicked();
 
 private:
   void initUi();
@@ -76,7 +75,6 @@ private:
   bool hasInvalidPeakRange() const;
   bool hasPeakRangeOutsidePointCount(int pointCount) const;
   bool hasSampItemName() const;
-  bool hasInvalidItemRange() const;
 
 private:
   Ui::ItemPageWgt *ui;
@@ -91,7 +89,6 @@ private:
   SubItemPtrVect m_delSubItemVect;
   SampTypePtrVect m_delSampTypeVect;
   CalibrationBindingPtrVect m_delBindingVect;
-  RangePtrVect m_delBindingRangeVect;
 
   // 删除检测项目&样本类型时，删除内存中的拟合项
   // FittingPtrVect m_delFittingPtrVect;

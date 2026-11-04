@@ -8,6 +8,7 @@
 #include "PeakPo.h"
 #include "FittingPo.h"
 #include "CalibrationBindingPo.h"
+#include "RangeProfilePo.h"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
@@ -45,6 +46,8 @@ template <> void register_class(QxClass<ItemPo> &t) {
   t.relationOneToMany(&ItemPo::m_subItemPtrVect, "list_subitem", "item_id");
   t.relationOneToMany(&ItemPo::m_sampTypePtrVect, "list_samp_type", "item_id");
   t.relationOneToMany(&ItemPo::m_fittingPtrVect, "list_fitting", "item_id");
+  // Persist reusable profiles before the bindings which reference them.
+  t.relationOneToMany(&ItemPo::m_rangeProfilePtrVect, "list_range_profile", "item_id");
   t.relationOneToMany(&ItemPo::m_bindingPtrVect, "list_binding", "item_id");
 }
 

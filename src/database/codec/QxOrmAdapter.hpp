@@ -20,6 +20,7 @@
 #include "../po/NormalRange.h"
 #include "../po/PeakPo.h"
 #include "../po/RangePo.h"
+#include "../po/RangeProfilePo.h"
 #include "../po/SampTypePo.h"
 // Model meta
 #include "../calibfit/iface/FittingEnumDef.hpp"
@@ -34,8 +35,7 @@ public:
   using ItemPtr = ::ItemPtr;       // from your Po headers
   using FittingPtr = ::FittingPtr; // from your Po headers
   using PeakPtrVect = decltype(ItemPtr()->m_peakPtrVect);
-  using RangePtrVect =
-      decltype(ItemPtr()->m_subItemPtrVect.at(0)->m_rangePtrVect);
+  using RangePtrVect = ::RangePtrVect;
   using FittPointPtrVect = decltype(FittingPtr()->m_fittingPointVect);
 
   static QString validationError(const ItemPtr &item,
@@ -73,7 +73,7 @@ private:
   }
 
   // ----- fill Item -----
-  static void fillRanges(const RangePtrVect &ranges, fluor::CalibrationBinding *sub_msg) {
+  static void fillRanges(const RangePtrVect &ranges, fluor::RangeProfile *sub_msg) {
     for (const auto &rangePtr : ranges) {
       if (rangePtr.isNull())
         continue;
@@ -204,24 +204,15 @@ private:
     return list;
   }
 
-  static bool hydrateBindings(const fluor::ItemPackage &package,
-                              const ItemPtr &item, const QVector<FittingPtr> &fits) {
-    item->m_bindingPtrVect.clear();
-    for (const auto &entry : package.bindings()) {
-      const auto subIdx = static_cast<int>(entry.subitemindex());
-      const auto sampleIdx = static_cast<int>(entry.samptypeindex());
-      const auto fitIdx = static_cast<int>(entry.fittingindex());
-      if (subIdx < 0 || subIdx >= item->m_subItemPtrVect.size() ||
-          sampleIdx < 0 || sampleIdx >= item->m_sampTypePtrVect.size() ||
-          fitIdx < 0 || fitIdx >= fits.size()) return false;
-      auto binding = QSharedPointer<CalibrationBindingPo>::create();
-      binding->m_id = -1;
-      binding->m_itemPtr = item;
-      binding->m_subItemPtr = item->m_subItemPtrVect.at(subIdx);
-      binding->m_sampTypePtr = item->m_sampTypePtrVect.at(sampleIdx);
-      binding->m_fittingPtr = fits.at(fitIdx);
-      binding->m_dilutionFactor = entry.dilutionfactor() == 0.0f
-          ? 1.0 : entry.dilutionfactor();
+  static bool hydrateRangeProfiles(const fluor::ItemPackage &package,
+                                   const ItemPtr &item) {
+    item->m_rangeProfilePtrVect.clear();
+    for (const auto &entry : package.rangeprofiles()) {
+      auto profile = QSharedPointer<RangeProfilePo>::create();
+      profile->m_id = -1;
+      profile->m_name = QCoreApplication::translate("QxOrmAdapter", "导入范围 %1")
+                            .arg(item->m_rangeProfilePtrVect.size() + 1);
+      profile->m_itemPtr = item;
       for (const auto &src : entry.ranges()) {
         auto range = QSharedPointer<RangePo>::create();
         range->m_id = -1;
@@ -229,28 +220,37 @@ private:
         range->m_maxValue = src.maxvalue();
         range->m_label = toQString(src.label());
         range->m_isNormal = src.isnormal();
-        range->m_bindingPtr = binding;
-        binding->m_rangePtrVect.append(range);
+        range->m_rangeProfilePtr = profile;
+        profile->m_rangePtrVect.append(range);
       }
-      item->m_bindingPtrVect.append(binding);
+      item->m_rangeProfilePtrVect.append(profile);
     }
-    // The editor retains a default range template for newly added bindings.
-    for (const auto &sub : item->m_subItemPtrVect) {
-      if (!sub || !sub->m_rangePtrVect.isEmpty()) continue;
-      for (const auto &binding : item->m_bindingPtrVect) {
-        if (binding->m_subItemPtr != sub) continue;
-        for (const auto &source : binding->m_rangePtrVect) {
-          auto range = QSharedPointer<RangePo>::create();
-          range->m_id = -1;
-          range->m_minValue = source->m_minValue;
-          range->m_maxValue = source->m_maxValue;
-          range->m_label = source->m_label;
-          range->m_isNormal = source->m_isNormal;
-          range->m_subItemPtr = sub;
-          sub->m_rangePtrVect.append(range);
-        }
-        break;
-      }
+    return true;
+  }
+
+  static bool hydrateBindings(const fluor::ItemPackage &package,
+                              const ItemPtr &item, const QVector<FittingPtr> &fits) {
+    item->m_bindingPtrVect.clear();
+    for (const auto &entry : package.bindings()) {
+      const auto subIdx = static_cast<int>(entry.subitemindex());
+      const auto sampleIdx = static_cast<int>(entry.samptypeindex());
+      const auto fitIdx = static_cast<int>(entry.fittingindex());
+      const auto rangeIdx = static_cast<int>(entry.rangeprofileindex());
+      if (subIdx < 0 || subIdx >= item->m_subItemPtrVect.size() ||
+          sampleIdx < 0 || sampleIdx >= item->m_sampTypePtrVect.size() ||
+          fitIdx < 0 || fitIdx >= fits.size() ||
+          rangeIdx < 0 || rangeIdx >= item->m_rangeProfilePtrVect.size())
+        return false;
+      auto binding = QSharedPointer<CalibrationBindingPo>::create();
+      binding->m_id = -1;
+      binding->m_itemPtr = item;
+      binding->m_subItemPtr = item->m_subItemPtrVect.at(subIdx);
+      binding->m_sampTypePtr = item->m_sampTypePtrVect.at(sampleIdx);
+      binding->m_fittingPtr = fits.at(fitIdx);
+      binding->m_rangeProfilePtr = item->m_rangeProfilePtrVect.at(rangeIdx);
+      binding->m_dilutionFactor = entry.dilutionfactor() == 0.0f
+          ? 1.0 : entry.dilutionfactor();
+      item->m_bindingPtrVect.append(binding);
     }
     return true;
   }
@@ -333,30 +333,46 @@ private:
                            fluor::ItemPackage &package) {
     package.Clear();
     fillItemMessage(item, package.mutable_item());
-    QVector<FittingPtr> used;
+    QVector<FittingPtr> usedFittings;
+    QVector<RangeProfilePtr> usedRanges;
     for (const auto &binding : item->m_bindingPtrVect) {
       if (!binding) return false;
-      const int sourceIndex = profileIndex(fittings, binding->m_fittingPtr);
-      if (sourceIndex < 0) return false;
-      const auto &fit = fittings[sourceIndex];
-      int index = profileIndex(used, fit);
-      if (index < 0) {
-        index = used.size();
-        used.append(fit);
+      const int sourceFit = profileIndex(fittings, binding->m_fittingPtr);
+      if (sourceFit < 0) return false;
+      const auto &fit = fittings.at(sourceFit);
+      int fitIndex = profileIndex(usedFittings, fit);
+      if (fitIndex < 0) {
+        fitIndex = usedFittings.size();
+        usedFittings.append(fit);
         auto model = fit->toCalibModel();
-        if (!model) return false;
-        auto *payload = package.add_fittings();
-        if (!model->toProto(*payload)) return false;
+        if (!model || !model->toProto(*package.add_fittings())) return false;
       }
+
+      const auto profile = binding->m_rangeProfilePtr;
+      int rangeIndex = -1;
+      for (int i = 0; i < usedRanges.size(); ++i) {
+        if (usedRanges.at(i) == profile ||
+            (usedRanges.at(i) && profile && usedRanges.at(i)->m_id > 0 &&
+             usedRanges.at(i)->m_id == profile->m_id)) {
+          rangeIndex = i;
+          break;
+        }
+      }
+      if (rangeIndex < 0) {
+        rangeIndex = usedRanges.size();
+        usedRanges.append(profile);
+        fillRanges(profile->m_rangePtrVect, package.add_rangeprofiles());
+      }
+
       auto *payload = package.add_bindings();
       payload->set_subitemindex(static_cast<uint32_t>(
           subItemIndex(item, binding->m_subItemPtr)));
       payload->set_samptypeindex(static_cast<uint32_t>(
           sampTypeIndex(item, binding->m_sampTypePtr)));
-      payload->set_fittingindex(static_cast<uint32_t>(index));
+      payload->set_fittingindex(static_cast<uint32_t>(fitIndex));
+      payload->set_rangeprofileindex(static_cast<uint32_t>(rangeIndex));
       if (binding->m_dilutionFactor != 1.0)
         payload->set_dilutionfactor(static_cast<float>(binding->m_dilutionFactor));
-      fillRanges(binding->m_rangePtrVect, payload);
     }
     return true;
   }
@@ -378,6 +394,7 @@ private:
     decoded.fittings = hydrateFittings(package, decoded.item);
     decoded.item->m_fittingPtrVect = decoded.fittings;
     if (decoded.fittings.size() != package.fittings_size() ||
+        !hydrateRangeProfiles(package, decoded.item) ||
         !hydrateBindings(package, decoded.item, decoded.fittings))
       return {};
     return decoded;
@@ -395,6 +412,29 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
     return msg("缺少检测项目或样本类型。");
   if (item->m_subItemPtrVect.size() > 5 || item->m_sampTypePtrVect.size() > 6)
     return msg("项目或样本类型超过协议上限。");
+  if (item->m_bindingPtrVect.size() > 30 || profiles.size() > 30 ||
+      item->m_rangeProfilePtrVect.size() > 30)
+    return msg("拟合配置超过协议容量。");
+
+  QSet<QString> names;
+  for (const auto &profile : item->m_rangeProfilePtrVect) {
+    if (!profile || profile->m_name.trimmed().isEmpty())
+      return msg("参考范围配置名称不能为空。");
+    if (names.contains(profile->m_name.trimmed()))
+      return msg("参考范围配置名称不能重复。");
+    names.insert(profile->m_name.trimmed());
+    if (profile->m_rangePtrVect.size() > 6 ||
+        !normal_range::isValid(profile->m_rangePtrVect))
+      return msg("每个参考范围配置必须且只能有一个正常范围，最多六个区间。");
+    for (const auto &range : profile->m_rangePtrVect)
+      if (!range || !std::isfinite(range->m_minValue) ||
+          !std::isfinite(range->m_maxValue) ||
+          range->m_minValue >= range->m_maxValue)
+        return msg("参考范围的最小值必须小于最大值。");
+      else if (range->m_label.toUtf8().size() > 10)
+        return msg("参考范围标签超过协议长度限制。");
+  }
+
   QSet<int> seen;
   for (const auto &binding : item->m_bindingPtrVect) {
     if (!binding) return msg("存在无效绑定记录。");
@@ -403,6 +443,13 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
     const int fit = profileIndex(profiles, binding->m_fittingPtr);
     if (sub < 0 || sample < 0) return msg("绑定的项目或样本类型已被删除。");
     if (fit < 0) return msg("绑定的拟合曲线不存在。");
+    bool ownsRange = false;
+    for (const auto &profile : item->m_rangeProfilePtrVect)
+      if (profile && binding->m_rangeProfilePtr &&
+          (profile == binding->m_rangeProfilePtr ||
+           (profile->m_id > 0 && profile->m_id == binding->m_rangeProfilePtr->m_id)))
+        ownsRange = true;
+    if (!ownsRange) return msg("绑定的参考范围配置不存在。");
     const int key = sub * item->m_sampTypePtrVect.size() + sample;
     if (seen.contains(key)) return msg("同一项目和样本类型存在重复绑定。");
     seen.insert(key);
@@ -410,30 +457,16 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
         binding->m_dilutionFactor <= 0.0 ||
         !std::isfinite(static_cast<float>(binding->m_dilutionFactor)) ||
         static_cast<float>(binding->m_dilutionFactor) <= 0.0f)
-      return msg("稀释倍率必须是有效正数。");
-    if (!normal_range::isValid(binding->m_rangePtrVect))
-      return msg("每个组合必须且只能有一个正常参考范围。");
-    for (const auto &range : binding->m_rangePtrVect)
-      if (!range || !std::isfinite(range->m_minValue) ||
-          !std::isfinite(range->m_maxValue) ||
-          range->m_minValue >= range->m_maxValue)
-        return msg("参考范围的最小值必须小于最大值。");
-    const auto model = profiles[fit]->toCalibModel();
-    if (!model) return msg("有组合引用尚未成功拟合的曲线。");
+      return msg("浓度倍率必须是有效正数。");
+    if (!profiles.at(fit)->toCalibModel())
+      return msg("有组合引用尚未成功拟合的曲线。");
   }
-  for (int sub = 0; sub < item->m_subItemPtrVect.size(); ++sub) {
-    for (int sample = 0; sample < item->m_sampTypePtrVect.size(); ++sample) {
-      const int index = sub * item->m_sampTypePtrVect.size() + sample;
-      if (!seen.contains(index)) {
-        const auto subPtr = item->m_subItemPtrVect[sub];
-        const auto samplePtr = item->m_sampTypePtrVect[sample];
-        return msg("检测项目 %1 / 样本类型 %2 未绑定拟合。")
-            .arg(subPtr ? subPtr->m_name : QString::number(sub + 1))
-            .arg(samplePtr ? QString::number(static_cast<int>(samplePtr->m_sampType))
-                           : QString::number(sample + 1));
-      }
-    }
-  }
+  for (int sub = 0; sub < item->m_subItemPtrVect.size(); ++sub)
+    for (int sample = 0; sample < item->m_sampTypePtrVect.size(); ++sample)
+      if (!seen.contains(sub * item->m_sampTypePtrVect.size() + sample))
+        return msg("检测项目 %1 / 样本类型 %2 尚未配置拟合与参考范围绑定。")
+            .arg(item->m_subItemPtrVect.at(sub)->m_name)
+            .arg(static_cast<int>(item->m_sampTypePtrVect.at(sample)->m_sampType));
   return {};
 }
 #endif

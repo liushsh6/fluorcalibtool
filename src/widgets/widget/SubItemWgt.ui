@@ -13,7 +13,7 @@
   <property name="windowTitle">
    <string/>
   </property>
-  <layout class="QGridLayout" name="gridLayout_3" columnstretch="1,1">
+  <layout class="QGridLayout" name="gridLayout_3" columnstretch="1">
    <property name="verticalSpacing">
     <number>6</number>
    </property>
@@ -170,36 +170,7 @@
      </property>
     </spacer>
    </item>
-   <item row="0" column="1" rowspan="3">
-    <widget class="QWidget" name="widget_2" native="true">
-     <layout class="QGridLayout" name="gridLayout">
-      <item row="0" column="0" colspan="2">
-       <widget class="QTableView" name="tableVRange">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="0">
-       <widget class="QPushButton" name="btnAdd">
-        <property name="text">
-         <string>新增区间</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="1">
-       <widget class="QPushButton" name="btnMinus">
-        <property name="text">
-         <string>删除尾行</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
+
   </layout>
  </widget>
  <customwidgets>

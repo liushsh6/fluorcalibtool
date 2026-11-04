@@ -5,6 +5,7 @@
 #include "database/po/FittingPo.h"
 #include "database/po/PeakPo.h"
 #include "database/po/RangePo.h"
+#include "database/po/RangeProfilePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "MacrosLog.h"
@@ -61,18 +62,24 @@ ItemPtr NewItemDlg::getData(int subItemCount) {
     // subPtr->m_itemType = static_cast<ItemType>(i);
     subPtr->m_itemPtr = itemPtr;
 
-    for (int j = 0; j < 6; j++) {
-      RangePtr range(new RangePo);
-      range->m_id = -1;
-      range->m_minValue = j * 10;
-      range->m_maxValue = range->m_minValue + 10;
-      range->m_label = "";
-      range->m_isNormal = (j == 0);
-      range->m_subItemPtr = subPtr;
-      subPtr->m_rangePtrVect << range;
-    }
     itemPtr->m_subItemPtrVect << subPtr;
   }
+
+  // Create one reusable reference profile, not separate ranges per target.
+  auto profile = QSharedPointer<RangeProfilePo>::create();
+  profile->m_id = -1;
+  profile->m_name = tr("默认参考范围");
+  profile->m_itemPtr = itemPtr;
+  for (int i = 0; i < 6; ++i) {
+    auto range = QSharedPointer<RangePo>::create();
+    range->m_id = -1;
+    range->m_minValue = i * 10;
+    range->m_maxValue = (i + 1) * 10;
+    range->m_isNormal = (i == 0);
+    range->m_rangeProfilePtr = profile;
+    profile->m_rangePtrVect.append(range);
+  }
+  itemPtr->m_rangeProfilePtrVect.append(profile);
 
   for (int i = 0; i < 2; i++) {
     PeakPtr peak(new PeakPo);
