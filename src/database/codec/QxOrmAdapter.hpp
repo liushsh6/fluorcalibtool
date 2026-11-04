@@ -2,6 +2,9 @@
 
 #ifdef QT_CORE_LIB
 #include <QDate>
+#include <QCoreApplication>
+#include <QSet>
+#include <cmath>
 #include <QDebug>
 #include <QSharedPointer>
 #include <QString>
@@ -11,6 +14,7 @@
 #include <string>
 
 #include "../po/FittPointPo.h"
+#include "../po/CalibrationBindingPo.h"
 #include "../po/FittingPo.h"
 #include "../po/ItemPo.h"
 #include "../po/NormalRange.h"
@@ -33,6 +37,9 @@ public:
   using RangePtrVect =
       decltype(ItemPtr()->m_subItemPtrVect.at(0)->m_rangePtrVect);
   using FittPointPtrVect = decltype(FittingPtr()->m_fittingPointVect);
+
+  static QString validationError(const ItemPtr &item,
+                                 const QVector<FittingPtr> &fittings);
 
   // ---- outward API ----
   bool itemWithFittingsToProto(const ItemPtr &item,
@@ -66,7 +73,7 @@ private:
   }
 
   // ----- fill Item -----
-  static void fillRanges(const RangePtrVect &ranges, fluor::SubItem *sub_msg) {
+  static void fillRanges(const RangePtrVect &ranges, fluor::CalibrationBinding *sub_msg) {
     for (const auto &rangePtr : ranges) {
       if (rangePtr.isNull())
         continue;
@@ -92,7 +99,7 @@ private:
       sub_msg->set_p3(static_cast<int32_t>(subPtr->m_p3));
       sub_msg->set_formulatype(static_cast<int32_t>(subPtr->m_formulaType));
 
-      fillRanges(subPtr->m_rangePtrVect, sub_msg);
+      // SubItem reference ranges are PC-side templates. Runtime ranges live in each binding.
     }
   }
   static void fillPeaks(const PeakPtrVect &peaks, fluor::Item *item_msg) {
@@ -170,18 +177,15 @@ private:
     return -1;
   }
 
-  // ----- points -----
-  static void fillPoints(const FittPointPtrVect &points,
-                         fluor::Fitting *payload) {
-    for (const auto &pt : points) {
-      if (pt.isNull())
-        continue;
-      auto *point = payload->add_points();
-      point->set_solubility(static_cast<float>(pt->m_solubility));
-      point->set_reactivity(static_cast<float>(pt->m_reactivity));
-    }
+  static bool sameFit(const FittingPtr &a, const FittingPtr &b) {
+    return a && b && (a == b ||
+         (a->m_id > 0 && b->m_id > 0 && a->m_id == b->m_id));
   }
-
+  static int profileIndex(const QVector<FittingPtr> &profiles, const FittingPtr &fit) {
+    for (int i = 0; i < profiles.size(); ++i)
+      if (sameFit(profiles.at(i), fit)) return i;
+    return -1;
+  }
   static QVector<FittingPtr> hydrateFittings(const fluor::ItemPackage &package,
                                              const ItemPtr &item) {
     QVector<FittingPtr> list;
@@ -189,44 +193,66 @@ private:
     for (const auto &payload : package.fittings()) {
       auto fit = QSharedPointer<FittingPo>::create();
       fit->m_id = -1;
-      fit->m_calibMethod = static_cast<calibfit::FittingAlgo>(payload.method());
-
-      bool hydrated = false;
+      fit->m_name = toQString(payload.name());
+      if (fit->m_name.isEmpty())
+        fit->m_name = QString::number(list.size() + 1);
+      fit->m_itemPtr = item;
       calibfit::PcModelAdapter adapter;
-      if (adapter.createFromProto(payload)) {
-        hydrated = fit->fromCalibModel(adapter);
-      }
-      if (!hydrated) {
-#ifdef QT_CORE_LIB
-        qWarning() << "hydrateFittings: unable to rebuild model for algo"
-                   << int(fit->m_calibMethod);
-#endif
-        fit->m_lineMin = payload.linemin();
-        fit->m_lineMax = payload.linemax();
-        fit->m_calibPara.clear();
-      }
-
-      const int subIdx = payload.sub_item_index();
-      if (subIdx >= 0 && subIdx < item->m_subItemPtrVect.size())
-        fit->m_subItemPtr = item->m_subItemPtrVect.at(subIdx);
-
-      const int sampIdx = payload.samp_type_index();
-      const auto &sampTypes = item->m_sampTypePtrVect;
-      if (sampIdx >= 0 && sampIdx < sampTypes.size())
-        fit->m_sampTypePtr = sampTypes.at(sampIdx);
-      fit->m_fittingPointVect.clear();
-      fit->m_fittingPointVect.reserve(payload.points_size());
-      for (const auto &point_msg : payload.points()) {
-        auto point = QSharedPointer<FittPointPo>::create();
-        point->m_id = -1;
-        point->m_solubility = point_msg.solubility();
-        point->m_reactivity = point_msg.reactivity();
-        point->m_fittingPtr = fit;
-        fit->m_fittingPointVect.append(point);
-      }
+      if (!adapter.createFromProto(payload) || !fit->fromCalibModel(adapter))
+        return {};
       list.append(fit);
     }
     return list;
+  }
+
+  static bool hydrateBindings(const fluor::ItemPackage &package,
+                              const ItemPtr &item, const QVector<FittingPtr> &fits) {
+    item->m_bindingPtrVect.clear();
+    for (const auto &entry : package.bindings()) {
+      const auto subIdx = static_cast<int>(entry.subitemindex());
+      const auto sampleIdx = static_cast<int>(entry.samptypeindex());
+      const auto fitIdx = static_cast<int>(entry.fittingindex());
+      if (subIdx < 0 || subIdx >= item->m_subItemPtrVect.size() ||
+          sampleIdx < 0 || sampleIdx >= item->m_sampTypePtrVect.size() ||
+          fitIdx < 0 || fitIdx >= fits.size()) return false;
+      auto binding = QSharedPointer<CalibrationBindingPo>::create();
+      binding->m_id = -1;
+      binding->m_itemPtr = item;
+      binding->m_subItemPtr = item->m_subItemPtrVect.at(subIdx);
+      binding->m_sampTypePtr = item->m_sampTypePtrVect.at(sampleIdx);
+      binding->m_fittingPtr = fits.at(fitIdx);
+      binding->m_dilutionFactor = entry.dilutionfactor();
+      for (const auto &src : entry.ranges()) {
+        auto range = QSharedPointer<RangePo>::create();
+        range->m_id = -1;
+        range->m_minValue = src.minvalue();
+        range->m_maxValue = src.maxvalue();
+        range->m_label = toQString(src.label());
+        range->m_isNormal = src.isnormal();
+        range->m_bindingPtr = binding;
+        binding->m_rangePtrVect.append(range);
+      }
+      item->m_bindingPtrVect.append(binding);
+    }
+    // The editor retains a default range template for newly added bindings.
+    for (const auto &sub : item->m_subItemPtrVect) {
+      if (!sub || !sub->m_rangePtrVect.isEmpty()) continue;
+      for (const auto &binding : item->m_bindingPtrVect) {
+        if (binding->m_subItemPtr != sub) continue;
+        for (const auto &source : binding->m_rangePtrVect) {
+          auto range = QSharedPointer<RangePo>::create();
+          range->m_id = -1;
+          range->m_minValue = source->m_minValue;
+          range->m_maxValue = source->m_maxValue;
+          range->m_label = source->m_label;
+          range->m_isNormal = source->m_isNormal;
+          range->m_subItemPtr = sub;
+          sub->m_rangePtrVect.append(range);
+        }
+        break;
+      }
+    }
+    return true;
   }
 
   static void hydrateRanges(const fluor::SubItem &sub_msg,
@@ -318,49 +344,37 @@ private:
     hydrateSubItems(item, item_msg);
   }
 
-  static void appendFittings(const ItemPtr &item,
-                             const QVector<FittingPtr> &fittings,
-                             fluor::ItemPackage *package) {
-    for (const auto &fitPtr : fittings) {
-      if (fitPtr.isNull())
-        continue;
-      auto *payload = package->add_fittings();
-      const bool expectModel = !fitPtr->m_calibPara.isEmpty();
-      bool protoOk = false;
-      if (expectModel) {
-        if (auto model = fitPtr->toCalibModel()) {
-          protoOk = model->toProto(*payload);
-        }
-      }
-      if (!protoOk) {
-        payload->Clear();
-        payload->set_method(static_cast<int32_t>(fitPtr->m_calibMethod));
-        payload->set_linemin(fitPtr->m_lineMin);
-        payload->set_linemax(fitPtr->m_lineMax);
-      }
-      payload->set_method(static_cast<int32_t>(fitPtr->m_calibMethod));
-      payload->set_linemin(fitPtr->m_lineMin);
-      payload->set_linemax(fitPtr->m_lineMax);
-      const int subIndex = subItemIndex(item, fitPtr->m_subItemPtr);
-      payload->set_sub_item_index(subIndex);
-      const int sampIndex = sampTypeIndex(item, fitPtr->m_sampTypePtr);
-      payload->set_samp_type_index(sampIndex);
-      fillPoints(fitPtr->m_fittingPointVect, payload);
-      if (!protoOk && expectModel) {
-#ifdef QT_CORE_LIB
-        qWarning() << "appendFittings: model->toProto failed for algo"
-                   << int(fitPtr->m_calibMethod);
-#endif
-      }
-    }
-  }
-
-  static fluor::ItemPackage buildPackage(const ItemPtr &item,
-                                         const QVector<FittingPtr> &fittings) {
-    fluor::ItemPackage package;
+  static bool buildPackage(const ItemPtr &item,
+                           const QVector<FittingPtr> &fittings,
+                           fluor::ItemPackage &package) {
+    package.Clear();
     fillItemMessage(item, package.mutable_item());
-    appendFittings(item, fittings, &package);
-    return package;
+    QVector<FittingPtr> used;
+    for (const auto &binding : item->m_bindingPtrVect) {
+      if (!binding) return false;
+      const int sourceIndex = profileIndex(fittings, binding->m_fittingPtr);
+      if (sourceIndex < 0) return false;
+      const auto &fit = fittings[sourceIndex];
+      int index = profileIndex(used, fit);
+      if (index < 0) {
+        index = used.size();
+        used.append(fit);
+        auto model = fit->toCalibModel();
+        if (!model) return false;
+        auto *payload = package.add_fittings();
+        if (!model->toProto(*payload)) return false;
+        payload->set_name(toStdString(fit->m_name));
+      }
+      auto *payload = package.add_bindings();
+      payload->set_subitemindex(static_cast<uint32_t>(
+          subItemIndex(item, binding->m_subItemPtr)));
+      payload->set_samptypeindex(static_cast<uint32_t>(
+          sampTypeIndex(item, binding->m_sampTypePtr)));
+      payload->set_fittingindex(static_cast<uint32_t>(index));
+      payload->set_dilutionfactor(static_cast<float>(binding->m_dilutionFactor));
+      fillRanges(binding->m_rangePtrVect, payload);
+    }
+    return true;
   }
 
   struct DecodedPackage {
@@ -378,10 +392,56 @@ private:
     decoded.item = QSharedPointer<ItemPo>::create();
     hydrateItem(package.item(), decoded.item);
     decoded.fittings = hydrateFittings(package, decoded.item);
+    if (decoded.fittings.size() != package.fittings_size() ||
+        !hydrateBindings(package, decoded.item, decoded.fittings))
+      return {};
     return decoded;
   }
 #endif // QT_CORE_LIB
 };
+
+#ifdef QT_CORE_LIB
+inline QString QxOrmAdapter::validationError(const ItemPtr &item,
+                                              const QVector<FittingPtr> &profiles) {
+  const auto msg = [](const char *source) {
+    return QCoreApplication::translate("QxOrmAdapter", source);
+  };
+  if (!item || item->m_subItemPtrVect.isEmpty() || item->m_sampTypePtrVect.isEmpty())
+    return msg("缺少检测项目或样本类型。");
+  if (item->m_subItemPtrVect.size() > 5 || item->m_sampTypePtrVect.size() > 6)
+    return msg("项目或样本类型超过协议上限。");
+  if (item->m_bindingPtrVect.size() !=
+      item->m_subItemPtrVect.size() * item->m_sampTypePtrVect.size())
+    return msg("存在尚未绑定拟合的项目和样本类型组合。");
+  QSet<int> seen;
+  for (const auto &binding : item->m_bindingPtrVect) {
+    if (!binding) return msg("存在无效绑定记录。");
+    const int sub = subItemIndex(item, binding->m_subItemPtr);
+    const int sample = sampTypeIndex(item, binding->m_sampTypePtr);
+    const int fit = profileIndex(profiles, binding->m_fittingPtr);
+    if (sub < 0 || sample < 0) return msg("绑定的项目或样本类型已被删除。");
+    if (fit < 0) return msg("绑定的拟合曲线不存在。");
+    const int key = sub * item->m_sampTypePtrVect.size() + sample;
+    if (seen.contains(key)) return msg("同一项目和样本类型存在重复绑定。");
+    seen.insert(key);
+    if (!std::isfinite(binding->m_dilutionFactor) ||
+        binding->m_dilutionFactor <= 0.0 ||
+        !std::isfinite(static_cast<float>(binding->m_dilutionFactor)) ||
+        static_cast<float>(binding->m_dilutionFactor) <= 0.0f)
+      return msg("稀释倍率必须是有效正数。");
+    if (!normal_range::isValid(binding->m_rangePtrVect))
+      return msg("每个组合必须且只能有一个正常参考范围。");
+    for (const auto &range : binding->m_rangePtrVect)
+      if (!range || !std::isfinite(range->m_minValue) ||
+          !std::isfinite(range->m_maxValue) ||
+          range->m_minValue >= range->m_maxValue)
+        return msg("参考范围的最小值必须小于最大值。");
+    const auto model = profiles[fit]->toCalibModel();
+    if (!model) return msg("有组合引用尚未成功拟合的曲线。");
+  }
+  return {};
+}
+#endif
 
 // ---- QxOrmAdapter implementation (Qt only) ----
 #ifdef QT_CORE_LIB
@@ -390,12 +450,9 @@ QxOrmAdapter::itemWithFittingsToProto(const ItemPtr &item,
                                       const QVector<FittingPtr> &fittings,
                                       ProtoMessage &proto) {
 #if !defined(PB_PROTO_HEADER_VERSION)
-  if (item.isNull() || item->m_subItemPtrVect.isEmpty()) return false;
-  for (const auto &sub : item->m_subItemPtrVect)
-    if (sub.isNull() || !normal_range::isValid(sub->m_rangePtrVect))
-      return false;
-  proto = buildPackage(item, fittings); // PC: fluor::ItemPackage
-  return true;
+  if (item.isNull()) return false;
+  if (!validationError(item, fittings).isEmpty()) return false;
+  return buildPackage(item, fittings, proto);
 #else
   // MCU 不需要 QxOrmAdapter，一般不会编译到 MCU；保底 false。
   (void)item;
@@ -409,7 +466,8 @@ inline bool QxOrmAdapter::fromProto(const ProtoMessage &proto, ItemPtr &item,
                                     QVector<FittingPtr> &fittings) {
 #if !defined(PB_PROTO_HEADER_VERSION)
   const auto decoded = makeItemFromPackage(proto);
-  if (decoded.item.isNull())
+  if (decoded.item.isNull() ||
+      !validationError(decoded.item, decoded.fittings).isEmpty())
     return false;
   item = decoded.item;
   fittings = decoded.fittings;
