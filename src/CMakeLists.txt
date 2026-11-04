@@ -84,6 +84,7 @@ set(SRCS
     public/widgets/NetWorkEdit.cpp
     public/widgets/FormulaCfgWgt.cpp
     public/widgets/ToggleButton.cpp
+    widgets/dialog/BindingMatrixDlg.cpp
     widgets/dialog/ClientOnlineDlg.cpp
     widgets/dialog/LoginDlg.cpp
     widgets/dialog/NewItemDlg.cpp
@@ -192,6 +193,7 @@ set(HDRS
     public/widgets/FormulaCfgWgt.h
     public/widgets/ToggleButton.h
     public/widgets/RoundedItemDelegate.hpp
+    widgets/dialog/BindingMatrixDlg.hpp
     widgets/dialog/ClientOnlineDlg.h
     widgets/dialog/LoginDlg.h
     widgets/dialog/NewItemDlg.h

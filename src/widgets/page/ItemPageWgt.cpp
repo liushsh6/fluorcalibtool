@@ -7,6 +7,8 @@
 #include <algorithm>
 
 #include "database/po/FittingPo.h"
+#include "database/po/CalibrationBindingPo.h"
+#include "widgets/dialog/BindingMatrixDlg.hpp"
 #include "database/po/ItemPo.h"
 #include "database/po/RangePo.h"
 #include "database/po/SampTypePo.h"
@@ -141,6 +143,8 @@ void ItemPageWgt::giveUp() {
   m_delPeakVect.clear();
   m_delSubItemVect.clear();
   m_delSampTypeVect.clear();
+  m_delBindingVect.clear();
+  m_delBindingRangeVect.clear();
   for (auto subWgt : m_subItemWgtVect)
     subWgt->clearDelRangeVect();
 
@@ -523,6 +527,7 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
       SubItemPtr subPtr = itemPtr->m_subItemPtrVect.takeLast();
       m_delSubItemVect.append(subPtr);
     }
+    pruneBindings();
   }
 
   ui->tabWidget->clear();
@@ -562,7 +567,20 @@ void ItemPageWgt::doSave() {
   }
 
   ItemPtr ptr = DataSrv::instance().itemPtr();
+  pruneBindings();
   qx::QxSession session;
+  if (!m_delBindingRangeVect.isEmpty()) {
+    RangePtrVect deleted;
+    for (const auto &range : m_delBindingRangeVect)
+      if (range && range->m_id > 0) deleted.append(range);
+    if (!deleted.isEmpty()) session += qx::dao::destroy_by_id(deleted);
+  }
+  if (!m_delBindingVect.isEmpty()) {
+    CalibrationBindingPtrVect deleted;
+    for (const auto &binding : m_delBindingVect)
+      if (binding && binding->m_id > 0) deleted.append(binding);
+    if (!deleted.isEmpty()) session += qx::dao::destroy_by_id(deleted);
+  }
   if (!delPeakVect.isEmpty())
     session += qx::dao::destroy_by_id(delPeakVect);
   if (!delRangeVect.isEmpty())
@@ -584,6 +602,8 @@ void ItemPageWgt::doSave() {
   m_delPeakVect.clear();
   m_delSubItemVect.clear();
   m_delSampTypeVect.clear();
+  m_delBindingVect.clear();
+  m_delBindingRangeVect.clear();
 
   IPageWidget::save();
 }
@@ -812,19 +832,31 @@ void ItemPageWgt::on_btnDelSt_clicked() {
   auto stPtr = itemPtr->m_sampTypePtrVect.takeLast();
   m_delSampTypeVect.append(stPtr);
 
-  auto &fitMap = DataSrv::instance().fittingMap();
-  const QList<QString> keys = fitMap.keys();
-  for (const auto &key : keys) {
-    const auto &fit = fitMap.value(key);
-    if (!fit || fit->m_sampTypePtr.isNull())
-      continue;
-    if (fit->m_sampTypePtr == stPtr) {
-      DataSrv::instance().fittingMap().remove(key);
-    }
-  }
+  pruneBindings();
 
   ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
   this->setValueChange();
+}
+
+void ItemPageWgt::pruneBindings() {
+  const auto item = DataSrv::instance().itemPtr();
+  if (!item) return;
+  for (int i = item->m_bindingPtrVect.size() - 1; i >= 0; --i) {
+    const auto &binding = item->m_bindingPtrVect.at(i);
+    if (binding &&
+        item->m_subItemPtrVect.contains(binding->m_subItemPtr) &&
+        item->m_sampTypePtrVect.contains(binding->m_sampTypePtr))
+      continue;
+    if (binding) m_delBindingVect.append(binding);
+    item->m_bindingPtrVect.removeAt(i);
+  }
+}
+
+void ItemPageWgt::on_btnBindings_clicked() {
+  const auto item = DataSrv::instance().itemPtr();
+  if (calibration_ui::editBindings(item, m_delBindingVect,
+                                   m_delBindingRangeVect, this))
+    emit valueChange();
 }
 
 void ItemPageWgt::refreshProjectTitles() {
