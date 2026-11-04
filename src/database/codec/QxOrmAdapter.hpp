@@ -437,6 +437,8 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
           !std::isfinite(range->m_maxValue) ||
           range->m_minValue >= range->m_maxValue)
         return msg("参考范围的最小值必须小于最大值。");
+    if (profiles[fit]->m_name.toUtf8().size() > 32)
+      return msg("曲线名称超过32字节。");
     const auto model = profiles[fit]->toCalibModel();
     if (!model) return msg("有组合引用尚未成功拟合的曲线。");
   }
