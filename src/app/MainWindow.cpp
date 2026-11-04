@@ -34,6 +34,7 @@
 
 // PO
 #include "database/po/FittPointPo.h"
+#include "database/po/CalibrationBindingPo.h"
 #include "database/po/FittingPo.h"
 #include "database/po/ItemPo.h"
 #include "database/po/PeakPo.h"
@@ -169,7 +170,7 @@ void MainWindow::createSet() {
 void MainWindow::createDb() {
   qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");
   qx::QxSqlDatabase::getSingleton()->setDatabaseName(
-      app::prepareDataFile("database.db"));
+      app::prepareDataFile("database_shared_v2.db"));
 
   qx::dao::create_table<ItemPo>();
   qx::dao::create_table<SubItemPo>();
@@ -179,6 +180,7 @@ void MainWindow::createDb() {
   qx::dao::create_table<FittingPo>();
   qx::dao::create_table<RawDataPo>();
   qx::dao::create_table<FittPointPo>();
+  qx::dao::create_table<CalibrationBindingPo>();
 
   QSqlDatabase db = qx::QxSqlDatabase::getSingleton()->getDatabase();
   QSqlQuery query(db);
@@ -189,7 +191,7 @@ void MainWindow::createDb() {
                   "BEGIN "
                   "  DELETE FROM t_sub_item WHERE item_id = OLD.id; "
                   "  DELETE FROM t_samp_type WHERE item_id = OLD.id; "
-                  "  DELETE FROM d_peak WHERE item_id = OLD.id; "
+                   "  DELETE FROM d_peak WHERE item_id = OLD.id; "
                   "END")) {
     qCritical() << "create trg_item_delete fail:" << query.lastError().text();
   }
@@ -200,7 +202,7 @@ void MainWindow::createDb() {
                   "FOR EACH ROW "
                   "BEGIN "
                   "  DELETE FROM t_range WHERE sub_item_id = OLD.id; "
-                  "  DELETE FROM d_fitting WHERE sub_item_id = OLD.id; "
+                  "  DELETE FROM d_calibration_binding WHERE sub_item_id = OLD.id; "
                   "END")) {
     qCritical() << "create trg_sub_item_delete fail:"
                 << query.lastError().text();
@@ -211,19 +213,34 @@ void MainWindow::createDb() {
                   "AFTER DELETE ON t_samp_type "
                   "FOR EACH ROW "
                   "BEGIN "
-                  "  DELETE FROM d_fitting WHERE samp_type_id = OLD.id; "
+                  "  DELETE FROM d_calibration_binding WHERE samp_type_id = OLD.id; "
                   "END;")) // 记得加分号
   {
     qCritical() << "create trg_samp_type_delete fail:"
                 << query.lastError().text();
   }
 
+  // Remove profile associations before deleting a curve.
+  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_binding_item_delete "
+                  "AFTER DELETE ON t_item BEGIN "
+                  " DELETE FROM d_calibration_binding WHERE item_id = OLD.id; "
+                  " DELETE FROM d_fitting WHERE item_id = OLD.id; "
+                  "END;")) {
+    qCritical() << "create trg_binding_item_delete failed:" << query.lastError().text();
+  }
+  // Range records are owned by their binding.
+  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_binding_delete "
+                  "AFTER DELETE ON d_calibration_binding BEGIN "
+                  " DELETE FROM t_range WHERE binding_id = OLD.id; "
+                  "END;")) {
+    qCritical() << "create trg_binding_delete failed:" << query.lastError().text();
+  }
   // 4) 创建 trg_fitting_delete ⇒ 连锁删除 d_fitt_point
   if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_fitting_delete "
                   "AFTER DELETE ON d_fitting "
                   "FOR EACH ROW "
                   "BEGIN "
-                  "  DELETE FROM d_fitt_point WHERE fitting_id = OLD.id; "
+                   "  DELETE FROM d_fitt_point WHERE fitting_id = OLD.id; "
                   "END;")) // 记得加分号
   {
     qCritical() << "create trg_fitting_delete fail:"

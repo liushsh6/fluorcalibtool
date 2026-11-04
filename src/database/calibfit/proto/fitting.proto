@@ -16,21 +16,12 @@ message Coefficients {
     uint32 degree = 3;
 }
 
-// ===== 单个 FittPoint 实体 =====
-message FittPoint{
-    float solubility  = 1;    /** 浓度 **/
-    float reactivity  = 2;    /** 反应度 **/
-}
-
 // ===== 单个 Fitting 实体 =====
 message Fitting {
     int32 method      = 1;    /** 定标方法 **/
     float lineMin     = 2;    /** 线性最小值 **/
     float lineMax     = 3;    /** 线性最大值 **/
-    int32 sub_item_index      = 4;    /** 对应 Item.subItems 的索引 **/
-    int32 samp_type_index     = 5;    /** 对应 Item.sampTypes 的索引 **/
-
-    repeated FittPoint points = 10;    /** {浓度,反应度}列表 **/
+    string name = 4;         /** PC 曲线库名称（运行时可忽略） **/
 
     Coefficients coefficients = 20;    /** 拟合系数 **/
 }

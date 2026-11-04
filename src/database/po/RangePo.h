@@ -6,6 +6,9 @@
 #include "../base/APo.h"
 #include "SubItemPo.h"
 
+class CalibrationBindingPo;
+typedef QSharedPointer<CalibrationBindingPo> CalibrationBindingPtr;
+
 class APP_DLL_EXPORT RangePo {
   // QX_PERSISTABLE_HPP(RangePo)
 
@@ -19,7 +22,8 @@ class APP_DLL_EXPORT RangePo {
   QString m_label;  /** 标签 **/
   bool m_isNormal = false; /** 是否为所属子项目的正常范围 **/
 
-  SubItemPtr m_subItemPtr; /** 所属项目 **/
+  SubItemPtr m_subItemPtr; /** 项目默认范围模板 **/
+  CalibrationBindingPtr m_bindingPtr; /** 组合独立参考范围 **/
 };
 
 QX_REGISTER_HPP_PO(RangePo, qx::trait::no_base_class_defined, 0)

@@ -41,6 +41,7 @@ set_source_files_properties(${PROJECT_SOURCE_DIR}/src/public/utils/base45/base45
 set(SRCS
     database/base/APo.cpp
     database/po/FittingPo.cpp
+    database/po/CalibrationBindingPo.cpp
     database/po/ItemPo.cpp
     database/po/PeakPo.cpp
     database/po/RangePo.cpp
@@ -109,6 +110,7 @@ set(HDRS
     database/base/export.h
     database/base/precompiled.h
     database/po/FittingPo.h
+    database/po/CalibrationBindingPo.h
     database/po/ItemPo.h
     database/po/PeakPo.h
     database/po/PoCleanup.h

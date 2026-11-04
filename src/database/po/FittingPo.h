@@ -4,8 +4,7 @@
 #include "../base/APo.h"
 #include "../calibfit/iface/FittingEnumDef.hpp"
 #include "../calibfit/iface/PcModelAdapter.hpp"
-#include "SampTypePo.h"
-#include "SubItemPo.h"
+#include "ItemPo.h"
 
 #include <memory>
 #include <vector>
@@ -29,8 +28,8 @@ public:
   QByteArray m_calibPara;              /** 定标参数 **/
   FittPointPtrVect m_fittingPointVect; /** {浓度,反应度}列表 **/
 
-  SubItemPtr m_subItemPtr;   /** 对应的项目 **/
-  SampTypePtr m_sampTypePtr; /** 对应的样本 **/
+  QString m_name;            /** 独立曲线名称 **/
+  ItemPtr m_itemPtr;        /** 所属试剂条 **/
 
 public:
   void setCalibData(const std::vector<double> &xVect,
