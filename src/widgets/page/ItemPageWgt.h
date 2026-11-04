@@ -62,7 +62,7 @@ private:
   void refreshProjectTitles();
   void adjustSubItemCount(int newCount);
 
-  void doSave();
+  bool doSave();
   void pruneBindings();
   enum class ValidationResult {
     Valid,

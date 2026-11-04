@@ -115,7 +115,7 @@ bool ItemPageWgt::onLeave(EPageModel next) {
   msgBox.exec();
 
   if (msgBox.clickedButton() == btnSave) {
-    this->doSave(); // 执行保存逻辑
+    if (!this->doSave()) return false; // Persist or remain on the page.
   } else if (msgBox.clickedButton() == btnExit) {
     this->giveUp(); // 退出而不保存
   } else if (msgBox.clickedButton() == btnEdit) {
@@ -537,7 +537,7 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
   refreshProjectTitles();
 }
 
-void ItemPageWgt::doSave() {
+bool ItemPageWgt::doSave() {
   PeakPtrVect delPeakVect;
   RangePtrVect delRangeVect;
   SubItemPtrVect delSubItemVect;
@@ -545,10 +545,9 @@ void ItemPageWgt::doSave() {
 
   for (auto subWgt : m_subItemWgtVect) {
     for (auto range : subWgt->delRangeVect()) {
-      if (range->m_id != -1)
+      if (range->m_id > 0)
         delRangeVect.append(range);
     }
-    subWgt->clearDelRangeVect();
   }
 
   for (auto peak : m_delPeakVect) {
@@ -590,14 +589,20 @@ void ItemPageWgt::doSave() {
   if (!delSampTypeVect.isEmpty())
     session += qx::dao::destroy_by_id(delSampTypeVect);
 
-  session += qx::dao::save_with_relation_recursive(ptr);
-  if (session.isValid()) {
-    session.commit();
-    LOG_DEBUG << "SAVE OK";
-  } else {
+  if (session.isValid())
+    session += qx::dao::save_with_relation_recursive(
+        ptr, qx::dao::save_mode::e_check_insert_or_update, session.database());
+  if (!session.isValid() || !session.commit()) {
+    const QString reason = session.lastError().text();
     session.rollback();
-    LOG_DEBUG << session.lastError().text();
+    LOG_WARN << "Item save failed:" << reason;
+    QMessageBox::warning(this, tr("保存失败"),
+                         tr("项目及拟合绑定保存失败：%1").arg(reason));
+    return false;
   }
+
+  for (auto subWgt : m_subItemWgtVect)
+    subWgt->clearDelRangeVect();
 
   m_delPeakVect.clear();
   m_delSubItemVect.clear();
@@ -606,6 +611,7 @@ void ItemPageWgt::doSave() {
   m_delBindingRangeVect.clear();
 
   IPageWidget::save();
+  return true;
 }
 
 ItemPageWgt::ValidationResult ItemPageWgt::ensureValidOrPrompt() {
