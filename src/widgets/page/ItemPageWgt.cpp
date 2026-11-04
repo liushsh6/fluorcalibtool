@@ -509,6 +509,7 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
           range->m_minValue = j * 10;
           range->m_maxValue = range->m_minValue + 10;
           range->m_label = "";
+          range->m_isNormal = (j == 0);
           range->m_subItemPtr = subPtr;
           subPtr->m_rangePtrVect << range;
         }

@@ -180,6 +180,57 @@ private slots:
     QVERIFY(!qx::dao::create_table<RawDataPo>().isValid());
     QVERIFY(!qx::dao::create_table<FittPointPo>().isValid());
   }
+  void newProjectsDefaultToFirstNormalRange() {
+    for (int count : {1, 5}) {
+      NewItemDlg creator;
+      auto item = creator.getData(count);
+      QCOMPARE(item->m_subItemPtrVect.size(), count);
+      for (const auto &sub : item->m_subItemPtrVect) {
+        QCOMPARE(sub->m_rangePtrVect.size(), 6);
+        int normalCount = 0;
+        for (int i = 0; i < sub->m_rangePtrVect.size(); ++i) {
+          const bool normal = sub->m_rangePtrVect[i]->m_isNormal;
+          QCOMPARE(normal, i == 0);
+          normalCount += normal ? 1 : 0;
+        }
+        QCOMPARE(normalCount, 1);
+      }
+      item_io::QtPackage codec;
+      item_io::ProtoMessage proto;
+      QVERIFY(codec.toProto(item, {}, proto));
+      QCOMPARE(proto.item().subitems_size(), count);
+      for (int i = 0; i < count; ++i) {
+        QVERIFY(proto.item().subitems(i).ranges(0).isnormal());
+        for (int j = 1; j < 6; ++j)
+          QVERIFY(!proto.item().subitems(i).ranges(j).isnormal());
+      }
+    }
+  }
+  void addedSubItemsDefaultToFirstNormalRangeAndKeepManualSelection() {
+    auto item = fixture(2); QVERIFY(item);
+    ItemPageWgt page; bindPage(page); page.onEnter(EItem);
+    auto *subCount = page.findChild<QComboBox *>("cbbSubItemSize"); QVERIFY(subCount);
+    subCount->setCurrentIndex(4);
+    QCOMPARE(item->m_subItemPtrVect.size(), 5);
+    for (const auto &sub : item->m_subItemPtrVect) {
+      QCOMPARE(sub->m_rangePtrVect.size(), 6);
+      QVERIFY(sub->m_rangePtrVect[0]->m_isNormal);
+      for (int i = 1; i < sub->m_rangePtrVect.size(); ++i)
+        QVERIFY(!sub->m_rangePtrVect[i]->m_isNormal);
+    }
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget"); QVERIFY(tabs);
+    auto *rangeTable = tabs->widget(4)->findChild<QTableView *>("tableVRange");
+    QVERIFY(rangeTable);
+    QVERIFY(rangeTable->model()->setData(
+        rangeTable->model()->index(2, 3), Qt::Checked, Qt::CheckStateRole));
+    QVERIFY(item->m_subItemPtrVect[4]->m_rangePtrVect[2]->m_isNormal);
+    QVERIFY(!item->m_subItemPtrVect[4]->m_rangePtrVect[0]->m_isNormal);
+    subCount->setCurrentIndex(3);
+    subCount->setCurrentIndex(4);
+    QCOMPARE(item->m_subItemPtrVect.size(), 5);
+    QVERIFY(item->m_subItemPtrVect[4]->m_rangePtrVect[2]->m_isNormal);
+    QVERIFY(!item->m_subItemPtrVect[4]->m_rangePtrVect[0]->m_isNormal);
+  }
   void loadedRowsFollowPeakIds() {
     auto item = fixture(2); QVERIFY(item);
     std::swap(item->m_peakPtrVect[0], item->m_peakPtrVect[1]);
