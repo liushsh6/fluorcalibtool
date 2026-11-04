@@ -17,7 +17,7 @@ private slots:
       "(P1 + P2) / P3", "P1 / (P1 + P2 + P3)", "P1 / (P1 + P2)", "P1 / (P2 + P3)", "P1 / P2 / P3"};
     const QStringList previews{"T1 / T2", "T1", "T1 + T2", "T1 + T2 + C",
       "(T1 + T2) / C", "T1 / (T1 + T2 + C)", "T1 / (T1 + T2)", "T1 / (T2 + C)", "T1 / T2 / C"};
-    const QStringList names{"C", "T1", "T2", "T3", "T4"};
+    const QStringList names{"C", "T1", "T2", "T3", "T4", "T5"};
     QCOMPARE(method->count(), formulas.size());
     for (int i = 0; i < formulas.size(); ++i) {
       QCOMPARE(method->itemText(i), formulas[i]);
@@ -58,6 +58,7 @@ private slots:
   void numericProtocolRoundTrips() {
     QCOMPARE(int(PeakType::PT_C), 0); QCOMPARE(int(PeakType::PT_T1), 1);
     QCOMPARE(int(PeakType::PT_T2), 2); QCOMPARE(int(PeakType::PT_T3), 3);
+    QCOMPARE(int(PeakType::PT_T4), 4); QCOMPARE(int(PeakType::PT_T5), 5);
     fluor::ItemPackage original;
     auto *item = original.mutable_item();
     for (int i = 0; i < 4; ++i) {
@@ -147,6 +148,27 @@ private slots:
     QCOMPARE(analyzer.peakResultBy(t4), t4Result);
     QCOMPARE(analyzer.calcFinalResult(t4, PeakType::PT_C, PeakType::PT_T3,
                                      FormulaType::P1OverP2), 5.0);
+  }
+  void fifthTargetCalculation() {
+    SignalAnalyzer analyzer;
+    // Peak windows are intentionally unordered: numeric identity must win.
+    const PeakInfo peaks[] = {
+        {PeakType::PT_T5, 15, 17, 1},
+        {PeakType::PT_T2, 6, 8, 1},
+        {PeakType::PT_C, 0, 2, 1},
+        {PeakType::PT_T4, 12, 14, 1},
+        {PeakType::PT_T1, 3, 5, 1},
+        {PeakType::PT_T3, 9, 11, 1}};
+    const uint16_t samples[] = {
+        0, 10, 0, 0, 20, 0, 0, 30, 0,
+        0, 40, 0, 0, 50, 0, 0, 60, 0};
+    analyzer.setPeakInfo(peaks, 6);
+    QVERIFY(analyzer.findPeaksPos(samples, 18));
+    QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_Peak, false));
+    QCOMPARE(analyzer.analysis().peaks.size(), size_t(6));
+    QCOMPARE(analyzer.peakResultBy(PeakType::PT_T5), 60.0);
+    QCOMPARE(analyzer.calcFinalResult(PeakType::PT_T5, PeakType::PT_C,
+                                     PeakType::PT_T1, FormulaType::P1OverP2), 6.0);
   }
   void originalWindowAndBaselineSemantics_data() {
     QTest::addColumn<int>("algorithm");
@@ -238,6 +260,45 @@ private slots:
       QVERIFY(calculation.segmentRight <= right);
       QVERIFY(calculation.maximumIndex >= left && calculation.maximumIndex <= right);
     }
+  }
+  void fifthTargetFormulaSurvivesQrAndCard() {
+    fluor::ItemPackage original;
+    auto *item = original.mutable_item();
+    for (int i = 0; i < 6; ++i) {
+      auto *peak = item->add_peaks();
+      peak->set_peaktype(i);
+      peak->set_startpos(i * 90);
+      peak->set_endpos(i * 90 + 70);
+      peak->set_number(1);
+    }
+    for (int i = 0; i < 5; ++i) {
+      auto *sub = item->add_subitems();
+      sub->set_name(QString("Target%1").arg(i + 1).toStdString());
+      sub->set_p1(i + 1);
+      sub->set_p2(0);
+      sub->set_p3(2);
+      sub->set_formulatype(0);
+    }
+    item_io::PcBackend backend;
+    item_io::pkg::PkgCodec codec(backend);
+    const auto card = codec.protoToCard(original);
+    QVERIFY(!card.empty());
+    fluor::ItemPackage decoded;
+    QVERIFY(codec.cardToProto({card.data(), card.size()}, decoded));
+    QCOMPARE(decoded.SerializeAsString(), original.SerializeAsString());
+    const auto qr = codec.protoToQr(original);
+    QVERIFY(!qr.empty());
+    QVERIFY(codec.qrToProto(qr, decoded));
+    QCOMPARE(decoded.SerializeAsString(), original.SerializeAsString());
+    QCOMPARE(decoded.item().peaks_size(), 6);
+    QCOMPARE(decoded.item().subitems_size(), 5);
+    FormulaCfgWgt widget;
+    const auto &saved = decoded.item().subitems(4);
+    widget.setValue(static_cast<PeakType>(saved.p1()),
+                    static_cast<PeakType>(saved.p2()),
+                    static_cast<PeakType>(saved.p3()),
+                    static_cast<FormulaType>(saved.formulatype()));
+    QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("T5 / C"));
   }
   void fourthTargetFormulaSurvivesQrAndCard() {
     fluor::ItemPackage original;

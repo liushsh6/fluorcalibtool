@@ -1,4 +1,5 @@
 #include "StripRangeWgt.h"
+#include "database/show/PoEnumMappings.h"
 #include "PeakRangeColors.h"
 #include <QApplication>
 #include <QKeyEvent>
@@ -106,9 +107,6 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
   font.setPixelSize(12);
   font.setBold(true);
   painter.setFont(font);
-  const QStringList names{QStringLiteral("C"), QStringLiteral("T1"),
-                          QStringLiteral("T2"), QStringLiteral("T3"),
-                          QStringLiteral("T4")};
   QVector<QRectF> labels;
   for (int i = 0; i < m_ranges.size(); ++i) {
     const Range &range = m_ranges[i];
@@ -117,7 +115,7 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
     const QColor color = PeakRangeColors::color(i);
     QColor fill = color; fill.setAlpha(80);
     painter.fillRect(r, fill);
-    const QString name = i < names.size() ? names[i] : QString::number(i);
+    const QString name = EnumMappings::toText(static_cast<PeakType>(i));
     const qreal labelWidth = painter.fontMetrics().horizontalAdvance(name) + 8;
     const qreal preferredLeft = r.center().x() - labelWidth / 2;
     QVector<qreal> candidates{preferredLeft};

@@ -17,6 +17,7 @@
 #include "middle/delegate/SpinBoxDelegate.h"
 #include "middle/service/DataSrv.h"
 #include "database/po/PoCleanup.h"
+#include "database/show/PoEnumMappings.h"
 #include "public/network/DeviceServer.h"
 #include "middle/service/SignalExport.h"
 #include "settings/DbgCfg.h"
@@ -87,7 +88,7 @@ void DebugPageWgt::loadConfig() {
   // 写表格不触发 itemChanged
   QSignalBlocker bk(m_peakModel);
 
-  // 2) 峰窗口装载：数量限定 2~5
+  // 2) 峰窗口装载：数量限定 2~6
   const int n1 = int(cfg.m_pos1Vect.size());
   const int n2 = int(cfg.m_pos2Vect.size());
   const int n3 = int(cfg.m_numberVect.size());
@@ -121,7 +122,8 @@ void DebugPageWgt::loadConfig() {
   ui->cbbPeak->setCurrentIndex(peakCount - 2);
   for (int i = 0; i < kMaxUiPeaks; ++i)
     ui->tableViewPeak->setRowHidden(i, i >= peakCount);
-  ui->tableViewResult->setColumnHidden(4, peakCount < kMaxUiPeaks);
+  for (int i = 0; i < kMaxUiPeaks; ++i)
+    ui->tableViewResult->setColumnHidden(i, i >= peakCount);
 
   // 4) 回灌表格（EditRole）
   for (int i = 0; i < peakCount; ++i) {
@@ -614,7 +616,11 @@ void DebugPageWgt::initModel() {
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 
-  m_resultModel->setHorizontalHeaderLabels({"B_C", "B_T1", "B_T2", "B_T3", "B_T4"});
+  QStringList baselineLabels;
+  for (int i = 0; i < kMaxUiPeaks; ++i)
+    baselineLabels << QStringLiteral("B_") +
+                          EnumMappings::toText(static_cast<PeakType>(i));
+  m_resultModel->setHorizontalHeaderLabels(baselineLabels);
   ui->tableViewData->setToolTip(
       tr("未处理的原始采样信号；本底列为本次计算值，未去本底时为0。"));
 
@@ -685,13 +691,10 @@ void DebugPageWgt::initFormula() {
   ui->tableViewFormula->setItemDelegateForColumn(
       0, new ComboBoxDelegate(fMap, this));
 
-  // P1/P2/P3 下拉（C/T1～T4）
+  // P1/P2/P3 下拉使用统一峰值枚举。
   QMap<QVariant, QString> pMap;
-  pMap[int(PeakType::PT_C)] = "C";
-  pMap[int(PeakType::PT_T1)] = "T1";
-  pMap[int(PeakType::PT_T2)] = "T2";
-  pMap[int(PeakType::PT_T3)] = "T3";
-  pMap[int(PeakType::PT_T4)] = "T4";
+  for (const auto &entry : EnumMappings::allPeakType())
+    pMap.insert(entry.first, entry.second);
   auto *pDel = new ComboBoxDelegate(pMap, this);
   ui->tableViewFormula->setItemDelegateForColumn(1, pDel);
   ui->tableViewFormula->setItemDelegateForColumn(2, pDel);
@@ -762,22 +765,11 @@ void DebugPageWgt::on_btnTest_clicked() {
 
 void DebugPageWgt::initPeak() {
   m_peakModel = new QStandardItemModel(kMaxUiPeaks, 3, this);
-  m_peakModel->setHeaderData(0, Qt::Vertical, QString("C"));
-  m_peakModel->setHeaderData(1, Qt::Vertical, QString("T1"));
-  m_peakModel->setHeaderData(2, Qt::Vertical, QString("T2"));
-  m_peakModel->setHeaderData(3, Qt::Vertical, QString("T3"));
-  m_peakModel->setHeaderData(4, Qt::Vertical, QString("T4"));
-
-  m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_C,
-                             Qt::UserRole);
-  m_peakModel->setHeaderData(1, Qt::Vertical, (int)PeakType::PT_T1,
-                             Qt::UserRole);
-  m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_T2,
-                             Qt::UserRole);
-  m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_T3,
-                             Qt::UserRole);
-  m_peakModel->setHeaderData(4, Qt::Vertical, (int)PeakType::PT_T4,
-                             Qt::UserRole);
+  for (int i = 0; i < kMaxUiPeaks; ++i) {
+    m_peakModel->setHeaderData(i, Qt::Vertical,
+                               EnumMappings::toText(static_cast<PeakType>(i)));
+    m_peakModel->setHeaderData(i, Qt::Vertical, i, Qt::UserRole);
+  }
 
   m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起点"));
   m_peakModel->setHeaderData(1, Qt::Horizontal, tr("终点"));
@@ -806,9 +798,10 @@ void DebugPageWgt::on_cbbDevice_currentIndexChanged(int index) {
 }
 
 void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
-  const int newCount = index + 2;
+  const int newCount = qBound(2, index + 2, kMaxUiPeaks);
   const int oldCount = m_peakVect.size();
-  ui->tableViewResult->setColumnHidden(4, newCount < kMaxUiPeaks);
+  for (int i = 0; i < kMaxUiPeaks; ++i)
+    ui->tableViewResult->setColumnHidden(i, i >= newCount);
 
   if (newCount > oldCount) {
     for (int i = oldCount; i < newCount; ++i) {
@@ -1206,20 +1199,8 @@ QString DebugPageWgt::formulaExpr(FormulaType t) const {
 }
 
 QString DebugPageWgt::peakShortName(PeakType p) const {
-  switch (p) {
-  case PeakType::PT_C:
-    return "C";
-  case PeakType::PT_T1:
-    return "T1";
-  case PeakType::PT_T2:
-    return "T2";
-  case PeakType::PT_T3:
-    return "T3";
-  case PeakType::PT_T4:
-    return "T4";
-  default:
-    return "?";
-  }
+  const QString name = EnumMappings::toText(p);
+  return name.isEmpty() ? QStringLiteral("?") : name;
 }
 
 QString DebugPageWgt::formulaExprMapped(const FormulaCfg &fc) const {

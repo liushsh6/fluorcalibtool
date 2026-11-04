@@ -23,11 +23,12 @@ enum class PeakType : uint32_t {
   PT_T1 = 1, // T1
   PT_T2 = 2, // T2
   PT_T3 = 3, // T3
-  PT_T4 = 4  // T4（新增，保留原峰编号）
+  PT_T4 = 4, // T4
+  PT_T5 = 5  // T5
 };
 
-constexpr std::size_t kMaxPeaks = 5;
-constexpr int kMaxSubItems = 4;
+constexpr std::size_t kMaxPeaks = 6;
+constexpr int kMaxSubItems = 5;
 
 // 样本类型
 enum class SampType : uint32_t {

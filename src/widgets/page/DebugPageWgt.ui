@@ -97,22 +97,27 @@
              <widget class="QComboBox" name="cbbPeak">
               <item>
                <property name="text">
-                <string notr="true">单联卡</string>
+                <string>单联卡</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string notr="true">两联卡</string>
+                <string>两联卡</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string notr="true">三联卡</string>
+                <string>三联卡</string>
                </property>
               </item>
               <item>
                <property name="text">
                 <string>四联卡</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>五联卡</string>
                </property>
               </item>
              </widget>

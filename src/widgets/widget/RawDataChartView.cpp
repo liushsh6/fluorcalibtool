@@ -87,11 +87,9 @@ void RawDataChartView::applyTheme(ThemeMode theme) {
 }
 
 void RawDataChartView::setPeakVect(PeakPtrVect peakVect) {
-  m_peakMap = {{PeakType::PT_C, nullptr},
-               {PeakType::PT_T1, nullptr},
-               {PeakType::PT_T2, nullptr},
-               {PeakType::PT_T3, nullptr},
-               {PeakType::PT_T4, nullptr}};
+  m_peakMap.clear();
+  for (int i = 0; i < static_cast<int>(kMaxPeaks); ++i)
+    m_peakMap.insert(static_cast<PeakType>(i), nullptr);
   for (auto peak : peakVect) {
     if (peak) m_peakMap[peak->m_peakType] = peak;
   }

@@ -435,8 +435,11 @@ void ItemPageWgt::initUi() {
   ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
   ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
 
-  ui->cbbTopType->addItem(QStringLiteral("T4"));
-  ui->cbbBottomType->addItem(QStringLiteral("T4"));
+  for (int i = 4; i < static_cast<int>(kMaxPeaks); ++i) {
+    const QString name = EnumMappings::toText(static_cast<PeakType>(i));
+    ui->cbbTopType->addItem(name);
+    ui->cbbBottomType->addItem(name);
+  }
 
   for (int i = 0; i < kMaxSubItems; ++i) {
     auto *widget = new SubItemWgt(this);
@@ -451,22 +454,11 @@ void ItemPageWgt::initUi() {
 
 void ItemPageWgt::initTable() {
   m_peakModel = new QStandardItemModel(m_peakMax, 3, this);
-  m_peakModel->setHeaderData(0, Qt::Vertical, QStringLiteral("C"));
-  m_peakModel->setHeaderData(1, Qt::Vertical, QStringLiteral("T1"));
-  m_peakModel->setHeaderData(2, Qt::Vertical, QStringLiteral("T2"));
-  m_peakModel->setHeaderData(3, Qt::Vertical, QStringLiteral("T3"));
-  m_peakModel->setHeaderData(4, Qt::Vertical, QStringLiteral("T4"));
-
-  m_peakModel->setHeaderData(0, Qt::Vertical, (int)PeakType::PT_C,
-                             Qt::UserRole);
-  m_peakModel->setHeaderData(1, Qt::Vertical, (int)PeakType::PT_T1,
-                             Qt::UserRole);
-  m_peakModel->setHeaderData(2, Qt::Vertical, (int)PeakType::PT_T2,
-                             Qt::UserRole);
-  m_peakModel->setHeaderData(3, Qt::Vertical, (int)PeakType::PT_T3,
-                             Qt::UserRole);
-  m_peakModel->setHeaderData(4, Qt::Vertical, (int)PeakType::PT_T4,
-                             Qt::UserRole);
+  for (int i = 0; i < m_peakMax; ++i) {
+    m_peakModel->setHeaderData(i, Qt::Vertical,
+                               EnumMappings::toText(static_cast<PeakType>(i)));
+    m_peakModel->setHeaderData(i, Qt::Vertical, i, Qt::UserRole);
+  }
 
   m_peakModel->setHeaderData(0, Qt::Horizontal, tr("起点"));
   m_peakModel->setHeaderData(1, Qt::Horizontal, tr("终点"));
@@ -491,6 +483,7 @@ void ItemPageWgt::initTable() {
 }
 
 void ItemPageWgt::adjustSubItemCount(int newCount) {
+  newCount = qBound(1, newCount, kMaxSubItems);
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
   if (!itemPtr)
     return;
@@ -725,6 +718,7 @@ bool ItemPageWgt::hasInvalidItemRange() const {
 }
 
 void ItemPageWgt::adjustPeakCount(int newCount) {
+  newCount = qBound(2, newCount, m_peakMax);
   ItemPtr itemPtr = DataSrv::instance().itemPtr();
   if (!itemPtr)
     return;

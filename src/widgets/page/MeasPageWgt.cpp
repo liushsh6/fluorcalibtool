@@ -392,10 +392,13 @@ void MeasPageWgt::initModel() {
   m_resultModel = new QStandardItemModel(0, kResultColumnCount, this);
   m_statisModel = new QStandardItemModel(kResultColumnCount, 3, this);
 
-  m_resultModel->setHorizontalHeaderLabels(
-      {"--", "--", "--", "--", "C", "T1", "T2", "T3", "T4"});
-  m_statisModel->setVerticalHeaderLabels(
-      {"--", "--", "--", "--", "C", "T1", "T2", "T3", "T4"});
+  QStringList resultHeaders;
+  for (int i = 0; i < kMaxDisplaySubItems; ++i)
+    resultHeaders << QStringLiteral("--");
+  for (int i = 0; i < kMaxUiPeaks; ++i)
+    resultHeaders << EnumMappings::toText(static_cast<PeakType>(i));
+  m_resultModel->setHorizontalHeaderLabels(resultHeaders);
+  m_statisModel->setVerticalHeaderLabels(resultHeaders);
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 

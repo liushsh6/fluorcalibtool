@@ -55,8 +55,8 @@ class PeakPageTest : public QObject {
     auto item = creator.getData();
     item->m_serialNumber = m_serial;
     item->m_isToTop = item->m_isToBottom = false;
-    const std::array<unsigned, 5> starts{{400, 100, 250, 0, 510}};
-    const std::array<unsigned, 5> ends{{500, 180, 320, 80, 590}};
+    const std::array<unsigned, 6> starts{{400, 100, 250, 0, 510, 330}};
+    const std::array<unsigned, 6> ends{{500, 180, 320, 80, 590, 390}};
     for (int i = 0; i < count; ++i) {
       if (i >= item->m_peakPtrVect.size()) {
         auto peak = QSharedPointer<PeakPo>::create();
@@ -348,7 +348,7 @@ private slots:
     table->setCurrentIndex(table->model()->index(0, 1));
     QVERIFY(QMetaObject::invokeMethod(&page, "on_btnEditFormula_clicked", Qt::DirectConnection));
     auto *editor = table->findChild<QComboBox *>(); QVERIFY(editor);
-    QCOMPARE(editor->count(), 5);
+    QCOMPARE(editor->count(), 6);
     QCOMPARE(editor->itemText(0), QString("C")); QCOMPARE(editor->itemText(1), QString("T1"));
     table->setFocus();
     page.save();
@@ -765,6 +765,49 @@ private slots:
     }
     QVERIFY(results->model()->headerData(0, Qt::Horizontal).toString().contains("C/T1"));
   }
+  void fifthTargetProjectEditingAndPackaging() {
+    auto item = fixture(6); QVERIFY(item);
+    item->m_topPeakType = item->m_bottomPeakType = PeakType::PT_T5;
+    ItemPageWgt page; bindPage(page); page.onEnter(EItem);
+    auto *cardCount = page.findChild<QComboBox *>("cbbPeakSize"); QVERIFY(cardCount);
+    QCOMPARE(cardCount->count(), 5);
+    QCOMPARE(cardCount->currentText(), QString("五联卡"));
+    auto *table = page.findChild<QTableView *>("tableView"); QVERIFY(table);
+    QCOMPARE(table->model()->rowCount(), 6);
+    QCOMPARE(table->model()->headerData(5, Qt::Vertical).toString(), QString("T5"));
+    QCOMPARE(page.findChild<QComboBox *>("cbbTopType")->currentText(), QString("T5"));
+    QCOMPARE(page.findChild<QComboBox *>("cbbBottomType")->currentText(), QString("T5"));
+    QVERIFY(page.setPeakRange(5, 335, 385));
+    auto *subCount = page.findChild<QComboBox *>("cbbSubItemSize"); QVERIFY(subCount);
+    QCOMPARE(subCount->count(), 5);
+    subCount->setCurrentIndex(4);
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget"); QVERIFY(tabs);
+    QCOMPARE(tabs->count(), 5);
+    auto *formula = tabs->widget(4)->findChild<FormulaCfgWgt *>(); QVERIFY(formula);
+    formula->findChild<QComboBox *>("cbbP1")->setCurrentIndex(5);
+    formula->findChild<QComboBox *>("cbbP2")->setCurrentIndex(0);
+    QCOMPARE(int(item->m_subItemPtrVect[4]->m_p1), int(PeakType::PT_T5));
+    for (int i = 1; i < 5; ++i)
+      item->m_subItemPtrVect[i]->m_rangePtrVect[0]->m_isNormal = true;
+    item_io::QtPackage codec;
+    QByteArray qr, card;
+    QVERIFY(codec.toQrBytes(item, {}, qr));
+    QVERIFY(codec.toCardBytes(item, {}, card));
+    ItemPtr decoded; QVector<FittingPtr> fits;
+    QVERIFY(codec.fromQrBytes(qr, decoded, fits));
+    QCOMPARE(decoded->m_peakPtrVect.size(), 6);
+    QCOMPARE(decoded->m_subItemPtrVect.size(), 5);
+    QCOMPARE(int(decoded->m_peakPtrVect[5]->m_peakType), int(PeakType::PT_T5));
+    QCOMPARE(decoded->m_peakPtrVect[5]->m_startPos, 335u);
+    QCOMPARE(int(decoded->m_subItemPtrVect[4]->m_p1), int(PeakType::PT_T5));
+    QVERIFY(codec.fromCardBytes(card, decoded, fits));
+    QCOMPARE(decoded->m_subItemPtrVect.size(), 5);
+    cardCount->setCurrentIndex(3);
+    QCOMPARE(item->m_peakPtrVect.size(), 5);
+    cardCount->setCurrentIndex(4);
+    QCOMPARE(item->m_peakPtrVect.size(), 6);
+    QCOMPARE(item->m_peakPtrVect[5]->m_startPos, 335u);
+  }
   void fourthTargetProjectEditingAndPackaging() {
     auto item = fixture(5); QVERIFY(item);
     item->m_topPeakType = item->m_bottomPeakType = static_cast<PeakType>(4);
@@ -772,12 +815,12 @@ private slots:
     QCOMPARE(page.findChild<QComboBox *>("cbbTopType")->currentText(), QString("T4"));
     QCOMPARE(page.findChild<QComboBox *>("cbbBottomType")->currentText(), QString("T4"));
     auto *table = page.findChild<QTableView *>("tableView"); QVERIFY(table);
-    QCOMPARE(table->model()->rowCount(), 5);
+    QCOMPARE(table->model()->rowCount(), 6);
     QCOMPARE(table->model()->headerData(4, Qt::Vertical).toString(), QString("T4"));
     QVERIFY(!table->isRowHidden(4));
     QVERIFY(page.setPeakRange(4, 520, 580));
     auto *subCount = page.findChild<QComboBox *>("cbbSubItemSize"); QVERIFY(subCount);
-    QCOMPARE(subCount->count(), 4);
+    QCOMPARE(subCount->count(), 5);
     subCount->setCurrentIndex(3);
     auto *tabs = page.findChild<QTabWidget *>("tabWidget"); QVERIFY(tabs);
     QCOMPARE(tabs->count(), 4);
@@ -827,6 +870,42 @@ private slots:
       }
     }
   }
+  void fifthTargetDebugConfigRoundTrip() {
+    prepareDebug();
+    auto config = cfg::App::instance().read<DbgCfg>();
+    config.m_pos1Vect.push_back(510);
+    config.m_pos2Vect.push_back(590);
+    config.m_numberVect.push_back(21);
+    config.m_pos1Vect.push_back(330);
+    config.m_pos2Vect.push_back(390);
+    config.m_numberVect.push_back(21);
+    config.m_formulaP1Vect = {5};
+    config.m_formulaP2Vect = {0};
+    cfg::App::instance().write(config);
+    DebugPageWgt page; bindPage(page); page.onEnter(EDebug);
+    QCOMPARE(page.peakRanges().size(), 6);
+    auto *cardCount = page.findChild<QComboBox *>("cbbPeak"); QVERIFY(cardCount);
+    QCOMPARE(cardCount->count(), 5);
+    QCOMPARE(cardCount->currentText(), QString("五联卡"));
+    auto *table = page.findChild<QTableView *>("tableViewPeak"); QVERIFY(table);
+    QCOMPARE(table->model()->headerData(5, Qt::Vertical).toString(), QString("T5"));
+    QVERIFY(page.setPeakRange(5, 335, 385));
+    cardCount->setCurrentIndex(3);
+    QCOMPARE(page.peakRanges().size(), 5);
+    cardCount->setCurrentIndex(4);
+    QCOMPARE(page.peakRanges().size(), 6);
+    QCOMPARE(page.peakRanges()[5]->m_startPos, 335u);
+    page.save(); page.onEnter(EDebug);
+    QCOMPARE(page.peakRanges().size(), 6);
+    QCOMPARE(page.peakRanges()[5]->m_endPos, 385u);
+    QCOMPARE(cfg::App::instance().read<DbgCfg>().m_formulaP1Vect, std::vector<int>({5}));
+    auto *results = page.findChild<QTableView *>("tableViewResult"); QVERIFY(results);
+    QCOMPARE(results->model()->headerData(6, Qt::Horizontal).toString(), QString("T5/C"));
+    QVERIFY(!results->isColumnHidden(5));
+    cardCount->setCurrentIndex(3);
+    QVERIFY(!results->isColumnHidden(4));
+    QVERIFY(results->isColumnHidden(5));
+  }
   void fourthTargetDebugConfigRoundTrip() {
     prepareDebug();
     auto config = cfg::App::instance().read<DbgCfg>();
@@ -849,9 +928,62 @@ private slots:
     QCOMPARE(page.peakRanges()[4]->m_endPos, 580u);
     QCOMPARE(cfg::App::instance().read<DbgCfg>().m_formulaP1Vect, std::vector<int>({4}));
     auto *results = page.findChild<QTableView *>("tableViewResult"); QVERIFY(results);
-    QCOMPARE(results->model()->headerData(5, Qt::Horizontal).toString(), QString("T4/C"));
+    QCOMPARE(results->model()->headerData(6, Qt::Horizontal).toString(), QString("T4/C"));
     page.resize(1250, 750); page.show(); QCoreApplication::processEvents();
     QVERIFY(page.grab().save(QDir::temp().filePath("four-target-debug.png")));
+  }
+  void fifthTargetMeasurementAndExport() {
+    auto item = fixture(6); QVERIFY(item);
+    for (int i = 1; i < 5; ++i) {
+      auto sub = QSharedPointer<SubItemPo>::create();
+      sub->m_id = -1;
+      sub->m_name = QString("Target%1").arg(i + 1);
+      sub->m_itemPtr = item;
+      item->m_subItemPtrVect.append(sub);
+    }
+    for (int i = 0; i < 5; ++i) {
+      item->m_subItemPtrVect[i]->m_p1 = static_cast<PeakType>(i + 1);
+      item->m_subItemPtrVect[i]->m_p2 = PeakType::PT_C;
+      item->m_subItemPtrVect[i]->m_formulaType = FormulaType::P1OverP2;
+    }
+    item->m_peakAlgor = PeakAlgor::PCM_Peak;
+    item->m_isRemoveBase = false;
+    for (const auto &peak : item->m_peakPtrVect)
+      peak->m_number = 1;
+    MeasPageWgt page; bindPage(page); page.onEnter(ETest);
+    auto *results = page.findChild<QTableView *>("tableViewResult"); QVERIFY(results);
+    QCOMPARE(results->model()->columnCount(), 11);
+    QCOMPARE(results->model()->headerData(4, Qt::Horizontal).toString(), QString("T5/C"));
+    QVERIFY(!results->isColumnHidden(4));
+    QVERIFY(!results->isColumnHidden(10));
+    auto raw = QSharedPointer<RawDataPo>::create();
+    raw->m_id = -1;
+    raw->m_solubIdx = 0;
+    raw->m_rawData = QByteArray(4 + 600 * 2, '\0');
+    const int positions[] = {450, 140, 280, 40, 550, 350};
+    for (int i = 0; i < 6; ++i)
+      qToBigEndian<uint16_t>(uint16_t((i + 1) * 10),
+          reinterpret_cast<uchar *>(raw->m_rawData.data()) + 4 + positions[i] * 2);
+    DataSrv::instance().rawDataMap()["0"].append(raw);
+    QVERIFY(QMetaObject::invokeMethod(&page, "onSwitchRawData", Qt::DirectConnection));
+    QCOMPARE(results->model()->index(0, 4).data().toDouble(), 6.0);
+    QCOMPARE(results->model()->index(0, 10).data().toDouble(), 60.0);
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnCalcResult_clicked", Qt::DirectConnection));
+    auto *stats = page.findChild<QTableView *>("tableViewStatis"); QVERIFY(stats);
+    QCOMPARE(stats->model()->index(4, 0).data().toDouble(), 6.0);
+    const QString path = m_directory->filePath("fifth-target.csv");
+    QString error; QVERIFY2(page.exportData(path, &error), qPrintable(error));
+    QFile summary(path); QVERIFY(summary.open(QIODevice::ReadOnly));
+    const auto csv = summary.readAll();
+    QVERIFY(csv.contains(QStringLiteral("T5 信号值").toUtf8()));
+    QVERIFY(csv.contains(QStringLiteral("T5 原始峰高").toUtf8()));
+    const auto rows = parseCsv(csv);
+    const int resultSection = csvSection(rows, QStringLiteral("计算结果"));
+    QVERIFY(resultSection >= 0 && resultSection + 2 < rows.size());
+    const auto &header = rows[resultSection + 1];
+    QCOMPARE(header.size(), 18); // 测次、五公式、六信号值、六原始峰高。
+    QCOMPARE(rows[resultSection + 2].value(header.indexOf(QStringLiteral("T5 信号值"))),
+             QStringLiteral("60.00000"));
   }
   void fourthTargetMeasurementAndExport() {
     auto item = fixture(5); QVERIFY(item);
@@ -869,9 +1001,9 @@ private slots:
     for (const auto &peak : item->m_peakPtrVect) peak->m_number = 1;
     MeasPageWgt page; bindPage(page); page.onEnter(ETest);
     auto *results = page.findChild<QTableView *>("tableViewResult"); QVERIFY(results);
-    QCOMPARE(results->model()->columnCount(), 9);
+    QCOMPARE(results->model()->columnCount(), 11);
     QCOMPARE(results->model()->headerData(3, Qt::Horizontal).toString(), QString("T4/C"));
-    QVERIFY(!results->isColumnHidden(3)); QVERIFY(!results->isColumnHidden(8));
+    QVERIFY(!results->isColumnHidden(3)); QVERIFY(!results->isColumnHidden(9));
     auto raw = QSharedPointer<RawDataPo>::create();
     raw->m_id = -1; raw->m_solubIdx = 0;
     raw->m_rawData = QByteArray(4 + 600 * 2, '\0');
@@ -882,7 +1014,7 @@ private slots:
     DataSrv::instance().rawDataMap()["0"].append(raw);
     QVERIFY(QMetaObject::invokeMethod(&page, "onSwitchRawData", Qt::DirectConnection));
     QCOMPARE(results->model()->index(0, 3).data().toDouble(), 5.0);
-    QCOMPARE(results->model()->index(0, 8).data().toDouble(), 50.0);
+    QCOMPARE(results->model()->index(0, 9).data().toDouble(), 50.0);
     QVERIFY(QMetaObject::invokeMethod(&page, "on_btnCalcResult_clicked", Qt::DirectConnection));
     auto *stats = page.findChild<QTableView *>("tableViewStatis"); QVERIFY(stats);
     QCOMPARE(stats->model()->index(3, 0).data().toDouble(), 5.0);

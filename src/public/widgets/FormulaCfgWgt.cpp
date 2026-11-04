@@ -30,25 +30,12 @@ FormulaCfgWgt::FormulaCfgWgt(QWidget *parent)
   ui->cbbFormulaType->addItem("P1 / P2 / P3",
                               static_cast<int>(FormulaType::P1OverP2OverP3));
 
-  ui->cbbP1->addItem("C", static_cast<int>(PeakType::PT_C));
-  ui->cbbP2->addItem("C", static_cast<int>(PeakType::PT_C));
-  ui->cbbP3->addItem("C", static_cast<int>(PeakType::PT_C));
-
-  ui->cbbP1->addItem("T1", static_cast<int>(PeakType::PT_T1));
-  ui->cbbP2->addItem("T1", static_cast<int>(PeakType::PT_T1));
-  ui->cbbP3->addItem("T1", static_cast<int>(PeakType::PT_T1));
-
-  ui->cbbP1->addItem("T2", static_cast<int>(PeakType::PT_T2));
-  ui->cbbP2->addItem("T2", static_cast<int>(PeakType::PT_T2));
-  ui->cbbP3->addItem("T2", static_cast<int>(PeakType::PT_T2));
-
-  ui->cbbP1->addItem("T3", static_cast<int>(PeakType::PT_T3));
-  ui->cbbP2->addItem("T3", static_cast<int>(PeakType::PT_T3));
-  ui->cbbP3->addItem("T3", static_cast<int>(PeakType::PT_T3));
-
-  ui->cbbP1->addItem("T4", static_cast<int>(PeakType::PT_T4));
-  ui->cbbP2->addItem("T4", static_cast<int>(PeakType::PT_T4));
-  ui->cbbP3->addItem("T4", static_cast<int>(PeakType::PT_T4));
+  for (int i = 0; i < static_cast<int>(kMaxPeaks); ++i) {
+    const QString name = i == 0 ? QStringLiteral("C") : QStringLiteral("T%1").arg(i);
+    ui->cbbP1->addItem(name, i);
+    ui->cbbP2->addItem(name, i);
+    ui->cbbP3->addItem(name, i);
+  }
 
   auto emitCurrentValue = [this]() {
     updatePreview();
