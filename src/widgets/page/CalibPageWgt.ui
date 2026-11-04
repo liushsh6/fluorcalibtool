@@ -25,7 +25,7 @@
         </sizepolicy>
        </property>
        <property name="title">
-        <string>选项</string>
+        <string>曲线管理</string>
        </property>
        <layout class="QGridLayout" name="gridLayout">
         <item row="1" column="0">

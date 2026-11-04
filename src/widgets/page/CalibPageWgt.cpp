@@ -1,6 +1,10 @@
 #include "CalibPageWgt.h"
 
 #include <QBuffer>
+#include <QInputDialog>
+#include <QLineEdit>
+#include <QHBoxLayout>
+#include <QPushButton>
 #include <QColor>
 #include <QDataStream>
 #include <QImage>
@@ -20,6 +24,7 @@
 #include <vector>
 
 #include "database/po/FittPointPo.h"
+#include "database/po/CalibrationBindingPo.h"
 #include "widgets/dialog/SegmentConfigDlg.h"
 #include "widgets/page/SegmentFitStatus.h"
 #include "database/po/PoCleanup.h"
@@ -123,60 +128,20 @@ void bindPointsToFitting(const FittingPtr &fitting) {
   }
 }
 
-QString makeIndexKey(int subIndex, int sampIndex) {
-  return QStringLiteral("%1-%2").arg(subIndex).arg(sampIndex);
+void refreshProfileCache(const ItemPtr &item) {
+  if (!item) return;
+  auto &cache = DataSrv::instance().fittingMap();
+  cache.clear();
+  for (int i = 0; i < item->m_fittingPtrVect.size(); ++i)
+    if (item->m_fittingPtrVect[i])
+      cache.insert(QString::number(i), item->m_fittingPtrVect[i]);
 }
-
-int findSubItemIndex(const ItemPtr &item, const SubItemPtr &subItem) {
-  if (item.isNull() || subItem.isNull())
-    return -1;
-
-  const auto &subs = item->m_subItemPtrVect;
-  for (int idx = 0; idx < subs.size(); ++idx) {
-    const auto &ptr = subs.at(idx);
-    if (ptr.isNull())
-      continue;
-    if (ptr == subItem || ptr->m_id == subItem->m_id)
-      return idx;
-  }
-  return -1;
-}
-
-int findSampTypeIndex(const ItemPtr &item, const SampTypePtr &sampType) {
-  if (item.isNull() || sampType.isNull())
-    return -1;
-
-  const auto &sampTypes = item->m_sampTypePtrVect;
-  for (int idx = 0; idx < sampTypes.size(); ++idx) {
-    const auto &ptr = sampTypes.at(idx);
-    if (ptr.isNull())
-      continue;
-    if (ptr == sampType || ptr->m_id == sampType->m_id)
-      return idx;
-  }
-  return -1;
-}
-
 void ensureFittingCache(const ItemPtr &item) {
-  auto &srv = DataSrv::instance();
-  auto &cache = srv.fittingMap();
-  if (!cache.isEmpty())
-    return;
-
-  const auto fits = DataSrv::fetchCalibrations(item);
-  for (const auto &fit : fits) {
-    if (!fit || fit->m_subItemPtr.isNull() || fit->m_sampTypePtr.isNull())
-      continue;
-    bindPointsToFitting(fit);
-    const int subIndex = findSubItemIndex(item, fit->m_subItemPtr);
-    const int sampIndex = findSampTypeIndex(item, fit->m_sampTypePtr);
-    if (subIndex < 0 || sampIndex < 0)
-      continue;
-    const QString key = makeIndexKey(subIndex, sampIndex);
-    cache.insert(key, fit);
-  }
+  if (!item) return;
+  if (item->m_fittingPtrVect.isEmpty())
+    item->m_fittingPtrVect = DataSrv::fetchCalibrations(item);
+  refreshProfileCache(item);
 }
-
 } // namespace
 
 CalibPageWgt::CalibPageWgt(QWidget *parent)
@@ -252,8 +217,7 @@ void CalibPageWgt::onEnter(EPageModel) {
   this->initAlgo(ptr->m_deviceType);
   ensureFittingCache(ptr);
 
-  this->populateSubItemList(ptr, 0);
-  this->populateSampTypeList(ptr, 0);
+  this->populateProfileList(ptr, 0);
 
   this->onSwitchFitting();
 }
@@ -278,14 +242,22 @@ void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
   ItemPtr ptr = srv.itemPtr();
   this->initAlgo(ptr->m_deviceType);
   ensureFittingCache(ptr);
-  this->populateSubItemList(ptr, stRow);
-  this->populateSampTypeList(ptr, siRow);
-
-  // 仅清空拟合参数，让页面不再显示旧拟合结果
-  FittingPtr fitting = currentFittingPtr();
-  if (!fitting.isNull()) {
-    fitting->m_calibPara.clear();
+  int profileIndex = 0;
+  if (stRow >= 0 && stRow < ptr->m_subItemPtrVect.size() &&
+      siRow >= 0 && siRow < ptr->m_sampTypePtrVect.size()) {
+    const auto sub = ptr->m_subItemPtrVect[stRow];
+    const auto sample = ptr->m_sampTypePtrVect[siRow];
+    for (const auto &binding : ptr->m_bindingPtrVect) {
+      if (!binding || binding->m_subItemPtr != sub ||
+          binding->m_sampTypePtr != sample) continue;
+      const int selected = ptr->m_fittingPtrVect.indexOf(binding->m_fittingPtr);
+      if (selected >= 0) profileIndex = selected;
+      break;
+    }
   }
+  this->populateProfileList(ptr, profileIndex);
+
+  // Importing measured reactions does not invalidate shared coefficients.
 
   // 用当前缓存的定标点刷新表格 (X, Y)
   this->onSwitchFitting();
@@ -312,10 +284,6 @@ bool CalibPageWgt::onLeave(EPageModel next) {
   Q_UNUSED(next)
   auto &fittingMap = DataSrv::instance().fittingMap();
   if (!isChangeData()) {
-    // 使用PoCleanup正确处理循环引用
-    for (auto it = fittingMap.begin(); it != fittingMap.end(); ++it) {
-      PoCleanup::detachAndFree(it.value());
-    }
     fittingMap.clear();
     m_segmentConfigs.clear();
     return true;
@@ -343,10 +311,6 @@ bool CalibPageWgt::onLeave(EPageModel next) {
     return false; // 不退出
   }
 
-  // 使用PoCleanup正确处理循环引用
-  for (auto it = fittingMap.begin(); it != fittingMap.end(); ++it) {
-    PoCleanup::detachAndFree(it.value());
-  }
   fittingMap.clear();
   m_segmentConfigs.clear();
 
@@ -366,6 +330,8 @@ void CalibPageWgt::save() {
   }
   if (!delPoints.isEmpty())
     session += qx::dao::destroy_by_id(delPoints);
+  if (!m_deletedFittings.isEmpty())
+    session += qx::dao::destroy_by_id(m_deletedFittings);
 
   auto &fittingMap = DataSrv::instance().fittingMap();
   for (auto it = fittingMap.begin(); it != fittingMap.end(); ++it) {
@@ -386,6 +352,7 @@ void CalibPageWgt::save() {
   }
 
   m_removedPoints.clear();
+  m_deletedFittings.clear();
 
   IPageWidget::save();
 }
@@ -393,36 +360,25 @@ void CalibPageWgt::save() {
 void CalibPageWgt::giveUp() {
   m_removedPoints.clear();
   m_segmentConfigs.clear();
+  m_deletedFittings.clear();
+  DataSrv::instance().resetItemPtr();
   IPageWidget::giveUp();
 }
 
 void CalibPageWgt::onSwitchFitting() {
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  int subItemRow = ui->listSubItem->currentRow();
-  int sampTypeRow = ui->listSampType->currentRow();
-  if (subItemRow == -1 || sampTypeRow == -1) {
-    this->setEnabled(false);
+  const auto fitting = currentFittingPtr();
+  ui->groupBox_2->setEnabled(bool(fitting));
+  if (!fitting) {
+    displayFittingPointData({});
+    displayFittingResult({});
     return;
   }
-
-  if (subItemRow >= ptr->m_subItemPtrVect.size() ||
-      sampTypeRow >= ptr->m_sampTypePtrVect.size()) {
-    this->setEnabled(false);
-    return;
-  }
-
-  this->setEnabled(true);
-
-  FittingPtr fitting = currentFittingPtr();
   bindPointsToFitting(fitting);
   displayFittingPointData(fitting);
-
   const int algoIdx = ui->cbbFittingAlgo->currentIndex();
-  if (algoIdx >= 0 && algoIdx < m_algoOptions.size()) {
+  if (algoIdx >= 0 && algoIdx < m_algoOptions.size())
     refreshFittingResultForAlgo(m_algoOptions[algoIdx].algo);
-  } else {
-    displayFittingResult(FittingPtr());
-  }
+  else displayFittingResult({});
   updateSegmentControls();
 }
 
@@ -439,8 +395,20 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 void CalibPageWgt::initUi() {
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &CalibPageWgt::onSwitchFitting);
-  connect(ui->listSampType, &QListWidget::currentRowChanged, this,
-          &CalibPageWgt::onSwitchFitting);
+  ui->listSampType->hide();
+  ui->label_3->hide();
+  ui->label_2->setText(tr("拟合曲线库"));
+  auto *actions = new QHBoxLayout;
+  auto *add = new QPushButton(tr("新增"), this);
+  auto *rename = new QPushButton(tr("重命名"), this);
+  auto *remove = new QPushButton(tr("删除"), this);
+  actions->addWidget(add);
+  actions->addWidget(rename);
+  actions->addWidget(remove);
+  ui->gridLayout->addLayout(actions, 4, 0);
+  connect(add, &QPushButton::clicked, this, &CalibPageWgt::on_btnNewFitting_clicked);
+  connect(rename, &QPushButton::clicked, this, &CalibPageWgt::on_btnRenameFitting_clicked);
+  connect(remove, &QPushButton::clicked, this, &CalibPageWgt::on_btnRemoveFitting_clicked);
   ui->ledBiasR->setReadOnly(true);
   ui->ledBiasR->setPlaceholderText(QStringLiteral(""));
 }
@@ -721,25 +689,11 @@ std::shared_ptr<calibfit::PcModelAdapter> CalibPageWgt::currentFitModel() {
 }
 
 FittingPtr CalibPageWgt::currentFittingPtr() const {
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (ptr.isNull())
+  const ItemPtr item = DataSrv::instance().itemPtr();
+  const int row = ui->listSubItem->currentRow();
+  if (!item || row < 0 || row >= item->m_fittingPtrVect.size())
     return {};
-  int subItemRow = ui->listSubItem->currentRow();
-  int sampTypeRow = ui->listSampType->currentRow();
-
-  // 验证索引有效性
-  if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size() ||
-      sampTypeRow < 0 || sampTypeRow >= ptr->m_sampTypePtrVect.size()) {
-    // QMessageBox::warning(this, tr("错误"), tr("索引超出范围！"));
-    return nullptr;
-  }
-
-  const QString key = makeIndexKey(subItemRow, sampTypeRow);
-  auto &fittingMap = DataSrv::instance().fittingMap();
-  auto it = fittingMap.find(key);
-  if (it == fittingMap.end())
-    return {};
-  return it.value();
+  return item->m_fittingPtrVect.at(row);
 }
 
 int CalibPageWgt::findAlgoIndex(calibfit::FittingAlgo algo) const {
@@ -829,8 +783,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
 
   // Fit all calibrators with selected interior breakpoints.
   auto algo = m_algoOptions[comboIdx].algo;
-  const QString segmentKey = makeIndexKey(ui->listSubItem->currentRow(),
-                                          ui->listSampType->currentRow())+
+  const QString segmentKey = QString::number(ui->listSubItem->currentRow())+
                              QStringLiteral(":")+QString::number(int(algo));
   const bool segmented=algo==calibfit::FittingAlgo::MultiLine ||
                        algo==calibfit::FittingAlgo::Poly ||
@@ -852,36 +805,15 @@ void CalibPageWgt::on_btnFitting_clicked() {
     return;
   }
 
-  // 获取项目
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  int subItemRow = ui->listSubItem->currentRow();
-  int sampTypeRow = ui->listSampType->currentRow();
-  if (subItemRow < 0 || subItemRow >= ptr->m_subItemPtrVect.size() ||
-      sampTypeRow < 0 || sampTypeRow >= ptr->m_sampTypePtrVect.size()) {
-    QMessageBox::warning(this, tr("错误"), tr("索引超出范围！"));
+  FittingPtr fitting = currentFittingPtr();
+  if (!fitting) {
+    QMessageBox::warning(this, tr("提示"), tr("请先创建一条拟合曲线。"));
     return;
   }
-
-  auto subItem = ptr->m_subItemPtrVect[subItemRow];
-  auto sampType = ptr->m_sampTypePtrVect[sampTypeRow];
-  const QString fitKey = makeIndexKey(subItemRow, sampTypeRow);
-
-  auto &fittingMap = DataSrv::instance().fittingMap();
-  FittingPtr fitting = currentFittingPtr();
-  const bool needInsert = fitting.isNull();
-  if (needInsert) {
-    fitting.reset(new FittingPo);
-    fitting->m_id = -1;
-    fitting->m_subItemPtr = subItem;
-    fitting->m_sampTypePtr = sampType;
-    fitting->m_calibMethod = algo;
-  }
+  const QString fitKey = QString::number(ui->listSubItem->currentRow());
   if (!fitting->fromCalibModel(*model)) {
     QMessageBox::warning(this, tr("提示"), tr("模型序列化失败！"));
     return;
-  }
-  if (needInsert) {
-    fittingMap.insert(fitKey, fitting);
   }
 
   this->syncCalibTableToFitting(fitting, fitKey);
@@ -951,24 +883,83 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
 }
 
 // 新增：公共方法实现
-void CalibPageWgt::populateSubItemList(const ItemPtr &ptr, int defaultRow) {
-  ui->listSubItem->blockSignals(true);
+void CalibPageWgt::populateProfileList(const ItemPtr &item, int selected) {
+  QSignalBlocker blocker(ui->listSubItem);
   ui->listSubItem->clear();
-  for (auto siPtr : ptr->m_subItemPtrVect) {
-    ui->listSubItem->addItem(siPtr->m_name);
+  if (!item) return;
+  for (int i = 0; i < item->m_fittingPtrVect.size(); ++i) {
+    const auto fit = item->m_fittingPtrVect.at(i);
+    ui->listSubItem->addItem(fit && !fit->m_name.isEmpty()
+                            ? fit->m_name : tr("曲线 %1").arg(i + 1));
   }
-  ui->listSubItem->setCurrentRow(defaultRow);
-  ui->listSubItem->blockSignals(false);
+  if (!item->m_fittingPtrVect.isEmpty())
+    ui->listSubItem->setCurrentRow(qBound(0, selected, item->m_fittingPtrVect.size() - 1));
 }
 
-void CalibPageWgt::populateSampTypeList(const ItemPtr &ptr, int defaultRow) {
-  ui->listSampType->blockSignals(true);
-  ui->listSampType->clear();
-  for (const auto &stPtr : ptr->m_sampTypePtrVect) {
-    ui->listSampType->addItem(EnumMappings::toText(stPtr->m_sampType));
-  }
-  ui->listSampType->setCurrentRow(defaultRow);
-  ui->listSampType->blockSignals(false);
+void CalibPageWgt::on_btnNewFitting_clicked() {
+  const auto item = DataSrv::instance().itemPtr();
+  if (!item) return;
+  bool ok = false;
+  const QString name = QInputDialog::getText(this, tr("新增曲线"),
+      tr("曲线名称"), QLineEdit::Normal,
+      tr("曲线 %1").arg(item->m_fittingPtrVect.size() + 1), &ok).trimmed();
+  if (!ok || name.isEmpty()) return;
+  for (const auto &existing : item->m_fittingPtrVect)
+    if (existing && existing->m_name == name) {
+      QMessageBox::warning(this, tr("提示"), tr("曲线名称不能重复。"));
+      return;
+    }
+  FittingPtr fit = QSharedPointer<FittingPo>::create();
+  fit->m_id = -1;
+  fit->m_name = name;
+  fit->m_itemPtr = item;
+  fit->m_calibMethod = calibfit::FittingAlgo::Linear;
+  item->m_fittingPtrVect.append(fit);
+  refreshProfileCache(item);
+  populateProfileList(item, item->m_fittingPtrVect.size() - 1);
+  onSwitchFitting();
+  emit valueChange();
+}
+
+void CalibPageWgt::on_btnRenameFitting_clicked() {
+  const auto item = DataSrv::instance().itemPtr();
+  const auto fit = currentFittingPtr();
+  if (!item || !fit) return;
+  bool ok = false;
+  const QString name = QInputDialog::getText(this, tr("重命名曲线"),
+      tr("曲线名称"), QLineEdit::Normal, fit->m_name, &ok).trimmed();
+  if (!ok || name.isEmpty()) return;
+  for (const auto &other : item->m_fittingPtrVect)
+    if (other && other != fit && other->m_name == name) {
+      QMessageBox::warning(this, tr("提示"), tr("曲线名称不能重复。"));
+      return;
+    }
+  fit->m_name = name;
+  populateProfileList(item, item->m_fittingPtrVect.indexOf(fit));
+  emit valueChange();
+}
+
+void CalibPageWgt::on_btnRemoveFitting_clicked() {
+  const auto item = DataSrv::instance().itemPtr();
+  const auto fit = currentFittingPtr();
+  if (!item || !fit) return;
+  for (const auto &binding : item->m_bindingPtrVect)
+    if (binding && (binding->m_fittingPtr == fit ||
+        (fit->m_id > 0 && binding->m_fittingPtr &&
+         binding->m_fittingPtr->m_id == fit->m_id))) {
+      QMessageBox::warning(this, tr("提示"),
+          tr("该曲线已被项目和样本类型引用，请先解除绑定。"));
+      return;
+    }
+  const int row = ui->listSubItem->currentRow();
+  if (fit->m_id > 0) m_deletedFittings.append(fit);
+  item->m_fittingPtrVect.removeAt(row);
+  m_removedPoints.clear();
+  m_segmentConfigs.clear();
+  refreshProfileCache(item);
+  populateProfileList(item, qMin(row, item->m_fittingPtrVect.size() - 1));
+  onSwitchFitting();
+  emit valueChange();
 }
 
 void CalibPageWgt::syncLineRangeControls(const FittingPtr &fitPtr) {
@@ -1077,8 +1068,7 @@ void CalibPageWgt::updateSegmentControls() {
 
   const bool poly=algo==calibfit::FittingAlgo::Poly;
   ui->btnSegmentConfig->setVisible(true);
-  const QString key=makeIndexKey(ui->listSubItem->currentRow(),
-                                 ui->listSampType->currentRow())+
+  const QString key=QString::number(ui->listSubItem->currentRow())+
                     QStringLiteral(":")+QString::number(int(algo));
   const auto pending=m_segmentConfigs.constFind(key);
   const bool hasPending=pending!=m_segmentConfigs.cend();
@@ -1142,8 +1132,7 @@ void CalibPageWgt::on_btnSegmentConfig_clicked() {
     QMessageBox::warning(this,tr("分段设置"),tr("校准浓度不能重复。"));
     return;
   }
-  const QString key=makeIndexKey(ui->listSubItem->currentRow(),
-                                ui->listSampType->currentRow())+
+  const QString key=QString::number(ui->listSubItem->currentRow())+
                     QStringLiteral(":")+QString::number(int(algo));
   const auto knots=currentSegmentBreakpoints(key,x);
   const auto fitted=currentFittingPtr();
