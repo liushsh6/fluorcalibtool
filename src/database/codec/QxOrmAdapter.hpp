@@ -392,6 +392,7 @@ private:
     decoded.item = QSharedPointer<ItemPo>::create();
     hydrateItem(package.item(), decoded.item);
     decoded.fittings = hydrateFittings(package, decoded.item);
+    decoded.item->m_fittingPtrVect = decoded.fittings;
     if (decoded.fittings.size() != package.fittings_size() ||
         !hydrateBindings(package, decoded.item, decoded.fittings))
       return {};

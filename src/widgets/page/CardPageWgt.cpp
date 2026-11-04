@@ -17,6 +17,7 @@
 #include <string>
 
 #include "database/codec/Package.hpp"
+#include "database/codec/QxOrmAdapter.hpp"
 #include "database/po/PeakPo.h"
 #include "database/po/PoCleanup.h"
 #include "database/po/RangePo.h"
@@ -305,6 +306,15 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
 
         try {
           QVector<FittingPtr> fits = DataSrv::fetchCalibrations(ptr);
+          const QString reason = item_io::QxOrmAdapter::validationError(ptr, fits);
+          if (!reason.isEmpty()) {
+            const QString err = tr("写卡失败：%1").arg(reason);
+            this->appendMsg(err);
+            QMessageBox::warning(this, tr("提示"), err);
+            m_curSta = WriteReady;
+            m_cardTimer->start(1000);
+            return;
+          }
           QByteArray cardBytes;
           if (!qtCodec().toCardBytes(ptr, fits, cardBytes))
             throw std::runtime_error("toCardBytes failed");
@@ -562,6 +572,12 @@ void CardPageWgt::on_btnClear_clicked() { ui->textBrowser->clear(); }
 
 void CardPageWgt::on_btnGenerateQRcode_clicked() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
+  const auto profiles = DataSrv::fetchCalibrations(ptr);
+  const QString validation = item_io::QxOrmAdapter::validationError(ptr, profiles);
+  if (!validation.isEmpty()) {
+    QMessageBox::warning(this, tr("无法生成二维码"), validation);
+    return;
+  }
 
   std::string stdStrBuf;
   // 项目信息
@@ -575,9 +591,8 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   // 全信息
   else if (ui->cbbDevice->currentData().toInt() == 1) {
     try {
-      QVector<FittingPtr> fittings = DataSrv::fetchCalibrations(ptr);
       QByteArray payloadBytes;
-      if (!qtCodec().toQrBytes(ptr, fittings, payloadBytes))
+      if (!qtCodec().toQrBytes(ptr, profiles, payloadBytes))
         throw std::runtime_error("toQrBytes failed");
       stdStrBuf = payloadBytes.toStdString();
 

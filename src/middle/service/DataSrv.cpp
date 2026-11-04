@@ -31,8 +31,12 @@ auto byId(const Vec &values, long id) -> typename Vec::value_type {
 // Read independent profiles; database ownership is item_id, not sub/samp.
 QVector<FittingPtr> profilesForItem(const ItemPtr &item) {
   if (!item) return {};
-  if (!item->m_fittingPtrVect.isEmpty() || item->m_id <= 0)
+  if (item->m_id <= 0)
     return item->m_fittingPtrVect;
+  // Unsaved edits must not be replaced by another database fetch.
+  for (const auto &profile : item->m_fittingPtrVect)
+    if (profile && profile->m_id <= 0)
+      return item->m_fittingPtrVect;
   QVector<FittingPtr> fits;
   qx_query query;
   query.where("d_fitting.item_id").isEqualTo(static_cast<qlonglong>(item->m_id));
