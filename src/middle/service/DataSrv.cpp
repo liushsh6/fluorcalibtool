@@ -101,10 +101,10 @@ void DataSrv::setSelectRow(int row) {
 ItemPtr DataSrv::itemPtr() {
   if (!m_itemPtr || m_itemLoaded) return m_itemPtr;
   qx::QxSession session;
-  for (const auto &sub : m_itemPtr->m_subItemPtrVect)
+  for (auto &sub : m_itemPtr->m_subItemPtrVect)
     if (sub && sub->m_rangePtrVect.isEmpty())
       session += qx::dao::fetch_by_id_with_all_relation(sub);
-  for (const auto &binding : m_itemPtr->m_bindingPtrVect)
+  for (auto &binding : m_itemPtr->m_bindingPtrVect)
     if (binding && binding->m_rangePtrVect.isEmpty())
       session += qx::dao::fetch_by_id_with_all_relation(binding);
   if (session.isValid()) session.commit();
@@ -125,9 +125,9 @@ void DataSrv::resetItemPtr() {
   qx::QxSession session;
   session += qx::dao::fetch_by_id_with_all_relation(loaded);
   if (session.isValid()) {
-    for (const auto &sub : loaded->m_subItemPtrVect)
+    for (auto &sub : loaded->m_subItemPtrVect)
       session += qx::dao::fetch_by_id_with_all_relation(sub);
-    for (const auto &binding : loaded->m_bindingPtrVect)
+    for (auto &binding : loaded->m_bindingPtrVect)
       session += qx::dao::fetch_by_id_with_all_relation(binding);
   }
   if (!session.isValid()) {
