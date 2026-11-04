@@ -22,6 +22,7 @@
 #include "database/po/RangePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/FittPointPo.h"
+#include "database/po/CalibrationBindingPo.h"
 #include "widgets/page/MeasPageWgt.h"
 #include <QTimer>
 #include <QAreaSeries>
@@ -149,6 +150,42 @@ class PeakPageTest : public QObject {
     raw->m_rawData = QByteArray(4, '\0') + frame;
     return raw;
   }
+  static QVector<FittingPtr> prepareCodecProfiles(const ItemPtr &item) {
+    if (!item) return {};
+    auto fit = QSharedPointer<FittingPo>::create();
+    fit->m_id = -1;
+    fit->m_name = QStringLiteral("Shared Curve");
+    fit->m_itemPtr = item;
+    calibfit::PcModelAdapter adapter;
+    adapter.setDomain(0, 100);
+    if (!adapter.fit(calibfit::FittingAlgo::Linear, {0, 10, 20}, {0, 5, 10}) ||
+        !fit->fromCalibModel(adapter)) return {};
+    item->m_fittingPtrVect.clear();
+    item->m_fittingPtrVect.append(fit);
+    item->m_bindingPtrVect.clear();
+    for (const auto &sub : item->m_subItemPtrVect) {
+      for (const auto &sample : item->m_sampTypePtrVect) {
+        auto binding = QSharedPointer<CalibrationBindingPo>::create();
+        binding->m_id = -1;
+        binding->m_itemPtr = item;
+        binding->m_subItemPtr = sub;
+        binding->m_sampTypePtr = sample;
+        binding->m_fittingPtr = fit;
+        for (const auto &original : sub->m_rangePtrVect) {
+          auto range = QSharedPointer<RangePo>::create();
+          range->m_id = -1;
+          range->m_bindingPtr = binding;
+          range->m_minValue = original->m_minValue;
+          range->m_maxValue = original->m_maxValue;
+          range->m_label = original->m_label;
+          range->m_isNormal = original->m_isNormal;
+          binding->m_rangePtrVect.append(range);
+        }
+        item->m_bindingPtrVect.append(binding);
+      }
+    }
+    return {fit};
+  }
 private slots:
   void initTestCase() {
     m_directory.reset(new QTemporaryDir);
@@ -177,6 +214,7 @@ private slots:
     QVERIFY(!qx::dao::create_table<PeakPo>().isValid());
     QVERIFY(!qx::dao::create_table<RangePo>().isValid());
     QVERIFY(!qx::dao::create_table<FittingPo>().isValid());
+    QVERIFY(!qx::dao::create_table<CalibrationBindingPo>().isValid());
     QVERIFY(!qx::dao::create_table<RawDataPo>().isValid());
     QVERIFY(!qx::dao::create_table<FittPointPo>().isValid());
   }
@@ -197,12 +235,15 @@ private slots:
       }
       item_io::QtPackage codec;
       item_io::ProtoMessage proto;
-      QVERIFY(codec.toProto(item, {}, proto));
+      QVERIFY(!codec.toProto(item, {}, proto)); // no bindings until a curve is assigned
+      const auto profiles = prepareCodecProfiles(item);
+      QCOMPARE(profiles.size(), 1);
+      QVERIFY(codec.toProto(item, profiles, proto));
       QCOMPARE(proto.item().subitems_size(), count);
       for (int i = 0; i < count; ++i) {
-        QVERIFY(proto.item().subitems(i).ranges(0).isnormal());
+        QVERIFY(proto.bindings(i).ranges(0).isnormal());
         for (int j = 1; j < 6; ++j)
-          QVERIFY(!proto.item().subitems(i).ranges(j).isnormal());
+          QVERIFY(!proto.bindings(i).ranges(j).isnormal());
       }
     }
   }
@@ -842,8 +883,10 @@ private slots:
       item->m_subItemPtrVect[i]->m_rangePtrVect[0]->m_isNormal = true;
     item_io::QtPackage codec;
     QByteArray qr, card;
-    QVERIFY(codec.toQrBytes(item, {}, qr));
-    QVERIFY(codec.toCardBytes(item, {}, card));
+    const auto profiles = prepareCodecProfiles(item);
+    QCOMPARE(profiles.size(), 1);
+    QVERIFY(codec.toQrBytes(item, profiles, qr));
+    QVERIFY(codec.toCardBytes(item, profiles, card));
     ItemPtr decoded; QVector<FittingPtr> fits;
     QVERIFY(codec.fromQrBytes(qr, decoded, fits));
     QCOMPARE(decoded->m_peakPtrVect.size(), 6);
@@ -883,7 +926,9 @@ private slots:
       item->m_subItemPtrVect[i]->m_rangePtrVect[0]->m_isNormal = true;
     item_io::QtPackage codec;
     QByteArray qr;
-    QVERIFY(codec.toQrBytes(item, {}, qr));
+    const auto profiles = prepareCodecProfiles(item);
+    QCOMPARE(profiles.size(), 1);
+    QVERIFY(codec.toQrBytes(item, profiles, qr));
     ItemPtr decoded; QVector<FittingPtr> fits;
     QVERIFY(codec.fromQrBytes(qr, decoded, fits));
     QCOMPARE(decoded->m_peakPtrVect.size(), 5);
@@ -905,12 +950,14 @@ private slots:
       auto item = fixture(count); QVERIFY(item);
       item_io::QtPackage codec;
       QByteArray qr, card;
-      QVERIFY(codec.toQrBytes(item, {}, qr));
-      QVERIFY(codec.toCardBytes(item, {}, card));
+      const auto profiles = prepareCodecProfiles(item);
+    QCOMPARE(profiles.size(), 1);
+    QVERIFY(codec.toQrBytes(item, profiles, qr));
+      QVERIFY(codec.toCardBytes(item, profiles, card));
       item_io::pkg::PkgCodec::Header header;
       QVERIFY(item_io::pkg::PkgCodec::peekHeader(
           {reinterpret_cast<const uint8_t *>(card.constData()), size_t(card.size())}, header));
-      QCOMPARE(int(header.ver), 1);
+      QCOMPARE(int(header.ver), 2);
       ItemPtr decoded; QVector<FittingPtr> fits;
       QVERIFY(codec.fromQrBytes(qr, decoded, fits));
       QCOMPARE(decoded->m_peakPtrVect.size(), count);

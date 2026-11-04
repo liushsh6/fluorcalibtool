@@ -49,6 +49,9 @@ private slots:
 
   void on_btnFitting_clicked();
   void on_btnSegmentConfig_clicked();
+  void on_btnNewFitting_clicked();
+  void on_btnRenameFitting_clicked();
+  void on_btnRemoveFitting_clicked();
 
   void on_btnCalcX_clicked();
 
@@ -80,8 +83,7 @@ private:
   std::vector<double> currentSegmentBreakpoints(const QString &, const std::vector<double> &) const;
 
   // 新增：公共方法减少代码重复
-  void populateSubItemList(const ItemPtr &ptr, int defaultRow = 0);
-  void populateSampTypeList(const ItemPtr &ptr, int defaultRow = 0);
+  void populateProfileList(const ItemPtr &ptr, int defaultRow = 0);
   void updateFormulaPixmap(QString currentFormulaIcon);
   void updateParameterPalette();
 
@@ -101,6 +103,7 @@ private:
 
   QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
+  FittingPtrVect m_deletedFittings;
   struct SegmentFitConfig {
     QVector<double> breakpoints;
     unsigned degree = 2;

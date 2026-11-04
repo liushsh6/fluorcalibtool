@@ -6,6 +6,8 @@
 
 #include "../base/precompiled.h"
 #include "PeakPo.h"
+#include "FittingPo.h"
+#include "CalibrationBindingPo.h"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
@@ -42,6 +44,8 @@ template <> void register_class(QxClass<ItemPo> &t) {
   t.relationOneToMany(&ItemPo::m_peakPtrVect, "list_peak", "item_id");
   t.relationOneToMany(&ItemPo::m_subItemPtrVect, "list_subitem", "item_id");
   t.relationOneToMany(&ItemPo::m_sampTypePtrVect, "list_samp_type", "item_id");
+  t.relationOneToMany(&ItemPo::m_fittingPtrVect, "list_fitting", "item_id");
+  t.relationOneToMany(&ItemPo::m_bindingPtrVect, "list_binding", "item_id");
 }
 
 } // namespace qx

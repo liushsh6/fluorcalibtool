@@ -7,6 +7,7 @@
 // 前置声明（用你工程里的真实类型名）
 #include "FittPointPo.h"
 #include "FittingPo.h"
+#include "CalibrationBindingPo.h"
 #include "ItemPo.h"
 #include "PeakPo.h"
 #include "RangePo.h"
@@ -53,6 +54,27 @@ struct PoCleanup {
     }
     iPtr->m_peakPtrVect.clear();
 
+    // Disconnect calibration profiles and their shared binding references.
+    for (auto &binding : iPtr->m_bindingPtrVect) {
+      if (!binding) continue;
+      for (auto &range : binding->m_rangePtrVect)
+        if (range) range->m_bindingPtr.clear();
+      binding->m_rangePtrVect.clear();
+      binding->m_itemPtr.clear();
+      binding->m_subItemPtr.clear();
+      binding->m_sampTypePtr.clear();
+      binding->m_fittingPtr.clear();
+    }
+    iPtr->m_bindingPtrVect.clear();
+    for (auto &fit : iPtr->m_fittingPtrVect) {
+      if (!fit) continue;
+      for (auto &point : fit->m_fittingPointVect)
+        if (point) point->m_fittingPtr.clear();
+      fit->m_fittingPointVect.clear();
+      fit->m_itemPtr.clear();
+    }
+    iPtr->m_fittingPtrVect.clear();
+
     // 4) 清空 Item 的两个大集合（释放最后的强引用）
     iPtr->m_subItemPtrVect.clear();
     iPtr->m_sampTypePtrVect.clear();
@@ -73,9 +95,7 @@ struct PoCleanup {
     }
     fPtr->m_fittingPointVect.clear();
 
-    // 断开与SubItem和SampType的引用
-    fPtr->m_subItemPtr.clear();
-    fPtr->m_sampTypePtr.clear();
+    fPtr->m_itemPtr.clear();
 
     // 顶层置空
     fPtr.clear();

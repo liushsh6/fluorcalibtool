@@ -1,4 +1,5 @@
 ﻿#include "RangePo.h"
+#include "CalibrationBindingPo.h"
 
 #include <QxOrm_Impl.h>
 
@@ -20,6 +21,7 @@ void register_class(QxClass<RangePo> &t) {
   t.data(&RangePo::m_isNormal, "is_normal");
 
   t.relationManyToOne(&RangePo::m_subItemPtr, "sub_item_id");
+  t.relationManyToOne(&RangePo::m_bindingPtr, "binding_id");
 }
 
 }  // namespace qx

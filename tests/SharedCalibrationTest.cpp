@@ -1,0 +1,137 @@
+#include <QtTest>
+#include <cmath>
+#include "database/codec/Package.hpp"
+#include "database/codec/QxOrmAdapter.hpp"
+#include "database/po/CalibrationBindingPo.h"
+#include "database/po/RangePo.h"
+#include "database/po/SampTypePo.h"
+#include "database/po/SubItemPo.h"
+#include "database/po/FittingPo.h"
+#include "database/show/ItemInfoHtmlRenderer.h"
+
+class SharedCalibrationTest : public QObject {
+  Q_OBJECT
+  static ItemPtr makeItem() {
+    auto item = QSharedPointer<ItemPo>::create();
+    item->m_id = -1;
+    item->m_name = QStringLiteral("Five-target");
+    item->m_code = QStringLiteral("FC");
+    item->m_batchNumber = QStringLiteral("B1");
+    item->m_collectingPoints = 600;
+    item->m_serialNumber = 1;
+
+    for (int i = 0; i < 5; ++i) {
+      auto sub = QSharedPointer<SubItemPo>::create();
+      sub->m_id = -1;
+      sub->m_itemPtr = item;
+      sub->m_name = QStringLiteral("Target%1").arg(i + 1);
+      item->m_subItemPtrVect.append(sub);
+    }
+    for (auto kind : {SampType::WholeBlood, SampType::Serum}) {
+      auto sample = QSharedPointer<SampTypePo>::create();
+      sample->m_id = -1;
+      sample->m_itemPtr = item;
+      sample->m_sampType = kind;
+      item->m_sampTypePtrVect.append(sample);
+    }
+    auto model = calibfit::PcModelAdapter();
+    model.setDomain(0, 100);
+    if (!model.fit(calibfit::FittingAlgo::Linear, {0, 10, 20}, {0, 5, 10}))
+      return {};
+    auto fit = QSharedPointer<FittingPo>::create();
+    fit->m_id = -1;
+    fit->m_name = QStringLiteral("Curve A");
+    fit->m_itemPtr = item;
+    if (!fit->fromCalibModel(model)) return {};
+    item->m_fittingPtrVect.append(fit);
+
+    for (const auto &sub : item->m_subItemPtrVect) {
+      for (const auto &sample : item->m_sampTypePtrVect) {
+        auto binding = QSharedPointer<CalibrationBindingPo>::create();
+        binding->m_id = -1;
+        binding->m_itemPtr = item;
+        binding->m_subItemPtr = sub;
+        binding->m_sampTypePtr = sample;
+        binding->m_fittingPtr = fit;
+        binding->m_dilutionFactor = sample->m_sampType == SampType::Serum ? 4 : 1;
+        auto normal = QSharedPointer<RangePo>::create();
+        normal->m_id = -1;
+        normal->m_bindingPtr = binding;
+        normal->m_minValue = sample->m_sampType == SampType::Serum ? 4 : 1;
+        normal->m_maxValue = 100;
+        normal->m_isNormal = true;
+        binding->m_rangePtrVect.append(normal);
+        item->m_bindingPtrVect.append(binding);
+      }
+    }
+    return item;
+  }
+private slots:
+  void htmlReportShowsSharedCurveAndIndependentBindings() {
+    auto item = makeItem();
+    QVERIFY(item);
+    const QString html = ItemInfoHtmlRenderer::buildHtml(item);
+    QVERIFY(html.contains(QStringLiteral("Curve A")));
+    QVERIFY(html.contains(QStringLiteral("Target1")));
+    QVERIFY(html.contains(QStringLiteral("4.000000")));
+    QVERIFY(html.contains(QStringLiteral("拟合曲线库")));
+    item->m_bindingPtrVect.removeLast();
+    const QString incomplete = ItemInfoHtmlRenderer::buildHtml(item);
+    QVERIFY(incomplete.contains(QStringLiteral("未绑定")));
+  }
+  void oneCurveForTenCombinations() {
+    auto item = makeItem();
+    QVERIFY(item);
+    item_io::QtPackage codec;
+    item_io::ProtoMessage proto;
+    QVERIFY(codec.toProto(item, item->m_fittingPtrVect, proto));
+    QCOMPARE(proto.fittings_size(), 1);
+    QCOMPARE(proto.bindings_size(), 10);
+    QCOMPARE(proto.item().subitems_size(), 5);
+    QCOMPARE(proto.item().samptypes_size(), 2);
+    QCOMPARE(proto.bindings(1).fittingindex(), 0u);
+    QCOMPARE(proto.bindings(1).dilutionfactor(), 4.0f);
+    QCOMPARE(proto.bindings(0).ranges(0).minvalue(), 1.0f);
+    QCOMPARE(proto.bindings(1).ranges(0).minvalue(), 4.0f);
+    QVERIFY(proto.fittings(0).has_coefficients());
+    QByteArray qr, card;
+    QVERIFY(codec.toQrBytes(item, item->m_fittingPtrVect, qr));
+    QVERIFY(codec.toCardBytes(item, item->m_fittingPtrVect, card));
+    QVERIFY(qr.size() < 2048);
+    ItemPtr decoded;
+    QVector<FittingPtr> curves;
+    QVERIFY(codec.fromQrBytes(qr, decoded, curves));
+    QCOMPARE(curves.size(), 1);
+    QCOMPARE(decoded->m_bindingPtrVect.size(), 10);
+    QCOMPARE(decoded->m_bindingPtrVect[1]->m_dilutionFactor, 4.0);
+    QCOMPARE(decoded->m_bindingPtrVect[0]->m_rangePtrVect[0]->m_minValue, 1.0f);
+    QCOMPARE(decoded->m_bindingPtrVect[1]->m_rangePtrVect[0]->m_minValue, 4.0f);
+    ItemPtr decodedCard;
+    QVector<FittingPtr> cardCurves;
+    QVERIFY(codec.fromCardBytes(card, decodedCard, cardCurves));
+    QCOMPARE(cardCurves.size(), 1);
+    QCOMPARE(decodedCard->m_bindingPtrVect.size(), 10);
+  }
+  void incompleteOrInvalidBindingIsRejected() {
+    auto item = makeItem();
+    QVERIFY(item);
+    item_io::QtPackage codec;
+    item_io::ProtoMessage proto;
+    auto &first = item->m_bindingPtrVect[0];
+    first->m_dilutionFactor = 0;
+    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
+    first->m_dilutionFactor = 1;
+    first->m_rangePtrVect[0]->m_isNormal = false;
+    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
+    first->m_rangePtrVect[0]->m_isNormal = true;
+    first->m_fittingPtr.clear();
+    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
+    first->m_fittingPtr = item->m_fittingPtrVect[0];
+    item->m_bindingPtrVect.removeLast();
+    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
+    QByteArray qr;
+    QVERIFY(!codec.toQrBytes(item, item->m_fittingPtrVect, qr));
+  }
+};
+QTEST_GUILESS_MAIN(SharedCalibrationTest)
+#include "SharedCalibrationTest.moc"

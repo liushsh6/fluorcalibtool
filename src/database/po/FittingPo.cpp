@@ -20,7 +20,7 @@ template <>
 void register_class(QxClass<FittingPo> &t) {
   t.setName("d_fitting");
 
-  // t.data(&FittingPo::m_sampIndex, "samp_index");
+  t.data(&FittingPo::m_name, "name");
   t.data(&FittingPo::m_calibMethod, "calib_method");
 
   t.data(&FittingPo::m_lineMin, "line_min");
@@ -30,8 +30,7 @@ void register_class(QxClass<FittingPo> &t) {
   t.relationOneToMany(&FittingPo::m_fittingPointVect, "list_fitting_point",
                       "fitting_id");
 
-  t.relationManyToOne(&FittingPo::m_subItemPtr, "sub_item_id");
-  t.relationManyToOne(&FittingPo::m_sampTypePtr, "samp_type_id");
+  t.relationManyToOne(&FittingPo::m_itemPtr, "item_id");
 }
 
 }  // namespace qx

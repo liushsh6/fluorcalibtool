@@ -1,1 +1,3 @@
 fluor.ItemPackage.fittings max_count:30
+fluor.ItemPackage.bindings max_count:30
+fluor.CalibrationBinding.ranges max_count:6
