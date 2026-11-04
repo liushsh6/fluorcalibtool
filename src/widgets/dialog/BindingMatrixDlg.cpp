@@ -1,4 +1,7 @@
 #include "BindingMatrixDlg.hpp"
+#include "database/po/FittingPo.h"
+#include "database/po/SubItemPo.h"
+#include "database/po/SampTypePo.h"
 #include "database/po/NormalRange.h"
 #include "database/show/PoEnumMappings.h"
 #include <QButtonGroup>

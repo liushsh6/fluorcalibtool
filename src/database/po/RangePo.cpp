@@ -1,4 +1,5 @@
 ﻿#include "RangePo.h"
+#include "CalibrationBindingPo.h"
 
 #include <QxOrm_Impl.h>
 

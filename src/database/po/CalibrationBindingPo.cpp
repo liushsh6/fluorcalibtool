@@ -1,4 +1,7 @@
 #include "CalibrationBindingPo.h"
+#include "FittingPo.h"
+#include "SubItemPo.h"
+#include "SampTypePo.h"
 #include <QxOrm_Impl.h>
 #include "../base/precompiled.h"
 QX_REGISTER_CPP_PO(CalibrationBindingPo)
