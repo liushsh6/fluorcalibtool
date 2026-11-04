@@ -831,8 +831,13 @@ void CardPageWgt::on_btnSaveReagent_clicked() {
               .arg(m_tempItemPtr->m_name)
               .arg(m_tempItemPtr->m_code));
       if (rst == QMessageBox::Yes) {
-        DataSrv::instance().model()->pushBack(m_tempItemPtr, m_tempFittings);
-
+        QString saveError;
+        if (!DataSrv::instance().model()->pushBack(
+                m_tempItemPtr, m_tempFittings, &saveError)) {
+          QMessageBox::warning(this, tr("保存失败"),
+                               tr("导入试剂保存失败：%1").arg(saveError));
+          return;
+        }
         DataSrv::instance().setSelectRow(0);
 
         this->appendMsg(tr("已经写入数据库"));

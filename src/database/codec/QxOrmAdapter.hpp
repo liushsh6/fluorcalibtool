@@ -193,9 +193,8 @@ private:
     for (const auto &payload : package.fittings()) {
       auto fit = QSharedPointer<FittingPo>::create();
       fit->m_id = -1;
-      fit->m_name = toQString(payload.name());
-      if (fit->m_name.isEmpty())
-        fit->m_name = QString::number(list.size() + 1);
+      fit->m_name = QCoreApplication::translate(
+          "QxOrmAdapter", "导入曲线 %1").arg(list.size() + 1);
       fit->m_itemPtr = item;
       calibfit::PcModelAdapter adapter;
       if (!adapter.createFromProto(payload) || !fit->fromCalibModel(adapter))
@@ -348,7 +347,6 @@ private:
         if (!model) return false;
         auto *payload = package.add_fittings();
         if (!model->toProto(*payload)) return false;
-        payload->set_name(toStdString(fit->m_name));
       }
       auto *payload = package.add_bindings();
       payload->set_subitemindex(static_cast<uint32_t>(
@@ -397,9 +395,6 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
     return msg("缺少检测项目或样本类型。");
   if (item->m_subItemPtrVect.size() > 5 || item->m_sampTypePtrVect.size() > 6)
     return msg("项目或样本类型超过协议上限。");
-  if (item->m_bindingPtrVect.size() !=
-      item->m_subItemPtrVect.size() * item->m_sampTypePtrVect.size())
-    return msg("存在尚未绑定拟合的项目和样本类型组合。");
   QSet<int> seen;
   for (const auto &binding : item->m_bindingPtrVect) {
     if (!binding) return msg("存在无效绑定记录。");
@@ -423,10 +418,21 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
           !std::isfinite(range->m_maxValue) ||
           range->m_minValue >= range->m_maxValue)
         return msg("参考范围的最小值必须小于最大值。");
-    if (profiles[fit]->m_name.toUtf8().size() > 32)
-      return msg("曲线名称超过32字节。");
     const auto model = profiles[fit]->toCalibModel();
     if (!model) return msg("有组合引用尚未成功拟合的曲线。");
+  }
+  for (int sub = 0; sub < item->m_subItemPtrVect.size(); ++sub) {
+    for (int sample = 0; sample < item->m_sampTypePtrVect.size(); ++sample) {
+      const int index = sub * item->m_sampTypePtrVect.size() + sample;
+      if (!seen.contains(index)) {
+        const auto subPtr = item->m_subItemPtrVect[sub];
+        const auto samplePtr = item->m_sampTypePtrVect[sample];
+        return msg("检测项目 %1 / 样本类型 %2 未绑定拟合。")
+            .arg(subPtr ? subPtr->m_name : QString::number(sub + 1))
+            .arg(samplePtr ? QString::number(static_cast<int>(samplePtr->m_sampType))
+                           : QString::number(sample + 1));
+      }
+    }
   }
   return {};
 }

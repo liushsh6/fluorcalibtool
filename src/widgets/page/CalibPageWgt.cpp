@@ -318,42 +318,49 @@ bool CalibPageWgt::onLeave(EPageModel next) {
 }
 
 void CalibPageWgt::save() {
-  qx::QxSession session;
+  const ItemPtr item = DataSrv::instance().itemPtr();
+  if (!item) return;
 
+  qx::QxSession session;
   FittPointPtrVect delPoints;
-  for (auto it = m_removedPoints.begin(); it != m_removedPoints.end(); ++it) {
-    for (const auto &pt : it.value()) {
-      if (!pt.isNull() && pt->m_id != -1) {
-        delPoints.append(pt);
-      }
+  for (auto it = m_removedPoints.cbegin(); it != m_removedPoints.cend(); ++it) {
+    for (const auto &point : it.value()) {
+      if (point && point->m_id > 0)
+        delPoints.append(point);
     }
   }
   if (!delPoints.isEmpty())
     session += qx::dao::destroy_by_id(delPoints);
-  if (!m_deletedFittings.isEmpty())
-    session += qx::dao::destroy_by_id(m_deletedFittings);
 
-  auto &fittingMap = DataSrv::instance().fittingMap();
-  for (auto it = fittingMap.begin(); it != fittingMap.end(); ++it) {
-    FittingPtr fitting = it.value();
-    if (!fitting)
-      continue;
-    bindPointsToFitting(fitting);
-    session += qx::dao::save_with_relation(QStringLiteral("list_fitting_point"),
-                                           *fitting);
+  FittingPtrVect deleted;
+  for (const auto &fit : m_deletedFittings)
+    if (fit && fit->m_id > 0)
+      deleted.append(fit);
+  if (!deleted.isEmpty())
+    session += qx::dao::destroy_by_id(deleted);
+
+  for (const auto &fit : item->m_fittingPtrVect) {
+    if (!fit) continue;
+    fit->m_itemPtr = item;
+    bindPointsToFitting(fit);
   }
 
+  // Persist the complete graph, including newly created profile ids and points.
   if (session.isValid()) {
-    session.commit();
-    LOG_DEBUG << "CALIB SAVE OK";
-  } else {
-    LOG_DEBUG << session.lastError().text();
+    session += qx::dao::save_with_relation_recursive(
+        item, qx::dao::save_mode::e_check_insert_or_update, session.database());
+  }
+  if (!session.isValid() || !session.commit()) {
+    const QString reason = session.lastError().text();
     session.rollback();
+    LOG_WARN << "Calibration transaction failed:" << reason;
+    QMessageBox::warning(this, tr("保存失败"),
+                         tr("拟合曲线保存失败：%1").arg(reason));
+    return;
   }
 
   m_removedPoints.clear();
   m_deletedFittings.clear();
-
   IPageWidget::save();
 }
 

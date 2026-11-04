@@ -2,4 +2,3 @@ fluor.Coefficients.scalars max_count:5
 fluor.Coefficients.segments max_count:15
 fluor.Segment.coeffs max_count:6
 
-fluor.Fitting.name max_length:32

@@ -20,7 +20,7 @@ public:
   ~FittingPo() { LOG_DEBUG << "~FittingPo()"; }
 
 public:
-  calibfit::FittingAlgo m_calibMethod; /** 定标方法 **/
+  calibfit::FittingAlgo m_calibMethod = calibfit::FittingAlgo::Linear; /** 定标方法 **/
 
   float m_lineMin = 0;   /** 线性最小值 **/
   float m_lineMax = 100; /** 线性最大值 **/

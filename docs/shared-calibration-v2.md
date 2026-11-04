@@ -20,7 +20,7 @@ PC 端使用新的 `database_shared_v2.db`，不对旧 `database.db` 做静默�
 ## 设备协议
 
 * QR、卡片统一使用帧 **V2**。旧版（V1）不在该分支的解码器中支持。
-* Protobuf `ItemPackage` 中新增 `bindings`；`fittings` 只传实际被引用的独立曲线，不传拟合原始点。
+* Protobuf `ItemPackage` 中新增 `bindings`；`fittings` 只传实际被引用的独立曲线，不传拟合原始点，也不发送曲线名称。导入到 PC 后生成可编辑的占位名称。
 * `Binding` 使用 `subItemIndex`、`sampTypeIndex`、`fittingIndex`（从 0 开始）引用数组，独立存储参考范围、非默认浓度倍率。默认倍率 1.0 不发送，解码时补为 1.0。
 * `Item.subItems` 不再包含运行时参考范围；所有参考范围属于绑定。二维码与写卡在序列化前调用统一校验：覆盖所有组合、拒绝重复/悬空绑定、无效曲线、缺失正常范围或非法倍率。
 * **必须同步修改设备固件**：设备需要解析 `bindings`，按索引选曲线、应用倍率和对应样本的参考范围。仅升级 PC 软件，设备不能正确使用 V2 数据。

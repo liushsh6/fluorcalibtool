@@ -21,7 +21,6 @@ message Fitting {
     int32 method      = 1;    /** 定标方法 **/
     float lineMin     = 2;    /** 线性最小值 **/
     float lineMax     = 3;    /** 线性最大值 **/
-    string name = 4;         /** PC 曲线库名称（运行时可忽略） **/
 
     Coefficients coefficients = 20;    /** 拟合系数 **/
 }
