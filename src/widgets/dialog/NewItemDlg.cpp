@@ -5,6 +5,7 @@
 #include "database/po/FittingPo.h"
 #include "database/po/PeakPo.h"
 #include "database/po/RangePo.h"
+#include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "MacrosLog.h"
 #include "ui_NewItemDlg.h"
