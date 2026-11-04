@@ -7,6 +7,7 @@
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "database/po/FittingPo.h"
+#include "database/show/ItemInfoHtmlRenderer.h"
 
 class SharedCalibrationTest : public QObject {
   Q_OBJECT
@@ -66,6 +67,18 @@ class SharedCalibrationTest : public QObject {
     return item;
   }
 private slots:
+  void htmlReportShowsSharedCurveAndIndependentBindings() {
+    auto item = makeItem();
+    QVERIFY(item);
+    const QString html = ItemInfoHtmlRenderer::buildHtml(item);
+    QVERIFY(html.contains(QStringLiteral("Curve A")));
+    QVERIFY(html.contains(QStringLiteral("Target1")));
+    QVERIFY(html.contains(QStringLiteral("4.000000")));
+    QVERIFY(html.contains(QStringLiteral("拟合曲线库")));
+    item->m_bindingPtrVect.removeLast();
+    const QString incomplete = ItemInfoHtmlRenderer::buildHtml(item);
+    QVERIFY(incomplete.contains(QStringLiteral("未绑定")));
+  }
   void oneCurveForTenCombinations() {
     auto item = makeItem();
     QVERIFY(item);

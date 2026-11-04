@@ -1,4 +1,5 @@
 #include "database/show/ItemInfoHtmlRenderer.h"
+#include "database/po/CalibrationBindingPo.h"
 
 ItemInfoHtmlRenderer::HtmlOptions::HtmlOptions()
     : title(ItemInfoHtmlRenderer::tr("试剂配置信息")),
@@ -229,103 +230,151 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
     }
   }
 
-  // 六、拟合目录
-  QVector<FittingPtr> allFittingVect = DataSrv::instance().allFittings();
+  // 六、独立拟合曲线库（每条曲线只存储一份系数）
+  QVector<FittingPtr> allFittingVect = itPtr->m_fittingPtrVect;
   if (allFittingVect.isEmpty())
     allFittingVect = DataSrv::fetchCalibrations(itPtr);
   if (!allFittingVect.isEmpty()) {
-
     h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
              .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td colspan=\"1\" bgcolor=\"%1\" "
-                       "style=\"color:%2;\"><b>%3</b></td>")
+    h += trrow(QString("<td bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
                    .arg(opt.sectionBg, opt.sectionTextColor,
-                        esc(tr("六、拟合组合目录（共 %1 个）")
+                        esc(tr("六、拟合曲线库（共 %1 条）")
                                 .arg(allFittingVect.size()))));
-
-    {
-      QStringList links;
-      for (int i = 0; i < allFittingVect.size(); ++i) {
-        const auto &fitPtr = allFittingVect[i];
-        const QString subName = (fitPtr && fitPtr->m_subItemPtr)
-                                    ? fitPtr->m_subItemPtr->m_name
-                                    : QStringLiteral("-");
-        const QString sampText =
-            (fitPtr && fitPtr->m_sampTypePtr)
-                ? EnumMappings::toText(fitPtr->m_sampTypePtr->m_sampType)
-                : QStringLiteral("-");
-        links << QString("<a href=\"#C%1\">%2</a>")
-                      .arg(i + 1)
-                      .arg(esc(tr("%1 · %2").arg(subName, sampText)));
-      }
-      h += trrow(QString("<td>%1</td>")
-                     .arg(links.join("&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;")));
+    QStringList links;
+    for (int i = 0; i < allFittingVect.size(); ++i) {
+      const auto &fitPtr = allFittingVect.at(i);
+      if (!fitPtr)
+        continue;
+      const QString name = fitPtr->m_name.isEmpty()
+                               ? tr("曲线%1").arg(i + 1)
+                               : fitPtr->m_name;
+      links << QString("<a href=\"#C%1\">%2</a>")
+                   .arg(i + 1)
+                   .arg(esc(name));
     }
+    h += trrow(QString("<td>%1</td>").arg(
+        links.join("&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;")));
     h += "</table>\n<br/>\n";
 
     for (int i = 0; i < allFittingVect.size(); ++i) {
-      const auto &fitPtr = allFittingVect[i];
-      const QString anchor = QString("C%1").arg(i + 1);
-      h += QString("<a name=\"%1\"></a>\n").arg(anchor);
+      const auto &fitPtr = allFittingVect.at(i);
+      if (!fitPtr)
+        continue;
 
+      const QString name = fitPtr->m_name.isEmpty()
+                               ? tr("曲线%1").arg(i + 1)
+                               : fitPtr->m_name;
+      h += QString("<a name=\"C%1\"></a>\n").arg(i + 1);
       h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
                .arg(pad(opt.tableCellPadding));
-      h += trrow(QString("<td colspan=\"6\" bgcolor=\"%1\" "
+      h += trrow(QString("<td colspan=\"4\" bgcolor=\"%1\" "
                          "style=\"color:%2;\"><b>%3</b></td>")
                      .arg(opt.sectionBg, opt.sectionTextColor,
-                          esc(tr("组合%1：%2 · %3")
-                                  .arg(i + 1)
-                                  .arg(fitPtr && fitPtr->m_subItemPtr
-                                           ? fitPtr->m_subItemPtr->m_name
-                                           : QStringLiteral("-"))
-                                  .arg(fitPtr && fitPtr->m_sampTypePtr
-                                           ? EnumMappings::toText(
-                                                 fitPtr->m_sampTypePtr
-                                                     ->m_sampType)
-                                           : QStringLiteral("-")))));
+                          esc(tr("曲线%1：%2").arg(i + 1).arg(name))));
 
-      QString r;
-      r += kv(tr("拟合算法"), EnumMappings::toText(fitPtr->m_calibMethod), 10,
-              20);
-      r += kv(tr("模型"), EnumMappings::modelExpr(fitPtr->m_calibMethod), 10,
-              20);
+      QString info;
+      info += kv(tr("拟合算法"), EnumMappings::toText(fitPtr->m_calibMethod), 10, 20);
+      info += kv(tr("模型"), EnumMappings::modelExpr(fitPtr->m_calibMethod), 10, 20);
+      h += trrow(info);
+
       QString paramsStr;
       if (!fitPtr->m_calibPara.isEmpty()) {
-        auto model = fitPtr->toCalibModel();
+        const auto model = fitPtr->toCalibModel();
         if (model) {
           const std::string doc = model->toString();
-          paramsStr =
-              QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size()));
+          paramsStr = QString::fromUtf8(doc.data(), static_cast<int>(doc.size()));
         }
       }
-
       const QString paramRendered =
           paramsStr.isEmpty() ? esc(tr("无参数"))
                               : esc(paramsStr).replace("\n", "<br/>");
-      r += QString("<td width=\"%1\"><b>%2</b></td><td width=\"%3\">%4</td>")
-               .arg(pct(10), esc(tr("参数")), pct(30), paramRendered);
-      h += trrow(r);
-      h += "</table>\n\n";
+      h += trrow(QString("<td><b>%1</b></td><td colspan=\"3\">%2</td>")
+                     .arg(esc(tr("参数")), paramRendered));
+      h += "</table>\n";
 
-      std::vector<double> xVect;
-      std::vector<double> yVect;
+      std::vector<double> xVect, yVect;
       fitPtr->getCalibData(xVect, yVect);
-
-      if (!xVect.empty() && !yVect.empty() && xVect.size() == yVect.size()) {
+      if (!xVect.empty() && xVect.size() == yVect.size()) {
         h += QString("<table border=\"1\" width=\"40%\" cellspacing=\"0\" %1>\n")
                  .arg(pad(opt.tableCellPadding));
-        h += "<tr><th width=\"10%\">" + esc(tr("序")) + "</th><th>" +
-             esc(tr("浓度 (X)")) + "</th><th>" + esc(tr("响应度 (Y)")) +
-             "</th></tr>\n";
-        for (int k = 0; k < xVect.size(); ++k) {
+        h += "<tr><th>" + esc(tr("序")) + "</th><th>" +
+             esc(tr("浓度 (X)")) + "</th><th>" +
+             esc(tr("响应度 (Y)")) + "</th></tr>\n";
+        for (size_t k = 0; k < xVect.size(); ++k)
           h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td>")
                          .arg(QString::number(k + 1), num(xVect[k], 6),
                               num(yVect[k], 6)));
-        }
         h += "</table>\n";
       }
       h += "<br/>\n";
     }
+  }
+
+  // 七、项目 × 样本类型的绑定矩阵及独立参考范围
+  if (!itPtr->m_subItemPtrVect.isEmpty() &&
+      !itPtr->m_sampTypePtrVect.isEmpty()) {
+    h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
+             .arg(pad(opt.tableCellPadding));
+    h += trrow(QString("<td colspan=\"5\" bgcolor=\"%1\" "
+                       "style=\"color:%2;\"><b>%3</b></td>")
+                   .arg(opt.sectionBg, opt.sectionTextColor,
+                        esc(tr("七、项目 × 样本类型绑定矩阵"))));
+    h += "<tr><th>" + esc(tr("检测项目")) + "</th><th>" +
+         esc(tr("样本类型")) + "</th><th>" +
+         esc(tr("拟合曲线")) + "</th><th>" +
+         esc(tr("浓度倍率")) + "</th><th>" +
+         esc(tr("独立参考范围")) + "</th></tr>\n";
+
+    const auto samePo = [](const auto &a, const auto &b) {
+      return a && b &&
+             (a == b || (a->m_id > 0 && b->m_id > 0 && a->m_id == b->m_id));
+    };
+    for (const auto &sub : itPtr->m_subItemPtrVect) {
+      if (!sub)
+        continue;
+      for (const auto &sample : itPtr->m_sampTypePtrVect) {
+        if (!sample)
+          continue;
+        CalibrationBindingPtr binding;
+        for (const auto &candidate : itPtr->m_bindingPtrVect) {
+          if (candidate && samePo(candidate->m_subItemPtr, sub) &&
+              samePo(candidate->m_sampTypePtr, sample)) {
+            binding = candidate;
+            break;
+          }
+        }
+        const QString subName = esc(sub->m_name);
+        const QString sampleName = esc(EnumMappings::toText(sample->m_sampType));
+        if (!binding || !binding->m_fittingPtr) {
+          h += trrow(QString("<td>%1</td><td>%2</td><td colspan=\"3\">%3</td>")
+                         .arg(subName, sampleName, esc(tr("未绑定"))));
+          continue;
+        }
+        const QString curveName = binding->m_fittingPtr->m_name.isEmpty()
+                                      ? tr("未命名曲线")
+                                      : binding->m_fittingPtr->m_name;
+        QStringList ranges;
+        for (const auto &range : binding->m_rangePtrVect) {
+          if (!range)
+            continue;
+          const QString rangeText =
+              QString("%1 ~ %2 %3%4")
+                  .arg(num(range->m_minValue, 6),
+                       num(range->m_maxValue, 6),
+                       range->m_label,
+                       range->m_isNormal ? tr("（正常）") : QString());
+          ranges << esc(rangeText);
+        }
+        h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td>"
+                           "<td>%4</td><td>%5</td>")
+                       .arg(subName, sampleName, esc(curveName),
+                            num(binding->m_dilutionFactor, 6),
+                            ranges.isEmpty() ? QStringLiteral("-")
+                                             : ranges.join("<br/>")));
+      }
+    }
+    h += "</table>\n<br/>\n";
   }
 
   h += "<hr/>\n</body>\n</html>";
