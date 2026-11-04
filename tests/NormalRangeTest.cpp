@@ -144,7 +144,8 @@ private slots:
     binding->m_rangePtrVect[0]->m_isNormal = false;
     binding->m_rangePtrVect[1]->m_isNormal = false;
     QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
-  }};
+  }
+};
 
 QTEST_MAIN(NormalRangeTest)
 #include "NormalRangeTest.moc"

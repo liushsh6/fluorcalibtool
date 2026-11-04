@@ -40,11 +40,14 @@ QVector<FittingPtr> profilesForItem(const ItemPtr &item) {
   QVector<FittingPtr> fits;
   qx_query query;
   query.where("d_fitting.item_id").isEqualTo(static_cast<qlonglong>(item->m_id));
-  const auto error = qx::dao::fetch_by_query_with_all_relation(query, fits);
+  qx::QxCollection<long, FittingPtr> records;
+  const auto error = qx::dao::fetch_by_query_with_all_relation(query, records);
   if (error.isValid()) {
     LOG_WARN << "Fetch calibration profiles failed:" << error.text();
     return {};
   }
+  for (auto it = records.begin(); it != records.end(); ++it)
+    if (it->second) fits.append(it->second);
   std::sort(fits.begin(), fits.end(), [](const FittingPtr &a, const FittingPtr &b) {
     return a->m_id < b->m_id;
   });
