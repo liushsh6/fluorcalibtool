@@ -106,7 +106,7 @@ private slots:
     QCOMPARE(proto.bindings(1).rangeprofileindex(), 1u);
     QCOMPARE(proto.rangeprofiles(0).ranges(0).minvalue(), 1.0f);
     QCOMPARE(proto.rangeprofiles(0).ranges(0).sortorder(), 0u);
-    QCOMPARE(proto.rangeprofiles(0).ranges(0).resultcode(), 0u);
+    QVERIFY(proto.rangeprofiles(0).ranges(0).isnormal());
     QCOMPARE(proto.item().subitems(2).sortorder(), 2u);
     QCOMPARE(proto.rangeprofiles(1).ranges(0).minvalue(), 4.0f);
     QVERIFY(proto.fittings(0).has_coefficients());

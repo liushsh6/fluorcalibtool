@@ -71,16 +71,18 @@ ItemPtr NewItemDlg::getData(int subItemCount) {
   profile->m_id = -1;
   profile->m_name = tr("默认参考范围");
   profile->m_itemPtr = itemPtr;
-  // Do not issue default clinical reference ranges for an unconfigured reagent.
-  auto range = QSharedPointer<RangePo>::create();
-  range->m_id = -1;
-  range->m_minValue = 0;
-  range->m_maxValue = 0; // Must be configured before QR export.
-  range->m_isNormal = true;
-  range->m_sortOrder = 0;
-  range->m_resultCode = 0;
-  range->m_rangeProfilePtr = profile;
-  profile->m_rangePtrVect.append(range);
+  // Historical defaults: six [min, max] rows in ten-unit increments.
+  // The first row is normal; users can adjust every row in the range editor.
+  for (int i = 0; i < 6; ++i) {
+    auto range = QSharedPointer<RangePo>::create();
+    range->m_id = -1;
+    range->m_minValue = static_cast<float>(i * 10);
+    range->m_maxValue = static_cast<float>((i + 1) * 10);
+    range->m_isNormal = (i == 0);
+    range->m_sortOrder = static_cast<quint32>(i);
+    range->m_rangeProfilePtr = profile;
+    profile->m_rangePtrVect.append(range);
+  }
   itemPtr->m_rangeProfilePtrVect.append(profile);
 
   for (int i = 0; i < 2; i++) {

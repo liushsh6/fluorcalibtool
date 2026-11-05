@@ -238,6 +238,7 @@ set(UIS
     app/MainWindow.ui
     public/widgets/NetWorkEdit.ui
     public/widgets/FormulaCfgWgt.ui
+    widgets/dialog/CalibrationConfigDlg.ui
     widgets/dialog/ClientOnlineDlg.ui
     widgets/dialog/LoginDlg.ui
     widgets/dialog/NewItemDlg.ui

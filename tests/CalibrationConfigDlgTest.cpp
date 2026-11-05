@@ -5,6 +5,8 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QListWidget>
+#include <QTabWidget>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTimer>
@@ -15,6 +17,7 @@
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "widgets/dialog/CalibrationConfigDlg.hpp"
+#include "widgets/dialog/NewItemDlg.h"
 
 class CalibrationConfigDlgTest : public QObject {
   Q_OBJECT
@@ -52,6 +55,22 @@ class CalibrationConfigDlgTest : public QObject {
   }
 
 private slots:
+  void newItemHasHistoricalSixReferenceRanges() {
+    NewItemDlg dialog;
+    const auto item = dialog.getData(1);
+    QVERIFY(item);
+    QCOMPARE(item->m_rangeProfilePtrVect.size(), 1);
+    const auto &ranges = item->m_rangeProfilePtrVect.first()->m_rangePtrVect;
+    QCOMPARE(ranges.size(), 6);
+    for (int i = 0; i < ranges.size(); ++i) {
+      QVERIFY(ranges.at(i));
+      QCOMPARE(ranges.at(i)->m_minValue, static_cast<float>(i * 10));
+      QCOMPARE(ranges.at(i)->m_maxValue, static_cast<float>((i + 1) * 10));
+      QCOMPARE(ranges.at(i)->m_isNormal, i == 0);
+      QCOMPARE(ranges.at(i)->m_sortOrder, static_cast<quint32>(i));
+    }
+  }
+
   void selectionCreatesSharedBinding() {
     auto item = makeItem();
     BindingPtrVect deletedBindings;
@@ -61,6 +80,12 @@ private slots:
     QTimer::singleShot(0, [&] {
       auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
       if (!dialog) return;
+      auto *tabs = dialog->findChild<QTabWidget *>("tabs");
+      if (!tabs || tabs->currentIndex() != 0 ||
+          tabs->tabText(0) != QStringLiteral("组合绑定")) {
+        dialog->reject();
+        return;
+      }
       auto *table = dialog->findChild<QTableWidget *>("bindingMatrix");
       if (!table || table->rowCount() != 1) { dialog->reject(); return; }
       auto *fit = qobject_cast<QComboBox *>(table->cellWidget(0, 2));
@@ -84,6 +109,80 @@ private slots:
             item->m_rangeProfilePtrVect.first());
     QVERIFY(deletedBindings.isEmpty() && deletedProfiles.isEmpty() &&
             deletedRanges.isEmpty());
+  }
+
+  void rangeEditorAllowsMultipleNormalRows() {
+    auto item = makeItem();
+    BindingPtrVect deletedBindings;
+    RangeProfilePtrVect deletedProfiles;
+    RangePtrVect deletedRanges;
+    bool edited = false;
+    QTimer::singleShot(0, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *tabs = dialog->findChild<QTabWidget *>("tabs");
+      auto *index = dialog->findChild<QListWidget *>("referenceRangeLibrary");
+      auto *table = dialog->findChild<QTableWidget *>("rangeRows");
+      auto *add = dialog->findChild<QPushButton *>("btnAddRow");
+      auto *buttons = dialog->findChild<QDialogButtonBox *>();
+      if (!tabs || !index || !table || !add || !buttons ||
+          index->count() != 1) {
+        dialog->reject(); return;
+      }
+      tabs->setCurrentIndex(1);
+      if (table->rowCount() != 1) { dialog->reject(); return; }
+      add->click();
+      if (table->rowCount() != 2) { dialog->reject(); return; }
+      table->item(1, 0)->setText(QStringLiteral("100"));
+      table->item(1, 1)->setText(QStringLiteral("200"));
+      table->item(1, 2)->setText(QStringLiteral("High"));
+      table->item(1, 3)->setCheckState(Qt::Checked);
+      edited = true;
+      buttons->button(QDialogButtonBox::Save)->click();
+    });
+    QVERIFY(calibration_ui::editConfiguration(
+        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY(edited);
+    const auto &rows = item->m_rangeProfilePtrVect.first()->m_rangePtrVect;
+    QCOMPARE(rows.size(), 2);
+    QVERIFY(rows.at(0)->m_isNormal);
+    QVERIFY(rows.at(1)->m_isNormal);
+    QCOMPARE(rows.at(1)->m_minValue, 100.0f);
+    QCOMPARE(rows.at(1)->m_maxValue, 200.0f);
+  }
+
+  void freshItemUsesHistoricalSixRanges() {
+    auto item = makeItem();
+    item->m_rangeProfilePtrVect.clear();
+    BindingPtrVect deletedBindings;
+    RangeProfilePtrVect deletedProfiles;
+    RangePtrVect deletedRanges;
+    bool verified = false;
+    QTimer::singleShot(0, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *tabs = dialog->findChild<QTabWidget *>("tabs");
+      auto *table = dialog->findChild<QTableWidget *>("rangeRows");
+      auto *buttons = dialog->findChild<QDialogButtonBox *>();
+      if (!tabs || !table || !buttons) { dialog->reject(); return; }
+      tabs->setCurrentIndex(1);
+      verified = table->rowCount() == 6 &&
+                 table->item(0, 3)->checkState() == Qt::Checked;
+      for (int i = 1; i < 6; ++i)
+        verified = verified && table->item(i, 3)->checkState() == Qt::Unchecked;
+      buttons->button(QDialogButtonBox::Save)->click();
+    });
+    QVERIFY(calibration_ui::editConfiguration(
+        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY(verified);
+    QCOMPARE(item->m_rangeProfilePtrVect.size(), 1);
+    const auto &rows = item->m_rangeProfilePtrVect.first()->m_rangePtrVect;
+    QCOMPARE(rows.size(), 6);
+    for (int i = 0; i < 6; ++i) {
+      QCOMPARE(rows.at(i)->m_minValue, static_cast<float>(i * 10));
+      QCOMPARE(rows.at(i)->m_maxValue, static_cast<float>((i + 1) * 10));
+      QCOMPARE(rows.at(i)->m_isNormal, i == 0);
+    }
   }
 
   void cancelLeavesDataUntouched() {

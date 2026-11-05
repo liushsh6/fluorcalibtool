@@ -529,7 +529,7 @@ MeasPageWgt::computeRawData(const QByteArray &rawData, int sampleIndex) {
             for (int j = 0; j < config.size(); ++j) {
               if (!config[j]) { valid = false; break; }
               ranges[j] = {config[j]->m_minValue, config[j]->m_maxValue,
-                           static_cast<int32_t>(config[j]->m_resultCode)};
+                           config[j]->m_isNormal};
             }
             if (valid) {
               result = calibfit::result::evaluate(
@@ -543,15 +543,7 @@ MeasPageWgt::computeRawData(const QByteArray &rawData, int sampleIndex) {
                 if (!chosen->m_label.isEmpty()) {
                   conclusion = chosen->m_label;
                 } else {
-                  switch (result.interpretationCode) {
-                    case 0: conclusion = tr("正常"); break;
-                    case 1: conclusion = tr("偏低"); break;
-                    case 2: conclusion = tr("偏高"); break;
-                    case 3: conclusion = tr("阴性"); break;
-                    case 4: conclusion = tr("阳性"); break;
-                    case 5: conclusion = tr("临界"); break;
-                    default: conclusion = tr("未指定结论"); break;
-                  }
+                  conclusion = result.isNormal ? tr("正常") : tr("异常");
                 }
               }
             } else {

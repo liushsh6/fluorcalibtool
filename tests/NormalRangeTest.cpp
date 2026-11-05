@@ -77,16 +77,21 @@ class NormalRangeTest : public QObject {
   }
 
 private slots:
-  void normalSelectionIsExclusive() {
+  void normalSelectionAllowsMultiple() {
     auto item = makeItem();
     QVERIFY(item);
     const auto ranges = item->m_rangeProfilePtrVect.first()->m_rangePtrVect;
     QCOMPARE(normal_range::count(ranges), 1);
-    QVERIFY(normal_range::select(ranges, 2));
-    QCOMPARE(normal_range::count(ranges), 1);
+    QVERIFY(normal_range::setChecked(ranges, 2, true));
+    QCOMPARE(normal_range::count(ranges), 2);
+    QVERIFY(ranges.at(0)->m_isNormal);
     QVERIFY(ranges.at(2)->m_isNormal);
-    QVERIFY(!ranges.at(0)->m_isNormal);
-    QVERIFY(!normal_range::select(ranges, 3));
+    QVERIFY(normal_range::isValid(ranges));
+    QVERIFY(normal_range::setChecked(ranges, 0, false));
+    QCOMPARE(normal_range::count(ranges), 1);
+    QVERIFY(!normal_range::setChecked(ranges, 2, false));
+    QVERIFY(!normal_range::setChecked(ranges, 3, true));
+    QVERIFY(normal_range::isValid(ranges));
   }
 
   void sqliteRoundTripPreservesSharedReferences() {
@@ -143,6 +148,14 @@ private slots:
     QCOMPARE(imported->m_rangeProfilePtrVect.size(), 1);
     QVERIFY(imported->m_bindingPtrVect.at(0)->m_rangeProfilePtr ==
             imported->m_bindingPtrVect.at(1)->m_rangeProfilePtr);
+    auto &importedRanges = imported->m_rangeProfilePtrVect.first()->m_rangePtrVect;
+    importedRanges.at(1)->m_isNormal = true;
+    QVERIFY(codec.toProto(imported, importedFits, packet));
+    ItemPtr secondImport;
+    QVector<FittingPtr> secondFits;
+    QVERIFY(codec.fromProto(packet, secondImport, secondFits));
+    QCOMPARE(normal_range::count(secondImport->m_rangeProfilePtrVect.first()->m_rangePtrVect), 2);
+    importedRanges.at(1)->m_isNormal = false;
     imported->m_rangeProfilePtrVect.first()->m_rangePtrVect.first()->m_isNormal = false;
     QVERIFY(!codec.toProto(imported, importedFits, packet));
     imported->m_rangeProfilePtrVect.first()->m_rangePtrVect.first()->m_isNormal = true;

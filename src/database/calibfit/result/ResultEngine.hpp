@@ -20,14 +20,14 @@ enum class Status : std::uint8_t {
 struct Range {
   double minValue;
   double maxValue;
-  std::int32_t interpretationCode;
+  bool isNormal;
 };
 
 struct Result {
   double response = std::numeric_limits<double>::quiet_NaN();
   double concentration = std::numeric_limits<double>::quiet_NaN();
   Status status = Status::InvalidResponse;
-  std::int32_t interpretationCode = -1;
+  bool isNormal = false;
   int matchedRange = -1;
 };
 
@@ -100,7 +100,7 @@ Result evaluate(const Model &model, double response,
         return out;
       }
       out.matchedRange = static_cast<int>(i);
-      out.interpretationCode = r.interpretationCode;
+      out.isNormal = r.isNormal;
     }
   }
   out.status = out.matchedRange >= 0 ? Status::Valid : Status::NotClassified;

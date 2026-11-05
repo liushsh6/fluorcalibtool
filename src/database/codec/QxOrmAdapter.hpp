@@ -84,7 +84,6 @@ private:
       range_msg->set_label(toStdString(rangePtr->m_label));
       range_msg->set_isnormal(rangePtr->m_isNormal);
       range_msg->set_sortorder(static_cast<uint32_t>(sub_msg->ranges_size() - 1));
-      range_msg->set_resultcode(rangePtr->m_resultCode);
     }
   }
   static void fillSubItems(const ItemPtr &item, fluor::Item *item_msg) {
@@ -225,7 +224,6 @@ private:
         range->m_label = toQString(src.label());
         range->m_isNormal = src.isnormal();
         range->m_sortOrder = src.sortorder();
-        range->m_resultCode = src.resultcode();
         range->m_rangeProfilePtr = profile;
         profile->m_rangePtrVect.append(range);
       }

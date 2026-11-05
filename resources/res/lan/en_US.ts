@@ -2150,6 +2150,7 @@
 </context>
 <context>
     <name>MeasPageWgt</name>
+    <message><source>异常</source><translation>Abnormal</translation></message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="26"/>
         <source>原始数据</source>
@@ -2883,5 +2884,40 @@ Check accuracy with independent quality controls.</translation>
     <message><source>校准点不完整或包含无效数值，无法保存。</source><translation>Incomplete or invalid calibration points cannot be saved.</translation></message>
     <message><source>校准点不完整或包含无效数值，无法排序。</source><translation>Incomplete or invalid calibration points cannot be sorted.</translation></message>
     <message><source>请完整填写校准点，且使用有限数值。</source><translation>Complete every calibration point using finite numeric values.</translation></message>
+</context>
+
+<context>
+    <name>CalibrationConfigDlg</name>
+    <message><source>参考范围库与拟合绑定</source><translation>Reference Ranges and Curve Bindings</translation></message>
+    <message><source>组合绑定</source><translation>Combination Bindings</translation></message>
+    <message><source>参考范围库</source><translation>Reference Range Library</translation></message>
+    <message><source>每个组合分别选择拟合曲线与参考范围配置；两者都选择后才算已绑定。</source><translation>Select a fitting curve and a reference range profile for each combination. Both are required.</translation></message>
+    <message><source>检测项目</source><translation>Test Item</translation></message>
+    <message><source>样本类型</source><translation>Sample Type</translation></message>
+    <message><source>拟合曲线</source><translation>Fitting Curve</translation></message>
+    <message><source>参考范围配置</source><translation>Reference Range Profile</translation></message>
+    <message><source>同一份参考范围配置可供多个检测项目和样本类型组合使用。</source><translation>One reference range profile may be shared by multiple test-item and sample-type combinations.</translation></message>
+    <message><source>配置列表</source><translation>Profiles</translation></message>
+    <message><source>新增配置</source><translation>Add Profile</translation></message>
+    <message><source>删除配置</source><translation>Delete Profile</translation></message>
+    <message><source>配置名称</source><translation>Profile Name</translation></message>
+    <message><source>最小值</source><translation>Minimum</translation></message>
+    <message><source>最大值</source><translation>Maximum</translation></message>
+    <message><source>标签</source><translation>Label</translation></message>
+    <message><source>正常范围</source><translation>Normal Range</translation></message>
+    <message><source>新增区间</source><translation>Add Range</translation></message>
+    <message><source>删除选中区间</source><translation>Remove Selected Range</translation></message>
+    <message><source>最多六个区间；正常范围允许多选，但至少勾选一行。</source><translation>Up to six ranges. Multiple normal ranges are allowed, but at least one must be selected.</translation></message>
+    <message><source>未选择</source><translation>None</translation></message>
+    <message><source>默认参考范围</source><translation>Default Reference Ranges</translation></message>
+    <message><source>超出上限</source><translation>Limit Exceeded</translation></message>
+    <message><source>参考范围配置数量不得超过30个。</source><translation>A maximum of 30 reference range profiles is allowed.</translation></message>
+    <message><source>范围 %1</source><translation>Range %1</translation></message>
+    <message><source>配置仍被引用</source><translation>Profile In Use</translation></message>
+    <message><source>请先将使用该配置的组合切换到其他参考范围。</source><translation>Reassign combinations using this profile before deleting it.</translation></message>
+    <message><source>参考范围配置无效</source><translation>Invalid Reference Range Profile</translation></message>
+    <message><source>配置名称必须唯一。每份配置须有1至6个互不重叠的有效区间，至少一个正常范围，且标签不超过10字节。</source><translation>Profile names must be unique. Each profile needs 1 to 6 valid non-overlapping ranges, at least one normal range, and labels of at most 10 bytes.</translation></message>
+    <message><source>绑定配置不完整</source><translation>Incomplete Binding</translation></message>
+    <message><source>每个组合必须同时选择拟合曲线与参考范围，或两者都不选择。</source><translation>Each combination must select both a fitting curve and reference range profile, or neither.</translation></message>
 </context>
 </TS>

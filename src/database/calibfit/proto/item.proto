@@ -16,7 +16,7 @@ message Range {
     string label      = 3;    /** 标签 **/
     bool isNormal     = 4;    /** 该范围配置的正常区间 **/
     uint32 sortOrder   = 5;
-    uint32 resultCode  = 6;
+    reserved 6; // Former conclusion category, no longer used.
 }
 
 // ====== 子项目 ======

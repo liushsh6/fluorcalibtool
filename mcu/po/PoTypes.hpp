@@ -56,7 +56,7 @@ struct RangePo {
   float min_value = 0, max_value = 0;
   char label[11] = {};
   bool is_normal = false;
-  std::uint32_t sort_order = 0, result_code = 0;
+  std::uint32_t sort_order = 0;
 };
 struct BindingPo {
   std::int64_t id = 0, item_id = 0, sub_item_id = 0, samp_type_id = 0;
