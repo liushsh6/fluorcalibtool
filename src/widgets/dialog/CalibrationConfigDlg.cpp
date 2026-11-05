@@ -5,6 +5,7 @@
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "database/show/PoEnumMappings.h"
+#include "widgets/widget/ListRowActions.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
@@ -41,6 +42,7 @@ struct RangeDraft {
   QString max;
   QString label;
   bool normal = false;
+  RangePtr original;
 };
 
 struct ProfileDraft {
@@ -120,7 +122,7 @@ bool editConfiguration(const ItemPtr &item,
       if (range)
         draft.ranges.append({QString::number(range->m_minValue, 'g', 12),
                              QString::number(range->m_maxValue, 'g', 12),
-                             range->m_label, range->m_isNormal});
+                             range->m_label, range->m_isNormal, range});
     profiles.append(draft);
   }
   // Fresh items start with the original six ten-unit ranges.
@@ -208,7 +210,22 @@ bool editConfiguration(const ItemPtr &item,
 
   auto selectedProfile = [&]() -> int {
     const auto *current = ui.referenceRangeLibrary->currentItem();
-    return current ? current->data(Qt::UserRole).toInt() : -1;
+    return current && current->isSelected()
+               ? current->data(Qt::UserRole).toInt() : -1;
+  };
+
+  auto updateRowActions = [&] {
+    const int index = selectedProfile();
+    const bool enabled = index >= 0 && index < profiles.size();
+    ui.btnAddRow->setEnabled(enabled && profiles.at(index).ranges.size() < 6);
+    ui.btnRemoveRow->setEnabled(
+        enabled && profiles.at(index).ranges.size() > 1 &&
+        ListRowActions::selectedRow(ui.rangeRows) >= 0);
+    ui.btnDeleteProfile->setEnabled(enabled);
+    int count = 0;
+    for (const auto &profile : profiles)
+      if (profile.active) ++count;
+    ui.btnAddProfile->setEnabled(count < 30);
   };
 
   auto showProfile = [&] {
@@ -216,15 +233,15 @@ bool editConfiguration(const ItemPtr &item,
     const bool enabled = index >= 0 && index < profiles.size();
     ui.editProfileName->setEnabled(enabled);
     ui.rangeRows->setEnabled(enabled);
-    ui.btnAddRow->setEnabled(enabled && profiles.at(index).ranges.size() < 6);
-    ui.btnRemoveRow->setEnabled(enabled && profiles.at(index).ranges.size() > 1);
-    ui.btnDeleteProfile->setEnabled(enabled);
 
     const QSignalBlocker nameBlocker(ui.editProfileName);
     const QSignalBlocker tableBlocker(ui.rangeRows);
     ui.editProfileName->setText(enabled ? profiles.at(index).name : QString());
     ui.rangeRows->setRowCount(0);
-    if (!enabled) return;
+    if (!enabled) {
+      updateRowActions();
+      return;
+    }
     for (const auto &value : profiles.at(index).ranges) {
       const int row = ui.rangeRows->rowCount();
       ui.rangeRows->insertRow(row);
@@ -237,7 +254,9 @@ bool editConfiguration(const ItemPtr &item,
       normal->setCheckState(value.normal ? Qt::Checked : Qt::Unchecked);
       ui.rangeRows->setItem(row, 3, normal);
     }
-    if (ui.rangeRows->rowCount()) ui.rangeRows->setCurrentCell(0, 0);
+    if (ui.rangeRows->rowCount())
+      ListRowActions::selectRow(ui.rangeRows, 0);
+    updateRowActions();
   };
 
   auto refreshRangeCombos = [&] {
@@ -270,15 +289,17 @@ bool editConfiguration(const ItemPtr &item,
     }
     if (wantedRow < 0 && ui.referenceRangeLibrary->count())
       wantedRow = 0;
-    if (wantedRow >= 0) ui.referenceRangeLibrary->setCurrentRow(wantedRow);
+    if (wantedRow >= 0)
+      ListRowActions::selectRow(ui.referenceRangeLibrary, wantedRow);
     showProfile();
     refreshRangeCombos();
   };
 
-  QObject::connect(ui.referenceRangeLibrary, &QListWidget::currentItemChanged,
-                   &dlg, [&](QListWidgetItem *, QListWidgetItem *) {
-    showProfile();
-  });
+  QObject::connect(ui.referenceRangeLibrary, &QListWidget::itemSelectionChanged,
+                   &dlg, [&] { showProfile(); });
+  QObject::connect(ui.rangeRows->selectionModel(),
+                   &QItemSelectionModel::selectionChanged,
+                   &dlg, [&] { updateRowActions(); });
   QObject::connect(ui.editProfileName, &QLineEdit::textChanged,
                    &dlg, [&](const QString &text) {
     const int index = selectedProfile();
@@ -342,22 +363,29 @@ bool editConfiguration(const ItemPtr &item,
     const int index = selectedProfile();
     if (index < 0 || profiles[index].ranges.size() >= 6) return;
     const int row = profiles[index].ranges.size();
-    const RangeDraft value{QStringLiteral("0"), QStringLiteral("100"),
-                           QString(), false};
+    // Append after the preceding interval to avoid introducing overlap.
+    bool valid = false;
+    const double low = profiles[index].ranges.last().max.toDouble(&valid);
+    const RangeDraft value{
+        valid ? QString::number(low, 'g', 12) : QStringLiteral("0"),
+        valid ? QString::number(low + 10.0, 'g', 12) : QStringLiteral("100"),
+        QString(), false, RangePtr()};
     profiles[index].ranges.append(value);
     showProfile();
-    ui.rangeRows->setCurrentCell(row, 0);
+    ListRowActions::selectRow(ui.rangeRows, row);
   });
   QObject::connect(ui.btnRemoveRow, &QPushButton::clicked, &dlg, [&] {
     const int index = selectedProfile();
-    if (index < 0 || profiles[index].ranges.size() <= 1) return;
+    const int row = ListRowActions::selectedRow(ui.rangeRows);
+    if (index < 0 || row < 0 || row >= profiles[index].ranges.size() ||
+        profiles[index].ranges.size() <= 1) return;
     auto &rows = profiles[index].ranges;
-    rows.removeLast();
+    rows.removeAt(row);
     bool hasNormal = false;
     for (const auto &range : rows) if (range.normal) hasNormal = true;
     if (!hasNormal) rows[0].normal = true;
     showProfile();
-    ui.rangeRows->setCurrentCell(rows.size() - 1, 0);
+    ListRowActions::selectRow(ui.rangeRows, qMin(row, rows.size() - 1));
   });
 
   refreshProfiles(0);
@@ -406,23 +434,27 @@ bool editConfiguration(const ItemPtr &item,
     }
     profile->m_itemPtr = item;
     profile->m_name = draft.name.trimmed();
-    while (profile->m_rangePtrVect.size() > draft.ranges.size()) {
-      auto range = profile->m_rangePtrVect.takeLast();
-      if (range && range->m_id > 0) deletedRanges.append(range);
-    }
-    while (profile->m_rangePtrVect.size() < draft.ranges.size()) {
-      auto range = QSharedPointer<RangePo>::create();
-      range->m_id = -1;
-      profile->m_rangePtrVect.append(range);
-    }
-    for (int i = 0; i < draft.ranges.size(); ++i) {
-      auto range = profile->m_rangePtrVect.at(i);
+    // Preserve the identity of surviving rows when deleting from the middle.
+    // The old positional resize/takeLast approach reassigned data to wrong IDs.
+    RangePtrVect updated;
+    updated.reserve(draft.ranges.size());
+    for (const auto &entry : draft.ranges) {
+      RangePtr range = entry.original;
+      if (!range) {
+        range = QSharedPointer<RangePo>::create();
+        range->m_id = -1;
+      }
       range->m_rangeProfilePtr = profile;
-      range->m_minValue = static_cast<float>(draft.ranges.at(i).min.toDouble());
-      range->m_maxValue = static_cast<float>(draft.ranges.at(i).max.toDouble());
-      range->m_label = draft.ranges.at(i).label;
-      range->m_isNormal = draft.ranges.at(i).normal;
+      range->m_minValue = static_cast<float>(entry.min.toDouble());
+      range->m_maxValue = static_cast<float>(entry.max.toDouble());
+      range->m_label = entry.label;
+      range->m_isNormal = entry.normal;
+      updated.append(range);
     }
+    for (const auto &range : profile->m_rangePtrVect)
+      if (range && !updated.contains(range) && range->m_id > 0)
+        deletedRanges.append(range);
+    profile->m_rangePtrVect = updated;
     resolved[index] = profile;
   }
 

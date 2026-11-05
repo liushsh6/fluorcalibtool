@@ -19,6 +19,7 @@
 #include "widgets/widget/SubItemWgt.h"
 
 #include "public/widgets/RoundedItemDelegate.hpp"
+#include "widgets/widget/ListRowActions.h"
 
 ItemPageWgt::ItemPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::ItemPageWgt) {
@@ -41,6 +42,8 @@ void ItemPageWgt::onEnter(EPageModel) {
 
   // 基本参数 &测试参数
   this->loadItemToUi(ptr);
+  ListRowActions::selectRow(ui->listViewSamp, 0);
+  updateSampleRowActions();
 
   const QSignalBlocker peakCountBlocker(ui->cbbPeakSize);
   const QSignalBlocker projectCountBlocker(ui->cbbSubItemSize);
@@ -472,6 +475,19 @@ void ItemPageWgt::initTable() {
       new ComboBoxDelegate(sampleItems, ui->listViewSamp, /*minRowHeight=*/25);
   ui->listViewSamp->setItemDelegateForColumn(0, listDeleg);
   ui->listViewSamp->setModel(m_sampTypeModel);
+  ui->listViewSamp->setSelectionMode(QAbstractItemView::SingleSelection);
+  connect(ui->listViewSamp->selectionModel(),
+          &QItemSelectionModel::selectionChanged, this,
+          [this] { updateSampleRowActions(); });
+}
+
+void ItemPageWgt::updateSampleRowActions() {
+  const auto item = DataSrv::instance().itemPtr();
+  const int size = item ? item->m_sampTypePtrVect.size() : 0;
+  ui->btnAddSt->setEnabled(item && size < m_sampTypeMax);
+  const int selected = ListRowActions::selectedRow(ui->listViewSamp);
+  ui->btnDelSt->setEnabled(item && size > 1 &&
+                           selected >= 0 && selected < size);
 }
 
 void ItemPageWgt::adjustSubItemCount(int newCount) {
@@ -699,49 +715,51 @@ void ItemPageWgt::on_cbxIsBootom_clicked(bool checked) {
 }
 
 void ItemPageWgt::on_btnAddSt_clicked() {
-  ItemPtr itemPtr = DataSrv::instance().itemPtr();
-  if (!itemPtr)
+  const ItemPtr item = DataSrv::instance().itemPtr();
+  if (!item || item->m_sampTypePtrVect.size() >= m_sampTypeMax)
     return;
 
-  if (itemPtr->m_sampTypePtrVect.size() >= 6)
-    return;
+  auto sample = QSharedPointer<SampTypePo>::create();
+  sample->m_id = -1;
+  sample->m_itemPtr = item;
 
-  SampTypePtr stPtr;
-  if (!m_delSampTypeVect.isEmpty()) {
-    stPtr = m_delSampTypeVect.takeLast();
-  } else {
-    stPtr = QSharedPointer<SampTypePo>::create();
-    stPtr->m_id = -1;
-    stPtr->m_sampType = SampType::WholeBlood;
-    stPtr->m_itemPtr = itemPtr;
+  // A new sample must not reuse the ID of an existing row pending deletion.
+  // Choose an unused type to keep the newly appended row immediately valid.
+  for (const auto &entry : EnumMappings::allSampType()) {
+    const auto type = static_cast<SampType>(entry.first);
+    bool used = false;
+    for (const auto &existing : item->m_sampTypePtrVect)
+      if (existing && existing->m_sampType == type) {
+        used = true;
+        break;
+      }
+    if (!used) {
+      sample->m_sampType = type;
+      break;
+    }
   }
 
-  ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), false);
-  m_sampTypeModel->setData(
-      m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
-      (int)stPtr->m_sampType);
-  // m_sampTypeModel->setData(
-  //     m_sampTypeModel->index(itemPtr->m_sampTypePtrVect.size(), 0),
-  //     (int)stPtr->m_sampType, Qt::UserRole);
-  itemPtr->m_sampTypePtrVect << stPtr;
-  this->setValueChange();
+  item->m_sampTypePtrVect.append(sample);
+  loadSpTyModel(item);
+  ListRowActions::selectRow(ui->listViewSamp, item->m_sampTypePtrVect.size() - 1);
+  updateSampleRowActions();
+  setValueChange();
 }
 
 void ItemPageWgt::on_btnDelSt_clicked() {
-  ItemPtr itemPtr = DataSrv::instance().itemPtr();
-  if (!itemPtr)
+  const ItemPtr item = DataSrv::instance().itemPtr();
+  const int row = ListRowActions::selectedRow(ui->listViewSamp);
+  if (!item || row < 0 || row >= item->m_sampTypePtrVect.size() ||
+      item->m_sampTypePtrVect.size() <= 1)
     return;
 
-  if (itemPtr->m_sampTypePtrVect.size() <= 1)
-    return;
-
-  auto stPtr = itemPtr->m_sampTypePtrVect.takeLast();
-  m_delSampTypeVect.append(stPtr);
-
+  m_delSampTypeVect.append(item->m_sampTypePtrVect.takeAt(row));
   pruneBindings();
-
-  ui->listViewSamp->setRowHidden(itemPtr->m_sampTypePtrVect.size(), true);
-  this->setValueChange();
+  loadSpTyModel(item);
+  ListRowActions::selectRow(ui->listViewSamp,
+                             qMin(row, item->m_sampTypePtrVect.size() - 1));
+  updateSampleRowActions();
+  setValueChange();
 }
 
 void ItemPageWgt::pruneBindings() {

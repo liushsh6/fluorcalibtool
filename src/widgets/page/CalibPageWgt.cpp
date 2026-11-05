@@ -35,6 +35,7 @@
 #include "middle/delegate/DoubleSpinBoxDelegate.h"
 #include "middle/service/DataSrv.h"
 #include "ui_CalibPageWgt.h"
+#include "widgets/widget/ListRowActions.h"
 
 namespace {
 struct AlgoMeta {
@@ -381,8 +382,11 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 }
 
 void CalibPageWgt::initUi() {
+  ui->listSubItem->setSelectionMode(QAbstractItemView::SingleSelection);
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &CalibPageWgt::onSwitchFitting);
+  connect(ui->listSubItem, &QListWidget::itemSelectionChanged, this,
+          [this] { updateFittingRowActions(); });
   // The Designer-named buttons are connected by setupUi/connectSlotsByName.
   ui->ledBiasR->setReadOnly(true);
   ui->ledBiasR->setPlaceholderText(QStringLiteral(""));
@@ -868,7 +872,15 @@ void CalibPageWgt::populateProfileList(const ItemPtr &item, int selected) {
                             ? fit->m_name : tr("曲线 %1").arg(i + 1));
   }
   if (!item->m_fittingPtrVect.isEmpty())
-    ui->listSubItem->setCurrentRow(qBound(0, selected, item->m_fittingPtrVect.size() - 1));
+    ListRowActions::selectRow(ui->listSubItem,
+                             qBound(0, selected, item->m_fittingPtrVect.size() - 1));
+  updateFittingRowActions();
+}
+
+void CalibPageWgt::updateFittingRowActions() {
+  const int row = ListRowActions::selectedRow(ui->listSubItem);
+  ui->btnRenameFitting->setEnabled(row >= 0);
+  ui->btnRemoveFitting->setEnabled(row >= 0);
 }
 
 void CalibPageWgt::on_btnCalibrationConfig_clicked() {
@@ -925,8 +937,10 @@ void CalibPageWgt::on_btnRenameFitting_clicked() {
 
 void CalibPageWgt::on_btnRemoveFitting_clicked() {
   const auto item = DataSrv::instance().itemPtr();
-  const auto fit = currentFittingPtr();
-  if (!item || !fit) return;
+  const int row = ListRowActions::selectedRow(ui->listSubItem);
+  if (!item || row < 0 || row >= item->m_fittingPtrVect.size()) return;
+  const auto fit = item->m_fittingPtrVect.at(row);
+  if (!fit) return;
   for (const auto &binding : item->m_bindingPtrVect)
     if (binding && (binding->m_fittingPtr == fit ||
         (fit->m_id > 0 && binding->m_fittingPtr &&
@@ -935,7 +949,6 @@ void CalibPageWgt::on_btnRemoveFitting_clicked() {
           tr("该曲线已被项目和样本类型引用，请先解除绑定。"));
       return;
     }
-  const int row = ui->listSubItem->currentRow();
   if (fit->m_id > 0) m_deletedFittings.append(fit);
   item->m_fittingPtrVect.removeAt(row);
   m_removedPoints.clear();

@@ -87,6 +87,7 @@ private:
 
   // 新增：公共方法减少代码重复
   void populateProfileList(const ItemPtr &ptr, int defaultRow = 0);
+  void updateFittingRowActions();
   void updateFormulaPixmap(QString currentFormulaIcon);
   void updateParameterPalette();
 

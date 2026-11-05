@@ -24,11 +24,26 @@
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "widgets/dialog/NewItemDlg.h"
 #include "ui_DebugPageWgt.h"
+#include "widgets/widget/ListRowActions.h"
 
 namespace {
 constexpr int kMaxUiPeaks = static_cast<int>(kMaxPeaks);
 constexpr int kDefaultPoint = 600; // 默认采样点数
 constexpr size_t kMaxRawBytes = 2560; // 安全上限（与设备协议保持一致）
+
+QList<QStandardItem *> formulaRow(int type, int p1, int p2, int p3) {
+  auto item = [](int value) {
+    auto *cell = new QStandardItem;
+    cell->setData(value, Qt::EditRole);
+    return cell;
+  };
+  return {item(type), item(p1), item(p2), item(p3)};
+}
+
+QList<QStandardItem *> defaultFormulaRow() {
+  return formulaRow(int(FormulaType::P1OverP2), int(PeakType::PT_C),
+                    int(PeakType::PT_T1), int(PeakType::PT_T2));
+}
 
 } // namespace
 
@@ -172,39 +187,21 @@ void DebugPageWgt::loadConfig() {
       int formulaCount = static_cast<int>(cfg.m_formulaTypeVect.size());
       formulaCount = std::max(1, std::min(16, formulaCount));
 
-      for (int i = 0; i < formulaCount; ++i) {
-        auto mk = [](QVariant v) {
-          auto *it = new QStandardItem();
-          it->setData(v, Qt::EditRole);
-          return it;
-        };
-        QList<QStandardItem *> row;
-        row << mk(int(cfg.m_formulaTypeVect[i]))
-            << mk(int(cfg.m_formulaP1Vect[i]))
-            << mk(int(cfg.m_formulaP2Vect[i]))
-            << mk(int(cfg.m_formulaP3Vect[i]));
-        m_formulaModel->appendRow(row);
-      }
+      for (int i = 0; i < formulaCount; ++i)
+        m_formulaModel->appendRow(
+            formulaRow(cfg.m_formulaTypeVect[i], cfg.m_formulaP1Vect[i],
+                       cfg.m_formulaP2Vect[i], cfg.m_formulaP3Vect[i]));
     }
 
-    if (m_formulaModel->rowCount() == 0) {
-      // 缺省：P1/P2（C,T1,T2）
-      auto mk = [](QVariant v) {
-        auto *it = new QStandardItem();
-        it->setData(v, Qt::EditRole);
-        return it;
-      };
-      QList<QStandardItem *> row;
-      row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_C))
-          << mk(int(PeakType::PT_T1)) << mk(int(PeakType::PT_T2));
-      m_formulaModel->appendRow(row);
-    }
+    // An empty configuration is restored by ensureFormulaRowConstraints().
 
     m_loadingFormula = false;
   } // <<< 加载完毕，恢复公式联动
 
   ensureFormulaRowConstraints();
   syncModelsToFormula();
+  ListRowActions::selectRow(ui->tableViewFormula, 0);
+  updateFormulaRowActions();
   setAnalyzerPeakInfo();
   ui->chartWgt->setPeakVect(m_peakVect);
   ui->chartWgt->drawPeakRanges();
@@ -320,36 +317,15 @@ void DebugPageWgt::onPointCountChanged(int pointCount) {
 
 void DebugPageWgt::onSelectModel(const QItemSelection &selected,
                                  const QItemSelection &deselected) {
-  // 同步两张表的行选中
-  auto *src = qobject_cast<QItemSelectionModel *>(sender());
-  if (!src)
-    return;
+  const auto *src = qobject_cast<QItemSelectionModel *>(sender());
+  if (!src) return;
   auto *dst = (src == ui->tableViewData->selectionModel())
                   ? ui->tableViewResult->selectionModel()
                   : ui->tableViewData->selectionModel();
-
-  disconnect(dst, &QItemSelectionModel::selectionChanged, this,
-             &DebugPageWgt::onSelectModel);
-
-  for (const QModelIndex &index : selected.indexes())
-    dst->select(index, QItemSelectionModel::Select | QItemSelectionModel::Rows);
-  for (const QModelIndex &index : deselected.indexes())
-    dst->select(index,
-                QItemSelectionModel::Deselect | QItemSelectionModel::Rows);
-
-  connect(dst, &QItemSelectionModel::selectionChanged, this,
-          &DebugPageWgt::onSelectModel);
-
-  // 根据“原始数据表”的选中行，高亮图表中的曲线
-  int row = -1;
-  if (ui->tableViewData->selectionModel() &&
-      ui->tableViewData->selectionModel()->hasSelection()) {
-    const auto rows = ui->tableViewData->selectionModel()->selectedRows();
-    if (!rows.isEmpty())
-      row = rows.first().row();
-  }
-  if (ui->chartWgt)
-    ui->chartWgt->setCurrentRow(row);
+  ListRowActions::mirrorRowSelection(selected, deselected, dst);
+  ui->chartWgt->setCurrentRow(ListRowActions::selectedRow(ui->tableViewData));
+  ui->btnDelRows->setEnabled(
+      !ListRowActions::selectedRowsDescending(ui->tableViewData).isEmpty());
 }
 
 void DebugPageWgt::onSignalAcqReceivedFromDevice(QByteArray data,
@@ -628,6 +604,11 @@ void DebugPageWgt::initModel() {
     m_dataModel->setHeaderData(i, Qt::Horizontal, QString::number(i));
   ui->tableViewData->setModel(m_dataModel);
   ui->tableViewResult->setModel(m_resultModel);
+  for (auto *table : {ui->tableViewData, ui->tableViewResult}) {
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::ExtendedSelection);
+  }
+  ui->btnDelRows->setEnabled(false);
   for (auto *table :
        {ui->tableViewData, ui->tableViewResult, ui->tableViewStatis})
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -674,6 +655,11 @@ void DebugPageWgt::initFormula() {
   m_formulaModel = new QStandardItemModel(0, 4, this);
   m_formulaModel->setHorizontalHeaderLabels({tr("公式"), "P1", "P2", "P3"});
   ui->tableViewFormula->setModel(m_formulaModel);
+  ui->tableViewFormula->setSelectionMode(QAbstractItemView::SingleSelection);
+  ui->tableViewFormula->setSelectionBehavior(QAbstractItemView::SelectRows);
+  connect(ui->tableViewFormula->selectionModel(),
+          &QItemSelectionModel::selectionChanged, this,
+          [this] { updateFormulaRowActions(); });
   ui->tableViewFormula->horizontalHeader()->setSectionResizeMode(
       QHeaderView::Stretch);
 
@@ -728,20 +714,10 @@ void DebugPageWgt::initFormula() {
   // connect(ui->cbxIsRemove, &QCheckBox::stateChanged, this,
   //         &DebugPageWgt::on_cbxIsRemove_stateChanged);
 
-  // 至少1条
-  if (m_formulaModel->rowCount() == 0) {
-    auto mk = [](QVariant v) {
-      auto *it = new QStandardItem();
-      it->setData(v, Qt::EditRole);
-      return it;
-    };
-    QList<QStandardItem *> row;
-    row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_C))
-        << mk(int(PeakType::PT_T1)) << mk(int(PeakType::PT_T2));
-    m_formulaModel->appendRow(row);
-  }
   ensureFormulaRowConstraints();
   syncModelsToFormula();
+  ListRowActions::selectRow(ui->tableViewFormula, 0);
+  updateFormulaRowActions();
 }
 
 void DebugPageWgt::on_btnTest_clicked() {
@@ -965,21 +941,14 @@ void DebugPageWgt::recomputeStatistics() {
 }
 
 void DebugPageWgt::on_btnDelRows_clicked() {
+  const auto rows = ListRowActions::selectedRowsDescending(ui->tableViewData);
+  if (rows.isEmpty()) return;
   const QString serial = ui->cbbDevice->currentData().toString();
   auto deviceIt = m_deviceDataBySerial.find(serial);
-  if (deviceIt == m_deviceDataBySerial.end())
+  if (deviceIt == m_deviceDataBySerial.end()) return;
+  if (QMessageBox::question(this, tr("删除数据"),
+                             tr("确定删除选中行的数据吗？")) != QMessageBox::Yes)
     return;
-
-  if (QMessageBox::question(this, tr(""), tr("你真的要删除选中行的数据吗?")) ==
-      QMessageBox::No)
-    return;
-
-  const auto sel = ui->tableViewData->selectionModel()->selectedIndexes();
-  QSet<int> rowsSet;
-  for (const auto &idx : sel)
-    rowsSet.insert(idx.row());
-  QList<int> rows = rowsSet.values();
-  std::sort(rows.begin(), rows.end(), std::greater<int>());
 
   for (int row : rows) {
     m_dataModel->removeRow(row);
@@ -987,15 +956,13 @@ void DebugPageWgt::on_btnDelRows_clicked() {
     ui->chartWgt->removeOneRawData(row);
     deviceIt.value().rawSignals.removeAt(row);
   }
-
   if (deviceIt.value().rawSignals.isEmpty()) {
     m_deviceDataBySerial.remove(serial);
     refreshDeviceCombo();
     rebuildCurrentDeviceView();
-    return;
+  } else {
+    recomputeStatistics();
   }
-
-  recomputeStatistics();
 }
 
 void DebugPageWgt::on_btnClearAll_clicked() {
@@ -1067,90 +1034,38 @@ void DebugPageWgt::on_btnExport_clicked() {
 }
 
 void DebugPageWgt::on_btnAddFormula_clicked() {
-  // 计算插入位置：若有选中，则插在最后一个选中行之后；否则追加到末尾
-  int insertRow = m_formulaModel->rowCount();
-  if (ui->tableViewFormula->selectionModel() &&
-      ui->tableViewFormula->selectionModel()->hasSelection()) {
-    const auto rows = ui->tableViewFormula->selectionModel()->selectedRows();
-    if (!rows.isEmpty())
-      insertRow = rows.last().row() + 1;
-  }
-
-  auto mk = [](QVariant v) {
-    auto *it = new QStandardItem();
-    it->setData(v, Qt::EditRole);
-    return it;
-  };
-  QList<QStandardItem *> rowItems;
-  rowItems << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_C))
-           << mk(int(PeakType::PT_T1)) << mk(int(PeakType::PT_T2));
-
-  m_formulaModel->insertRow(insertRow, rowItems);
-
-  // 选中新插入的行
-  if (ui->tableViewFormula->selectionModel()) {
-    ui->tableViewFormula->selectionModel()->clearSelection();
-    ui->tableViewFormula->selectionModel()->select(
-        m_formulaModel->index(insertRow, 0),
-        QItemSelectionModel::Select | QItemSelectionModel::Rows);
-  }
+  if (m_formulaModel->rowCount() >= 16) return;
+  const int row = m_formulaModel->rowCount();
+  m_formulaModel->appendRow(defaultFormulaRow());
+  ListRowActions::selectRow(ui->tableViewFormula, row);
+  updateFormulaRowActions();
 }
 
 void DebugPageWgt::on_btnRmvFormula_clicked() {
-  const int total = m_formulaModel->rowCount();
-  if (total <= 1) {
-    QMessageBox::information(this, tr("提示"), tr("至少保留一条公式"));
+  const int row = ListRowActions::selectedRow(ui->tableViewFormula);
+  if (m_formulaModel->rowCount() <= 1 || row < 0 ||
+      row >= m_formulaModel->rowCount())
     return;
-  }
-
-  QList<int> rows;
-  if (ui->tableViewFormula->selectionModel() &&
-      ui->tableViewFormula->selectionModel()->hasSelection()) {
-    const auto selRows = ui->tableViewFormula->selectionModel()->selectedRows();
-    for (const auto &idx : selRows)
-      rows.push_back(idx.row());
-  } else {
-    rows.push_back(total - 1); // 没选则删最后一行
-  }
-  std::sort(rows.begin(), rows.end());
-
-  // 不能删到 0 行：允许删除的最大数量为 total-1
-  const int maxDeletable = total - 1;
-  if (rows.size() > maxDeletable)
-    rows = rows.mid(0, maxDeletable);
-
-  // 逆序删除
-  std::sort(rows.begin(), rows.end(), std::greater<int>());
-  for (int r : rows) {
-    if (r >= 0 && r < m_formulaModel->rowCount())
-      m_formulaModel->removeRow(r);
-  }
-
-  // 调整选中到有效行
-  const int lastRow = m_formulaModel->rowCount() - 1;
-  if (lastRow >= 0 && ui->tableViewFormula->selectionModel()) {
-    ui->tableViewFormula->selectionModel()->clearSelection();
-    ui->tableViewFormula->selectionModel()->select(
-        m_formulaModel->index(std::min(lastRow, std::max(0, lastRow)), 0),
-        QItemSelectionModel::Select | QItemSelectionModel::Rows);
-  }
+  m_formulaModel->removeRow(row);
+  ListRowActions::selectRow(
+      ui->tableViewFormula, qMin(row, m_formulaModel->rowCount() - 1));
+  updateFormulaRowActions();
 }
 
 void DebugPageWgt::ensureFormulaRowConstraints() {
-  int rows = m_formulaModel->rowCount();
-  if (rows < 1) {
-    auto mk = [](QVariant v) {
-      auto *it = new QStandardItem();
-      it->setData(v, Qt::EditRole);
-      return it;
-    };
-    QList<QStandardItem *> row;
-    row << mk(int(FormulaType::P1OverP2)) << mk(int(PeakType::PT_C))
-        << mk(int(PeakType::PT_T1)) << mk(int(PeakType::PT_T2));
-    m_formulaModel->appendRow(row);
-  } else if (rows > 16) {
-    m_formulaModel->removeRows(16, rows - 16);
-  }
+  const int count = m_formulaModel->rowCount();
+  if (count < 1)
+    m_formulaModel->appendRow(defaultFormulaRow());
+  else if (count > 16)
+    m_formulaModel->removeRows(16, count - 16);
+}
+
+void DebugPageWgt::updateFormulaRowActions() {
+  const int count = m_formulaModel->rowCount();
+  ui->btnAddFormula->setEnabled(count < 16);
+  const int selected = ListRowActions::selectedRow(ui->tableViewFormula);
+  ui->btnRmvFormula->setEnabled(count > 1 &&
+                                selected >= 0 && selected < count);
 }
 
 QVector<DebugPageWgt::FormulaCfg> DebugPageWgt::currentFormulaList() const {
@@ -1255,34 +1170,20 @@ void DebugPageWgt::setAnalyzerPeakInfo() {
   m_analyzer.setPeakInfo((sz ? &infos[0] : nullptr), sz);
 }
 
-void DebugPageWgt::onFormulaItemChanged(QStandardItem * /*item*/) {
-  if (m_loadingFormula)
-    return;
-
-  ensureFormulaRowConstraints();
+void DebugPageWgt::onFormulaItemChanged(QStandardItem *) {
+  if (m_loadingFormula) return;
   syncModelsToFormula();
   rebuildCurrentDeviceView();
 }
 
 void DebugPageWgt::onFormulaRowsChanged() {
-  if (m_loadingFormula)
-    return;
-
-  ensureFormulaRowConstraints();
-  for (int r = 0; r < m_formulaModel->rowCount(); ++r) {
-    auto setIfInvalid = [&](int c, int v) {
-      const auto idx = m_formulaModel->index(r, c);
-      if (!idx.data(Qt::EditRole).isValid())
-        m_formulaModel->setData(idx, v, Qt::EditRole);
-    };
-    setIfInvalid(0, int(FormulaType::P1OverP2));
-    setIfInvalid(1, int(PeakType::PT_C));
-    setIfInvalid(2, int(PeakType::PT_T1));
-    setIfInvalid(3, int(PeakType::PT_T2));
-  }
+  if (m_loadingFormula) return;
+  // Every row is constructed with all four values; no blank-row repair
+  // or recursive insertion is needed.
   syncModelsToFormula();
   rebuildCurrentDeviceView();
   ui->tableViewResult->viewport()->update();
+  updateFormulaRowActions();
 }
 
 void DebugPageWgt::on_cbbCalcType_currentIndexChanged(int index) {

@@ -52,6 +52,7 @@ private slots:
 private:
   void initUi();
   void initTable();
+  void updateSampleRowActions();
 
   void bindUiToItem();
   void loadItemToUi(const ItemPtr &p);

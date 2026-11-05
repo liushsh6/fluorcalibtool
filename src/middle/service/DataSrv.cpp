@@ -86,6 +86,8 @@ void attachProfilesAndBindings(const ItemPtr &item,
     cache.insert(QString::number(i), fit);
   }
   sortUniqueById(item->m_subItemPtrVect);
+  sortUniqueById(item->m_sampTypePtrVect);
+  sortUniqueById(item->m_rangeProfilePtrVect);
   for (const auto &profile : item->m_rangeProfilePtrVect) {
     if (!profile) continue;
     profile->m_itemPtr = item;

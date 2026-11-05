@@ -25,6 +25,7 @@
 #include "public/network/DeviceServer.h"
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "ui_MeasPageWgt.h"
+#include "widgets/widget/ListRowActions.h"
 
 namespace {
 
@@ -264,41 +265,16 @@ void MeasPageWgt::onSwitchRawData() {
 }
 void MeasPageWgt::onSelectModel(const QItemSelection &selected,
                                 const QItemSelection &deselected) {
-  auto *selectionModel = qobject_cast<QItemSelectionModel *>(sender());
-
-  if (selectionModel == ui->tableViewData->selectionModel()) {
-    selectionModel = ui->tableViewResult->selectionModel();
-  } else {
-    selectionModel = ui->tableViewData->selectionModel();
-  }
-
-  disconnect(selectionModel, &QItemSelectionModel::selectionChanged, this,
-             &MeasPageWgt::onSelectModel);
-  for (QModelIndex index : selected.indexes()) {
-    QItemSelection itemSelection;
-    selectionModel->select(index, QItemSelectionModel::Select |
-                                      QItemSelectionModel::Rows);
-  }
-  for (QModelIndex index : deselected.indexes()) {
-    QItemSelection itemSelection;
-    selectionModel->select(index, QItemSelectionModel::Deselect |
-                                      QItemSelectionModel::Rows);
-  }
-  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
-          &MeasPageWgt::onSelectModel);
-
-  // 根据“原始数据表”的选中行，高亮图表中的曲线
-  int row = -1;
-  if (ui->tableViewData->selectionModel() &&
-      ui->tableViewData->selectionModel()->hasSelection()) {
-    const auto rows = ui->tableViewData->selectionModel()->selectedRows();
-    if (!rows.isEmpty())
-      row = rows.first().row();
-  }
-  if (ui->chartWgt)
-    ui->chartWgt->setCurrentRow(row);
+  const auto *src = qobject_cast<QItemSelectionModel *>(sender());
+  if (!src) return;
+  auto *dst = (src == ui->tableViewData->selectionModel())
+                  ? ui->tableViewResult->selectionModel()
+                  : ui->tableViewData->selectionModel();
+  ListRowActions::mirrorRowSelection(selected, deselected, dst);
+  ui->chartWgt->setCurrentRow(ListRowActions::selectedRow(ui->tableViewData));
+  ui->btnDelRows->setEnabled(
+      !ListRowActions::selectedRowsDescending(ui->tableViewData).isEmpty());
 }
-
 void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
                                       bool compressed, QString serialNumber) {
 
@@ -434,6 +410,11 @@ void MeasPageWgt::initModel() {
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   ui->tableViewResult->setModel(m_resultModel);
   ui->tableViewStatis->setModel(m_statisModel);
+  for (auto *table : {ui->tableViewData, ui->tableViewResult}) {
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::ExtendedSelection);
+  }
+  ui->btnDelRows->setEnabled(false);
 
   ui->tableViewResult->setItemDelegate(new DoubleSpinBoxDelegate(7));
 
@@ -700,33 +681,20 @@ void MeasPageWgt::on_btnClearAll_clicked() {
 }
 
 void MeasPageWgt::on_btnDelRows_clicked() {
-  auto rst =
-      QMessageBox::question(this, tr(""), tr("你真的要删除选中行的数据吗?"));
-  if (rst == QMessageBox::No)
+  const auto rows = ListRowActions::selectedRowsDescending(ui->tableViewData);
+  if (rows.isEmpty()) return;
+  if (QMessageBox::question(this, tr("删除数据"),
+                             tr("确定删除选中行的数据吗？")) != QMessageBox::Yes)
     return;
-
-  auto selIdxs = ui->tableViewData->selectionModel()->selectedIndexes();
-  // 提取并去重所有选中的行号，按从大到小排序
-  QSet<int> rowsSet;
-  for (const auto &idx : selIdxs) {
-    rowsSet.insert(idx.row());
-  }
-  QList<int> rows = rowsSet.values();
-  std::sort(rows.begin(), rows.end(), std::greater<int>()); // 降序排列
 
   auto &cache = DataSrv::instance().rawDataMap();
   const QString key = QString::number(ui->listSampType->currentRow());
-
-  for (auto row : rows) {
-    auto vectIdx =
-        m_dataModel->data(m_dataModel->index(row, 0), Qt::UserRole).toInt();
-    m_delRawDataVect.append(cache[key].takeAt(vectIdx));
+  for (int row : rows) {
+    const int index = m_dataModel->index(row, 0).data(Qt::UserRole).toInt();
+    m_delRawDataVect.append(cache[key].takeAt(index));
   }
-  if (cache[key].isEmpty())
-    cache.remove(key);
-
+  if (cache[key].isEmpty()) cache.remove(key);
   onSwitchRawData();
-
   emit valueChange();
 }
 

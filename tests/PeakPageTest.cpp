@@ -7,6 +7,7 @@
 #include <QHeaderView>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QListView>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSqlQuery>
@@ -270,6 +271,94 @@ private slots:
       if (widget->isVisible()) ++visibleProjects;
     QCOMPARE(visibleProjects, 1);
   }
+  void sampleListDeletesOnlySelectedRow() {
+    auto item = fixture(4); QVERIFY(item);
+    ItemPageWgt page; bindPage(page); page.onEnter(EItem);
+    auto *list = page.findChild<QListView *>("listViewSamp");
+    auto *add = page.findChild<QPushButton *>("btnAddSt");
+    auto *remove = page.findChild<QPushButton *>("btnDelSt");
+    QVERIFY(list && add && remove);
+    QCOMPARE(add->text(), QStringLiteral("新增"));
+    QCOMPARE(remove->text(), QStringLiteral("删除选中行"));
+    const auto original = item->m_sampTypePtrVect.at(0);
+    add->click();
+    add->click();
+    QCOMPARE(item->m_sampTypePtrVect.size(), 3);
+    const auto second = item->m_sampTypePtrVect.at(1);
+    const auto third = item->m_sampTypePtrVect.at(2);
+    QCOMPARE(item->m_sampTypePtrVect.at(0)->m_sampType, SampType::WholeBlood);
+    QCOMPARE(second->m_sampType, SampType::Serum);
+    QCOMPARE(third->m_sampType, SampType::Plasma);
+
+    list->clearSelection();
+    QVERIFY(!remove->isEnabled());
+    list->selectionModel()->setCurrentIndex(
+        list->model()->index(0, 0),
+        QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    remove->click();
+    QCOMPARE(item->m_sampTypePtrVect.size(), 2);
+    QVERIFY(item->m_sampTypePtrVect.at(0) == second);
+    QVERIFY(item->m_sampTypePtrVect.at(1) == third);
+    add->click();
+    QCOMPARE(item->m_sampTypePtrVect.size(), 3);
+    QVERIFY(item->m_sampTypePtrVect.last() != original);
+    QCOMPARE(item->m_sampTypePtrVect.last()->m_sampType, SampType::WholeBlood);
+  }
+
+  void debugFormulaListDeletesSelectedRowAndAppends() {
+    DebugPageWgt page;
+    auto *table = page.findChild<QTableView *>("tableViewFormula");
+    auto *add = page.findChild<QPushButton *>("btnAddFormula");
+    auto *remove = page.findChild<QPushButton *>("btnRmvFormula");
+    QVERIFY(table && add && remove);
+    QCOMPARE(add->text(), QStringLiteral("新增"));
+    QCOMPARE(remove->text(), QStringLiteral("删除选中行"));
+    QCOMPARE(table->model()->rowCount(), 1);
+    QVERIFY(!remove->isEnabled());
+    add->click();
+    add->click();
+    QCOMPARE(table->model()->rowCount(), 3);
+    table->model()->setData(table->model()->index(1, 0),
+                            int(FormulaType::P1Only), Qt::EditRole);
+    table->selectRow(0);
+    add->click(); // append after row 2, rather than inserting after row 0
+    QCOMPARE(table->model()->rowCount(), 4);
+    QCOMPARE(table->model()->index(1, 0).data(Qt::EditRole).toInt(),
+             int(FormulaType::P1Only));
+
+    table->clearSelection();
+    QVERIFY(!remove->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnRmvFormula_clicked"));
+    QCOMPARE(table->model()->rowCount(), 4);
+
+    table->selectRow(1);
+    remove->click();
+    QCOMPARE(table->model()->rowCount(), 3);
+    QCOMPARE(table->model()->index(1, 0).data(Qt::EditRole).toInt(),
+             int(FormulaType::P1OverP2));
+    while (table->model()->rowCount() > 1)
+      remove->click();
+    QCOMPARE(table->model()->rowCount(), 1);
+    QVERIFY(!remove->isEnabled());
+  }
+
+  void debugDataTablesMirrorRowSelection() {
+    DebugPageWgt page;
+    auto *raw = page.findChild<QTableView *>("tableViewData");
+    auto *result = page.findChild<QTableView *>("tableViewResult");
+    QVERIFY(raw && result);
+    auto *rawModel = qobject_cast<QStandardItemModel *>(raw->model());
+    auto *resultModel = qobject_cast<QStandardItemModel *>(result->model());
+    QVERIFY(rawModel && resultModel);
+    rawModel->setRowCount(2);
+    resultModel->setRowCount(2);
+    raw->selectRow(1);
+    QCOMPARE(result->selectionModel()->selectedRows().size(), 1);
+    QCOMPARE(result->selectionModel()->selectedRows().first().row(), 1);
+    result->clearSelection();
+    QVERIFY(raw->selectionModel()->selectedRows().isEmpty());
+  }
+
   void peakCountChangeKeepsOriginalFormulaParameters() {
     auto item = fixture(4); QVERIFY(item);
     item->m_subItemPtrVect[0]->m_p1 = PeakType::PT_T3;

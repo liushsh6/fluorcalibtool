@@ -75,7 +75,7 @@
         <item>
          <widget class="QPushButton" name="btnDelRows">
           <property name="text">
-           <string>删除选中</string>
+           <string>删除选中行</string>
           </property>
          </widget>
         </item>

@@ -82,6 +82,7 @@ private:
   QString formulaExprMapped(const FormulaCfg &fc) const;
 
   void ensureFormulaRowConstraints(); // 公式表：1~16行
+  void updateFormulaRowActions();
   void syncModelsToFormula();         // 结果/统计与公式联动
 
   // Analyzer <-> UI 峰参数

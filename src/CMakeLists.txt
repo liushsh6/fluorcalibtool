@@ -210,6 +210,7 @@ set(HDRS
     widgets/widget/CurveChartView.h
     widgets/widget/XRangeSlider.h
     widgets/widget/IPageWidget.h
+    widgets/widget/ListRowActions.h
     widgets/widget/RawDataChartView.h
     widgets/widget/PeakRangeColors.h
     widgets/widget/StripRangeWgt.h
@@ -255,7 +256,18 @@ set(UIS
     widgets/widget/SubItemWgt.ui
 )
 
-set(QRCS "${PROJECT_SOURCE_DIR}/resources/res.qrc")
+# Embed the QM built from the current TS catalog, not the stale
+# checked-in QM. All other resources remain sourced from the project.
+set(_resource_root "${PROJECT_SOURCE_DIR}/resources")
+file(READ "${_resource_root}/res.qrc" _resource_qrc)
+string(REPLACE ">res/" ">${_resource_root}/res/"
+       _resource_qrc "${_resource_qrc}")
+string(REPLACE
+       ">${_resource_root}/res/lan/en_US.qm</file>"
+       ">${CMAKE_CURRENT_BINARY_DIR}/en_US.qm</file>"
+       _resource_qrc "${_resource_qrc}")
+set(QRCS "${CMAKE_CURRENT_BINARY_DIR}/res.generated.qrc")
+file(WRITE "${QRCS}" "${_resource_qrc}")
 set(APP_ICON "${PROJECT_SOURCE_DIR}/resources/res/app_icon.png")
 set_source_files_properties("${APP_ICON}" PROPERTIES
     MACOSX_PACKAGE_LOCATION "Resources"

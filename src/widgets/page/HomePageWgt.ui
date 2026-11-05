@@ -54,14 +54,14 @@
       <item row="0" column="0">
        <widget class="QPushButton" name="btnAdd">
         <property name="text">
-         <string>新增试剂卡</string>
+         <string>新增</string>
         </property>
        </widget>
       </item>
       <item row="1" column="0">
        <widget class="QPushButton" name="btnDel">
         <property name="text">
-         <string>删除试剂卡</string>
+         <string>删除选中行</string>
         </property>
        </widget>
       </item>

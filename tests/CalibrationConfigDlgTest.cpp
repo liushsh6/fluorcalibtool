@@ -100,7 +100,7 @@ private slots:
     QVERIFY(verified);
   }
 
-  void referenceEditorDeletesOnlyLastRow() {
+  void referenceEditorDeletesSelectedRow() {
     NewItemDlg creator;
     auto item = creator.getData();
     BindingPtrVect removedBindings;
@@ -114,31 +114,107 @@ private slots:
       auto *add = dialog->findChild<QPushButton *>("btnAddRow");
       auto *remove = dialog->findChild<QPushButton *>("btnRemoveRow");
       if (!table || !add || !remove) { dialog->reject(); return; }
-      verified = add->text() == QStringLiteral("添加参考范围") &&
-                 remove->text() == QStringLiteral("删除尾行") &&
+      verified = add->text() == QStringLiteral("新增") &&
+                 remove->text() == QStringLiteral("删除选中行") &&
                  table->rowCount() == 6 && remove->isEnabled();
       if (!verified) { dialog->reject(); return; }
-      // Selecting the first row must not change which row gets deleted.
-      table->setCurrentCell(0, 0);
+
+      table->clearSelection();
+      verified = !remove->isEnabled();
+      table->selectRow(1);
       remove->click();
-      verified = table->rowCount() == 5 &&
+      verified = verified && table->rowCount() == 5 &&
                  table->item(0, 0)->text() == QStringLiteral("0") &&
-                 table->item(4, 0)->text() == QStringLiteral("40") &&
+                 table->item(1, 0)->text() == QStringLiteral("20") &&
+                 table->item(4, 0)->text() == QStringLiteral("50") &&
                  add->isEnabled();
-      // Deletion stops at one row, independently of any selection.
       while (table->rowCount() > 1) remove->click();
       verified = verified && table->rowCount() == 1 &&
                  !remove->isEnabled();
-      remove->click();
-      verified = verified && table->rowCount() == 1;
       add->click();
       verified = verified && table->rowCount() == 2 &&
-                 remove->isEnabled();
+                 remove->isEnabled() &&
+                 table->item(1, 0)->text() == QStringLiteral("10") &&
+                 table->item(1, 1)->text() == QStringLiteral("20") &&
+                 table->selectionModel()->selectedRows().first().row() == 1;
       dialog->reject();
     });
     QVERIFY(!calibration_ui::editConfiguration(
         item, removedBindings, removedProfiles, removedRanges, nullptr));
     QVERIFY(verified);
+  }
+
+  void profileLibraryDeletesOnlySelectedEntry() {
+    auto item = makeItem();
+    BindingPtrVect deletedBindings;
+    RangeProfilePtrVect deletedProfiles;
+    RangePtrVect deletedRanges;
+    bool verified = false;
+    QTimer::singleShot(0, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *profiles = dialog->findChild<QListWidget *>("referenceRangeLibrary");
+      auto *add = dialog->findChild<QPushButton *>("btnAddProfile");
+      auto *remove = dialog->findChild<QPushButton *>("btnDeleteProfile");
+      if (!profiles || !add || !remove) { dialog->reject(); return; }
+      verified = profiles->count() == 1 &&
+                 add->text() == QStringLiteral("新增") &&
+                 remove->text() == QStringLiteral("删除选中行");
+      add->click();
+      verified = verified && profiles->count() == 2 &&
+                 profiles->currentRow() == 1;
+      profiles->clearSelection();
+      verified = verified && !remove->isEnabled();
+      profiles->setCurrentRow(0, QItemSelectionModel::ClearAndSelect);
+      remove->click();
+      verified = verified && profiles->count() == 1 &&
+                 profiles->item(0)->text() != QStringLiteral("Normal");
+      dialog->reject();
+    });
+    QVERIFY(!calibration_ui::editConfiguration(
+        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY(verified);
+  }
+
+  void selectedRangeDeletionPreservesPersistedIds() {
+    auto item = makeItem();
+    auto profile = item->m_rangeProfilePtrVect.first();
+    profile->m_rangePtrVect.first()->m_id = 101;
+    auto append = [&](long id, float low, float high) {
+      auto range = QSharedPointer<RangePo>::create();
+      range->m_id = id;
+      range->m_minValue = low;
+      range->m_maxValue = high;
+      range->m_rangeProfilePtr = profile;
+      profile->m_rangePtrVect.append(range);
+    };
+    append(102, 100, 200);
+    append(103, 200, 300);
+
+    BindingPtrVect removedBindings;
+    RangeProfilePtrVect removedProfiles;
+    RangePtrVect removedRanges;
+    QTimer::singleShot(0, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *table = dialog->findChild<QTableWidget *>("rangeRows");
+      auto *remove = dialog->findChild<QPushButton *>("btnRemoveRow");
+      auto *buttons = dialog->findChild<QDialogButtonBox *>();
+      if (!table || !remove || !buttons || table->rowCount() != 3) {
+        dialog->reject(); return;
+      }
+      table->selectRow(1);
+      remove->click();
+      buttons->button(QDialogButtonBox::Save)->click();
+    });
+    QVERIFY(calibration_ui::editConfiguration(
+        item, removedBindings, removedProfiles, removedRanges, nullptr));
+    QCOMPARE(profile->m_rangePtrVect.size(), 2);
+    QCOMPARE(profile->m_rangePtrVect.at(0)->m_id, 101L);
+    QCOMPARE(profile->m_rangePtrVect.at(1)->m_id, 103L);
+    QCOMPARE(profile->m_rangePtrVect.at(1)->m_minValue, 200.0f);
+    QCOMPARE(removedRanges.size(), 1);
+    QCOMPARE(removedRanges.first()->m_id, 102L);
   }
 
   void newItemHasHistoricalSixReferenceRanges() {

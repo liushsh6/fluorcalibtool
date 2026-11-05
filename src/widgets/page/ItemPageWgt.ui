@@ -92,7 +92,7 @@
            </size>
           </property>
           <property name="text">
-           <string>添加样本</string>
+           <string>新增</string>
           </property>
          </widget>
         </item>
@@ -105,7 +105,7 @@
            </size>
           </property>
           <property name="text">
-           <string>删除尾行</string>
+           <string>删除选中行</string>
           </property>
          </widget>
         </item>

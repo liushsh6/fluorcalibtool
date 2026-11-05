@@ -9,6 +9,7 @@
 #include "middle/service/DataSrv.h"
 #include "widgets/dialog/NewItemDlg.h"
 #include "ui_HomePageWgt.h"
+#include "widgets/widget/ListRowActions.h"
 
 HomePageWgt::HomePageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::HomePageWgt) {
@@ -33,6 +34,9 @@ void HomePageWgt::initTable() {
 
   auto model = DataSrv::instance().model();
   ui->tableView->setModel(model);
+  ui->tableView->setSelectionMode(QAbstractItemView::SingleSelection);
+  ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
+  ui->btnDel->setEnabled(false);
 
   auto hHeader = ui->tableView->horizontalHeader();
   hHeader->setSectionResizeMode(6, QHeaderView::Stretch);
@@ -54,10 +58,6 @@ void HomePageWgt::initTable() {
   ui->tableView->setItemDelegateForColumn(3, new LineEditDelegate());
   ui->tableView->setItemDelegateForColumn(4, new LineEditDelegate());
   ui->tableView->setItemDelegateForColumn(5, new LineEditDelegate());
-
-  QItemSelectionModel *selectionModel = ui->tableView->selectionModel();
-  connect(selectionModel, &QItemSelectionModel::selectionChanged, this,
-          &HomePageWgt::onSelectionChanged);
 
   // 翻页相关功能...
 
@@ -142,6 +142,7 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
   } else {
     emit hasSelectRow(-1);
   }
+  ui->btnDel->setEnabled(ListRowActions::selectedRow(ui->tableView) >= 0);
 }
 
 void HomePageWgt::on_btnAdd_clicked() {
@@ -152,22 +153,16 @@ void HomePageWgt::on_btnAdd_clicked() {
     m_selectAfterPageChanged = 0;
 
     DataSrv::instance().model()->pushBack(poPtr);
-    // ui->tableView->selectRow(0);
-    // DataSrv::instance().setSelectRow(0);
     PoCleanup::detachAndFree(poPtr);
   }
 }
 
 void HomePageWgt::on_btnDel_clicked() {
-  QModelIndexList selectedRows =
-      ui->tableView->selectionModel()->selectedRows();
-  if (!selectedRows.isEmpty()) {
-    auto rst = QMessageBox::question(
-        this, tr("删除提示"), tr("你是否要删除选中数据，删除后无法恢复?"));
-    if (rst == QMessageBox::Yes) {
-      int row = selectedRows.first().row();
-      auto model = DataSrv::instance().model();
-      model->removeRowPersistent(row);
-    }
-  }
+  const int row = ListRowActions::selectedRow(ui->tableView);
+  if (row < 0) return;
+  if (QMessageBox::question(
+          this, tr("删除提示"), tr("你是否要删除选中数据，删除后无法恢复?")) !=
+      QMessageBox::Yes)
+    return;
+  DataSrv::instance().model()->removeRowPersistent(row);
 }

@@ -4,6 +4,14 @@
 <context>
     <name>CalibPageWgt</name>
     <message>
+        <source>新增</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>删除选中行</source>
+        <translation>Delete selected row</translation>
+    </message>
+    <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="28"/>
         <source>选项</source>
         <translation>Options</translation>
@@ -778,6 +786,22 @@
 <context>
     <name>DebugPageWgt</name>
     <message>
+        <source>新增</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>删除选中行</source>
+        <translation>Delete selected row</translation>
+    </message>
+    <message>
+        <source>删除数据</source>
+        <translation>Delete data</translation>
+    </message>
+    <message>
+        <source>确定删除选中行的数据吗？</source>
+        <translation>Delete the selected rows?</translation>
+    </message>
+    <message>
         <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="26"/>
         <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="573"/>
         <source>原始数据</source>
@@ -839,16 +863,6 @@
         <translation>Formula settings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="177"/>
-        <source>新增公式</source>
-        <translation>Add formula</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="184"/>
-        <source>删除尾行</source>
-        <translation>Delete last row</translation>
-    </message>
-    <message>
         <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="190"/>
         <source>编辑公式</source>
         <translation>Edit formula</translation>
@@ -888,11 +902,6 @@
         <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="307"/>
         <source>导出为表格</source>
         <translation>Export as table</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="356"/>
-        <source>删除选中</source>
-        <translation>Delete selected</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="379"/>
@@ -1002,11 +1011,6 @@
         <translation>Value</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="945"/>
-        <source>你真的要删除选中行的数据吗?</source>
-        <translation>Delete selected rows?</translation>
-    </message>
-    <message>
         <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="979"/>
         <source>你真的要删除当前表格的全部数据吗?</source>
         <translation>Delete all data in table?</translation>
@@ -1057,12 +1061,7 @@
         <translation>Some files failed to export:
 %1</translation>
     </message>
-    <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="1072"/>
-        <source>至少保留一条公式</source>
-        <translation>Keep at least one formula</translation>
-    </message>
-</context>
+    </context>
 <context>
     <name>EnumMappings</name>
     <message>
@@ -1322,14 +1321,12 @@
 <context>
     <name>HomePageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="57"/>
-        <source>新增试剂卡</source>
-        <translation>Add reagent card</translation>
+        <source>新增</source>
+        <translation>Add</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="64"/>
-        <source>删除试剂卡</source>
-        <translation>Delete reagent card</translation>
+        <source>删除选中行</source>
+        <translation>Delete selected row</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/HomePageWgt.ui" line="77"/>
@@ -1656,6 +1653,14 @@
 <context>
     <name>ItemPageWgt</name>
     <message>
+        <source>新增</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>删除选中行</source>
+        <translation>Delete selected row</translation>
+    </message>
+    <message>
         <source>每个检测项目必须且只能选择一个正常范围！</source>
         <translation>Each test item must have exactly one normal range.</translation>
     </message>
@@ -1778,16 +1783,6 @@
         <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="459"/>
         <source>样本类型</source>
         <translation>Sample type</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="465"/>
-        <source>删除尾行</source>
-        <translation>Delete last row</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="472"/>
-        <source>添加样本</source>
-        <translation>Add sample</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="489"/>
@@ -2150,6 +2145,18 @@
 </context>
 <context>
     <name>MeasPageWgt</name>
+    <message>
+        <source>删除选中行</source>
+        <translation>Delete selected row</translation>
+    </message>
+    <message>
+        <source>删除数据</source>
+        <translation>Delete data</translation>
+    </message>
+    <message>
+        <source>确定删除选中行的数据吗？</source>
+        <translation>Delete the selected rows?</translation>
+    </message>
     <message><source>异常</source><translation>Abnormal</translation></message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="26"/>
@@ -2160,11 +2167,6 @@
         <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="44"/>
         <source>测量数据</source>
         <translation>Measurement data</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="78"/>
-        <source>删除选中</source>
-        <translation>Delete selected</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="101"/>
@@ -2350,11 +2352,6 @@
         <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="568"/>
         <source>你真的要删除当前表格的全部数据吗?</source>
         <translation>Delete all data in table?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="599"/>
-        <source>你真的要删除选中行的数据吗?</source>
-        <translation>Delete selected rows?</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="630"/>
@@ -2642,16 +2639,6 @@ y = %2</translation>
         <translation>Decimals:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="118"/>
-        <source>新增区间</source>
-        <translation>Add range</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="125"/>
-        <source>删除尾行</source>
-        <translation>Delete last row</translation>
-    </message>
-    <message>
         <location filename="../../../src/widgets/widget/SubItemWgt.cpp" line="24"/>
         <source>最小值</source>
         <translation>Min</translation>
@@ -2888,25 +2875,32 @@ Check accuracy with independent quality controls.</translation>
 
 <context>
     <name>CalibrationConfigDlg</name>
+    <message>
+        <source>新增</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>删除选中行</source>
+        <translation>Delete selected row</translation>
+    </message>
+    <message>
+        <source>每个组合可分别配置拟合曲线与参考范围，允许先保存部分配置；生成二维码前需补齐。</source>
+        <translation>Configure the fitting curve and reference ranges independently. Incomplete configurations can be saved; complete them before generating a QR code.</translation>
+    </message>
     <message><source>参考范围库与拟合绑定</source><translation>Reference Ranges and Curve Bindings</translation></message>
     <message><source>组合绑定</source><translation>Combination Bindings</translation></message>
     <message><source>参考范围库</source><translation>Reference Range Library</translation></message>
-    <message><source>每个组合分别选择拟合曲线与参考范围配置；两者都选择后才算已绑定。</source><translation>Select a fitting curve and a reference range profile for each combination. Both are required.</translation></message>
     <message><source>检测项目</source><translation>Test Item</translation></message>
     <message><source>样本类型</source><translation>Sample Type</translation></message>
     <message><source>拟合曲线</source><translation>Fitting Curve</translation></message>
     <message><source>参考范围配置</source><translation>Reference Range Profile</translation></message>
     <message><source>同一份参考范围配置可供多个检测项目和样本类型组合使用。</source><translation>One reference range profile may be shared by multiple test-item and sample-type combinations.</translation></message>
     <message><source>配置列表</source><translation>Profiles</translation></message>
-    <message><source>新增配置</source><translation>Add Profile</translation></message>
-    <message><source>删除配置</source><translation>Delete Profile</translation></message>
     <message><source>配置名称</source><translation>Profile Name</translation></message>
     <message><source>最小值</source><translation>Minimum</translation></message>
     <message><source>最大值</source><translation>Maximum</translation></message>
     <message><source>标签</source><translation>Label</translation></message>
     <message><source>正常范围</source><translation>Normal Range</translation></message>
-    <message><source>新增区间</source><translation>Add Range</translation></message>
-    <message><source>删除选中区间</source><translation>Remove Selected Range</translation></message>
     <message><source>最多六个区间；正常范围允许多选，但至少勾选一行。</source><translation>Up to six ranges. Multiple normal ranges are allowed, but at least one must be selected.</translation></message>
     <message><source>未选择</source><translation>None</translation></message>
     <message><source>默认参考范围</source><translation>Default Reference Ranges</translation></message>
