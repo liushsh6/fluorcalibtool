@@ -15,7 +15,7 @@ inline int count(const RangePtrVect &ranges) {
 }
 
 inline bool isValid(const RangePtrVect &ranges) {
-  if (ranges.isEmpty()) return false;
+  if (ranges.isEmpty() || ranges.size() > 6) return false;
   for (const auto &range : ranges)
     if (!range) return false;
   if (count(ranges) < 1) return false;

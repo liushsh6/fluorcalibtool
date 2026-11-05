@@ -18,7 +18,6 @@ class APP_DLL_EXPORT RangePo {
 
  public:
   long m_id = -1;
-  quint32 m_sortOrder = 0;
   float m_minValue; /** 最小值 **/
   float m_maxValue; /** 最大值 **/
   QString m_label;  /** 标签 **/

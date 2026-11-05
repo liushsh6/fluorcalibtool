@@ -17,7 +17,6 @@ public:
   QString m_unit;          /** 单位 **/
   quint32 m_decimal = 2;   /** 小数位数 **/
   bool m_hideConcentration = false; /** 隐藏溶度数值 **/
-  quint32 m_sortOrder = 0; /** 子项目的显示顺序 **/
 
   PeakType m_p1 = PeakType::PT_C; /** P1映射关系 **/
   PeakType m_p2 = PeakType::PT_T1; /** P2映射关系 **/

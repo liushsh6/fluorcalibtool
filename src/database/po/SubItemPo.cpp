@@ -17,7 +17,6 @@ void register_class(QxClass<SubItemPo> &t) {
   t.data(&SubItemPo::m_unit, "unit");
   t.data(&SubItemPo::m_decimal, "decimal");
   t.data(&SubItemPo::m_hideConcentration, "hide_concentration");
-  t.data(&SubItemPo::m_sortOrder, "sort_order");
   // t.data(&SubItemPo::m_calcType, "calc_type");
 
   t.data(&SubItemPo::m_p1, "p1");

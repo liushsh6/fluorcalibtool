@@ -206,7 +206,6 @@ private:
     for (int i = 0; i < item->m_subItemPtrVect.size(); ++i) {
       const auto &sub = item->m_subItemPtrVect[i];
       if (sub) {
-        sub->m_sortOrder = static_cast<quint32>(i);
         sub->m_itemPtr = item;
       }
     }
@@ -216,7 +215,6 @@ private:
       for (int i = 0; i < fit->m_fittingPointVect.size(); ++i) {
         const auto &point = fit->m_fittingPointVect[i];
         if (point) {
-          point->m_sortOrder = static_cast<quint32>(i);
           point->m_fittingPtr = fit;
         }
       }
@@ -227,7 +225,6 @@ private:
       for (int i = 0; i < profile->m_rangePtrVect.size(); ++i) {
         const auto &range = profile->m_rangePtrVect[i];
         if (range) {
-          range->m_sortOrder = static_cast<quint32>(i);
           range->m_rangeProfilePtr = profile;
         }
       }

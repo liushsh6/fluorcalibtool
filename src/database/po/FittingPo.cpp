@@ -3,7 +3,6 @@
 #include <QxOrm_Impl.h>
 
 #include <algorithm>
-#include <array>
 #include <cstring>
 #include <memory>
 #include <vector>
@@ -79,7 +78,6 @@ void FittingPo::setCalibData(const std::vector<double> &xVect,
     const auto idx = static_cast<size_t>(i);
     point->m_solubility = xVect[idx];
     point->m_reactivity = yVect[idx];
-    point->m_sortOrder = static_cast<quint32>(i);
   }
 }
 

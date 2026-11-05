@@ -184,7 +184,7 @@
                <number>600</number>
               </property>
               <property name="maximum">
-               <number>700</number>
+               <number>1000</number>
               </property>
              </widget>
             </item>

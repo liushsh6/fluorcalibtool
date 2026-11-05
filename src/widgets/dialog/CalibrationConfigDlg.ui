@@ -182,7 +182,7 @@
               </size>
              </property>
              <property name="text">
-              <string>新增区间</string>
+              <string>添加参考范围</string>
              </property>
             </widget>
            </item>
@@ -195,7 +195,7 @@
               </size>
              </property>
              <property name="text">
-              <string>删除选中区间</string>
+              <string>删除尾行</string>
              </property>
             </widget>
            </item>

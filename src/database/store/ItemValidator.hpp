@@ -46,6 +46,8 @@ public:
         return tr("参考范围配置名称不能为空。");
       const auto name = profile->m_name.trimmed();
       if (names.contains(name)) return tr("参考范围配置名称重复。");
+      if (!normal_range::isValid(profile->m_rangePtrVect))
+        return tr("每组参考范围必须有1至6个有效区间，且至少一个为正常范围。");
       names.insert(name);
     }
     QSet<int> cells;

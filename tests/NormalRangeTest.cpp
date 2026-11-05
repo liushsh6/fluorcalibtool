@@ -77,6 +77,25 @@ class NormalRangeTest : public QObject {
   }
 
 private slots:
+  void rejectsSeventhReferenceRange() {
+    auto item = makeItem();
+    QVERIFY(item);
+    auto profile = item->m_rangeProfilePtrVect.first();
+    auto &ranges = profile->m_rangePtrVect;
+    while (ranges.size() < 7) {
+      auto range = QSharedPointer<RangePo>::create();
+      range->m_id = -1;
+      range->m_rangeProfilePtr = profile;
+      range->m_minValue = ranges.size() * 10.0f;
+      range->m_maxValue = (ranges.size() + 1) * 10.0f;
+      ranges.append(range);
+    }
+    QVERIFY(!normal_range::isValid(ranges));
+    item_io::QtPackage codec;
+    item_io::ProtoMessage packet;
+    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, packet));
+  }
+
   void normalSelectionAllowsMultiple() {
     auto item = makeItem();
     QVERIFY(item);

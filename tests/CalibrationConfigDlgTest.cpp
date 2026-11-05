@@ -8,11 +8,13 @@
 #include <QListWidget>
 #include <QTabWidget>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QTimer>
 
 #include "database/po/BindingPo.h"
 #include "database/po/FittingPo.h"
+#include "database/po/PeakPo.h"
 #include "database/po/RangeProfilePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
@@ -55,6 +57,89 @@ class CalibrationConfigDlgTest : public QObject {
   }
 
 private slots:
+  void newItemDefaultsToOneSubItemAndPeakIntervals() {
+    NewItemDlg dialog;
+    auto *points = dialog.findChild<QSpinBox *>("sbxColle");
+    QVERIFY(points);
+    QCOMPARE(points->minimum(), 600);
+    QCOMPARE(points->maximum(), 1000);
+    points->setValue(1000);
+    const auto item = dialog.getData();
+    QVERIFY(item);
+    QCOMPARE(item->m_collectingPoints, 1000u);
+    QCOMPARE(item->m_subItemPtrVect.size(), 1);
+    QCOMPARE(item->m_peakPtrVect.size(), 2);
+    QCOMPARE(item->m_peakPtrVect.at(0)->m_startPos, 0u);
+    QCOMPARE(item->m_peakPtrVect.at(0)->m_endPos, 100u);
+    QCOMPARE(item->m_peakPtrVect.at(1)->m_startPos, 100u);
+    QCOMPARE(item->m_peakPtrVect.at(1)->m_endPos, 200u);
+  }
+
+  void referenceEditorStopsAtSixRows() {
+    NewItemDlg creator;
+    auto item = creator.getData();
+    BindingPtrVect removedBindings;
+    RangeProfilePtrVect removedProfiles;
+    RangePtrVect removedRanges;
+    bool verified = false;
+    QTimer::singleShot(0, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *table = dialog->findChild<QTableWidget *>("rangeRows");
+      auto *add = dialog->findChild<QPushButton *>("btnAddRow");
+      if (table && add) {
+        verified = table->rowCount() == 6 && !add->isEnabled();
+        add->click();
+        verified = verified && table->rowCount() == 6;
+      }
+      dialog->reject();
+    });
+    QVERIFY(!calibration_ui::editConfiguration(
+        item, removedBindings, removedProfiles, removedRanges, nullptr));
+    QVERIFY(verified);
+  }
+
+  void referenceEditorDeletesOnlyLastRow() {
+    NewItemDlg creator;
+    auto item = creator.getData();
+    BindingPtrVect removedBindings;
+    RangeProfilePtrVect removedProfiles;
+    RangePtrVect removedRanges;
+    bool verified = false;
+    QTimer::singleShot(0, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *table = dialog->findChild<QTableWidget *>("rangeRows");
+      auto *add = dialog->findChild<QPushButton *>("btnAddRow");
+      auto *remove = dialog->findChild<QPushButton *>("btnRemoveRow");
+      if (!table || !add || !remove) { dialog->reject(); return; }
+      verified = add->text() == QStringLiteral("添加参考范围") &&
+                 remove->text() == QStringLiteral("删除尾行") &&
+                 table->rowCount() == 6 && remove->isEnabled();
+      if (!verified) { dialog->reject(); return; }
+      // Selecting the first row must not change which row gets deleted.
+      table->setCurrentCell(0, 0);
+      remove->click();
+      verified = table->rowCount() == 5 &&
+                 table->item(0, 0)->text() == QStringLiteral("0") &&
+                 table->item(4, 0)->text() == QStringLiteral("40") &&
+                 add->isEnabled();
+      // Deletion stops at one row, independently of any selection.
+      while (table->rowCount() > 1) remove->click();
+      verified = verified && table->rowCount() == 1 &&
+                 !remove->isEnabled();
+      remove->click();
+      verified = verified && table->rowCount() == 1;
+      add->click();
+      verified = verified && table->rowCount() == 2 &&
+                 remove->isEnabled();
+      dialog->reject();
+    });
+    QVERIFY(!calibration_ui::editConfiguration(
+        item, removedBindings, removedProfiles, removedRanges, nullptr));
+    QVERIFY(verified);
+  }
+
   void newItemHasHistoricalSixReferenceRanges() {
     NewItemDlg dialog;
     const auto item = dialog.getData(1);
@@ -67,7 +152,6 @@ private slots:
       QCOMPARE(ranges.at(i)->m_minValue, static_cast<float>(i * 10));
       QCOMPARE(ranges.at(i)->m_maxValue, static_cast<float>((i + 1) * 10));
       QCOMPARE(ranges.at(i)->m_isNormal, i == 0);
-      QCOMPARE(ranges.at(i)->m_sortOrder, static_cast<quint32>(i));
     }
   }
 

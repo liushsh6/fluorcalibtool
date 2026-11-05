@@ -23,7 +23,7 @@ struct ItemPo {
 struct SubItemPo {
   std::int64_t id = 0, item_id = 0;
   char name[11] = {}, unit[11] = {};
-  std::uint32_t decimal = 2, sort_order = 0;
+  std::uint32_t decimal = 2;
   bool hide_concentration = false;
   std::uint32_t p1 = 0, p2 = 0, p3 = 0, formula_type = 0;
 };
@@ -46,7 +46,6 @@ struct FittingPo {
 struct FittPointPo {
   std::int64_t id = 0, fitting_id = 0;
   double solubility = 0, reactivity = 0;
-  std::uint32_t sort_order = 0;
 };
 struct RangeProfilePo {
   std::int64_t id = 0, item_id = 0;
@@ -57,7 +56,6 @@ struct RangePo {
   float min_value = 0, max_value = 0;
   char label[11] = {};
   bool is_normal = false;
-  std::uint32_t sort_order = 0;
 };
 struct BindingPo {
   std::int64_t id = 0, item_id = 0, sub_item_id = 0, samp_type_id = 0;

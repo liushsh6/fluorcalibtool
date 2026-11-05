@@ -59,7 +59,6 @@ ItemPtr NewItemDlg::getData(int subItemCount) {
     SubItemPtr subPtr(new SubItemPo);
     subPtr->m_id = -1;
     subPtr->m_name = QString("Item%1").arg(i + 1);
-    subPtr->m_sortOrder = static_cast<quint32>(i);
     // subPtr->m_itemType = static_cast<ItemType>(i);
     subPtr->m_itemPtr = itemPtr;
 
@@ -79,7 +78,6 @@ ItemPtr NewItemDlg::getData(int subItemCount) {
     range->m_minValue = static_cast<float>(i * 10);
     range->m_maxValue = static_cast<float>((i + 1) * 10);
     range->m_isNormal = (i == 0);
-    range->m_sortOrder = static_cast<quint32>(i);
     range->m_rangeProfilePtr = profile;
     profile->m_rangePtrVect.append(range);
   }
@@ -89,8 +87,8 @@ ItemPtr NewItemDlg::getData(int subItemCount) {
     PeakPtr peak(new PeakPo);
     peak->m_id = -1;
     peak->m_peakType = static_cast<PeakType>(i);
-    peak->m_startPos = 0;
-    peak->m_endPos = 100;
+    peak->m_startPos = (i == 0) ? 0 : 100;
+    peak->m_endPos = (i == 0) ? 100 : 200;
     peak->m_number = 20;
     peak->m_itemPtr = itemPtr;
 

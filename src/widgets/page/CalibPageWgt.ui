@@ -27,15 +27,8 @@
        <property name="title">
         <string>曲线管理</string>
        </property>
-       <layout class="QGridLayout" name="gridLayout" rowstretch="0,1,0,0">
+       <layout class="QGridLayout" name="gridLayout" rowstretch="1,0,0">
         <item row="0" column="0">
-         <widget class="QLabel" name="label_2">
-          <property name="text">
-           <string>拟合曲线库</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="0">
          <widget class="QListWidget" name="listSubItem">
           <property name="minimumSize">
            <size>
@@ -45,7 +38,7 @@
           </property>
          </widget>
         </item>
-        <item row="2" column="0">
+        <item row="1" column="0">
          <layout class="QHBoxLayout" name="layoutFittingActions">
           <property name="spacing">
            <number>6</number>
@@ -73,7 +66,7 @@
           </item>
          </layout>
         </item>
-        <item row="3" column="0">
+        <item row="2" column="0">
          <widget class="QPushButton" name="btnCalibrationConfig">
           <property name="text">
            <string>绑定与参考范围...</string>

@@ -29,6 +29,22 @@ auto byId(const Vec &values, long id) -> typename Vec::value_type {
   return {};
 }
 
+// Persisted rows are ordered by ID; duplicate ORM hydration is discarded.
+// New rows retain their insertion order until an ID is assigned.
+template <typename Vec> void sortUniqueById(Vec &values) {
+  std::stable_sort(values.begin(), values.end(), [](const auto &a, const auto &b) {
+    if (!a) return false;
+    if (!b) return true;
+    if (a->m_id <= 0) return false;
+    if (b->m_id <= 0) return true;
+    return a->m_id < b->m_id;
+  });
+  values.erase(std::unique(values.begin(), values.end(),
+      [](const auto &a, const auto &b) {
+        return a && b && (a == b || (a->m_id > 0 && a->m_id == b->m_id));
+      }), values.end());
+}
+
 // Read independent profiles; database ownership is item_id, not sub/samp.
 QVector<FittingPtr> profilesForItem(const ItemPtr &item) {
   if (!item) return {};
@@ -64,25 +80,16 @@ void attachProfilesAndBindings(const ItemPtr &item,
     const auto &fit = item->m_fittingPtrVect.at(i);
     if (!fit) continue;
     fit->m_itemPtr = item;
-    std::stable_sort(fit->m_fittingPointVect.begin(), fit->m_fittingPointVect.end(),
-        [](const FittPointPtr &a, const FittPointPtr &b) {
-          return a && b ? a->m_sortOrder < b->m_sortOrder : bool(a);
-        });
+    sortUniqueById(fit->m_fittingPointVect);
     for (const auto &point : fit->m_fittingPointVect)
       if (point) point->m_fittingPtr = fit;
     cache.insert(QString::number(i), fit);
   }
-  std::stable_sort(item->m_subItemPtrVect.begin(), item->m_subItemPtrVect.end(),
-      [](const SubItemPtr &a, const SubItemPtr &b) {
-        return a && b ? a->m_sortOrder < b->m_sortOrder : bool(a);
-      });
+  sortUniqueById(item->m_subItemPtrVect);
   for (const auto &profile : item->m_rangeProfilePtrVect) {
     if (!profile) continue;
     profile->m_itemPtr = item;
-    std::stable_sort(profile->m_rangePtrVect.begin(), profile->m_rangePtrVect.end(),
-        [](const RangePtr &a, const RangePtr &b) {
-          return a && b ? a->m_sortOrder < b->m_sortOrder : bool(a);
-        });
+    sortUniqueById(profile->m_rangePtrVect);
     for (const auto &range : profile->m_rangePtrVect)
       if (range) range->m_rangeProfilePtr = profile;
   }
@@ -123,8 +130,10 @@ ItemPtr DataSrv::itemPtr() {
   if (!m_itemPtr || m_itemLoaded) return m_itemPtr;
   qx::QxSession session;
   for (auto &profile : m_itemPtr->m_rangeProfilePtrVect)
-    if (profile)
+    if (profile) {
+      profile->m_rangePtrVect.clear();
       session += qx::dao::fetch_by_id_with_all_relation(profile);
+    }
   if (session.isValid()) session.commit();
   else {
     LOG_WARN << "Fetch item relations failed:" << session.lastError().text();
@@ -144,7 +153,10 @@ void DataSrv::resetItemPtr() {
   session += qx::dao::fetch_by_id_with_all_relation(loaded);
   if (session.isValid()) {
     for (auto &profile : loaded->m_rangeProfilePtrVect)
-      if (profile) session += qx::dao::fetch_by_id_with_all_relation(profile);
+      if (profile) {
+        profile->m_rangePtrVect.clear();
+        session += qx::dao::fetch_by_id_with_all_relation(profile);
+      }
   }
   if (!session.isValid()) {
     LOG_WARN << "Reset item failed:" << session.lastError().text();

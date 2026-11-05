@@ -65,6 +65,19 @@ bool verify(const QString &path) {
   }
   if (!check(hasHideConcentration, "concentration visibility column"))
     return false;
+  // The unpublished V2 schema must not retain legacy ordering columns.
+  const char *sortedTables[] = {"t_sub_item", "t_range", "d_fitt_point"};
+  for (const char *table : sortedTables) {
+    if (!check(q.exec(QStringLiteral("PRAGMA table_info(%1)")
+                          .arg(QString::fromLatin1(table))),
+               "read table columns"))
+      return false;
+    while (q.next()) {
+      if (!check(q.value(1).toString() != QLatin1String("sort_order"),
+                 "legacy sort_order column"))
+        return false;
+    }
+  }
   return true;
 }
 

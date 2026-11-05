@@ -216,8 +216,8 @@ bool editConfiguration(const ItemPtr &item,
     const bool enabled = index >= 0 && index < profiles.size();
     ui.editProfileName->setEnabled(enabled);
     ui.rangeRows->setEnabled(enabled);
-    ui.btnAddRow->setEnabled(enabled);
-    ui.btnRemoveRow->setEnabled(enabled);
+    ui.btnAddRow->setEnabled(enabled && profiles.at(index).ranges.size() < 6);
+    ui.btnRemoveRow->setEnabled(enabled && profiles.at(index).ranges.size() > 1);
     ui.btnDeleteProfile->setEnabled(enabled);
 
     const QSignalBlocker nameBlocker(ui.editProfileName);
@@ -350,15 +350,14 @@ bool editConfiguration(const ItemPtr &item,
   });
   QObject::connect(ui.btnRemoveRow, &QPushButton::clicked, &dlg, [&] {
     const int index = selectedProfile();
-    const int row = ui.rangeRows->currentRow();
-    if (index < 0 || row < 0 || profiles[index].ranges.size() <= 1) return;
+    if (index < 0 || profiles[index].ranges.size() <= 1) return;
     auto &rows = profiles[index].ranges;
-    rows.removeAt(row);
+    rows.removeLast();
     bool hasNormal = false;
     for (const auto &range : rows) if (range.normal) hasNormal = true;
     if (!hasNormal) rows[0].normal = true;
     showProfile();
-    ui.rangeRows->setCurrentCell(qMin(row, rows.size() - 1), 0);
+    ui.rangeRows->setCurrentCell(rows.size() - 1, 0);
   });
 
   refreshProfiles(0);
@@ -426,7 +425,6 @@ bool editConfiguration(const ItemPtr &item,
       range->m_maxValue = static_cast<float>(draft.ranges.at(i).max.toDouble());
       range->m_label = draft.ranges.at(i).label;
       range->m_isNormal = draft.ranges.at(i).normal;
-      range->m_sortOrder = static_cast<quint32>(i);
     }
     resolved[index] = profile;
   }

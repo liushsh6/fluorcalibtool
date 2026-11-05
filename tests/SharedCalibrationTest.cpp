@@ -8,6 +8,7 @@
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "database/po/FittingPo.h"
+#include "database/po/FittPointPo.h"
 #include "database/show/ItemInfoHtmlRenderer.h"
 
 class SharedCalibrationTest : public QObject {
@@ -78,6 +79,33 @@ class SharedCalibrationTest : public QObject {
     return item;
   }
 private slots:
+  void fittingPointsRetainVectorOrderAndIdentity() {
+    auto fit = QSharedPointer<FittingPo>::create();
+    fit->setCalibData({10.0, 20.0, 30.0}, {1.0, 2.0, 3.0});
+    QCOMPARE(fit->m_fittingPointVect.size(), 3);
+    for (const auto &point : fit->m_fittingPointVect) {
+      QVERIFY(point);
+      QCOMPARE(point->m_id, -1L);
+    }
+    // Existing database IDs, rather than a removed sort-order column,
+    // identify points when their values are updated.
+    fit->m_fittingPointVect.at(0)->m_id = 7;
+    fit->m_fittingPointVect.at(1)->m_id = 9;
+    fit->setCalibData({12.0, 22.0}, {1.2, 2.2});
+    QCOMPARE(fit->m_fittingPointVect.size(), 2);
+    QCOMPARE(fit->m_fittingPointVect.at(0)->m_id, 7L);
+    QCOMPARE(fit->m_fittingPointVect.at(1)->m_id, 9L);
+
+    std::vector<double> concentrations, reactions;
+    fit->getCalibData(concentrations, reactions);
+    QCOMPARE(static_cast<int>(concentrations.size()), 2);
+    QCOMPARE(static_cast<int>(reactions.size()), 2);
+    QCOMPARE(concentrations[0], 12.0);
+    QCOMPARE(reactions[0], 1.2);
+    QCOMPARE(concentrations[1], 22.0);
+    QCOMPARE(reactions[1], 2.2);
+  }
+
   void htmlReportShowsSharedCurveAndIndependentBindings() {
     auto item = makeItem();
     QVERIFY(item);
@@ -105,9 +133,7 @@ private slots:
     QCOMPARE(proto.bindings(0).rangeprofileindex(), 0u);
     QCOMPARE(proto.bindings(1).rangeprofileindex(), 1u);
     QCOMPARE(proto.rangeprofiles(0).ranges(0).minvalue(), 1.0f);
-    QCOMPARE(proto.rangeprofiles(0).ranges(0).sortorder(), 0u);
     QVERIFY(proto.rangeprofiles(0).ranges(0).isnormal());
-    QCOMPARE(proto.item().subitems(2).sortorder(), 2u);
     QCOMPARE(proto.rangeprofiles(1).ranges(0).minvalue(), 4.0f);
     QVERIFY(proto.fittings(0).has_coefficients());
     QByteArray qr, card;

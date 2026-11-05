@@ -15,8 +15,7 @@ message Range {
     float maxValue    = 2;    /** 最大值 **/
     string label      = 3;    /** 标签 **/
     bool isNormal     = 4;    /** 该范围配置的正常区间 **/
-    uint32 sortOrder   = 5;
-    reserved 6; // Former conclusion category, no longer used.
+    reserved 5, 6; // Sort order and former conclusion category are removed.
 }
 
 // ====== 子项目 ======
@@ -25,7 +24,7 @@ message SubItem {
     string unit         = 2;    /** 单位 **/
     uint32 decimal        = 3;    /** 小数位数 **/
     bool hideConcentration = 8; /** 隐藏溶度数值（false 显示，true 隐藏） **/
-    uint32 sortOrder      = 9;
+    reserved 9; // Sort order is derived from row IDs.
 
     uint32 p1             = 4;    /** P1映射关系 **/
     uint32 p2             = 5;    /** P2映射关系 **/
