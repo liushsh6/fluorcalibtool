@@ -3,10 +3,18 @@
  <class>CalibrationConfigDlg</class>
  <widget class="QDialog" name="CalibrationConfigDlg">
   <property name="geometry">
-   <rect><x>0</x><y>0</y><width>980</width><height>620</height></rect>
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>980</width>
+    <height>620</height>
+   </rect>
   </property>
   <property name="minimumSize">
-   <size><width>800</width><height>500</height></size>
+   <size>
+    <width>800</width>
+    <height>500</height>
+   </size>
   </property>
   <property name="windowTitle">
    <string>参考范围库与拟合绑定</string>
@@ -14,113 +22,186 @@
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>
     <widget class="QTabWidget" name="tabs">
-     <property name="currentIndex"><number>0</number></property>
+     <property name="currentIndex">
+      <number>0</number>
+     </property>
      <widget class="QWidget" name="tabBindings">
-      <attribute name="title"><string>组合绑定</string></attribute>
+      <attribute name="title">
+       <string>组合绑定</string>
+      </attribute>
       <layout class="QVBoxLayout" name="layoutBindings">
        <item>
         <widget class="QLabel" name="labelBindings">
-         <property name="text"><string>每个组合分别选择拟合曲线与参考范围配置；两者都选择后才算已绑定。</string></property>
-         <property name="wordWrap"><bool>true</bool></property>
+         <property name="text">
+          <string>每个组合分别选择拟合曲线与参考范围配置；两者都选择后才算已绑定。</string>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
         </widget>
        </item>
        <item>
         <widget class="QTableWidget" name="bindingMatrix">
-         <column><property name="text"><string>检测项目</string></property></column>
-         <column><property name="text"><string>样本类型</string></property></column>
-         <column><property name="text"><string>拟合曲线</string></property></column>
-         <column><property name="text"><string>参考范围配置</string></property></column>
+         <column>
+          <property name="text">
+           <string>检测项目</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>样本类型</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>拟合曲线</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>参考范围配置</string>
+          </property>
+         </column>
         </widget>
        </item>
       </layout>
      </widget>
      <widget class="QWidget" name="tabRanges">
-      <attribute name="title"><string>参考范围库</string></attribute>
-      <layout class="QVBoxLayout" name="layoutRangeLibrary">
-       <item>
+      <attribute name="title">
+       <string>参考范围库</string>
+      </attribute>
+      <layout class="QGridLayout" name="gridLayout" columnstretch="1,2">
+       <item row="0" column="0" colspan="2">
         <widget class="QLabel" name="labelLibrary">
-         <property name="text"><string>同一份参考范围配置可供多个检测项目和样本类型组合使用。</string></property>
-         <property name="wordWrap"><bool>true</bool></property>
+         <property name="text">
+          <string>同一份参考范围配置可供多个检测项目和样本类型组合使用。</string>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
         </widget>
        </item>
-       <item>
-        <widget class="QSplitter" name="splitterRangeEditor">
-         <property name="orientation"><enum>Qt::Horizontal</enum></property>
-         <widget class="QWidget" name="paneRangeIndex">
-          <property name="minimumSize"><size><width>190</width><height>0</height></size></property>
-          <layout class="QVBoxLayout" name="layoutRangeIndex">
+       <item row="1" column="0">
+        <layout class="QVBoxLayout" name="layoutRangeIndex">
+         <item>
+          <widget class="QListWidget" name="referenceRangeLibrary"/>
+         </item>
+         <item>
+          <layout class="QHBoxLayout" name="layoutProfileButtons">
            <item>
-            <widget class="QLabel" name="labelRangeIndex">
-             <property name="text"><string>配置列表</string></property>
-            </widget>
-           </item>
-           <item><widget class="QListWidget" name="referenceRangeLibrary"/></item>
-           <item>
-            <layout class="QHBoxLayout" name="layoutProfileButtons">
-             <item>
-              <widget class="QPushButton" name="btnAddProfile">
-               <property name="text"><string>新增配置</string></property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="btnDeleteProfile">
-               <property name="text"><string>删除配置</string></property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-          </layout>
-         </widget>
-         <widget class="QWidget" name="paneRangeDetail">
-          <property name="minimumSize"><size><width>430</width><height>0</height></size></property>
-          <layout class="QVBoxLayout" name="layoutRangeDetail">
-           <item>
-            <layout class="QHBoxLayout" name="layoutProfileName">
-             <item>
-              <widget class="QLabel" name="labelProfileName">
-               <property name="text"><string>配置名称</string></property>
-              </widget>
-             </item>
-             <item><widget class="QLineEdit" name="editProfileName"/></item>
-            </layout>
-           </item>
-           <item>
-            <widget class="QTableWidget" name="rangeRows">
-             <column><property name="text"><string>最小值</string></property></column>
-             <column><property name="text"><string>最大值</string></property></column>
-             <column><property name="text"><string>标签</string></property></column>
-             <column><property name="text"><string>正常范围</string></property></column>
+            <widget class="QPushButton" name="btnAddProfile">
+             <property name="maximumSize">
+              <size>
+               <width>151</width>
+               <height>16777215</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>新增配置</string>
+             </property>
             </widget>
            </item>
            <item>
-            <layout class="QHBoxLayout" name="layoutRowButtons">
-             <item>
-              <widget class="QPushButton" name="btnAddRow">
-               <property name="text"><string>新增区间</string></property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="btnRemoveRow">
-               <property name="text"><string>删除选中区间</string></property>
-              </widget>
-             </item>
-             <item>
-              <spacer name="rowButtonSpacer">
-               <property name="orientation"><enum>Qt::Horizontal</enum></property>
-               <property name="sizeHint" stdset="0"><size><width>20</width><height>20</height></size></property>
-              </spacer>
-             </item>
-            </layout>
-           </item>
-           <item>
-            <widget class="QLabel" name="labelRangeHelp">
-             <property name="text"><string>最多六个区间；正常范围允许多选，但至少勾选一行。</string></property>
-             <property name="wordWrap"><bool>true</bool></property>
+            <widget class="QPushButton" name="btnDeleteProfile">
+             <property name="maximumSize">
+              <size>
+               <width>151</width>
+               <height>16777215</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>删除配置</string>
+             </property>
             </widget>
            </item>
           </layout>
-         </widget>
-        </widget>
+         </item>
+        </layout>
+       </item>
+       <item row="1" column="1">
+        <layout class="QVBoxLayout" name="layoutRangeDetail">
+         <item>
+          <layout class="QHBoxLayout" name="layoutProfileName">
+           <item>
+            <widget class="QLabel" name="labelProfileName">
+             <property name="text">
+              <string>配置名称</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLineEdit" name="editProfileName"/>
+           </item>
+          </layout>
+         </item>
+         <item>
+          <widget class="QTableWidget" name="rangeRows">
+           <column>
+            <property name="text">
+             <string>最小值</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>最大值</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>标签</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>正常范围</string>
+            </property>
+           </column>
+          </widget>
+         </item>
+         <item>
+          <layout class="QHBoxLayout" name="layoutRowButtons">
+           <item>
+            <spacer name="rowButtonSpacer">
+             <property name="orientation">
+              <enum>Qt::Horizontal</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>20</width>
+               <height>20</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="QPushButton" name="btnAddRow">
+             <property name="minimumSize">
+              <size>
+               <width>151</width>
+               <height>0</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>新增区间</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="btnRemoveRow">
+             <property name="minimumSize">
+              <size>
+               <width>151</width>
+               <height>0</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>删除选中区间</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+        </layout>
        </item>
       </layout>
      </widget>
@@ -128,8 +209,12 @@
    </item>
    <item>
     <widget class="QDialogButtonBox" name="buttonBox">
-     <property name="orientation"><enum>Qt::Horizontal</enum></property>
-     <property name="standardButtons"><set>QDialogButtonBox::Save|QDialogButtonBox::Cancel</set></property>
+     <property name="orientation">
+      <enum>Qt::Horizontal</enum>
+     </property>
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Cancel|QDialogButtonBox::Save</set>
+     </property>
     </widget>
    </item>
   </layout>
