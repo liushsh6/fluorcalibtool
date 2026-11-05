@@ -33,9 +33,8 @@
 #include "widgets/widget/StripRangeWgt.h"
 
 // PO
-#include "database/po/FittPointPo.h"
 #include "database/po/BindingPo.h"
-#include "database/store/DatabaseInitializer.hpp"
+#include "database/po/FittPointPo.h"
 #include "database/po/FittingPo.h"
 #include "database/po/ItemPo.h"
 #include "database/po/PeakPo.h"
@@ -44,6 +43,7 @@
 #include "database/po/RawDataPo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
+#include "database/store/DatabaseInitializer.hpp"
 
 // Comm
 #include "middle/service/DataSrv.h"
@@ -51,7 +51,6 @@
 // Algo
 
 Logger *MainWindow::g_log = nullptr;
-
 
 #ifdef Q_OS_WIN
 #include <dwmapi.h>
@@ -154,7 +153,8 @@ void MainWindow::createUi() {
 
 void MainWindow::createSet() {
   // Resolve the user log path after main() sets the application identity.
-  if (!g_log) g_log = new Logger();
+  if (!g_log)
+    g_log = new Logger();
   LogCfg cfg;
   cfg::App::instance().read(cfg);
 
@@ -171,10 +171,10 @@ void MainWindow::createSet() {
 
 void MainWindow::createDb() {
   QString error;
-  const QString path = app::prepareDataFile("database_shared_v4.db");
+  const QString path = app::prepareDataFile("database_v2.db");
   if (!DatabaseInitializer::createTables(path, &error)) {
-    qCritical() << "Initialize V4 database failed:" << error;
-    qFatal("Cannot initialize V4 database");
+    qCritical() << "Initialize V2 database failed:" << error;
+    qFatal("Cannot initialize V2 database");
   }
 }
 
@@ -208,22 +208,24 @@ void MainWindow::createPages() {
     ui->tbtnFitting->setEnabled(isOK);
     ui->tbtnGenerate->setEnabled(isOK);
   });
-  connect(itemPage, &ItemPageWgt::peakRangesChanged,
-          this, &MainWindow::refreshStrip);
-  connect(debugPage, &DebugPageWgt::peakRangesChanged,
-          this, &MainWindow::refreshStrip);
+  connect(itemPage, &ItemPageWgt::peakRangesChanged, this,
+          &MainWindow::refreshStrip);
+  connect(debugPage, &DebugPageWgt::peakRangesChanged, this,
+          &MainWindow::refreshStrip);
   connect(debugPage, &DebugPageWgt::reagentCreated, this,
           [this, homePage](int row) {
             homePage->selectRow(row);
             switchPage(EItem);
-            ui->statusBar->showMessage(tr("新试剂已创建，已带入调试参数"), 5000);
+            ui->statusBar->showMessage(tr("新试剂已创建，已带入调试参数"),
+                                       5000);
           });
   connect(ui->stripRangeWgt, &StripRangeWgt::rangeEdited, this,
           [this, itemPage, debugPage](int index, int start, int end) {
             const int page = ui->stackedWidget->currentIndex();
-            const bool applied = page == EItem
-                ? itemPage->setPeakRange(index, start, end)
-                : page == EDebug && debugPage->setPeakRange(index, start, end);
+            const bool applied =
+                page == EItem ? itemPage->setPeakRange(index, start, end)
+                              : page == EDebug &&
+                                    debugPage->setPeakRange(index, start, end);
             if (!applied)
               refreshStrip();
           });
@@ -476,7 +478,8 @@ void MainWindow::refreshStrip() {
   const bool debugEdit = page == EDebug;
 
   if (debugEdit) {
-    auto *debug = qobject_cast<DebugPageWgt *>(ui->stackedWidget->widget(EDebug));
+    auto *debug =
+        qobject_cast<DebugPageWgt *>(ui->stackedWidget->widget(EDebug));
     if (debug) {
       points = debug->pointCount();
       for (const PeakPtr &peak : debug->peakRanges())

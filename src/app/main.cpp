@@ -46,13 +46,11 @@ int main(int argc, char *argv[]) {
   cfg::App::instance().createSettings<LogCfg>("Logger");
 
   MainWindow w;
-  // w.show();
   if (smokeTest) {
-    // Exercise window construction and queued startup work without entering a
-    // long-running event loop. CI has nobody available to close the window.
     app.processEvents();
     return 0;
   }
+  // w.show();
   w.showMaximized();
 
   return app.exec();
