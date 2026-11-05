@@ -13,6 +13,10 @@
 #include <vector>
 
 #include "database/po/SampTypePo.h"
+#include "database/po/BindingPo.h"
+#include "database/po/FittingPo.h"
+#include "database/po/RangeProfilePo.h"
+#include "database/calibfit/result/ResultEngine.hpp"
 #include "database/show/PoEnumMappings.h"
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "middle/delegate/DoubleSpinBoxDelegate.h"
@@ -27,7 +31,9 @@ namespace {
 constexpr int kMaxUiPeaks = static_cast<int>(kMaxPeaks);
 constexpr int kMaxDisplaySubItems = kMaxSubItems;
 constexpr int kPeakResultOffset = kMaxDisplaySubItems;
-constexpr int kResultColumnCount = kMaxDisplaySubItems + kMaxUiPeaks;
+constexpr int kConcentrationOffset = kPeakResultOffset + kMaxUiPeaks;
+constexpr int kInterpretationOffset = kConcentrationOffset + kMaxDisplaySubItems;
+constexpr int kResultColumnCount = kInterpretationOffset + kMaxDisplaySubItems;
 constexpr std::size_t kMaxRawBytes = 2560; // 与协议对齐的最大原始字节数
 constexpr int kAllSolubRow = 0;        // 溶液列表第 0 行表示“全部溶液”
 
@@ -102,14 +108,26 @@ void MeasPageWgt::onEnter(EPageModel) {
   }
   for (int i = 0; i < kMaxUiPeaks; ++i)
     resultLabels << tr("%1 信号值").arg(EnumMappings::toText(static_cast<PeakType>(i)));
+  for (int i = 0; i < kMaxDisplaySubItems; ++i)
+    resultLabels << (i < subCount ? tr("%1 浓度").arg(ptr->m_subItemPtrVect[i]->m_name)
+                                 : QStringLiteral("--"));
+  for (int i = 0; i < kMaxDisplaySubItems; ++i)
+    resultLabels << (i < subCount ? tr("%1 结论").arg(ptr->m_subItemPtrVect[i]->m_name)
+                                 : QStringLiteral("--"));
   m_resultModel->setHorizontalHeaderLabels(resultLabels);
   m_statisModel->setVerticalHeaderLabels(resultLabels);
-  for (int i = kPeakResultOffset; i < kResultColumnCount; ++i) {
+  for (int i = kPeakResultOffset; i < kConcentrationOffset; ++i) {
     const auto type = static_cast<PeakType>(i - kPeakResultOffset);
     const bool configured = std::any_of(ptr->m_peakPtrVect.begin(), ptr->m_peakPtrVect.end(),
         [type](const PeakPtr &peak) { return peak && peak->m_peakType == type; });
     ui->tableViewResult->setColumnHidden(i, !configured);
     ui->tableViewStatis->setRowHidden(i, !configured);
+  }
+  for (int i = 0; i < kMaxDisplaySubItems; ++i) {
+    ui->tableViewResult->setColumnHidden(kConcentrationOffset + i, i >= subCount);
+    ui->tableViewResult->setColumnHidden(kInterpretationOffset + i, i >= subCount);
+    ui->tableViewStatis->setRowHidden(kConcentrationOffset + i, i >= subCount);
+    ui->tableViewStatis->setRowHidden(kInterpretationOffset + i, true);
   }
 
   ui->listSlobIndex->blockSignals(true);
@@ -397,6 +415,8 @@ void MeasPageWgt::initModel() {
     resultHeaders << QStringLiteral("--");
   for (int i = 0; i < kMaxUiPeaks; ++i)
     resultHeaders << EnumMappings::toText(static_cast<PeakType>(i));
+  for (int i = 0; i < kMaxDisplaySubItems * 2; ++i)
+    resultHeaders << QStringLiteral("--");
   m_resultModel->setHorizontalHeaderLabels(resultHeaders);
   m_statisModel->setVerticalHeaderLabels(resultHeaders);
   m_statisModel->setHorizontalHeaderLabels(
@@ -448,7 +468,7 @@ void MeasPageWgt::initModel() {
 }
 
 MeasPageWgt::ComputedSignalRow
-MeasPageWgt::computeRawData(const QByteArray &rawData) {
+MeasPageWgt::computeRawData(const QByteArray &rawData, int sampleIndex) {
   ComputedSignalRow row;
   row.resultCells.fill(kInvalidSignalResult, kResultColumnCount);
   const auto item = DataSrv::instance().itemPtr();
@@ -467,6 +487,14 @@ MeasPageWgt::computeRawData(const QByteArray &rawData) {
     row.analysis.algorithm = item->m_peakAlgor;
     row.analysis.removeBaseline = item->m_isRemoveBase;
   }
+  if (sampleIndex < 0) sampleIndex = ui->listSampType->currentRow();
+  SampTypePtr sample;
+  if (sampleIndex >= 0 && sampleIndex < item->m_sampTypePtrVect.size())
+    sample = item->m_sampTypePtrVect[sampleIndex];
+  const auto same = [](const auto &a, const auto &b) {
+    return a && b && (a == b ||
+        (a->m_id > 0 && b->m_id > 0 && a->m_id == b->m_id));
+  };
   for (int i = 0;
        i < std::min(kMaxDisplaySubItems, item->m_subItemPtrVect.size()); ++i) {
     const auto &sub = item->m_subItemPtrVect[i];
@@ -476,6 +504,81 @@ MeasPageWgt::computeRawData(const QByteArray &rawData) {
             : FormulaCalculation{};
     row.formulas.append(formula);
     row.resultCells[i] = formula.result;
+    calibfit::result::Result result;
+    QString conclusion = tr("无效信号");
+    if (sub && sample && formula.error.empty() &&
+        row.analysis.complete && std::isfinite(formula.result)) {
+      BindingPtr selected;
+      for (const auto &binding : item->m_bindingPtrVect)
+        if (binding && same(binding->m_subItemPtr, sub) &&
+            same(binding->m_sampTypePtr, sample)) {
+          selected = binding;
+          break;
+        }
+      if (!selected || !selected->m_fittingPtr ||
+          !selected->m_rangeProfilePtr) {
+        result.status = calibfit::result::Status::InvalidCurve;
+        conclusion = tr("未配置标曲");
+      } else {
+        const auto model = selected->m_fittingPtr->toCalibModel();
+        if (model) {
+          std::array<calibfit::result::Range, 6> ranges{};
+          const auto &config = selected->m_rangeProfilePtr->m_rangePtrVect;
+          if (config.size() > 0 && config.size() <= int(ranges.size())) {
+            bool valid = true;
+            for (int j = 0; j < config.size(); ++j) {
+              if (!config[j]) { valid = false; break; }
+              ranges[j] = {config[j]->m_minValue, config[j]->m_maxValue,
+                           static_cast<int32_t>(config[j]->m_resultCode)};
+            }
+            if (valid) {
+              result = calibfit::result::evaluate(
+                  *model, formula.result,
+                  selected->m_fittingPtr->m_lineMin,
+                  selected->m_fittingPtr->m_lineMax,
+                  ranges.data(), static_cast<std::size_t>(config.size()));
+              if (result.status == calibfit::result::Status::Valid &&
+                  result.matchedRange >= 0) {
+                const auto &chosen = config[result.matchedRange];
+                if (!chosen->m_label.isEmpty()) {
+                  conclusion = chosen->m_label;
+                } else {
+                  switch (result.interpretationCode) {
+                    case 0: conclusion = tr("正常"); break;
+                    case 1: conclusion = tr("偏低"); break;
+                    case 2: conclusion = tr("偏高"); break;
+                    case 3: conclusion = tr("阴性"); break;
+                    case 4: conclusion = tr("阳性"); break;
+                    case 5: conclusion = tr("临界"); break;
+                    default: conclusion = tr("未指定结论"); break;
+                  }
+                }
+              }
+            } else {
+              result.status = calibfit::result::Status::InvalidCurve;
+            }
+          } else {
+            result.status = calibfit::result::Status::InvalidCurve;
+          }
+        } else {
+          result.status = calibfit::result::Status::InvalidCurve;
+        }
+        if (result.status == calibfit::result::Status::BelowMeasuringRange)
+          conclusion = tr("低于测量范围");
+        else if (result.status == calibfit::result::Status::AboveMeasuringRange)
+          conclusion = tr("高于测量范围");
+        else if (result.status == calibfit::result::Status::NotClassified)
+          conclusion = tr("未命中参考范围");
+        else if (result.status == calibfit::result::Status::InvalidCurve ||
+                 result.status == calibfit::result::Status::InverseFailed)
+          conclusion = tr("定标反解失败");
+      }
+    }
+    row.concentrations.append(result);
+    row.conclusions.append(conclusion);
+    row.resultCells[kConcentrationOffset + i] =
+        result.status == calibfit::result::Status::Valid
+            ? result.concentration : kInvalidSignalResult;
   }
   if (row.analysis.complete)
     for (int i = 0; i < kMaxUiPeaks; ++i)
@@ -514,6 +617,21 @@ void MeasPageWgt::appendRawData(QByteArray rawData, int row) {
     item->setData(row, Qt::UserRole);
     const int column = resultItems.size();
     item->setToolTip(SignalExport::number(value));
+    if (column >= kConcentrationOffset && column < kInterpretationOffset) {
+      const int sub = column - kConcentrationOffset;
+      if (sub < computed.concentrations.size()) {
+        const auto &result = computed.concentrations[sub];
+        if (result.status == calibfit::result::Status::AboveMeasuringRange)
+          item->setData(tr(">%1").arg(result.concentration, 0, 'g', 8), Qt::EditRole);
+        else if (result.status == calibfit::result::Status::BelowMeasuringRange)
+          item->setData(tr("<%1").arg(result.concentration, 0, 'g', 8), Qt::EditRole);
+        item->setToolTip(computed.conclusions.value(sub));
+      }
+    } else if (column >= kInterpretationOffset) {
+      item->setData(computed.conclusions.value(column - kInterpretationOffset),
+                    Qt::EditRole);
+      item->setToolTip(computed.conclusions.value(column - kInterpretationOffset));
+    }
     if (column < computed.formulas.size() &&
         !computed.formulas[column].error.empty())
       item->setToolTip(
@@ -643,7 +761,7 @@ void MeasPageWgt::on_btnClearAllData_clicked() {
 
 void MeasPageWgt::on_btnCalcResult_clicked() {
   for (int col = 0; col < kResultColumnCount; ++col) {
-    if (ui->tableViewResult->isColumnHidden(col))
+    if (col >= kInterpretationOffset || ui->tableViewResult->isColumnHidden(col))
       continue;
     std::vector<double> values;
     for (int row = 0; row < m_resultModel->rowCount(); ++row) {
@@ -672,6 +790,7 @@ bool MeasPageWgt::exportData(const QString &filePath,
   struct Group {
     QString name;
     QVector<RawDataPtr> data;
+    int sampleIndex;
   };
   QVector<Group> groups;
   const auto &cache = DataSrv::instance().rawDataMap();
@@ -685,7 +804,7 @@ bool MeasPageWgt::exportData(const QString &filePath,
         solutions[raw->m_solubIdx].append(raw);
     for (auto it = solutions.cbegin(); it != solutions.cend(); ++it)
       groups.append(
-          {name + " (" + tr("溶液%1").arg(it.key() + 1) + ")", it.value()});
+          {name + " (" + tr("溶液%1").arg(it.key() + 1) + ")", it.value(), i});
   }
   if (groups.isEmpty()) {
     if (errorMessage)
@@ -717,6 +836,11 @@ bool MeasPageWgt::exportData(const QString &filePath,
       labels << tr("%1 信号值").arg(EnumMappings::toText(static_cast<PeakType>(i)));
       columns << kPeakResultOffset + i;
     }
+  for (int i = 0;
+       i < std::min(kMaxDisplaySubItems, item->m_subItemPtrVect.size()); ++i) {
+    labels << item->m_subItemPtrVect[i]->m_name + ":" + tr("浓度");
+    columns << kConcentrationOffset + i;
+  }
   const auto statisticsLabels = labels;
   for (int i = 0; i < kMaxUiPeaks; ++i)
     if (configured[i])
@@ -728,7 +852,7 @@ bool MeasPageWgt::exportData(const QString &filePath,
       QVector<SignalAnalysis> analyses;
       SignalExport::Rows results;
       for (const auto &raw : group.data) {
-        auto computed = computeRawData(raw->m_rawData);
+        auto computed = computeRawData(raw->m_rawData, group.sampleIndex);
         QVector<double> values;
         for (int column : columns)
           values << computed.resultCells[column];

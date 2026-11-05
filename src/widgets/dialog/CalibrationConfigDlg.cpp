@@ -11,7 +11,6 @@
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QDoubleSpinBox>
 #include <QHeaderView>
 #include <QHBoxLayout>
 #include <QInputDialog>
@@ -44,6 +43,7 @@ struct RangeDraft {
   double max = 100.0;
   QString label;
   bool normal = false;
+  int resultCode = 0;
 };
 
 struct ProfileDraft {
@@ -59,7 +59,6 @@ struct BindingDraft {
   BindingPtr original;
   FittingPtr fit;
   int rangeProfile = -1;
-  double factor = 1.0;
 };
 
 // Shared range editor. Exactly one radio button must be checked.
@@ -70,9 +69,9 @@ bool editRanges(QWidget *parent, QVector<RangeDraft> &draft) {
   auto *layout = new QVBoxLayout(&dlg);
   auto *table = new QTableWidget(&dlg);
   table->setObjectName(QStringLiteral("rangeRows"));
-  table->setColumnCount(4);
+  table->setColumnCount(5);
   table->setHorizontalHeaderLabels({tr("最小值"), tr("最大值"),
-                                    tr("标签"), tr("正常范围")});
+                                    tr("标签"), tr("正常范围"), tr("结论类别")});
   table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
   layout->addWidget(table);
   auto *radios = new QButtonGroup(&dlg);
@@ -87,6 +86,17 @@ bool editRanges(QWidget *parent, QVector<RangeDraft> &draft) {
     radios->addButton(radio);
     radio->setChecked(value.normal);
     table->setCellWidget(row, 3, radio);
+    auto *code = new QComboBox(table);
+    code->addItem(tr("正常"), 0);
+    code->addItem(tr("偏低"), 1);
+    code->addItem(tr("偏高"), 2);
+    code->addItem(tr("阴性"), 3);
+    code->addItem(tr("阳性"), 4);
+    code->addItem(tr("临界"), 5);
+    code->addItem(tr("自定义"), 6);
+    const int selected = code->findData(value.resultCode);
+    code->setCurrentIndex(selected >= 0 ? selected : 6);
+    table->setCellWidget(row, 4, code);
   };
   for (const auto &range : draft) append(range);
   if (table->rowCount() == 0) append({0, 100, QString(), true});
@@ -99,7 +109,7 @@ bool editRanges(QWidget *parent, QVector<RangeDraft> &draft) {
   layout->addLayout(actions);
 
   QObject::connect(add, &QPushButton::clicked, &dlg, [&] {
-    if (table->rowCount() < 6) append({0, 100, QString(), false});
+    if (table->rowCount() < 6) append({0, 100, QString(), false, 6});
   });
   QObject::connect(remove, &QPushButton::clicked, &dlg, [&] {
     const int row = table->currentRow();
@@ -135,8 +145,14 @@ bool editRanges(QWidget *parent, QVector<RangeDraft> &draft) {
               std::isfinite(static_cast<float>(max)) && min < max &&
               label.toUtf8().size() <= 10;
       normals += normal ? 1 : 0;
-      next.append({min, max, label, normal});
+      const auto *code = qobject_cast<QComboBox *>(table->cellWidget(row, 4));
+      next.append({min, max, label, normal,
+                   code ? code->currentData().toInt() : 6});
     }
+    for (int i = 0; i < next.size(); ++i)
+      for (int j = i + 1; j < next.size(); ++j)
+        if (next[i].min < next[j].max && next[j].min < next[i].max)
+          valid = false;
     if (valid && normals == 1 && !next.isEmpty()) {
       draft = next;
       return true;
@@ -167,6 +183,11 @@ bool validProfiles(const QVector<ProfileDraft> &profiles) {
         return false;
     }
     if (normalCount != 1) return false;
+    for (int i = 0; i < profile.ranges.size(); ++i)
+      for (int j = i + 1; j < profile.ranges.size(); ++j)
+        if (profile.ranges[i].min < profile.ranges[j].max &&
+            profile.ranges[j].min < profile.ranges[i].max)
+          return false;
   }
   return true;
 }
@@ -189,7 +210,8 @@ bool editConfiguration(const ItemPtr &item,
     for (const auto &range : profile->m_rangePtrVect)
       if (range)
         draft.ranges.append({range->m_minValue, range->m_maxValue,
-                             range->m_label, range->m_isNormal});
+                             range->m_label, range->m_isNormal,
+                             static_cast<int>(range->m_resultCode)});
     ranges.append(draft);
   }
 
@@ -207,7 +229,6 @@ bool editConfiguration(const ItemPtr &item,
           continue;
         draft.original = existing;
         draft.fit = existing->m_fittingPtr;
-        draft.factor = existing->m_dilutionFactor;
         for (int i = 0; i < ranges.size(); ++i)
           if (same(ranges.at(i).original, existing->m_rangeProfilePtr)) {
             draft.rangeProfile = i;
@@ -248,11 +269,10 @@ bool editConfiguration(const ItemPtr &item,
   bindingLayout->addWidget(new QLabel(
       tr("每个组合分别选择拟合曲线与参考范围配置；两者都选择后才算已绑定。"),
       bindingTab));
-  auto *table = new QTableWidget(bindings.size(), 5, bindingTab);
-  table->setObjectName(QStringLiteral("calibrationBindingMatrix"));
+  auto *table = new QTableWidget(bindings.size(), 4, bindingTab);
+  table->setObjectName(QStringLiteral("bindingMatrix"));
   table->setHorizontalHeaderLabels({tr("检测项目"), tr("样本类型"),
-                                     tr("拟合曲线"), tr("参考范围配置"),
-                                     tr("浓度倍率")});
+                                     tr("拟合曲线"), tr("参考范围配置")});
   table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
   table->verticalHeader()->setDefaultSectionSize(36);
   bindingLayout->addWidget(table);
@@ -296,13 +316,6 @@ bool editConfiguration(const ItemPtr &item,
       bindings[i].rangeProfile = range->currentData().toInt();
     });
 
-    auto *factor = new QDoubleSpinBox(table);
-    factor->setDecimals(6);
-    factor->setRange(0.000001, 1000000.0);
-    factor->setValue(draft.factor > 0 ? draft.factor : 1.0);
-    table->setCellWidget(i, 4, factor);
-    QObject::connect(factor, qOverload<double>(&QDoubleSpinBox::valueChanged),
-                     &dlg, [&, i](double value) { bindings[i].factor = value; });
   }
 
   auto refreshRanges = [&] {
@@ -411,8 +424,7 @@ bool editConfiguration(const ItemPtr &item,
       const bool hasRange = binding.rangeProfile >= 0;
       if (hasFit != hasRange ||
           (hasRange && (binding.rangeProfile >= ranges.size() ||
-                        !ranges.at(binding.rangeProfile).active)) ||
-          !std::isfinite(binding.factor) || binding.factor <= 0) {
+                        !ranges.at(binding.rangeProfile).active))) {
         QMessageBox::warning(
             &dlg, tr("绑定配置不完整"),
             tr("每个组合必须同时选择拟合曲线与参考范围，或两者都不选择。"));
@@ -460,6 +472,8 @@ bool editConfiguration(const ItemPtr &item,
       range->m_maxValue = static_cast<float>(draft.ranges.at(i).max);
       range->m_label = draft.ranges.at(i).label;
       range->m_isNormal = draft.ranges.at(i).normal;
+      range->m_sortOrder = static_cast<quint32>(i);
+      range->m_resultCode = static_cast<quint32>(draft.ranges.at(i).resultCode);
     }
     resolved[index] = profile;
   }
@@ -483,7 +497,6 @@ bool editConfiguration(const ItemPtr &item,
     binding->m_sampTypePtr = draft.sample;
     binding->m_fittingPtr = draft.fit;
     binding->m_rangeProfilePtr = resolved.at(draft.rangeProfile);
-    binding->m_dilutionFactor = draft.factor;
   }
   return true;
 }

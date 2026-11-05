@@ -3,10 +3,12 @@
 
 #include <QItemSelection>
 #include <QStandardItemModel>
+#include <QStringList>
 #include <QWidget>
 #include <cstdint>
 
 #include "database/calibfit/fluor/SignalAnalyzer.h"
+#include "database/calibfit/result/ResultEngine.hpp"
 #include "database/po/RawDataPo.h"
 #include "widgets/widget/IPageWidget.h"
 
@@ -57,9 +59,12 @@ private:
   struct ComputedSignalRow {
     SignalAnalysis analysis;
     QVector<FormulaCalculation> formulas;
+    QVector<calibfit::result::Result> concentrations;
+    QStringList conclusions;
     QVector<double> resultCells;
   };
-  ComputedSignalRow computeRawData(const QByteArray &rawData);
+  ComputedSignalRow computeRawData(const QByteArray &rawData,
+                                    int sampleIndex = -1);
 
 private:
   Ui::MeasPageWgt *ui;

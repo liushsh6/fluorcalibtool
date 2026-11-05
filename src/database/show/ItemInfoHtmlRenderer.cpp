@@ -325,15 +325,14 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
       !itPtr->m_sampTypePtrVect.isEmpty()) {
     h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
              .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td colspan=\"5\" bgcolor=\"%1\" style=\"color:%2;\">"
+    h += trrow(QString("<td colspan=\"4\" bgcolor=\"%1\" style=\"color:%2;\">"
                        "<b>%3</b></td>")
                    .arg(opt.sectionBg, opt.sectionTextColor,
                         esc(tr("八、项目 × 样本类型绑定矩阵"))));
     h += "<tr><th>" + esc(tr("检测项目")) + "</th><th>" +
          esc(tr("样本类型")) + "</th><th>" +
          esc(tr("拟合曲线")) + "</th><th>" +
-         esc(tr("参考范围配置")) + "</th><th>" +
-         esc(tr("浓度倍率")) + "</th></tr>\n";
+         esc(tr("参考范围配置")) + "</th></tr>\n";
     const auto samePo = [](const auto &a, const auto &b) {
       return a && b &&
              (a == b || (a->m_id > 0 && b->m_id > 0 && a->m_id == b->m_id));
@@ -353,16 +352,14 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
         const QString sampleName = esc(EnumMappings::toText(sample->m_sampType));
         if (!binding || !binding->m_fittingPtr ||
             !binding->m_rangeProfilePtr) {
-          h += trrow(QString("<td>%1</td><td>%2</td><td colspan=\"3\">%3</td>")
+          h += trrow(QString("<td>%1</td><td>%2</td><td colspan=\"2\">%3</td>")
                          .arg(subName, sampleName, esc(tr("未绑定"))));
           continue;
         }
-        h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td>"
-                           "<td>%4</td><td>%5</td>")
+        h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
                        .arg(subName, sampleName,
                             esc(binding->m_fittingPtr->m_name),
-                            esc(binding->m_rangeProfilePtr->m_name),
-                            num(binding->m_dilutionFactor, 6)));
+                            esc(binding->m_rangeProfilePtr->m_name)));
       }
     }
     h += "</table>\n<br/>\n";

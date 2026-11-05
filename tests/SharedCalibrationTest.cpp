@@ -70,7 +70,6 @@ class SharedCalibrationTest : public QObject {
         binding->m_subItemPtr = sub;
         binding->m_sampTypePtr = sample;
         binding->m_fittingPtr = fit;
-        binding->m_dilutionFactor = sample->m_sampType == SampType::Serum ? 4 : 1;
         binding->m_rangeProfilePtr =
             item->m_rangeProfilePtrVect.at(sample->m_sampType == SampType::Serum ? 1 : 0);
         item->m_bindingPtrVect.append(binding);
@@ -85,7 +84,7 @@ private slots:
     const QString html = ItemInfoHtmlRenderer::buildHtml(item);
     QVERIFY(html.contains(QStringLiteral("Curve A")));
     QVERIFY(html.contains(QStringLiteral("Target1")));
-    QVERIFY(html.contains(QStringLiteral("4.000000")));
+    QVERIFY(!html.contains(QStringLiteral("浓度倍率")));
     QVERIFY(html.contains(QStringLiteral("拟合曲线库")));
     item->m_bindingPtrVect.removeLast();
     const QString incomplete = ItemInfoHtmlRenderer::buildHtml(item);
@@ -105,8 +104,10 @@ private slots:
     QCOMPARE(proto.rangeprofiles_size(), 2);
     QCOMPARE(proto.bindings(0).rangeprofileindex(), 0u);
     QCOMPARE(proto.bindings(1).rangeprofileindex(), 1u);
-    QCOMPARE(proto.bindings(1).dilutionfactor(), 4.0f);
     QCOMPARE(proto.rangeprofiles(0).ranges(0).minvalue(), 1.0f);
+    QCOMPARE(proto.rangeprofiles(0).ranges(0).sortorder(), 0u);
+    QCOMPARE(proto.rangeprofiles(0).ranges(0).resultcode(), 0u);
+    QCOMPARE(proto.item().subitems(2).sortorder(), 2u);
     QCOMPARE(proto.rangeprofiles(1).ranges(0).minvalue(), 4.0f);
     QVERIFY(proto.fittings(0).has_coefficients());
     QByteArray qr, card;
@@ -118,7 +119,6 @@ private slots:
     QVERIFY(codec.fromQrBytes(qr, decoded, curves));
     QCOMPARE(curves.size(), 1);
     QCOMPARE(decoded->m_bindingPtrVect.size(), 10);
-    QCOMPARE(decoded->m_bindingPtrVect[1]->m_dilutionFactor, 4.0);
     QCOMPARE(decoded->m_bindingPtrVect[0]->m_rangeProfilePtr->m_rangePtrVect[0]->m_minValue, 1.0f);
     QCOMPARE(decoded->m_bindingPtrVect[1]->m_rangeProfilePtr->m_rangePtrVect[0]->m_minValue, 4.0f);
     QVERIFY(decoded->m_bindingPtrVect[0]->m_rangeProfilePtr ==
@@ -135,9 +135,6 @@ private slots:
     item_io::QtPackage codec;
     item_io::ProtoMessage proto;
     auto &first = item->m_bindingPtrVect[0];
-    first->m_dilutionFactor = 0;
-    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
-    first->m_dilutionFactor = 1;
     item->m_rangeProfilePtrVect[0]->m_rangePtrVect[0]->m_isNormal = false;
     QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
     item->m_rangeProfilePtrVect[0]->m_rangePtrVect[0]->m_isNormal = true;

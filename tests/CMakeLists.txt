@@ -196,3 +196,25 @@ if(WIN32)
     set_property(TEST SegmentConfigDlgTest PROPERTY ENVIRONMENT_MODIFICATION
         "PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
 endif()
+
+# QxOrm must create the definitive V4 SQLite structure, with no FK/trigger.
+add_executable(SchemaV4Test SchemaV4Test.cpp)
+set_target_properties(SchemaV4Test PROPERTIES AUTOMOC ON)
+target_compile_features(SchemaV4Test PRIVATE cxx_std_17)
+target_link_libraries(SchemaV4Test PRIVATE ${PROJECT_NAME}Core Qt5::Test)
+add_test(NAME SchemaV4Test COMMAND SchemaV4Test)
+
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    set(V4_REFERENCE_DB "${PROJECT_BINARY_DIR}/database_shared_v4_reference.db")
+    add_custom_target(export-firmware-schema
+        COMMAND ${CMAKE_COMMAND} -E rm -f "${V4_REFERENCE_DB}"
+        COMMAND $<TARGET_FILE:SchemaV4Test> --create "${V4_REFERENCE_DB}"
+        COMMAND "${Python3_EXECUTABLE}"
+                "${PROJECT_SOURCE_DIR}/tools/export_schema_v4.py"
+                "${V4_REFERENCE_DB}" "${PROJECT_SOURCE_DIR}/mcu/schema_v4.sql"
+        DEPENDS SchemaV4Test
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}"
+        COMMENT "Export QxOrm V4 SQLite schema for STM32H7"
+        VERBATIM)
+endif()

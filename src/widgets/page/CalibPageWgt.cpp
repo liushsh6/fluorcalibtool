@@ -25,6 +25,7 @@
 
 #include "database/po/FittPointPo.h"
 #include "database/po/BindingPo.h"
+#include "database/store/ItemStore.hpp"
 #include "database/po/RangeProfilePo.h"
 #include "widgets/dialog/CalibrationConfigDlg.hpp"
 #include "widgets/dialog/SegmentConfigDlg.h"
@@ -323,69 +324,17 @@ bool CalibPageWgt::onLeave(EPageModel next) {
 void CalibPageWgt::save() {
   const ItemPtr item = DataSrv::instance().itemPtr();
   if (!item) return;
-
-  qx::QxSession session;
-  FittPointPtrVect delPoints;
-  for (auto it = m_removedPoints.cbegin(); it != m_removedPoints.cend(); ++it) {
-    for (const auto &point : it.value()) {
-      if (point && point->m_id > 0)
-        delPoints.append(point);
-    }
-  }
-  if (!delPoints.isEmpty())
-    session += qx::dao::destroy_by_id(delPoints);
-
-  BindingPtrVect removedBindings;
-  for (const auto &binding : m_deletedBindings)
-    if (binding && binding->m_id > 0) removedBindings.append(binding);
-  if (session.isValid() && !removedBindings.isEmpty())
-    session += qx::dao::destroy_by_id(removedBindings);
-
-  RangePtrVect removedRanges;
-  for (const auto &range : m_deletedRanges)
-    if (range && range->m_id > 0) removedRanges.append(range);
-  if (session.isValid() && !removedRanges.isEmpty())
-    session += qx::dao::destroy_by_id(removedRanges);
-
-  RangeProfilePtrVect removedProfiles;
-  for (const auto &profile : m_deletedRangeProfiles)
-    if (profile && profile->m_id > 0) removedProfiles.append(profile);
-  if (session.isValid() && !removedProfiles.isEmpty())
-    session += qx::dao::destroy_by_id(removedProfiles);
-
-  FittingPtrVect deleted;
-  for (const auto &fit : m_deletedFittings)
-    if (fit && fit->m_id > 0)
-      deleted.append(fit);
-  if (session.isValid() && !deleted.isEmpty())
-    session += qx::dao::destroy_by_id(deleted);
-
-  for (const auto &fit : item->m_fittingPtrVect) {
-    if (!fit) continue;
-    fit->m_itemPtr = item;
-    bindPointsToFitting(fit);
-  }
-  for (const auto &profile : item->m_rangeProfilePtrVect) {
-    if (!profile) continue;
-    profile->m_itemPtr = item;
-    for (const auto &range : profile->m_rangePtrVect)
-      if (range) range->m_rangeProfilePtr = profile;
-  }
-
-  // Persist the complete graph, including newly created profile ids and points.
-  if (session.isValid()) {
-    session += qx::dao::save_with_relation_recursive(
-        item, qx::dao::save_mode::e_check_insert_or_update, session.database());
-  }
-  if (!session.isValid() || !session.commit()) {
-    const QString reason = session.lastError().text();
-    session.rollback();
-    LOG_WARN << "Calibration transaction failed:" << reason;
+  for (const auto &fit : item->m_fittingPtrVect)
+    if (fit) bindPointsToFitting(fit);
+  QString error;
+  if (!ItemStore::saveCalibration(item, m_removedPoints, m_deletedFittings,
+                                  m_deletedRanges, m_deletedRangeProfiles,
+                                  m_deletedBindings, &error)) {
+    LOG_WARN << "Calibration transaction failed";
     QMessageBox::warning(this, tr("保存失败"),
-                         tr("拟合曲线与参考范围保存失败：%1").arg(reason));
+                         tr("拟合曲线与参考范围保存失败：%1").arg(error));
     return;
   }
-
   m_removedPoints.clear();
   m_deletedFittings.clear();
   m_deletedRangeProfiles.clear();

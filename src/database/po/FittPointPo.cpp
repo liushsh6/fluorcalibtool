@@ -16,6 +16,7 @@ void register_class(QxClass<FittPointPo> &t) {
   // t.data(&FittPoint::m_sampIndex, "samp_index");
   t.data(&FittPointPo::m_solubility, "solubility");
   t.data(&FittPointPo::m_reactivity, "reactivity");
+  t.data(&FittPointPo::m_sortOrder, "sort_order");
 
   t.relationManyToOne(&FittPointPo::m_fittingPtr, "fitting_id");
 }

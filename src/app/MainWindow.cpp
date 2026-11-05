@@ -35,6 +35,7 @@
 // PO
 #include "database/po/FittPointPo.h"
 #include "database/po/BindingPo.h"
+#include "database/store/DatabaseInitializer.hpp"
 #include "database/po/FittingPo.h"
 #include "database/po/ItemPo.h"
 #include "database/po/PeakPo.h"
@@ -169,59 +170,12 @@ void MainWindow::createSet() {
 }
 
 void MainWindow::createDb() {
-  qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");
-  qx::QxSqlDatabase::getSingleton()->setDatabaseName(
-      app::prepareDataFile("database_shared_v3.db"));
-
-  qx::dao::create_table<ItemPo>();
-  qx::dao::create_table<SubItemPo>();
-  qx::dao::create_table<SampTypePo>();
-  qx::dao::create_table<PeakPo>();
-  qx::dao::create_table<RangeProfilePo>();
-  qx::dao::create_table<RangePo>();
-  qx::dao::create_table<FittingPo>();
-  qx::dao::create_table<RawDataPo>();
-  qx::dao::create_table<FittPointPo>();
-  qx::dao::create_table<BindingPo>();
-
-  QSqlDatabase db = qx::QxSqlDatabase::getSingleton()->getDatabase();
-  QSqlQuery query(db);
-  // V3 uses profile-owned ranges and binding references (no per-combination copies).
-  const QStringList triggers = {
-    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_item_delete AFTER DELETE ON t_item BEGIN "
-                   "DELETE FROM t_sub_item WHERE item_id=OLD.id; "
-                   "DELETE FROM t_samp_type WHERE item_id=OLD.id; "
-                   "DELETE FROM d_peak WHERE item_id=OLD.id; "
-                   "DELETE FROM d_calibration_binding WHERE item_id=OLD.id; "
-                   "DELETE FROM d_fitting WHERE item_id=OLD.id; "
-                   "DELETE FROM d_range_profile WHERE item_id=OLD.id; END;"),
-    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_sub_item_delete AFTER DELETE ON t_sub_item BEGIN "
-                   "DELETE FROM d_calibration_binding WHERE sub_item_id=OLD.id; END;"),
-    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_samp_type_delete AFTER DELETE ON t_samp_type BEGIN "
-                   "DELETE FROM d_calibration_binding WHERE samp_type_id=OLD.id; END;"),
-    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_binding_profile_delete AFTER DELETE ON d_range_profile BEGIN "
-                   "DELETE FROM d_calibration_binding WHERE range_profile_id=OLD.id; "
-                   "DELETE FROM t_range WHERE range_profile_id=OLD.id; END;"),
-    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_fitting_delete AFTER DELETE ON d_fitting BEGIN "
-                   "DELETE FROM d_calibration_binding WHERE fitting_id=OLD.id; "
-                   "DELETE FROM d_fitt_point WHERE fitting_id=OLD.id; END;")
-  };
-  for (const auto &statement : triggers)
-    if (!query.exec(statement))
-      qCritical() << "create database trigger failed:" << query.lastError().text();
-  // Unique indexes enforce per-reagent names and one binding per matrix cell.
-  const QStringList indexes = {
-    QStringLiteral("CREATE UNIQUE INDEX IF NOT EXISTS "
-                   "ux_range_profile_item_name ON "
-                   "d_range_profile(item_id, name)"),
-    QStringLiteral("CREATE UNIQUE INDEX IF NOT EXISTS "
-                   "ux_binding_item_cell ON "
-                   "d_calibration_binding(item_id, sub_item_id, samp_type_id)")
-  };
-  for (const auto &statement : indexes)
-    if (!query.exec(statement))
-      qCritical() << "create database index failed:" << query.lastError().text();
-
+  QString error;
+  const QString path = app::prepareDataFile("database_shared_v4.db");
+  if (!DatabaseInitializer::createTables(path, &error)) {
+    qCritical() << "Initialize V4 database failed:" << error;
+    qFatal("Cannot initialize V4 database");
+  }
 }
 
 void MainWindow::createPages() {

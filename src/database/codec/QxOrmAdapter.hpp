@@ -18,6 +18,7 @@
 #include "../po/FittingPo.h"
 #include "../po/ItemPo.h"
 #include "../po/NormalRange.h"
+#include "../store/ItemValidator.hpp"
 #include "../po/PeakPo.h"
 #include "../po/RangePo.h"
 #include "../po/RangeProfilePo.h"
@@ -82,6 +83,8 @@ private:
       range_msg->set_maxvalue(static_cast<float>(rangePtr->m_maxValue));
       range_msg->set_label(toStdString(rangePtr->m_label));
       range_msg->set_isnormal(rangePtr->m_isNormal);
+      range_msg->set_sortorder(static_cast<uint32_t>(sub_msg->ranges_size() - 1));
+      range_msg->set_resultcode(rangePtr->m_resultCode);
     }
   }
   static void fillSubItems(const ItemPtr &item, fluor::Item *item_msg) {
@@ -93,6 +96,7 @@ private:
       sub_msg->set_unit(toStdString(subPtr->m_unit));
       sub_msg->set_decimal(subPtr->m_decimal);
       sub_msg->set_flags(subPtr->m_flags);
+      sub_msg->set_sortorder(static_cast<uint32_t>(item_msg->subitems_size() - 1));
 
       sub_msg->set_p1(static_cast<int32_t>(subPtr->m_p1));
       sub_msg->set_p2(static_cast<int32_t>(subPtr->m_p2));
@@ -220,6 +224,8 @@ private:
         range->m_maxValue = src.maxvalue();
         range->m_label = toQString(src.label());
         range->m_isNormal = src.isnormal();
+        range->m_sortOrder = src.sortorder();
+        range->m_resultCode = src.resultcode();
         range->m_rangeProfilePtr = profile;
         profile->m_rangePtrVect.append(range);
       }
@@ -248,8 +254,6 @@ private:
       binding->m_sampTypePtr = item->m_sampTypePtrVect.at(sampleIdx);
       binding->m_fittingPtr = fits.at(fitIdx);
       binding->m_rangeProfilePtr = item->m_rangeProfilePtrVect.at(rangeIdx);
-      binding->m_dilutionFactor = entry.dilutionfactor() == 0.0f
-          ? 1.0 : entry.dilutionfactor();
       item->m_bindingPtrVect.append(binding);
     }
     return true;
@@ -263,6 +267,7 @@ private:
     sub->m_unit = toQString(sub_msg.unit());
     sub->m_decimal = static_cast<quint32>(sub_msg.decimal());
     sub->m_flags = static_cast<quint32>(sub_msg.flags());
+    sub->m_sortOrder = static_cast<quint32>(sub_msg.sortorder());
     sub->m_p1 = static_cast<PeakType>(sub_msg.p1());
     sub->m_p2 = static_cast<PeakType>(sub_msg.p2());
     sub->m_p3 = static_cast<PeakType>(sub_msg.p3());
@@ -371,8 +376,6 @@ private:
           sampTypeIndex(item, binding->m_sampTypePtr)));
       payload->set_fittingindex(static_cast<uint32_t>(fitIndex));
       payload->set_rangeprofileindex(static_cast<uint32_t>(rangeIndex));
-      if (binding->m_dilutionFactor != 1.0)
-        payload->set_dilutionfactor(static_cast<float>(binding->m_dilutionFactor));
     }
     return true;
   }
@@ -410,6 +413,8 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
   };
   if (!item || item->m_subItemPtrVect.isEmpty() || item->m_sampTypePtrVect.isEmpty())
     return msg("缺少检测项目或样本类型。");
+  const auto integrity = ItemValidator::check(item);
+  if (!integrity.isEmpty()) return integrity;
   if (item->m_subItemPtrVect.size() > 5 || item->m_sampTypePtrVect.size() > 6)
     return msg("项目或样本类型超过协议上限。");
   if (item->m_bindingPtrVect.size() > 30 || profiles.size() > 30 ||
@@ -453,11 +458,6 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
     const int key = sub * item->m_sampTypePtrVect.size() + sample;
     if (seen.contains(key)) return msg("同一项目和样本类型存在重复绑定。");
     seen.insert(key);
-    if (!std::isfinite(binding->m_dilutionFactor) ||
-        binding->m_dilutionFactor <= 0.0 ||
-        !std::isfinite(static_cast<float>(binding->m_dilutionFactor)) ||
-        static_cast<float>(binding->m_dilutionFactor) <= 0.0f)
-      return msg("浓度倍率必须是有效正数。");
     if (!profiles.at(fit)->toCalibModel())
       return msg("有组合引用尚未成功拟合的曲线。");
   }

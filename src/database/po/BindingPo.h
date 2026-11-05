@@ -10,7 +10,6 @@
 class APP_DLL_EXPORT BindingPo : public APo {
   QX_PERSISTABLE_HPP(BindingPo)
 public:
-  double m_dilutionFactor = 1.0;
   ItemPtr m_itemPtr;
   SubItemPtr m_subItemPtr;
   SampTypePtr m_sampTypePtr;

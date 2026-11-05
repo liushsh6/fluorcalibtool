@@ -10,17 +10,17 @@ message RangeProfile {
 
 // V3: one row per sub-item x sample-type combination.
 // All indices are 0-based and reference arrays in ItemPackage.
-message CalibrationBinding {
+message Binding {
   uint32 subItemIndex = 1;
   uint32 sampTypeIndex = 2;
   uint32 fittingIndex = 3;
-  float dilutionFactor = 4;
+  reserved 4; // V3 dilutionFactor (removed)
   uint32 rangeProfileIndex = 5;
 }
 
 message ItemPackage {
   Item item = 1;
   repeated Fitting fittings = 2;
-  repeated CalibrationBinding bindings = 3;
+  repeated Binding bindings = 3;
   repeated RangeProfile rangeProfiles = 4;
 }

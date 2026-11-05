@@ -13,7 +13,7 @@ namespace pkg {
 // 统一帧格式
 // [ 1B HEAD | varint(rawSize) | compressed_payload ]
 // HEAD: VER(3b)|L(1b)|CMP(2b)|ENC(2b)
-//   VER: 版本，默认 2 （0~7）
+//   VER: 版本，默认 4 （0~7）
 //   L  : 是否带 rawSize，这里固定 1
 //   CMP: 压缩算法（0 = deflate/zlib/miniz）
 //   ENC: 外层编码（0 = 无；1 = base45）
@@ -43,7 +43,7 @@ public:
   };
 
   struct Header {
-    uint8_t ver = 3;     // 0..7
+    uint8_t ver = 4;     // 0..7
     bool withLen = true; // 固定 true
     uint8_t cmp = 0;     // 0..3，当前仅 0 = deflate/zlib/miniz
     uint8_t enc = 0;     // 0=无；1=base45
@@ -199,7 +199,7 @@ public:
 private:
   IBackend &m_backend;
   Err m_last = Err::Ok;
-  uint8_t m_ver = 3;
+  uint8_t m_ver = 4;
 
   // ---- 辅助：LEB128 varint32 ----
   static bool writeVarint32(uint32_t v, Buffer &out) {

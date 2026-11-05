@@ -14,7 +14,9 @@ message Range {
     float minValue    = 1;    /** 最小值 **/
     float maxValue    = 2;    /** 最大值 **/
     string label      = 3;    /** 标签 **/
-    bool isNormal     = 4;    /** 正常范围（每个子项目只能有一个） **/
+    bool isNormal     = 4;    /** 该范围配置的正常区间 **/
+    uint32 sortOrder   = 5;
+    uint32 resultCode  = 6;
 }
 
 // ====== 子项目 ======
@@ -23,6 +25,7 @@ message SubItem {
     string unit         = 2;    /** 单位 **/
     uint32 decimal        = 3;    /** 小数位数 **/
     uint32 flags          = 8;    /** bit0：检测类型（0 定性，1 定量） **/
+    uint32 sortOrder      = 9;
 
     uint32 p1             = 4;    /** P1映射关系 **/
     uint32 p2             = 5;    /** P2映射关系 **/

@@ -8,6 +8,7 @@
 
 #include "database/po/FittingPo.h"
 #include "database/po/BindingPo.h"
+#include "database/store/ItemStore.hpp"
 #include "database/po/ItemPo.h"
 #include "database/po/SampTypePo.h"
 #include "database/show/PoEnumMappings.h"
@@ -514,55 +515,20 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
 }
 
 bool ItemPageWgt::doSave() {
-  PeakPtrVect delPeakVect;
-  for (auto peak : m_delPeakVect) {
-    if (peak->m_id != -1)
-      delPeakVect.append(peak);
-  }
-
-  for (auto subItem : m_delSubItemVect) {
-    if (subItem->m_id != -1)
-      delSubItemVect.append(subItem);
-  }
-
-  for (auto sampType : m_delSampTypeVect) {
-    if (sampType->m_id != -1)
-      delSampTypeVect.append(sampType);
-  }
-
-  ItemPtr ptr = DataSrv::instance().itemPtr();
+  ItemPtr item = DataSrv::instance().itemPtr();
   pruneBindings();
-  qx::QxSession session;
-  if (!m_delBindingVect.isEmpty()) {
-    BindingPtrVect deleted;
-    for (const auto &binding : m_delBindingVect)
-      if (binding && binding->m_id > 0) deleted.append(binding);
-    if (!deleted.isEmpty()) session += qx::dao::destroy_by_id(deleted);
-  }
-  if (!delPeakVect.isEmpty())
-    session += qx::dao::destroy_by_id(delPeakVect);
-  if (!delSubItemVect.isEmpty())
-    session += qx::dao::destroy_by_id(delSubItemVect);
-  if (!delSampTypeVect.isEmpty())
-    session += qx::dao::destroy_by_id(delSampTypeVect);
-
-  if (session.isValid())
-    session += qx::dao::save_with_relation_recursive(
-        ptr, qx::dao::save_mode::e_check_insert_or_update, session.database());
-  if (!session.isValid() || !session.commit()) {
-    const QString reason = session.lastError().text();
-    session.rollback();
-    LOG_WARN << "Item save failed:" << reason;
+  QString error;
+  if (!ItemStore::saveProject(item, m_delPeakVect, m_delSubItemVect,
+                              m_delSampTypeVect, m_delBindingVect, &error)) {
+    LOG_WARN << "Item save failed";
     QMessageBox::warning(this, tr("保存失败"),
-                         tr("项目及拟合绑定保存失败：%1").arg(reason));
+                         tr("项目及拟合绑定保存失败：%1").arg(error));
     return false;
   }
-
   m_delPeakVect.clear();
   m_delSubItemVect.clear();
   m_delSampTypeVect.clear();
   m_delBindingVect.clear();
-
   IPageWidget::save();
   return true;
 }

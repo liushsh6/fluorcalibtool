@@ -1,0 +1,110 @@
+#pragma once
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+
+// Portable, allocation-free result calculation used by Qt and STM32H7.
+// The fitting model is provided by the existing shared CalibEngine adapters.
+namespace calibfit { namespace result {
+enum class Status : std::uint8_t {
+  Valid = 0,
+  BelowMeasuringRange,
+  AboveMeasuringRange,
+  InvalidResponse,
+  InvalidCurve,
+  InverseFailed,
+  NotClassified
+};
+
+struct Range {
+  double minValue;
+  double maxValue;
+  std::int32_t interpretationCode;
+};
+
+struct Result {
+  double response = std::numeric_limits<double>::quiet_NaN();
+  double concentration = std::numeric_limits<double>::quiet_NaN();
+  Status status = Status::InvalidResponse;
+  std::int32_t interpretationCode = -1;
+  int matchedRange = -1;
+};
+
+// Boundaries refer to *concentration* even on decreasing response curves.
+// Outside the calibrated domain, expose an explicit status instead of
+// presenting the endpoint as a valid concentration.
+template<class Model>
+Result evaluate(const Model &model, double response,
+                double lineMin, double lineMax,
+                const Range *ranges, std::size_t count) {
+  Result out;
+  out.response = response;
+  if (!std::isfinite(response)) return out;
+  if (!std::isfinite(lineMin) || !std::isfinite(lineMax) ||
+      !(lineMin < lineMax)) {
+    out.status = Status::InvalidCurve;
+    return out;
+  }
+  const double yLow = model.forward(lineMin);
+  const double yHigh = model.forward(lineMax);
+  if (!std::isfinite(yLow) || !std::isfinite(yHigh) || yLow == yHigh) {
+    out.status = Status::InvalidCurve;
+    return out;
+  }
+  const bool increasing = yHigh > yLow;
+  if ((increasing && response < yLow) ||
+      (!increasing && response > yLow)) {
+    out.concentration = lineMin;
+    out.status = Status::BelowMeasuringRange;
+    return out;
+  }
+  if ((increasing && response > yHigh) ||
+      (!increasing && response < yHigh)) {
+    out.concentration = lineMax;
+    out.status = Status::AboveMeasuringRange;
+    return out;
+  }
+  out.concentration = model.inverse(response);
+  if (!std::isfinite(out.concentration)) {
+    out.status = Status::InverseFailed;
+    return out;
+  }
+  if (out.concentration < lineMin || out.concentration > lineMax) {
+    out.status = Status::InverseFailed;
+    return out;
+  }
+  if (!ranges || count == 0) {
+    out.status = Status::NotClassified;
+    return out;
+  }
+  // Adjacent ranges are [min,max), with the global highest max inclusive.
+  double highest = -std::numeric_limits<double>::infinity();
+  for (std::size_t i = 0; i < count; ++i) {
+    if (!std::isfinite(ranges[i].minValue) ||
+        !std::isfinite(ranges[i].maxValue) ||
+        !(ranges[i].minValue < ranges[i].maxValue)) {
+      out.status = Status::InvalidCurve;
+      return out;
+    }
+    if (ranges[i].maxValue > highest) highest = ranges[i].maxValue;
+  }
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto &r = ranges[i];
+    if (out.concentration >= r.minValue &&
+        (out.concentration < r.maxValue ||
+         (out.concentration == r.maxValue && r.maxValue == highest))) {
+      if (out.matchedRange >= 0) {
+        out.status = Status::InvalidCurve;
+        out.matchedRange = -1;
+        return out;
+      }
+      out.matchedRange = static_cast<int>(i);
+      out.interpretationCode = r.interpretationCode;
+    }
+  }
+  out.status = out.matchedRange >= 0 ? Status::Valid : Status::NotClassified;
+  return out;
+}
+
+}} // namespace calibfit::result

@@ -19,6 +19,8 @@ void register_class(QxClass<RangePo> &t) {
   t.data(&RangePo::m_minValue, "min_value");
   t.data(&RangePo::m_label, "label");
   t.data(&RangePo::m_isNormal, "is_normal");
+  t.data(&RangePo::m_sortOrder, "sort_order");
+  t.data(&RangePo::m_resultCode, "result_code");
 
   t.relationManyToOne(&RangePo::m_rangeProfilePtr, "range_profile_id");
 }

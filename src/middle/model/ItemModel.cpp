@@ -3,6 +3,7 @@
 #include "database/po/FittingPo.h"
 #include "database/po/PeakPo.h"
 #include "database/po/PoCleanup.h"
+#include "database/store/ItemStore.hpp"
 #include "database/po/RangePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
@@ -106,7 +107,8 @@ bool ItemModel::setData(const QModelIndex &index, const QVariant &v, int role) {
 
   if (changed) {
     emit dataChanged(index, index, {role}); // 通知视图
-    qx::dao::save_with_relation_recursive(po); // 即时持久化（可按需关闭）
+    QString error;
+    if (!ItemStore::save(po, &error)) LOG_WARN << "Item inline save failed";
   }
   return changed;
 }
@@ -121,15 +123,10 @@ bool ItemModel::pushBack(const ItemPtr &item, QVector<FittingPtr> fittings,
   for (const auto &fit : fittings)
     if (fit) fit->m_itemPtr = item;
 
-  qx::QxSession session;
-  session += qx::dao::save_with_relation_recursive(
-      item, qx::dao::save_mode::e_check_insert_or_update, session.database());
-  if (!session.isValid() || !session.commit()) {
-    const QString message = session.lastError().text();
-    if (errorMessage)
-      *errorMessage = message.isEmpty() ? tr("无法提交数据库事务") : message;
-    session.rollback();
-    LOG_DEBUG << message;
+  QString reason;
+  if (!ItemStore::save(item, &reason)) {
+    if (errorMessage) *errorMessage = reason;
+    LOG_WARN << "Item insert failed";
     return false;
   }
 
@@ -145,12 +142,14 @@ void ItemModel::removeRowPersistent(int row) {
   if (row < 0 || row >= rowCount())
     return;
 
-  qx::QxSession session;
-
   const int idxStorage = realIndex(row);
   ItemPtr poPtr = m_model.at(idxStorage);
 
-  session += qx::dao::destroy_by_id(poPtr);
+  QString removeError;
+  if (!ItemStore::removeItem(poPtr->m_id, &removeError)) {
+    LOG_WARN << "Item remove failed";
+    return;
+  }
   PoCleanup::detachAndFree(poPtr);
 
   beginRemoveRows(QModelIndex(), row, row);
@@ -160,6 +159,7 @@ void ItemModel::removeRowPersistent(int row) {
   if (m_totalRows > 0)
     --m_totalRows;
 
+  qx::QxSession session;
   const int want = m_pageSize - m_model.size();
   if (want > 0) {
     const int pageStart = m_currentPage * m_pageSize; // ← 0 基

@@ -64,13 +64,25 @@ void attachProfilesAndBindings(const ItemPtr &item,
     const auto &fit = item->m_fittingPtrVect.at(i);
     if (!fit) continue;
     fit->m_itemPtr = item;
+    std::stable_sort(fit->m_fittingPointVect.begin(), fit->m_fittingPointVect.end(),
+        [](const FittPointPtr &a, const FittPointPtr &b) {
+          return a && b ? a->m_sortOrder < b->m_sortOrder : bool(a);
+        });
     for (const auto &point : fit->m_fittingPointVect)
       if (point) point->m_fittingPtr = fit;
     cache.insert(QString::number(i), fit);
   }
+  std::stable_sort(item->m_subItemPtrVect.begin(), item->m_subItemPtrVect.end(),
+      [](const SubItemPtr &a, const SubItemPtr &b) {
+        return a && b ? a->m_sortOrder < b->m_sortOrder : bool(a);
+      });
   for (const auto &profile : item->m_rangeProfilePtrVect) {
     if (!profile) continue;
     profile->m_itemPtr = item;
+    std::stable_sort(profile->m_rangePtrVect.begin(), profile->m_rangePtrVect.end(),
+        [](const RangePtr &a, const RangePtr &b) {
+          return a && b ? a->m_sortOrder < b->m_sortOrder : bool(a);
+        });
     for (const auto &range : profile->m_rangePtrVect)
       if (range) range->m_rangeProfilePtr = profile;
   }

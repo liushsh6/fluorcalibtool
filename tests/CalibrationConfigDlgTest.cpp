@@ -61,15 +61,13 @@ private slots:
     QTimer::singleShot(0, [&] {
       auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
       if (!dialog) return;
-      auto *table = dialog->findChild<QTableWidget *>("calibrationBindingMatrix");
+      auto *table = dialog->findChild<QTableWidget *>("bindingMatrix");
       if (!table || table->rowCount() != 1) { dialog->reject(); return; }
       auto *fit = qobject_cast<QComboBox *>(table->cellWidget(0, 2));
       auto *range = qobject_cast<QComboBox *>(table->cellWidget(0, 3));
-      auto *factor = qobject_cast<QDoubleSpinBox *>(table->cellWidget(0, 4));
-      if (!fit || !range || !factor) { dialog->reject(); return; }
+      if (!fit || !range) { dialog->reject(); return; }
       fit->setCurrentIndex(1);
       range->setCurrentIndex(1);
-      factor->setValue(3.0);
       performed = true;
       auto *buttons = dialog->findChild<QDialogButtonBox *>();
       if (buttons) buttons->button(QDialogButtonBox::Save)->click();
@@ -84,7 +82,6 @@ private slots:
             item->m_fittingPtrVect.first());
     QVERIFY(item->m_bindingPtrVect.first()->m_rangeProfilePtr ==
             item->m_rangeProfilePtrVect.first());
-    QCOMPARE(item->m_bindingPtrVect.first()->m_dilutionFactor, 3.0);
     QVERIFY(deletedBindings.isEmpty() && deletedProfiles.isEmpty() &&
             deletedRanges.isEmpty());
   }

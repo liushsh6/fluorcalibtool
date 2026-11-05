@@ -10,8 +10,7 @@ QX_PERSISTABLE_CPP(BindingPo)
 
 namespace qx {
 template <> void register_class(QxClass<BindingPo> &t) {
-  t.setName("d_calibration_binding");
-  t.data(&BindingPo::m_dilutionFactor, "dilution_factor");
+  t.setName("d_binding");
   t.relationManyToOne(&BindingPo::m_itemPtr, "item_id");
   t.relationManyToOne(&BindingPo::m_subItemPtr, "sub_item_id");
   t.relationManyToOne(&BindingPo::m_sampTypePtr, "samp_type_id");

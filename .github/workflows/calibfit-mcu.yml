@@ -30,3 +30,8 @@ jobs:
         run: git clone --depth 1 --branch nanopb-0.4.9.1 https://github.com/nanopb/nanopb.git "$RUNNER_TEMP/nanopb"
       - name: Run firmware checks
         run: tools/verify-calibfit.sh --nanopb "$RUNNER_TEMP/nanopb"
+      - name: Portable V4 result evaluator
+        run: |
+          g++ -std=c++11 -Wall -Wextra -pedantic -fno-exceptions -fno-rtti \
+              -Isrc tests/portable/ResultEngineTest.cpp -o "$RUNNER_TEMP/result-engine-test"
+          "$RUNNER_TEMP/result-engine-test"
