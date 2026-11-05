@@ -23,7 +23,8 @@ struct ItemPo {
 struct SubItemPo {
   std::int64_t id = 0, item_id = 0;
   char name[11] = {}, unit[11] = {};
-  std::uint32_t decimal = 2, flags = 0, sort_order = 0;
+  std::uint32_t decimal = 2, sort_order = 0;
+  bool hide_concentration = false;
   std::uint32_t p1 = 0, p2 = 0, p3 = 0, formula_type = 0;
 };
 struct SampTypePo {

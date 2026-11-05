@@ -6,7 +6,6 @@ namespace app {
 
 QString dataDirectory();
 QString prepareDataFile(const QString &fileName,
-                        const QString &targetDirectory = {},
-                        const QString &legacyDirectory = {});
+                        const QString &targetDirectory = {});
 
 }  // namespace app

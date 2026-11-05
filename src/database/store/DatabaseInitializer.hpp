@@ -37,7 +37,7 @@ public:
     QSqlQuery query(db);
     if (existing) {
       if (!query.exec("PRAGMA user_version") || !query.next() ||
-          query.value(0).toInt() != 4)
+          query.value(0).toInt() != 2)
         return fail(QStringLiteral("Unsupported database version"));
     } else {
 #define CREATE_V2_TABLE(T)                                                     \
@@ -57,7 +57,7 @@ public:
       CREATE_V2_TABLE(BindingPo);
       CREATE_V2_TABLE(RawDataPo);
 #undef CREATE_V2_TABLE
-      if (!query.exec("PRAGMA user_version = 4"))
+      if (!query.exec("PRAGMA user_version = 2"))
         return fail(query.lastError().text());
     }
     // No database foreign keys, triggers or business uniqueness constraints.
@@ -86,11 +86,6 @@ public:
         return fail(QStringLiteral("Unexpected foreign key in ") +
                     QString::fromLatin1(table));
     }
-    if (!query.exec("SELECT name FROM sqlite_master WHERE "
-                    "name IN ('d_calibration_binding','trg_item_delete')"))
-      return fail(query.lastError().text());
-    if (query.next())
-      return fail(QStringLiteral("Obsolete V3 database object"));
     if (reason)
       reason->clear();
     return true;

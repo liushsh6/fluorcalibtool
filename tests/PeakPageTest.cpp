@@ -19,6 +19,7 @@
 #include <QLabel>
 #include <QtEndian>
 #include "database/codec/Package.hpp"
+#include "database/show/ItemInfoHtmlRenderer.h"
 #include "database/po/RangePo.h"
 #include "database/po/RangeProfilePo.h"
 #include "database/po/SampTypePo.h"
@@ -185,7 +186,7 @@ private slots:
     qputenv("XDG_CONFIG_HOME", m_directory->path().toUtf8());
     QCoreApplication::setOrganizationName("FluorPeakTests");
     QCoreApplication::setApplicationName("PeakPageTest");
-    // Avoid legacy file migration from the user's working directory.
+    // Keep test fixtures and exports inside the temporary directory.
     QVERIFY(QDir::setCurrent(m_directory->path()));
     cfg::App::instance().setFileName(m_directory->path() + "/config.ini");
     cfg::App::instance().createSettings<SysCfg>("System");
@@ -386,6 +387,101 @@ private slots:
     SubItemPo item;
     QCOMPARE(int(item.m_p1), 0); QCOMPARE(int(item.m_p2), 1); QCOMPARE(int(item.m_p3), 2);
     QCOMPARE(item.m_formulaType, FormulaType::P1OverP2);
+  }
+  void concentrationVisibilityPersistsAndReloads() {
+    auto item = fixture(2); QVERIFY(item);
+    auto sub = item->m_subItemPtrVect.first();
+    SubItemWgt widget;
+    QSignalSpy changes(&widget, &SubItemWgt::valueChange);
+    widget.setSubItemPtr(sub);
+    auto *visibility = widget.findChild<QComboBox *>("cbbConcentrationVisibility");
+    QVERIFY(visibility);
+    QCOMPARE(visibility->itemText(0), QStringLiteral("显示"));
+    QCOMPARE(visibility->itemText(1), QStringLiteral("隐藏"));
+    QCOMPARE(visibility->currentIndex(), 0);
+    QCOMPARE(changes.count(), 0);
+
+    for (int index : {1, 0}) {
+      changes.clear();
+      visibility->setCurrentIndex(index);
+      QCOMPARE(changes.count(), 1);
+      QVERIFY(!qx::dao::update(sub).isValid());
+      QSqlQuery query(qx::QxSqlDatabase::getSingleton()->getDatabase());
+      query.prepare("SELECT hide_concentration, name FROM t_sub_item WHERE id = ?");
+      query.addBindValue(static_cast<qlonglong>(sub->m_id));
+      QVERIFY(query.exec()); QVERIFY(query.next());
+      QCOMPARE(query.value(0).toInt(), index);
+      QCOMPARE(query.value(1).toString(), sub->m_name);
+
+      auto saved = QSharedPointer<SubItemPo>::create();
+      saved->m_id = sub->m_id;
+      QVERIFY(!qx::dao::fetch_by_id(saved).isValid());
+      SubItemWgt reloaded;
+      QSignalSpy loadedChanges(&reloaded, &SubItemWgt::valueChange);
+      reloaded.setSubItemPtr(saved);
+      auto *savedVisibility = reloaded.findChild<QComboBox *>("cbbConcentrationVisibility");
+      QVERIFY(savedVisibility);
+      QCOMPARE(savedVisibility->currentIndex(), index);
+      QCOMPARE(loadedChanges.count(), 0);
+    }
+  }
+  void detailsDescribeConcentrationVisibility() {
+    auto item = fixture(2); QVERIFY(item);
+    SubItemWgt widget;
+    widget.setSubItemPtr(item->m_subItemPtrVect.first());
+    auto *visibility = widget.findChild<QComboBox *>("cbbConcentrationVisibility");
+    QVERIFY(visibility);
+    for (int index : {0, 1}) {
+      visibility->setCurrentIndex(index);
+      const auto html = ItemInfoHtmlRenderer::buildHtml(item);
+      QVERIFY(html.contains(QStringLiteral("溶度数值")));
+      QVERIFY(html.contains(index == 0 ? QStringLiteral("显示") : QStringLiteral("隐藏")));
+      QVERIFY(!html.contains(QStringLiteral("检测类型")));
+      QVERIFY(!html.contains(QStringLiteral("定性")));
+      QVERIFY(!html.contains(QStringLiteral("定量")));
+    }
+  }
+  void concentrationVisibilityProtocolMapping_data() {
+    QTest::addColumn<bool>("hidden");
+    QTest::newRow("shows") << false;
+    QTest::newRow("hides") << true;
+  }
+  void concentrationVisibilityProtocolMapping() {
+    QFETCH(bool, hidden);
+    fluor::ItemPackage source;
+    auto *sub = source.mutable_item()->add_subitems();
+    sub->set_hideconcentration(hidden);
+    sub->set_name("Target"); sub->set_unit("ng/mL"); sub->set_decimal(3);
+    source.mutable_item()->add_samptypes(0);
+    auto *fit = source.add_fittings();
+    fit->set_method(static_cast<int>(calibfit::FittingAlgo::Linear));
+    fit->set_linemax(100);
+    fit->mutable_coefficients()->add_scalars(1);
+    fit->mutable_coefficients()->add_scalars(0);
+    auto *range = source.add_rangeprofiles()->add_ranges();
+    range->set_minvalue(0); range->set_maxvalue(100); range->set_isnormal(true);
+    source.add_bindings(); // All four indices refer to the first entry.
+
+    item_io::QtPackage codec;
+    ItemPtr item;
+    QVector<FittingPtr> curves;
+    QVERIFY(codec.fromProto(source, item, curves));
+    QCOMPARE(item->m_subItemPtrVect.first()->m_hideConcentration, hidden);
+    fluor::ItemPackage normalized;
+    QVERIFY(codec.toProto(item, curves, normalized));
+    QCOMPARE(normalized.item().subitems(0).hideconcentration(), hidden);
+    QCOMPARE(normalized.item().subitems(0).name(), std::string("Target"));
+    QCOMPARE(normalized.item().subitems(0).decimal(), 3u);
+
+    QByteArray qr, card;
+    QVERIFY(codec.toQrBytes(item, curves, qr));
+    QVERIFY(codec.toCardBytes(item, curves, card));
+    ItemPtr fromQr, fromCard;
+    QVector<FittingPtr> qrCurves, cardCurves;
+    QVERIFY(codec.fromQrBytes(qr, fromQr, qrCurves));
+    QVERIFY(codec.fromCardBytes(card, fromCard, cardCurves));
+    QCOMPARE(fromQr->m_subItemPtrVect.first()->m_hideConcentration, hidden);
+    QCOMPARE(fromCard->m_subItemPtrVect.first()->m_hideConcentration, hidden);
   }
   void debugOriginalInlinePTableAndSavedMappings() {
     prepareDebug();

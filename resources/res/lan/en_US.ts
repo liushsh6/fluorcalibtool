@@ -1606,18 +1606,18 @@
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="0"/>
-        <source>检测类型</source>
-        <translation>Test type</translation>
+        <source>溶度数值</source>
+        <translation>Concentration value</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="0"/>
-        <source>定性</source>
-        <translation>Qualitative</translation>
+        <source>显示</source>
+        <translation>Show</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="0"/>
-        <source>定量</source>
-        <translation>Quantitative</translation>
+        <source>隐藏</source>
+        <translation>Hide</translation>
     </message>
 </context>
 <context>
@@ -2668,18 +2668,18 @@ y = %2</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>
-        <source>检测类型：</source>
-        <translation>Test type:</translation>
+        <source>溶度数值：</source>
+        <translation>Concentration value:</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>
-        <source>定性</source>
-        <translation>Qualitative</translation>
+        <source>显示</source>
+        <translation>Show</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>
-        <source>定量</source>
-        <translation>Quantitative</translation>
+        <source>隐藏</source>
+        <translation>Hide</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>

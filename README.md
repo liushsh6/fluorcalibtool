@@ -120,7 +120,7 @@ Windows 和 macOS 分别使用 `windows-release`、`macos-release`。Windows 本
 - macOS：`~/Library/Application Support/Fluor/FluorCalibTool`
 - Linux：`${XDG_DATA_HOME:-~/.local/share}/Fluor/FluorCalibTool`
 
-首次启动时，如果新目录中没有 `config.ini` 或 `database.db`，程序会从当前工作目录迁移旧文件。已有新文件不会被覆盖。
+程序在标准用户数据目录中创建和使用 `config.ini` 与 `database_v2.db`，已有文件不会被覆盖。
 
 Windows 日志保存到 `%LOCALAPPDATA%/Fluor/FluorCalibTool/logs/now.log`，
 不依赖安装目录的写入权限；日志文件无法打开时不会中止程序。

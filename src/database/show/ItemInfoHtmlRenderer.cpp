@@ -195,7 +195,7 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
 
     QString r;
     r += kv(tr("名称"), sitPtr->m_name, 8, 12);
-    r += kv(tr("检测类型"), (sitPtr->m_flags & 0x1u) ? tr("定量") : tr("定性"), 8, 8);
+    r += kv(tr("溶度数值"), sitPtr->m_hideConcentration ? tr("隐藏") : tr("显示"), 8, 8);
     r += kv(tr("单位"), sitPtr->m_unit, 8, 12);
     r += kv(tr("小数位"), QString::number(sitPtr->m_decimal), 8, 8);
 

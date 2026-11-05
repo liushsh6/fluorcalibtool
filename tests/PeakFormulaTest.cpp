@@ -87,6 +87,48 @@ private slots:
         static_cast<PeakType>(saved.p3()), static_cast<FormulaType>(saved.formulatype()));
     QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("C / T1"));
   }
+  void concentrationVisibilityUsesWireTag8() {
+    const auto *field = fluor::SubItem::descriptor()->FindFieldByNumber(8);
+    QVERIFY(field);
+    QCOMPARE(QString::fromStdString(field->name()), QString("hideConcentration"));
+    QCOMPARE(field->type(), google::protobuf::FieldDescriptor::TYPE_BOOL);
+  }
+  void concentrationVisibilitySurvivesQrAndCard_data() {
+    QTest::addColumn<bool>("hideConcentration");
+    QTest::addColumn<QByteArray>("wirePayload");
+    // Proto3 omits false; true is encoded at field 8 (wire key 0x40).
+    QTest::newRow("show") << false << QByteArray();
+    QTest::newRow("hide") << true << QByteArray::fromHex("4001");
+  }
+  void concentrationVisibilitySurvivesQrAndCard() {
+    QFETCH(bool, hideConcentration);
+    QFETCH(QByteArray, wirePayload);
+    fluor::SubItem subItem;
+    subItem.set_hideconcentration(hideConcentration);
+    QCOMPARE(QByteArray::fromStdString(subItem.SerializeAsString()), wirePayload);
+    fluor::SubItem fromProto;
+    QVERIFY(fromProto.ParseFromArray(wirePayload.constData(), wirePayload.size()));
+    QCOMPARE(fromProto.hideconcentration(), hideConcentration);
+
+    fluor::ItemPackage original;
+    *original.mutable_item()->add_subitems() = fromProto;
+    item_io::PcBackend backend;
+    item_io::pkg::PkgCodec codec(backend);
+    const auto card = codec.protoToCard(original);
+    QVERIFY(!card.empty());
+    fluor::ItemPackage fromCard;
+    QVERIFY(codec.cardToProto({card.data(), card.size()}, fromCard));
+    QCOMPARE(fromCard.item().subitems_size(), 1);
+    QCOMPARE(fromCard.item().subitems(0).hideconcentration(), hideConcentration);
+    QCOMPARE(fromCard.SerializeAsString(), original.SerializeAsString());
+    const auto qr = codec.protoToQr(original);
+    QVERIFY(!qr.empty());
+    fluor::ItemPackage fromQr;
+    QVERIFY(codec.qrToProto(qr, fromQr));
+    QCOMPARE(fromQr.item().subitems_size(), 1);
+    QCOMPARE(fromQr.item().subitems(0).hideconcentration(), hideConcentration);
+    QCOMPARE(fromQr.SerializeAsString(), original.SerializeAsString());
+  }
   void widgetRenderSmoke() {
     FormulaCfgWgt widget;
     widget.setValue(PeakType::PT_T1, PeakType::PT_T2, PeakType::PT_C, FormulaType::P1PlusP2OverP3);

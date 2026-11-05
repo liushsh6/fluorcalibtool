@@ -94,7 +94,7 @@ private:
       sub_msg->set_name(toStdString(subPtr->m_name));
       sub_msg->set_unit(toStdString(subPtr->m_unit));
       sub_msg->set_decimal(subPtr->m_decimal);
-      sub_msg->set_flags(subPtr->m_flags);
+      sub_msg->set_hideconcentration(subPtr->m_hideConcentration);
       sub_msg->set_sortorder(static_cast<uint32_t>(item_msg->subitems_size() - 1));
 
       sub_msg->set_p1(static_cast<int32_t>(subPtr->m_p1));
@@ -264,7 +264,7 @@ private:
     sub->m_name = toQString(sub_msg.name());
     sub->m_unit = toQString(sub_msg.unit());
     sub->m_decimal = static_cast<quint32>(sub_msg.decimal());
-    sub->m_flags = static_cast<quint32>(sub_msg.flags());
+    sub->m_hideConcentration = sub_msg.hideconcentration();
     sub->m_sortOrder = static_cast<quint32>(sub_msg.sortorder());
     sub->m_p1 = static_cast<PeakType>(sub_msg.p1());
     sub->m_p2 = static_cast<PeakType>(sub_msg.p2());

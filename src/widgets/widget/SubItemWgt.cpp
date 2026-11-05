@@ -22,6 +22,8 @@ void SubItemWgt::setSubItemPtr(SubItemPtr ptr) {
 }
 
 void SubItemWgt::initUi() {
+  ui->cbbConcentrationVisibility->setItemData(0, false);
+  ui->cbbConcentrationVisibility->setItemData(1, true);
   QRegularExpression namePattern(
       QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
       QRegularExpression::UseUnicodePropertiesOption);
@@ -38,7 +40,8 @@ void SubItemWgt::loadDataFromPtr() {
   ui->letName->setText(m_ptr->m_name);
   ui->letUnit->setText(m_ptr->m_unit);
   ui->cbbDecimal->setCurrentIndex(static_cast<int>(m_ptr->m_decimal));
-  ui->cbbTestType->setCurrentIndex((m_ptr->m_flags & 0x1u) ? 1 : 0);
+  ui->cbbConcentrationVisibility->setCurrentIndex(
+      ui->cbbConcentrationVisibility->findData(m_ptr->m_hideConcentration));
   ui->wgtCalcType->setValue(m_ptr->m_p1, m_ptr->m_p2, m_ptr->m_p3,
                             m_ptr->m_formulaType);
   m_blockSignal = false;
@@ -55,11 +58,11 @@ void SubItemWgt::createLiveBindings() {
   };
   bindText(ui->letName, &SubItemPo::m_name);
   bindText(ui->letUnit, &SubItemPo::m_unit);
-  connect(ui->cbbTestType, qOverload<int>(&QComboBox::currentIndexChanged),
+  connect(ui->cbbConcentrationVisibility, qOverload<int>(&QComboBox::currentIndexChanged),
           this, [this](int index) {
             if (m_blockSignal || !m_ptr || index < 0) return;
-            m_ptr->m_flags = (m_ptr->m_flags & ~0x1u) |
-                              static_cast<quint32>(index == 1);
+            m_ptr->m_hideConcentration =
+                ui->cbbConcentrationVisibility->itemData(index).toBool();
             emit valueChange();
           });
   connect(ui->cbbDecimal, qOverload<int>(&QComboBox::currentIndexChanged),

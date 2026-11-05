@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>951</width>
-    <height>705</height>
+    <width>1054</width>
+    <height>593</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -760,36 +760,20 @@
           </item>
          </widget>
         </item>
-        <item row="0" column="2">
-         <spacer name="horizontalSpacer_2">
-          <property name="orientation">
-           <enum>Qt::Horizontal</enum>
+        <item row="2" column="0" colspan="3">
+         <widget class="QTabWidget" name="tabWidget">
+          <property name="currentIndex">
+           <number>-1</number>
           </property>
-          <property name="sizeType">
-           <enum>QSizePolicy::Expanding</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>24</width>
-            <height>16</height>
-           </size>
-          </property>
-         </spacer>
+         </widget>
         </item>
-        <item row="1" column="0" colspan="3">
+        <item row="0" column="2">
          <widget class="QLabel" name="label_13">
           <property name="text">
            <string>减少检测项目数量后，会把该检测项目关联的数据全部删除</string>
           </property>
           <property name="wordWrap">
            <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="0" colspan="3">
-         <widget class="QTabWidget" name="tabWidget">
-          <property name="currentIndex">
-           <number>-1</number>
           </property>
          </widget>
         </item>

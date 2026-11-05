@@ -99,7 +99,7 @@ private slots:
     QVERIFY(directory.isValid());
     auto *db = qx::QxSqlDatabase::getSingleton();
     db->setDriverName("QSQLITE");
-    db->setDatabaseName(directory.filePath(QStringLiteral("range-v3.db")));
+    db->setDatabaseName(directory.filePath(QStringLiteral("range-v2.db")));
     QVERIFY(!qx::dao::create_table<ItemPo>().isValid());
     QVERIFY(!qx::dao::create_table<SubItemPo>().isValid());
     QVERIFY(!qx::dao::create_table<SampTypePo>().isValid());

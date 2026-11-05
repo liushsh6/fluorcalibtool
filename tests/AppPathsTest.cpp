@@ -1,5 +1,7 @@
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -10,82 +12,92 @@ class AppPathsTest : public QObject {
 
  private slots:
   void createsDataDirectory();
-  void migratesLegacyFile();
+  void ignoresFileInWorkingDirectory();
   void doesNotOverwriteExistingFile();
-  void fallsBackToLegacyFileWhenTargetIsUnusable();
-  void returnsTargetWhenLegacyFileIsMissing();
+  void returnsTargetWhenDirectoryIsUnusable();
+  void returnsPathWithoutCreatingFile();
 };
 
 void AppPathsTest::createsDataDirectory() {
   QTemporaryDir root;
+  QVERIFY(root.isValid());
   const QString targetDir = QDir(root.path()).filePath("nested/data");
-  const QString path =
-      app::prepareDataFile("config.ini", targetDir, root.path());
+  const QString path = app::prepareDataFile("config.ini", targetDir);
   QCOMPARE(path, QDir(targetDir).filePath("config.ini"));
   QVERIFY(QDir(targetDir).exists());
 }
 
-void AppPathsTest::migratesLegacyFile() {
+void AppPathsTest::ignoresFileInWorkingDirectory() {
   QTemporaryDir root;
-  const QString legacyDir = QDir(root.path()).filePath("legacy");
+  QVERIFY(root.isValid());
   const QString targetDir = QDir(root.path()).filePath("data");
-  QVERIFY(QDir().mkpath(legacyDir));
-  QFile oldFile(QDir(legacyDir).filePath("database.db"));
-  QVERIFY(oldFile.open(QIODevice::WriteOnly));
-  QCOMPARE(oldFile.write("legacy"), qint64(6));
-  oldFile.close();
+  QFile workingFile(QDir(root.path()).filePath("database_v2.db"));
+  QVERIFY(workingFile.open(QIODevice::WriteOnly));
+  QCOMPARE(workingFile.write("working"), qint64(7));
+  workingFile.close();
 
-  const QString path =
-      app::prepareDataFile("database.db", targetDir, legacyDir);
-  QFile migrated(path);
-  QVERIFY(migrated.open(QIODevice::ReadOnly));
-  QCOMPARE(migrated.readAll(), QByteArray("legacy"));
+  const QString originalDirectory = QDir::currentPath();
+  const auto restoreDirectory = qScopeGuard([originalDirectory] {
+    QDir::setCurrent(originalDirectory);
+  });
+  QVERIFY(QDir::setCurrent(root.path()));
+
+  const QString path = app::prepareDataFile("database_v2.db", targetDir);
+  QCOMPARE(path, QDir(targetDir).filePath("database_v2.db"));
+  QVERIFY(QDir(targetDir).exists());
+  QVERIFY(!QFileInfo::exists(path));
+  QVERIFY(workingFile.open(QIODevice::ReadOnly));
+  QCOMPARE(workingFile.readAll(), QByteArray("working"));
 }
 
 void AppPathsTest::doesNotOverwriteExistingFile() {
   QTemporaryDir root;
-  const QString legacyDir = QDir(root.path()).filePath("legacy");
+  QVERIFY(root.isValid());
   const QString targetDir = QDir(root.path()).filePath("data");
-  QVERIFY(QDir().mkpath(legacyDir));
   QVERIFY(QDir().mkpath(targetDir));
-  QFile oldFile(QDir(legacyDir).filePath("config.ini"));
-  QVERIFY(oldFile.open(QIODevice::WriteOnly));
-  oldFile.write("old");
-  oldFile.close();
-  QFile newFile(QDir(targetDir).filePath("config.ini"));
-  QVERIFY(newFile.open(QIODevice::WriteOnly));
-  newFile.write("new");
-  newFile.close();
+  QFile existingFile(QDir(targetDir).filePath("config.ini"));
+  QVERIFY(existingFile.open(QIODevice::WriteOnly));
+  QCOMPARE(existingFile.write("existing"), qint64(8));
+  existingFile.close();
 
-  const QString path =
-      app::prepareDataFile("config.ini", targetDir, legacyDir);
+  const QString path = app::prepareDataFile("config.ini", targetDir);
+  QCOMPARE(path, existingFile.fileName());
   QFile result(path);
   QVERIFY(result.open(QIODevice::ReadOnly));
-  QCOMPARE(result.readAll(), QByteArray("new"));
+  QCOMPARE(result.readAll(), QByteArray("existing"));
 }
 
-void AppPathsTest::fallsBackToLegacyFileWhenTargetIsUnusable() {
+void AppPathsTest::returnsTargetWhenDirectoryIsUnusable() {
   QTemporaryDir root;
-  const QString legacyPath = QDir(root.path()).filePath("database.db");
-  QFile legacyFile(legacyPath);
-  QVERIFY(legacyFile.open(QIODevice::WriteOnly));
-  legacyFile.write("legacy");
-  legacyFile.close();
+  QVERIFY(root.isValid());
+  QFile workingFile(QDir(root.path()).filePath("database_v2.db"));
+  QVERIFY(workingFile.open(QIODevice::WriteOnly));
+  QCOMPARE(workingFile.write("working"), qint64(7));
+  workingFile.close();
 
   const QString unusableDirectory = QDir(root.path()).filePath("not-a-dir");
   QFile blocker(unusableDirectory);
   QVERIFY(blocker.open(QIODevice::WriteOnly));
   blocker.close();
 
-  QCOMPARE(app::prepareDataFile("database.db", unusableDirectory, root.path()),
-           legacyPath);
+  const QString originalDirectory = QDir::currentPath();
+  const auto restoreDirectory = qScopeGuard([originalDirectory] {
+    QDir::setCurrent(originalDirectory);
+  });
+  QVERIFY(QDir::setCurrent(root.path()));
+
+  const QString path = app::prepareDataFile("database_v2.db", unusableDirectory);
+  QCOMPARE(path, QDir(unusableDirectory).filePath("database_v2.db"));
+  QVERIFY(!QFileInfo::exists(path));
+  QVERIFY(workingFile.open(QIODevice::ReadOnly));
+  QCOMPARE(workingFile.readAll(), QByteArray("working"));
 }
 
-void AppPathsTest::returnsTargetWhenLegacyFileIsMissing() {
+void AppPathsTest::returnsPathWithoutCreatingFile() {
   QTemporaryDir root;
+  QVERIFY(root.isValid());
   const QString targetDir = QDir(root.path()).filePath("data");
-  const QString path =
-      app::prepareDataFile("missing.ini", targetDir, root.path());
+  const QString path = app::prepareDataFile("missing.ini", targetDir);
   QCOMPARE(path, QDir(targetDir).filePath("missing.ini"));
   QVERIFY(!QFileInfo::exists(path));
 }

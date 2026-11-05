@@ -8,13 +8,13 @@ message RangeProfile {
   repeated Range ranges = 1;
 }
 
-// V3: one row per sub-item x sample-type combination.
+// One row per sub-item x sample-type combination.
 // All indices are 0-based and reference arrays in ItemPackage.
 message Binding {
   uint32 subItemIndex = 1;
   uint32 sampTypeIndex = 2;
   uint32 fittingIndex = 3;
-  reserved 4; // V3 dilutionFactor (removed)
+  reserved 4;
   uint32 rangeProfileIndex = 5;
 }
 
