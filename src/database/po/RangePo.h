@@ -2,12 +2,13 @@
 #define RANGEPO_H
 
 #include <QObject>
+#include <QVector>
 
 #include "../base/APo.h"
-#include "SubItemPo.h"
+#include <QSharedPointer>
+#include "utils/MacrosLog.h"
 
-class CalibrationBindingPo;
-typedef QSharedPointer<CalibrationBindingPo> CalibrationBindingPtr;
+class RangeProfilePo;
 
 class APP_DLL_EXPORT RangePo {
   // QX_PERSISTABLE_HPP(RangePo)
@@ -20,11 +21,13 @@ class APP_DLL_EXPORT RangePo {
   float m_minValue; /** 最小值 **/
   float m_maxValue; /** 最大值 **/
   QString m_label;  /** 标签 **/
-  bool m_isNormal = false; /** 是否为所属子项目的正常范围 **/
+  bool m_isNormal = false; /** 是否为所属配置的正常参考区间 **/
 
-  SubItemPtr m_subItemPtr; /** 项目默认范围模板 **/
-  CalibrationBindingPtr m_bindingPtr; /** 组合独立参考范围 **/
+  QSharedPointer<RangeProfilePo> m_rangeProfilePtr; /** 所属共享参考范围配置 **/
 };
+
+typedef QSharedPointer<RangePo> RangePtr;
+typedef QVector<RangePtr> RangePtrVect;
 
 QX_REGISTER_HPP_PO(RangePo, qx::trait::no_base_class_defined, 0)
 

@@ -9,7 +9,8 @@
 class SubItemPo;
 class SampTypePo;
 class FittingPo;
-class CalibrationBindingPo;
+class BindingPo;
+class RangeProfilePo;
 class PeakPo;
 
 typedef QSharedPointer<SubItemPo> SubItemPtr;
@@ -23,8 +24,10 @@ typedef QVector<PeakPtr> PeakPtrVect;
 
 typedef QSharedPointer<FittingPo> FittingPtr;
 typedef QVector<FittingPtr> FittingPtrVect;
-typedef QSharedPointer<CalibrationBindingPo> CalibrationBindingPtr;
-typedef QVector<CalibrationBindingPtr> CalibrationBindingPtrVect;
+typedef QSharedPointer<BindingPo> BindingPtr;
+typedef QVector<BindingPtr> BindingPtrVect;
+typedef QSharedPointer<RangeProfilePo> RangeProfilePtr;
+typedef QVector<RangeProfilePtr> RangeProfilePtrVect;
 
 class APP_DLL_EXPORT ItemPo : public APo {
   QX_PERSISTABLE_HPP(ItemPo)
@@ -60,7 +63,8 @@ public:
   SubItemPtrVect m_subItemPtrVect;   /** 项目列表 1->n **/
   SampTypePtrVect m_sampTypePtrVect; /** 项目类型 1->n **/
   FittingPtrVect m_fittingPtrVect; /** 独立拟合曲线库 **/
-  CalibrationBindingPtrVect m_bindingPtrVect; /** 项目 × 样本类型绑定 **/
+  RangeProfilePtrVect m_rangeProfilePtrVect; /** 共享参考范围配置库 **/
+  BindingPtrVect m_bindingPtrVect; /** 项目 × 样本类型绑定 **/
 };
 
 typedef QSharedPointer<ItemPo> ItemPtr;

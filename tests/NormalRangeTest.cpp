@@ -1,151 +1,155 @@
 #include <QtTest>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QTableView>
-#include <QTimer>
+#include <QTemporaryDir>
+#include <QxOrm_Impl.h>
+#include "database/po/PeakPo.h"
+#include "database/po/FittPointPo.h"
 
 #include "database/codec/Package.hpp"
+#include "database/po/BindingPo.h"
 #include "database/po/NormalRange.h"
-#include "database/po/CalibrationBindingPo.h"
+#include "database/po/RangeProfilePo.h"
 #include "database/po/SampTypePo.h"
-#include "widgets/widget/SubItemWgt.h"
+#include "database/po/SubItemPo.h"
+#include "database/po/FittingPo.h"
 
 class NormalRangeTest : public QObject {
   Q_OBJECT
 
-  static SubItemPtr makeSubItem(int count = 3) {
-    auto sub = QSharedPointer<SubItemPo>::create();
-    sub->m_id = -1;
-    for (int i = 0; i < count; ++i) {
+  static RangeProfilePtr profile(const ItemPtr &owner) {
+    auto result = QSharedPointer<RangeProfilePo>::create();
+    result->m_id = -1;
+    result->m_name = QStringLiteral("Normal");
+    result->m_itemPtr = owner;
+    for (int index = 0; index < 3; ++index) {
       auto range = QSharedPointer<RangePo>::create();
       range->m_id = -1;
-      range->m_minValue = i * 10;
-      range->m_maxValue = (i + 1) * 10;
-      range->m_label = QString::number(i);
-      range->m_subItemPtr = sub;
-      sub->m_rangePtrVect.append(range);
+      range->m_rangeProfilePtr = result;
+      range->m_minValue = index * 10;
+      range->m_maxValue = (index + 1) * 10;
+      range->m_isNormal = index == 0;
+      result->m_rangePtrVect.append(range);
     }
-    return sub;
+    return result;
   }
 
-private slots:
-  void checkboxIsExclusiveAndRequired() {
-    auto sub = makeSubItem();
-    SubItemWgt widget;
-    widget.setSubItemPtr(sub);
-    auto *table = widget.findChild<QTableView *>("tableVRange");
-    QVERIFY(table);
-    auto *model = table->model();
-    QCOMPARE(model->columnCount(), 4);
-    QVERIFY(widget.normalRangeIsInvalid());
-
-    QVERIFY(model->setData(model->index(1, 3), Qt::Checked, Qt::CheckStateRole));
-    QCOMPARE(normal_range::count(sub->m_rangePtrVect), 1);
-    QVERIFY(sub->m_rangePtrVect[1]->m_isNormal);
-    QVERIFY(!widget.normalRangeIsInvalid());
-
-    QVERIFY(model->setData(model->index(2, 3), Qt::Checked, Qt::CheckStateRole));
-    QCOMPARE(normal_range::count(sub->m_rangePtrVect), 1);
-    QVERIFY(!sub->m_rangePtrVect[1]->m_isNormal);
-    QVERIFY(sub->m_rangePtrVect[2]->m_isNormal);
-    QCOMPARE(model->data(model->index(1, 3), Qt::CheckStateRole).toInt(),
-             int(Qt::Unchecked));
-
-    QVERIFY(model->setData(model->index(2, 3), Qt::Unchecked, Qt::CheckStateRole));
-    QCOMPARE(model->data(model->index(2, 3), Qt::CheckStateRole).toInt(),
-             int(Qt::Checked));
-    QCOMPARE(normal_range::count(sub->m_rangePtrVect), 1);
-  }
-
-  void deletionAndRestorationPreserveSelection() {
-    auto sub = makeSubItem();
-    QVERIFY(normal_range::select(sub->m_rangePtrVect, 1));
-    SubItemWgt widget;
-    widget.setSubItemPtr(sub);
-    auto *table = widget.findChild<QTableView *>("tableVRange");
-    auto *add = widget.findChild<QPushButton *>("btnAdd");
-    auto *del = widget.findChild<QPushButton *>("btnMinus");
-    QVERIFY(table && add && del);
-
-    del->click();
-    QCOMPARE(sub->m_rangePtrVect.size(), 2);
-    QCOMPARE(normal_range::count(sub->m_rangePtrVect), 1);
-    add->click();
-    QCOMPARE(sub->m_rangePtrVect.size(), 3);
-    QVERIFY(!sub->m_rangePtrVect[2]->m_isNormal);
-
-    table->model()->setData(table->model()->index(2, 3), Qt::Checked,
-                            Qt::CheckStateRole);
-    QTimer::singleShot(0, [] {
-      if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
-        box->accept();
-    });
-    del->click();
-    QCOMPARE(sub->m_rangePtrVect.size(), 3);
-    QCOMPARE(normal_range::count(sub->m_rangePtrVect), 1);
-    QVERIFY(sub->m_rangePtrVect[2]->m_isNormal);
-  }
-
-  void protobufRoundTripAndInvalidInputs() {
+  static ItemPtr makeItem() {
     auto item = QSharedPointer<ItemPo>::create();
     item->m_id = -1;
     item->m_serialNumber = 1;
     item->m_collectingPoints = 600;
-    auto sub = makeSubItem();
-    sub->m_itemPtr = item;
-    item->m_subItemPtrVect.append(sub);
+
+    for (int index = 0; index < 2; ++index) {
+      auto sub = QSharedPointer<SubItemPo>::create();
+      sub->m_id = -1;
+      sub->m_name = QStringLiteral("Target%1").arg(index);
+      sub->m_itemPtr = item;
+      item->m_subItemPtrVect.append(sub);
+    }
     auto sample = QSharedPointer<SampTypePo>::create();
     sample->m_id = -1;
     sample->m_itemPtr = item;
     sample->m_sampType = SampType::WholeBlood;
     item->m_sampTypePtrVect.append(sample);
+
+    item->m_rangeProfilePtrVect.append(profile(item));
     calibfit::PcModelAdapter adapter;
-    QVERIFY(adapter.fit(calibfit::FittingAlgo::Linear, {0, 10, 20}, {0, 5, 10}));
-    auto fitting = QSharedPointer<FittingPo>::create();
-    fitting->m_id = -1;
-    fitting->m_name = QStringLiteral("Curve A");
-    fitting->m_itemPtr = item;
-    QVERIFY(fitting->fromCalibModel(adapter));
-    item->m_fittingPtrVect.append(fitting);
-    auto binding = QSharedPointer<CalibrationBindingPo>::create();
-    binding->m_id = -1;
-    binding->m_itemPtr = item;
-    binding->m_subItemPtr = sub;
-    binding->m_sampTypePtr = sample;
-    binding->m_fittingPtr = fitting;
-    for (const auto &templateRange : sub->m_rangePtrVect) {
-      auto range = QSharedPointer<RangePo>::create();
-      range->m_id = -1;
-      range->m_minValue = templateRange->m_minValue;
-      range->m_maxValue = templateRange->m_maxValue;
-      range->m_label = templateRange->m_label;
-      range->m_bindingPtr = binding;
-      binding->m_rangePtrVect.append(range);
+    if (!adapter.fit(calibfit::FittingAlgo::Linear,
+                     {0, 10, 20}, {0, 5, 10}))
+      return {};
+    auto fit = QSharedPointer<FittingPo>::create();
+    fit->m_id = -1;
+    fit->m_name = QStringLiteral("Curve");
+    fit->m_itemPtr = item;
+    if (!fit->fromCalibModel(adapter)) return {};
+    item->m_fittingPtrVect.append(fit);
+
+    for (const auto &sub : item->m_subItemPtrVect) {
+      auto binding = QSharedPointer<BindingPo>::create();
+      binding->m_id = -1;
+      binding->m_itemPtr = item;
+      binding->m_subItemPtr = sub;
+      binding->m_sampTypePtr = sample;
+      binding->m_fittingPtr = fit;
+      binding->m_rangeProfilePtr = item->m_rangeProfilePtrVect.first();
+      item->m_bindingPtrVect.append(binding);
     }
-    item->m_bindingPtrVect.append(binding);
+    return item;
+  }
 
+private slots:
+  void normalSelectionIsExclusive() {
+    auto item = makeItem();
+    QVERIFY(item);
+    const auto ranges = item->m_rangeProfilePtrVect.first()->m_rangePtrVect;
+    QCOMPARE(normal_range::count(ranges), 1);
+    QVERIFY(normal_range::select(ranges, 2));
+    QCOMPARE(normal_range::count(ranges), 1);
+    QVERIFY(ranges.at(2)->m_isNormal);
+    QVERIFY(!ranges.at(0)->m_isNormal);
+    QVERIFY(!normal_range::select(ranges, 3));
+  }
+
+  void sqliteRoundTripPreservesSharedReferences() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    auto *db = qx::QxSqlDatabase::getSingleton();
+    db->setDriverName("QSQLITE");
+    db->setDatabaseName(directory.filePath(QStringLiteral("range-v3.db")));
+    QVERIFY(!qx::dao::create_table<ItemPo>().isValid());
+    QVERIFY(!qx::dao::create_table<SubItemPo>().isValid());
+    QVERIFY(!qx::dao::create_table<SampTypePo>().isValid());
+    QVERIFY(!qx::dao::create_table<PeakPo>().isValid());
+    QVERIFY(!qx::dao::create_table<FittingPo>().isValid());
+    QVERIFY(!qx::dao::create_table<FittPointPo>().isValid());
+    QVERIFY(!qx::dao::create_table<RangeProfilePo>().isValid());
+    QVERIFY(!qx::dao::create_table<RangePo>().isValid());
+    QVERIFY(!qx::dao::create_table<BindingPo>().isValid());
+
+    const auto source = makeItem();
+    QVERIFY(source);
+    const auto error = qx::dao::save_with_relation_recursive(source);
+    QVERIFY2(!error.isValid(), qPrintable(error.text()));
+    QVERIFY(source->m_id > 0);
+
+    auto reloaded = QSharedPointer<ItemPo>::create();
+    reloaded->m_id = source->m_id;
+    const auto readError = qx::dao::fetch_by_id_with_all_relation(reloaded);
+    QVERIFY2(!readError.isValid(), qPrintable(readError.text()));
+    QCOMPARE(reloaded->m_bindingPtrVect.size(), 2);
+    QCOMPARE(reloaded->m_rangeProfilePtrVect.size(), 1);
+    auto &profile = reloaded->m_rangeProfilePtrVect.first();
+    const auto detailError = qx::dao::fetch_by_id_with_all_relation(profile);
+    QVERIFY2(!detailError.isValid(), qPrintable(detailError.text()));
+    QCOMPARE(profile->m_rangePtrVect.size(), 3);
+    QCOMPARE(reloaded->m_bindingPtrVect.at(0)->m_rangeProfilePtr->m_id,
+             profile->m_id);
+    QCOMPARE(reloaded->m_bindingPtrVect.at(1)->m_rangeProfilePtr->m_id,
+             profile->m_id);
+  }
+
+  void sharedProfileAndValidationRoundTrip() {
+    auto item = makeItem();
+    QVERIFY(item);
     item_io::QtPackage codec;
-    item_io::ProtoMessage proto;
-    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
-    QVERIFY(normal_range::select(binding->m_rangePtrVect, 1));
-    QVERIFY(codec.toProto(item, item->m_fittingPtrVect, proto));
-    QVERIFY(proto.bindings(0).ranges(1).isnormal());
-
-    ItemPtr decoded;
-    QVector<FittingPtr> fits;
-    QVERIFY(codec.fromProto(proto, decoded, fits));
-    QVERIFY(decoded);
-    QCOMPARE(normal_range::count(decoded->m_bindingPtrVect[0]->m_rangePtrVect), 1);
-    QVERIFY(decoded->m_bindingPtrVect[0]->m_rangePtrVect[1]->m_isNormal);
-    QCOMPARE(normal_range::count(decoded->m_subItemPtrVect[0]->m_rangePtrVect), 1);
-
-    binding->m_rangePtrVect[0]->m_isNormal = true;
-    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
-    binding->m_rangePtrVect[0]->m_isNormal = false;
-    binding->m_rangePtrVect[1]->m_isNormal = false;
-    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
+    item_io::ProtoMessage packet;
+    QVERIFY(codec.toProto(item, item->m_fittingPtrVect, packet));
+    QCOMPARE(packet.bindings_size(), 2);
+    QCOMPARE(packet.rangeprofiles_size(), 1);
+    QCOMPARE(packet.bindings(0).rangeprofileindex(), 0u);
+    QCOMPARE(packet.bindings(1).rangeprofileindex(), 0u);
+    ItemPtr imported;
+    QVector<FittingPtr> importedFits;
+    QVERIFY(codec.fromProto(packet, imported, importedFits));
+    QCOMPARE(imported->m_rangeProfilePtrVect.size(), 1);
+    QVERIFY(imported->m_bindingPtrVect.at(0)->m_rangeProfilePtr ==
+            imported->m_bindingPtrVect.at(1)->m_rangeProfilePtr);
+    imported->m_rangeProfilePtrVect.first()->m_rangePtrVect.first()->m_isNormal = false;
+    QVERIFY(!codec.toProto(imported, importedFits, packet));
+    imported->m_rangeProfilePtrVect.first()->m_rangePtrVect.first()->m_isNormal = true;
+    imported->m_bindingPtrVect.first()->m_rangeProfilePtr.clear();
+    QVERIFY(!codec.toProto(imported, importedFits, packet));
   }
 };
 
-QTEST_MAIN(NormalRangeTest)
+QTEST_GUILESS_MAIN(NormalRangeTest)
 #include "NormalRangeTest.moc"

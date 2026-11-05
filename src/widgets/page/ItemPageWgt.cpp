@@ -7,10 +7,8 @@
 #include <algorithm>
 
 #include "database/po/FittingPo.h"
-#include "database/po/CalibrationBindingPo.h"
-#include "widgets/dialog/BindingMatrixDlg.hpp"
+#include "database/po/BindingPo.h"
 #include "database/po/ItemPo.h"
-#include "database/po/RangePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/show/PoEnumMappings.h"
 #include "middle/delegate/ComboBoxDelegate.h"
@@ -69,14 +67,6 @@ void ItemPageWgt::onEnter(EPageModel) {
     QMessageBox::critical(this, tr("错误"), tr("数据库错误！"));
     this->setEnabled(false);
     return;
-  } else {
-    for (auto sitPtr : ptr->m_subItemPtrVect) {
-      if (sitPtr->m_rangePtrVect.size() == 0) {
-        QMessageBox::critical(this, tr("错误"), tr("数据库错误！"));
-        this->setEnabled(false);
-        return;
-      }
-    }
   }
   this->setEnabled(true);
 }
@@ -144,9 +134,6 @@ void ItemPageWgt::giveUp() {
   m_delSubItemVect.clear();
   m_delSampTypeVect.clear();
   m_delBindingVect.clear();
-  m_delBindingRangeVect.clear();
-  for (auto subWgt : m_subItemWgtVect)
-    subWgt->clearDelRangeVect();
 
   IPageWidget::giveUp();
 }
@@ -506,17 +493,6 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
         // subPtr->m_itemType = static_cast<ItemType>(i);
         subPtr->m_itemPtr = itemPtr;
 
-        for (int j = 0; j < 6; j++) {
-          RangePtr range(new RangePo);
-
-          range->m_id = -1;
-          range->m_minValue = j * 10;
-          range->m_maxValue = range->m_minValue + 10;
-          range->m_label = "";
-          range->m_isNormal = (j == 0);
-          range->m_subItemPtr = subPtr;
-          subPtr->m_rangePtrVect << range;
-        }
       }
       itemPtr->m_subItemPtrVect.append(subPtr);
 
@@ -539,17 +515,6 @@ void ItemPageWgt::adjustSubItemCount(int newCount) {
 
 bool ItemPageWgt::doSave() {
   PeakPtrVect delPeakVect;
-  RangePtrVect delRangeVect;
-  SubItemPtrVect delSubItemVect;
-  SampTypePtrVect delSampTypeVect;
-
-  for (auto subWgt : m_subItemWgtVect) {
-    for (auto range : subWgt->delRangeVect()) {
-      if (range->m_id > 0)
-        delRangeVect.append(range);
-    }
-  }
-
   for (auto peak : m_delPeakVect) {
     if (peak->m_id != -1)
       delPeakVect.append(peak);
@@ -568,22 +533,14 @@ bool ItemPageWgt::doSave() {
   ItemPtr ptr = DataSrv::instance().itemPtr();
   pruneBindings();
   qx::QxSession session;
-  if (!m_delBindingRangeVect.isEmpty()) {
-    RangePtrVect deleted;
-    for (const auto &range : m_delBindingRangeVect)
-      if (range && range->m_id > 0) deleted.append(range);
-    if (!deleted.isEmpty()) session += qx::dao::destroy_by_id(deleted);
-  }
   if (!m_delBindingVect.isEmpty()) {
-    CalibrationBindingPtrVect deleted;
+    BindingPtrVect deleted;
     for (const auto &binding : m_delBindingVect)
       if (binding && binding->m_id > 0) deleted.append(binding);
     if (!deleted.isEmpty()) session += qx::dao::destroy_by_id(deleted);
   }
   if (!delPeakVect.isEmpty())
     session += qx::dao::destroy_by_id(delPeakVect);
-  if (!delRangeVect.isEmpty())
-    session += qx::dao::destroy_by_id(delRangeVect);
   if (!delSubItemVect.isEmpty())
     session += qx::dao::destroy_by_id(delSubItemVect);
   if (!delSampTypeVect.isEmpty())
@@ -601,14 +558,10 @@ bool ItemPageWgt::doSave() {
     return false;
   }
 
-  for (auto subWgt : m_subItemWgtVect)
-    subWgt->clearDelRangeVect();
-
   m_delPeakVect.clear();
   m_delSubItemVect.clear();
   m_delSampTypeVect.clear();
   m_delBindingVect.clear();
-  m_delBindingRangeVect.clear();
 
   IPageWidget::save();
   return true;
@@ -657,15 +610,6 @@ QString ItemPageWgt::firstInvalidMessage() const {
   // 3.项目名称必须不能相同
   if (hasSampItemName())
     return tr("注意项目名称、项目代号和试剂批号！！");
-
-  // 4.检测项目区间终点必须大于起点！
-  if (hasInvalidItemRange())
-    return tr("检测项目区间终点必须大于起点！");
-
-  for (int i = 0; i < ui->tabWidget->count(); ++i) {
-    if (m_subItemWgtVect[i]->normalRangeIsInvalid())
-      return tr("每个检测项目必须且只能选择一个正常范围！");
-  }
 
   return QString();
 }
@@ -731,16 +675,6 @@ bool ItemPageWgt::hasSampItemName() const {
   if (qx::dao::count<ItemPo>(query) >= 1) {
     return true;
   }
-  return false;
-}
-
-bool ItemPageWgt::hasInvalidItemRange() const {
-  const int activeSubCount = ui->tabWidget->count();
-  for (int i = 0; i < activeSubCount && i < m_subItemWgtVect.size(); ++i) {
-    if (!m_subItemWgtVect[i]->rangeIsInvalid())
-      return true;
-  }
-
   return false;
 }
 
@@ -856,13 +790,6 @@ void ItemPageWgt::pruneBindings() {
     if (binding) m_delBindingVect.append(binding);
     item->m_bindingPtrVect.removeAt(i);
   }
-}
-
-void ItemPageWgt::on_btnBindings_clicked() {
-  const auto item = DataSrv::instance().itemPtr();
-  if (calibration_ui::editBindings(item, m_delBindingVect,
-                                   m_delBindingRangeVect, this))
-    emit valueChange();
 }
 
 void ItemPageWgt::refreshProjectTitles() {

@@ -152,6 +152,13 @@ target_compile_features(SharedCalibrationTest PRIVATE cxx_std_17)
 target_link_libraries(SharedCalibrationTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
 add_test(NAME SharedCalibrationTest COMMAND SharedCalibrationTest)
 
+add_executable(CalibrationConfigDlgTest CalibrationConfigDlgTest.cpp)
+set_target_properties(CalibrationConfigDlgTest PROPERTIES AUTOMOC ON)
+target_compile_features(CalibrationConfigDlgTest PRIVATE cxx_std_17)
+target_link_libraries(CalibrationConfigDlgTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
+add_test(NAME CalibrationConfigDlgTest COMMAND CalibrationConfigDlgTest)
+set_tests_properties(CalibrationConfigDlgTest PROPERTIES TIMEOUT 45)
+
 add_executable(NormalRangeTest NormalRangeTest.cpp)
 set_target_properties(NormalRangeTest PROPERTIES AUTOMOC ON)
 target_compile_features(NormalRangeTest PRIVATE cxx_std_17)
@@ -171,10 +178,10 @@ set(_peak_test_environment "QT_QPA_PLATFORM=${_peak_test_platform}")
 if(WIN32)
     list(APPEND _peak_test_environment
         "QT_PLUGIN_PATH=${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/plugins")
-    set_property(TEST DeviceServerTest PeakFormulaTest PeakPageTest NormalRangeTest PROPERTY ENVIRONMENT_MODIFICATION
+    set_property(TEST DeviceServerTest PeakFormulaTest PeakPageTest NormalRangeTest CalibrationConfigDlgTest PROPERTY ENVIRONMENT_MODIFICATION
         "PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
 endif()
-set_tests_properties(PeakFormulaTest PeakPageTest NormalRangeTest PROPERTIES ENVIRONMENT "${_peak_test_environment}")
+set_tests_properties(PeakFormulaTest PeakPageTest NormalRangeTest CalibrationConfigDlgTest PROPERTIES ENVIRONMENT "${_peak_test_environment}")
 
 # UI regression: Designer-defined chart space and dynamic breakpoint rows.
 add_executable(SegmentConfigDlgTest SegmentConfigDlgTest.cpp)

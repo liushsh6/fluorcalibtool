@@ -34,11 +34,12 @@
 
 // PO
 #include "database/po/FittPointPo.h"
-#include "database/po/CalibrationBindingPo.h"
+#include "database/po/BindingPo.h"
 #include "database/po/FittingPo.h"
 #include "database/po/ItemPo.h"
 #include "database/po/PeakPo.h"
 #include "database/po/RangePo.h"
+#include "database/po/RangeProfilePo.h"
 #include "database/po/RawDataPo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
@@ -170,81 +171,57 @@ void MainWindow::createSet() {
 void MainWindow::createDb() {
   qx::QxSqlDatabase::getSingleton()->setDriverName("QSQLITE");
   qx::QxSqlDatabase::getSingleton()->setDatabaseName(
-      app::prepareDataFile("database_shared_v2.db"));
+      app::prepareDataFile("database_shared_v3.db"));
 
   qx::dao::create_table<ItemPo>();
   qx::dao::create_table<SubItemPo>();
   qx::dao::create_table<SampTypePo>();
   qx::dao::create_table<PeakPo>();
+  qx::dao::create_table<RangeProfilePo>();
   qx::dao::create_table<RangePo>();
   qx::dao::create_table<FittingPo>();
   qx::dao::create_table<RawDataPo>();
   qx::dao::create_table<FittPointPo>();
-  qx::dao::create_table<CalibrationBindingPo>();
+  qx::dao::create_table<BindingPo>();
 
   QSqlDatabase db = qx::QxSqlDatabase::getSingleton()->getDatabase();
   QSqlQuery query(db);
-  // 1) 创建 trg_item_delete ⇒ 连锁删除 t_sub_item t_samp_type d_peak
-  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_item_delete "
-                  "AFTER DELETE ON t_item "
-                  "FOR EACH ROW "
-                  "BEGIN "
-                  "  DELETE FROM t_sub_item WHERE item_id = OLD.id; "
-                  "  DELETE FROM t_samp_type WHERE item_id = OLD.id; "
-                  "  DELETE FROM d_peak WHERE item_id = OLD.id; "
-                  "END")) {
-    qCritical() << "create trg_item_delete fail:" << query.lastError().text();
-  }
+  // V3 uses profile-owned ranges and binding references (no per-combination copies).
+  const QStringList triggers = {
+    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_item_delete AFTER DELETE ON t_item BEGIN "
+                   "DELETE FROM t_sub_item WHERE item_id=OLD.id; "
+                   "DELETE FROM t_samp_type WHERE item_id=OLD.id; "
+                   "DELETE FROM d_peak WHERE item_id=OLD.id; "
+                   "DELETE FROM d_calibration_binding WHERE item_id=OLD.id; "
+                   "DELETE FROM d_fitting WHERE item_id=OLD.id; "
+                   "DELETE FROM d_range_profile WHERE item_id=OLD.id; END;"),
+    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_sub_item_delete AFTER DELETE ON t_sub_item BEGIN "
+                   "DELETE FROM d_calibration_binding WHERE sub_item_id=OLD.id; END;"),
+    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_samp_type_delete AFTER DELETE ON t_samp_type BEGIN "
+                   "DELETE FROM d_calibration_binding WHERE samp_type_id=OLD.id; END;"),
+    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_binding_profile_delete AFTER DELETE ON d_range_profile BEGIN "
+                   "DELETE FROM d_calibration_binding WHERE range_profile_id=OLD.id; "
+                   "DELETE FROM t_range WHERE range_profile_id=OLD.id; END;"),
+    QStringLiteral("CREATE TRIGGER IF NOT EXISTS trg_fitting_delete AFTER DELETE ON d_fitting BEGIN "
+                   "DELETE FROM d_calibration_binding WHERE fitting_id=OLD.id; "
+                   "DELETE FROM d_fitt_point WHERE fitting_id=OLD.id; END;")
+  };
+  for (const auto &statement : triggers)
+    if (!query.exec(statement))
+      qCritical() << "create database trigger failed:" << query.lastError().text();
+  // Unique indexes enforce per-reagent names and one binding per matrix cell.
+  const QStringList indexes = {
+    QStringLiteral("CREATE UNIQUE INDEX IF NOT EXISTS "
+                   "ux_range_profile_item_name ON "
+                   "d_range_profile(item_id, name)"),
+    QStringLiteral("CREATE UNIQUE INDEX IF NOT EXISTS "
+                   "ux_binding_item_cell ON "
+                   "d_calibration_binding(item_id, sub_item_id, samp_type_id)")
+  };
+  for (const auto &statement : indexes)
+    if (!query.exec(statement))
+      qCritical() << "create database index failed:" << query.lastError().text();
 
-  // 2) Delete child ranges and bindings for removed sub-items.
-  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_sub_item_delete "
-                  "AFTER DELETE ON t_sub_item "
-                  "FOR EACH ROW "
-                  "BEGIN "
-                  "  DELETE FROM t_range WHERE sub_item_id = OLD.id; "
-                  "  DELETE FROM d_calibration_binding WHERE sub_item_id = OLD.id; "
-                  "END")) {
-    qCritical() << "create trg_sub_item_delete fail:"
-                << query.lastError().text();
-  }
-
-  // 3) Delete bindings when removing a sample type.
-  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_samp_type_delete "
-                  "AFTER DELETE ON t_samp_type "
-                  "FOR EACH ROW "
-                  "BEGIN "
-                  "  DELETE FROM d_calibration_binding WHERE samp_type_id = OLD.id; "
-                  "END;")) {
-    qCritical() << "create trg_samp_type_delete failed:"
-                << query.lastError().text();
-  }
-
-  // Remove profile associations before deleting a curve.
-  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_binding_item_delete "
-                  "AFTER DELETE ON t_item BEGIN "
-                  " DELETE FROM d_calibration_binding WHERE item_id = OLD.id; "
-                  " DELETE FROM d_fitting WHERE item_id = OLD.id; "
-                  "END;")) {
-    qCritical() << "create trg_binding_item_delete failed:" << query.lastError().text();
-  }
-  // Range records are owned by their binding.
-  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_binding_delete "
-                  "AFTER DELETE ON d_calibration_binding BEGIN "
-                  " DELETE FROM t_range WHERE binding_id = OLD.id; "
-                  "END;")) {
-    qCritical() << "create trg_binding_delete failed:" << query.lastError().text();
-  }
-  // 4) 创建 trg_fitting_delete ⇒ 连锁删除 d_fitt_point
-  if (!query.exec("CREATE TRIGGER IF NOT EXISTS trg_fitting_delete "
-                  "AFTER DELETE ON d_fitting "
-                  "FOR EACH ROW "
-                  "BEGIN "
-                  "  DELETE FROM d_calibration_binding WHERE fitting_id = OLD.id; "
-                  "  DELETE FROM d_fitt_point WHERE fitting_id = OLD.id; "
-                  "END;")) {
-    qCritical() << "create trg_fitting_delete failed:"
-                << query.lastError().text();
-  }
 }
 
 void MainWindow::createPages() {

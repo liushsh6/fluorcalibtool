@@ -11,6 +11,8 @@
 #include <QWidget>
 
 #include "database/po/FittingPo.h"
+#include "database/po/BindingPo.h"
+#include "database/po/RangeProfilePo.h"
 #include "database/po/SubItemPo.h"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "widgets/widget/CurveChartView.h"
@@ -52,6 +54,7 @@ private slots:
   void on_btnNewFitting_clicked();
   void on_btnRenameFitting_clicked();
   void on_btnRemoveFitting_clicked();
+  void on_btnCalibrationConfig_clicked();
 
   void on_btnCalcX_clicked();
 
@@ -104,6 +107,9 @@ private:
   QVector<AlgoOption> m_algoOptions;
   QMap<QString, FittPointPtrVect> m_removedPoints;
   FittingPtrVect m_deletedFittings;
+  BindingPtrVect m_deletedBindings;
+  RangeProfilePtrVect m_deletedRangeProfiles;
+  RangePtrVect m_deletedRanges;
   struct SegmentFitConfig {
     QVector<double> breakpoints;
     unsigned degree = 2;

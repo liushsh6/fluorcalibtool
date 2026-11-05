@@ -41,7 +41,8 @@ set_source_files_properties(${PROJECT_SOURCE_DIR}/src/public/utils/base45/base45
 set(SRCS
     database/base/APo.cpp
     database/po/FittingPo.cpp
-    database/po/CalibrationBindingPo.cpp
+    database/po/BindingPo.cpp
+    database/po/RangeProfilePo.cpp
     database/po/ItemPo.cpp
     database/po/PeakPo.cpp
     database/po/RangePo.cpp
@@ -52,7 +53,6 @@ set(SRCS
     database/show/ItemInfoHtmlRenderer.cpp
     database/show/PoEnumMappings.cpp
     middle/model/ItemModel.cpp
-    middle/model/RangeModel.cpp
     middle/delegate/ButtonDelegate.cpp
     middle/delegate/ComboBoxDelegate.cpp
     middle/delegate/DoubleSpinBoxDelegate.cpp
@@ -84,7 +84,7 @@ set(SRCS
     public/widgets/NetWorkEdit.cpp
     public/widgets/FormulaCfgWgt.cpp
     public/widgets/ToggleButton.cpp
-    widgets/dialog/BindingMatrixDlg.cpp
+    widgets/dialog/CalibrationConfigDlg.cpp
     widgets/dialog/ClientOnlineDlg.cpp
     widgets/dialog/LoginDlg.cpp
     widgets/dialog/NewItemDlg.cpp
@@ -111,7 +111,8 @@ set(HDRS
     database/base/export.h
     database/base/precompiled.h
     database/po/FittingPo.h
-    database/po/CalibrationBindingPo.h
+    database/po/BindingPo.h
+    database/po/RangeProfilePo.h
     database/po/ItemPo.h
     database/po/PeakPo.h
     database/po/PoCleanup.h
@@ -136,7 +137,6 @@ set(HDRS
     middle/delegate/SpinBoxDelegate.h
     app/MainWindow.h
     middle/model/ItemModel.h
-    middle/model/RangeModel.h
     middle/service/DataSrv.h
     middle/service/SignalExport.h
     database/calibfit/codec/ModelCodec.hpp
@@ -193,7 +193,7 @@ set(HDRS
     public/widgets/FormulaCfgWgt.h
     public/widgets/ToggleButton.h
     public/widgets/RoundedItemDelegate.hpp
-    widgets/dialog/BindingMatrixDlg.hpp
+    widgets/dialog/CalibrationConfigDlg.hpp
     widgets/dialog/ClientOnlineDlg.h
     widgets/dialog/LoginDlg.h
     widgets/dialog/NewItemDlg.h

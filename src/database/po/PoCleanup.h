@@ -7,10 +7,11 @@
 // 前置声明（用你工程里的真实类型名）
 #include "FittPointPo.h"
 #include "FittingPo.h"
-#include "CalibrationBindingPo.h"
+#include "BindingPo.h"
 #include "ItemPo.h"
 #include "PeakPo.h"
 #include "RangePo.h"
+#include "RangeProfilePo.h"
 #include "SampTypePo.h"
 #include "SubItemPo.h"
 
@@ -36,17 +37,9 @@ struct PoCleanup {
         stPtr->m_itemPtr.clear();
     }
 
-    // 2) 再断 SubItem 侧
-    for (auto &siPtr : iPtr->m_subItemPtrVect) {
-      // SubItem 其他孩子（例如 Range）
-      for (auto &rgPtr : siPtr->m_rangePtrVect) {
-        rgPtr->m_subItemPtr.clear();
-      }
-      siPtr->m_rangePtrVect.clear();
-
-      // SubItem -> Item（如有）
-      siPtr->m_itemPtr.clear();
-    }
+    // 2) Sub-items do not own reference ranges in V3.
+    for (auto &siPtr : iPtr->m_subItemPtrVect)
+      if (siPtr) siPtr->m_itemPtr.clear();
 
     // 3) 断 Item 其他孩子（例如 Peak）
     for (auto &pkPtr : iPtr->m_peakPtrVect) {
@@ -57,15 +50,21 @@ struct PoCleanup {
     // Disconnect calibration profiles and their shared binding references.
     for (auto &binding : iPtr->m_bindingPtrVect) {
       if (!binding) continue;
-      for (auto &range : binding->m_rangePtrVect)
-        if (range) range->m_bindingPtr.clear();
-      binding->m_rangePtrVect.clear();
+      binding->m_rangeProfilePtr.clear();
       binding->m_itemPtr.clear();
       binding->m_subItemPtr.clear();
       binding->m_sampTypePtr.clear();
       binding->m_fittingPtr.clear();
     }
     iPtr->m_bindingPtrVect.clear();
+    for (auto &profile : iPtr->m_rangeProfilePtrVect) {
+      if (!profile) continue;
+      for (auto &range : profile->m_rangePtrVect)
+        if (range) range->m_rangeProfilePtr.clear();
+      profile->m_rangePtrVect.clear();
+      profile->m_itemPtr.clear();
+    }
+    iPtr->m_rangeProfilePtrVect.clear();
     for (auto &fit : iPtr->m_fittingPtrVect) {
       if (!fit) continue;
       for (auto &point : fit->m_fittingPointVect)

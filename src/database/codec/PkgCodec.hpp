@@ -43,7 +43,7 @@ public:
   };
 
   struct Header {
-    uint8_t ver = 2;     // 0..7
+    uint8_t ver = 3;     // 0..7
     bool withLen = true; // 固定 true
     uint8_t cmp = 0;     // 0..3，当前仅 0 = deflate/zlib/miniz
     uint8_t enc = 0;     // 0=无；1=base45
@@ -199,7 +199,7 @@ public:
 private:
   IBackend &m_backend;
   Err m_last = Err::Ok;
-  uint8_t m_ver = 2;
+  uint8_t m_ver = 3;
 
   // ---- 辅助：LEB128 varint32 ----
   static bool writeVarint32(uint32_t v, Buffer &out) {

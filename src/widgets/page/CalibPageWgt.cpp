@@ -24,7 +24,9 @@
 #include <vector>
 
 #include "database/po/FittPointPo.h"
-#include "database/po/CalibrationBindingPo.h"
+#include "database/po/BindingPo.h"
+#include "database/po/RangeProfilePo.h"
+#include "widgets/dialog/CalibrationConfigDlg.hpp"
 #include "widgets/dialog/SegmentConfigDlg.h"
 #include "widgets/page/SegmentFitStatus.h"
 #include "database/po/PoCleanup.h"
@@ -304,7 +306,8 @@ bool CalibPageWgt::onLeave(EPageModel next) {
   msgBox.exec();
 
   if (msgBox.clickedButton() == btnSave) {
-    this->save(); // 执行保存逻辑
+    this->save();
+    if (isChangeData()) return false; // Failed transaction: remain in editor.
   } else if (msgBox.clickedButton() == btnExit) {
     this->giveUp(); // 退出而不保存
   } else if (msgBox.clickedButton() == btnEdit) {
@@ -332,17 +335,41 @@ void CalibPageWgt::save() {
   if (!delPoints.isEmpty())
     session += qx::dao::destroy_by_id(delPoints);
 
+  BindingPtrVect removedBindings;
+  for (const auto &binding : m_deletedBindings)
+    if (binding && binding->m_id > 0) removedBindings.append(binding);
+  if (session.isValid() && !removedBindings.isEmpty())
+    session += qx::dao::destroy_by_id(removedBindings);
+
+  RangePtrVect removedRanges;
+  for (const auto &range : m_deletedRanges)
+    if (range && range->m_id > 0) removedRanges.append(range);
+  if (session.isValid() && !removedRanges.isEmpty())
+    session += qx::dao::destroy_by_id(removedRanges);
+
+  RangeProfilePtrVect removedProfiles;
+  for (const auto &profile : m_deletedRangeProfiles)
+    if (profile && profile->m_id > 0) removedProfiles.append(profile);
+  if (session.isValid() && !removedProfiles.isEmpty())
+    session += qx::dao::destroy_by_id(removedProfiles);
+
   FittingPtrVect deleted;
   for (const auto &fit : m_deletedFittings)
     if (fit && fit->m_id > 0)
       deleted.append(fit);
-  if (!deleted.isEmpty())
+  if (session.isValid() && !deleted.isEmpty())
     session += qx::dao::destroy_by_id(deleted);
 
   for (const auto &fit : item->m_fittingPtrVect) {
     if (!fit) continue;
     fit->m_itemPtr = item;
     bindPointsToFitting(fit);
+  }
+  for (const auto &profile : item->m_rangeProfilePtrVect) {
+    if (!profile) continue;
+    profile->m_itemPtr = item;
+    for (const auto &range : profile->m_rangePtrVect)
+      if (range) range->m_rangeProfilePtr = profile;
   }
 
   // Persist the complete graph, including newly created profile ids and points.
@@ -355,12 +382,15 @@ void CalibPageWgt::save() {
     session.rollback();
     LOG_WARN << "Calibration transaction failed:" << reason;
     QMessageBox::warning(this, tr("保存失败"),
-                         tr("拟合曲线保存失败：%1").arg(reason));
+                         tr("拟合曲线与参考范围保存失败：%1").arg(reason));
     return;
   }
 
   m_removedPoints.clear();
   m_deletedFittings.clear();
+  m_deletedRangeProfiles.clear();
+  m_deletedRanges.clear();
+  m_deletedBindings.clear();
   IPageWidget::save();
 }
 
@@ -368,6 +398,9 @@ void CalibPageWgt::giveUp() {
   m_removedPoints.clear();
   m_segmentConfigs.clear();
   m_deletedFittings.clear();
+  m_deletedRangeProfiles.clear();
+  m_deletedRanges.clear();
+  m_deletedBindings.clear();
   DataSrv::instance().resetItemPtr();
   IPageWidget::giveUp();
 }
@@ -413,6 +446,11 @@ void CalibPageWgt::initUi() {
   actions->addWidget(rename);
   actions->addWidget(remove);
   ui->gridLayout->addLayout(actions, 4, 0);
+  auto *configuration = new QPushButton(tr("参考范围与绑定..."), this);
+  configuration->setObjectName(QStringLiteral("btnCalibrationConfig"));
+  ui->gridLayout->addWidget(configuration, 5, 0);
+  connect(configuration, &QPushButton::clicked, this,
+          &CalibPageWgt::on_btnCalibrationConfig_clicked);
   connect(add, &QPushButton::clicked, this, &CalibPageWgt::on_btnNewFitting_clicked);
   connect(rename, &QPushButton::clicked, this, &CalibPageWgt::on_btnRenameFitting_clicked);
   connect(remove, &QPushButton::clicked, this, &CalibPageWgt::on_btnRemoveFitting_clicked);
@@ -901,6 +939,15 @@ void CalibPageWgt::populateProfileList(const ItemPtr &item, int selected) {
   }
   if (!item->m_fittingPtrVect.isEmpty())
     ui->listSubItem->setCurrentRow(qBound(0, selected, item->m_fittingPtrVect.size() - 1));
+}
+
+void CalibPageWgt::on_btnCalibrationConfig_clicked() {
+  const auto item = DataSrv::instance().itemPtr();
+  if (!item) return;
+  if (calibration_ui::editConfiguration(
+          item, m_deletedBindings, m_deletedRangeProfiles,
+          m_deletedRanges, this))
+    emit valueChange();
 }
 
 void CalibPageWgt::on_btnNewFitting_clicked() {

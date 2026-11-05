@@ -3,17 +3,24 @@ package fluor;
 import "item.proto";
 import "fitting.proto";
 
-// One runtime link per sub-item x sample combination.
-// 0-based indices point into Item arrays and Fitting array.
+// Reusable reference ranges. Names are PC-only and are not transmitted.
+message RangeProfile {
+  repeated Range ranges = 1;
+}
+
+// V3: one row per sub-item x sample-type combination.
+// All indices are 0-based and reference arrays in ItemPackage.
 message CalibrationBinding {
   uint32 subItemIndex = 1;
   uint32 sampTypeIndex = 2;
   uint32 fittingIndex = 3;
   float dilutionFactor = 4;
-  repeated Range ranges = 5;
+  uint32 rangeProfileIndex = 5;
 }
+
 message ItemPackage {
   Item item = 1;
   repeated Fitting fittings = 2;
   repeated CalibrationBinding bindings = 3;
+  repeated RangeProfile rangeProfiles = 4;
 }

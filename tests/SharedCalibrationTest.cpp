@@ -2,8 +2,9 @@
 #include <cmath>
 #include "database/codec/Package.hpp"
 #include "database/codec/QxOrmAdapter.hpp"
-#include "database/po/CalibrationBindingPo.h"
+#include "database/po/BindingPo.h"
 #include "database/po/RangePo.h"
+#include "database/po/RangeProfilePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "database/po/FittingPo.h"
@@ -45,22 +46,33 @@ class SharedCalibrationTest : public QObject {
     if (!fit->fromCalibModel(model)) return {};
     item->m_fittingPtrVect.append(fit);
 
+    // Two independently reusable range profiles, each shared by five projects.
+    for (int i = 0; i < 2; ++i) {
+      auto profile = QSharedPointer<RangeProfilePo>::create();
+      profile->m_id = -1;
+      profile->m_itemPtr = item;
+      profile->m_name = QStringLiteral("Range %1").arg(i + 1);
+      auto normal = QSharedPointer<RangePo>::create();
+      normal->m_id = -1;
+      normal->m_rangeProfilePtr = profile;
+      normal->m_minValue = i == 0 ? 1 : 4;
+      normal->m_maxValue = 100;
+      normal->m_isNormal = true;
+      profile->m_rangePtrVect.append(normal);
+      item->m_rangeProfilePtrVect.append(profile);
+    }
+
     for (const auto &sub : item->m_subItemPtrVect) {
       for (const auto &sample : item->m_sampTypePtrVect) {
-        auto binding = QSharedPointer<CalibrationBindingPo>::create();
+        auto binding = QSharedPointer<BindingPo>::create();
         binding->m_id = -1;
         binding->m_itemPtr = item;
         binding->m_subItemPtr = sub;
         binding->m_sampTypePtr = sample;
         binding->m_fittingPtr = fit;
         binding->m_dilutionFactor = sample->m_sampType == SampType::Serum ? 4 : 1;
-        auto normal = QSharedPointer<RangePo>::create();
-        normal->m_id = -1;
-        normal->m_bindingPtr = binding;
-        normal->m_minValue = sample->m_sampType == SampType::Serum ? 4 : 1;
-        normal->m_maxValue = 100;
-        normal->m_isNormal = true;
-        binding->m_rangePtrVect.append(normal);
+        binding->m_rangeProfilePtr =
+            item->m_rangeProfilePtrVect.at(sample->m_sampType == SampType::Serum ? 1 : 0);
         item->m_bindingPtrVect.append(binding);
       }
     }
@@ -90,9 +102,12 @@ private slots:
     QCOMPARE(proto.item().subitems_size(), 5);
     QCOMPARE(proto.item().samptypes_size(), 2);
     QCOMPARE(proto.bindings(1).fittingindex(), 0u);
+    QCOMPARE(proto.rangeprofiles_size(), 2);
+    QCOMPARE(proto.bindings(0).rangeprofileindex(), 0u);
+    QCOMPARE(proto.bindings(1).rangeprofileindex(), 1u);
     QCOMPARE(proto.bindings(1).dilutionfactor(), 4.0f);
-    QCOMPARE(proto.bindings(0).ranges(0).minvalue(), 1.0f);
-    QCOMPARE(proto.bindings(1).ranges(0).minvalue(), 4.0f);
+    QCOMPARE(proto.rangeprofiles(0).ranges(0).minvalue(), 1.0f);
+    QCOMPARE(proto.rangeprofiles(1).ranges(0).minvalue(), 4.0f);
     QVERIFY(proto.fittings(0).has_coefficients());
     QByteArray qr, card;
     QVERIFY(codec.toQrBytes(item, item->m_fittingPtrVect, qr));
@@ -104,8 +119,10 @@ private slots:
     QCOMPARE(curves.size(), 1);
     QCOMPARE(decoded->m_bindingPtrVect.size(), 10);
     QCOMPARE(decoded->m_bindingPtrVect[1]->m_dilutionFactor, 4.0);
-    QCOMPARE(decoded->m_bindingPtrVect[0]->m_rangePtrVect[0]->m_minValue, 1.0f);
-    QCOMPARE(decoded->m_bindingPtrVect[1]->m_rangePtrVect[0]->m_minValue, 4.0f);
+    QCOMPARE(decoded->m_bindingPtrVect[0]->m_rangeProfilePtr->m_rangePtrVect[0]->m_minValue, 1.0f);
+    QCOMPARE(decoded->m_bindingPtrVect[1]->m_rangeProfilePtr->m_rangePtrVect[0]->m_minValue, 4.0f);
+    QVERIFY(decoded->m_bindingPtrVect[0]->m_rangeProfilePtr ==
+            decoded->m_bindingPtrVect[2]->m_rangeProfilePtr);
     ItemPtr decodedCard;
     QVector<FittingPtr> cardCurves;
     QVERIFY(codec.fromCardBytes(card, decodedCard, cardCurves));
@@ -121,9 +138,12 @@ private slots:
     first->m_dilutionFactor = 0;
     QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
     first->m_dilutionFactor = 1;
-    first->m_rangePtrVect[0]->m_isNormal = false;
+    item->m_rangeProfilePtrVect[0]->m_rangePtrVect[0]->m_isNormal = false;
     QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
-    first->m_rangePtrVect[0]->m_isNormal = true;
+    item->m_rangeProfilePtrVect[0]->m_rangePtrVect[0]->m_isNormal = true;
+    first->m_rangeProfilePtr.clear();
+    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
+    first->m_rangeProfilePtr = item->m_rangeProfilePtrVect[0];
     first->m_fittingPtr.clear();
     QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
     first->m_fittingPtr = item->m_fittingPtrVect[0];
