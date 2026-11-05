@@ -14,9 +14,6 @@
 #include "database/po/SubItemPo.h"  // FittingPtr
 #include "settings/SysCfg.h"
 
-class XRangeSlider;
-class QDoubleSpinBox;
-class QPushButton;
 class QTimer;
 namespace calibfit { class PcModelAdapter; }
 
@@ -73,10 +70,6 @@ class CurveChartView : public QWidget {
   QLabel* m_noDataLabel{nullptr};
 
   // 绘图 X 范围仅用于预览，不写入定标参数。
-  XRangeSlider* m_rangeSlider{nullptr};
-  QDoubleSpinBox* m_xMinEdit{nullptr};
-  QDoubleSpinBox* m_xMaxEdit{nullptr};
-  QPushButton* m_resetButton{nullptr};
   QTimer* m_dragTimer{nullptr};
   FittingPtr m_lastFitting;
   bool m_rangeReady{false};

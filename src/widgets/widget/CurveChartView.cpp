@@ -7,7 +7,6 @@
 #include <QDoubleSpinBox>
 #include <QEvent>
 #include <QGraphicsDropShadowEffect>
-#include <QHBoxLayout>
 #include <QLegend>
 #include <QMouseEvent>
 #include <QPainter>
@@ -24,74 +23,6 @@
 #include "database/po/FittingPo.h"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "ui_CurveChartView.h"
-
-class XRangeSlider final : public QWidget {
-public:
-  explicit XRangeSlider(QWidget *parent = nullptr) : QWidget(parent) {
-    setMinimumHeight(28);
-  }
-
-  std::function<void()> onChanged;
-
-  int leftValue() const { return m_left; }
-  int rightValue() const { return m_right; }
-  bool lastMovedLeft() const { return m_dragLeft; }
-
-  void setValues(int left, int right) {
-    m_left = qBound(0, left, 999);
-    m_right = qBound(m_left + 1, right, 1000);
-    update();
-  }
-
-protected:
-  void paintEvent(QPaintEvent *) override {
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-    const int center = height() / 2;
-    const int left = pixelAt(m_left);
-    const int right = pixelAt(m_right);
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(palette().mid().color());
-    painter.drawRoundedRect(QRectF(9, center - 2, qMax(1, width() - 18), 4), 2, 2);
-    painter.setBrush(palette().highlight().color());
-    painter.drawRoundedRect(QRectF(left, center - 2, right - left, 4), 2, 2);
-    painter.setPen(QPen(palette().windowText().color(), 1));
-    painter.setBrush(palette().button().color());
-    painter.drawEllipse(QPoint(left, center), 7, 7);
-    painter.drawEllipse(QPoint(right, center), 7, 7);
-  }
-
-  void mousePressEvent(QMouseEvent *event) override {
-    if (event->button() != Qt::LeftButton) return;
-    m_dragLeft = std::abs(event->x() - pixelAt(m_left)) <=
-                 std::abs(event->x() - pixelAt(m_right));
-    moveHandle(event->x());
-  }
-
-  void mouseMoveEvent(QMouseEvent *event) override {
-    if (event->buttons() & Qt::LeftButton) moveHandle(event->x());
-  }
-
-private:
-  int pixelAt(int value) const {
-    return 9 + qRound(qMax(1, width() - 18) * value / 1000.0);
-  }
-
-  void moveHandle(int pixel) {
-    const int value = qBound(0, qRound((pixel - 9) * 1000.0 /
-                                      qMax(1, width() - 18)), 1000);
-    const int beforeLeft = m_left, beforeRight = m_right;
-    if (m_dragLeft) m_left = qMin(value, m_right - 1);
-    else m_right = qMax(value, m_left + 1);
-    if (m_left == beforeLeft && m_right == beforeRight) return;
-    update();
-    if (onChanged) onChanged();
-  }
-
-  int m_left = 0;
-  int m_right = 1000;
-  bool m_dragLeft = true;
-};
 
 QT_CHARTS_USE_NAMESPACE
 
@@ -127,38 +58,6 @@ ChartPalette paletteForTheme(ThemeMode theme) {
 CurveChartView::CurveChartView(QWidget *parent)
     : QWidget(parent), ui(new Ui::CurveChartView) {
   ui->setupUi(this);
-  auto *bar = new QWidget(this);
-  auto *layout = new QHBoxLayout(bar);
-  layout->setContentsMargins(4, 2, 4, 2);
-  layout->setSpacing(6);
-  layout->addWidget(new QLabel(tr("X 范围"), bar));
-
-  auto makeInput = [bar]() {
-    auto *input = new QDoubleSpinBox(bar);
-    input->setDecimals(6);
-    input->setRange(-1e12, 1e12);
-    input->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    input->setKeyboardTracking(false);
-    input->setMinimumWidth(86);
-    input->setMaximumWidth(130);
-    input->setEnabled(false);
-    input->setToolTip(QObject::tr("允许输入线性范围之外的预览 X 值"));
-    return input;
-  };
-  m_xMinEdit = makeInput();
-  m_xMaxEdit = makeInput();
-  m_rangeSlider = new XRangeSlider(bar);
-  m_rangeSlider->setToolTip(tr("两个滑块只能在线性范围内拖动"));
-  m_rangeSlider->setEnabled(false);
-  layout->addWidget(m_xMinEdit);
-  layout->addWidget(m_rangeSlider, 1);
-  layout->addWidget(m_xMaxEdit);
-  m_resetButton = new QPushButton(tr("重置"), bar);
-  m_resetButton->setToolTip(tr("恢复定标点的默认显示范围"));
-  m_resetButton->setEnabled(false);
-  layout->addWidget(m_resetButton);
-  ui->gridLayout->addWidget(bar, 1, 0);
-
   // Coalesce high-frequency mouse moves, without losing the last position.
   m_dragTimer = new QTimer(this);
   m_dragTimer->setSingleShot(true);
@@ -166,8 +65,8 @@ CurveChartView::CurveChartView(QWidget *parent)
   connect(m_dragTimer, &QTimer::timeout, this, &CurveChartView::updatePlot);
 
   const auto acceptInput = [this] {
-    const double lo = m_xMinEdit->value();
-    const double hi = m_xMaxEdit->value();
+    const double lo = ui->spinXMin->value();
+    const double hi = ui->spinXMax->value();
     if (!std::isfinite(lo) || !std::isfinite(hi) || !(lo < hi)) {
       syncRangeControls();
       return;
@@ -180,9 +79,9 @@ CurveChartView::CurveChartView(QWidget *parent)
     syncRangeControls();
     updatePlot();
   };
-  connect(m_xMinEdit, &QDoubleSpinBox::editingFinished, this, acceptInput);
-  connect(m_xMaxEdit, &QDoubleSpinBox::editingFinished, this, acceptInput);
-  connect(m_resetButton, &QPushButton::clicked, this, [this] {
+  connect(ui->spinXMin, &QDoubleSpinBox::editingFinished, this, acceptInput);
+  connect(ui->spinXMax, &QDoubleSpinBox::editingFinished, this, acceptInput);
+  connect(ui->btnResetRange, &QPushButton::clicked, this, [this] {
     if (!m_model) return;
     m_viewMin = m_sampleMin;
     m_viewMax = m_sampleMax;
@@ -192,17 +91,17 @@ CurveChartView::CurveChartView(QWidget *parent)
     updatePlot();
   });
 
-  m_rangeSlider->onChanged = [this] {
+  ui->rangeSlider->onChanged = [this] {
     if (!m_model || !(m_rangeMax > m_rangeMin)) return;
     const auto value = [this](int p) {
       return m_rangeMin + (m_rangeMax - m_rangeMin) * p / 1000.0;
     };
-    if (m_rangeSlider->lastMovedLeft()) {
-      const double x = value(m_rangeSlider->leftValue());
+    if (ui->rangeSlider->lastMovedLeft()) {
+      const double x = value(ui->rangeSlider->leftValue());
       if (x >= m_viewMax) { syncRangeControls(); return; }
       m_viewMin = x;
     } else {
-      const double x = value(m_rangeSlider->rightValue());
+      const double x = value(ui->rangeSlider->rightValue());
       if (x <= m_viewMin) { syncRangeControls(); return; }
       m_viewMax = x;
     }
@@ -388,16 +287,16 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
 }
 
 void CurveChartView::syncRangeControls() {
-  const QSignalBlocker blockMin(m_xMinEdit);
-  const QSignalBlocker blockMax(m_xMaxEdit);
-  m_xMinEdit->setValue(m_viewMin);
-  m_xMaxEdit->setValue(m_viewMax);
+  const QSignalBlocker blockMin(ui->spinXMin);
+  const QSignalBlocker blockMax(ui->spinXMax);
+  ui->spinXMin->setValue(m_viewMin);
+  ui->spinXMax->setValue(m_viewMax);
   if (m_rangeMax > m_rangeMin) {
     const auto position = [this](double x) {
       const double t = (x - m_rangeMin) / (m_rangeMax - m_rangeMin);
       return qRound(1000.0 * qBound(0.0, t, 1.0));
     };
-    m_rangeSlider->setValues(position(m_viewMin), position(m_viewMax));
+    ui->rangeSlider->setValues(position(m_viewMin), position(m_viewMax));
   }
 }
 
@@ -447,10 +346,10 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   m_rangeReady = true;
   const bool valid = std::isfinite(m_rangeMin) && std::isfinite(m_rangeMax) &&
                       m_rangeMax > m_rangeMin;
-  m_rangeSlider->setEnabled(valid);
-  m_xMinEdit->setEnabled(true);
-  m_xMaxEdit->setEnabled(true);
-  m_resetButton->setEnabled(true);
+  ui->rangeSlider->setEnabled(valid);
+  ui->spinXMin->setEnabled(true);
+  ui->spinXMax->setEnabled(true);
+  ui->btnResetRange->setEnabled(true);
   syncRangeControls();
   hideHover();
   updatePlot();
@@ -582,10 +481,10 @@ void CurveChartView::clearAll() {
       if (fragment) fragment->clear();
   m_noDataLabel->hide();
   hideHover();
-  m_rangeSlider->setEnabled(false);
-  m_xMinEdit->setEnabled(false);
-  m_xMaxEdit->setEnabled(false);
-  m_resetButton->setEnabled(false);
+  ui->rangeSlider->setEnabled(false);
+  ui->spinXMin->setEnabled(false);
+  ui->spinXMax->setEnabled(false);
+  ui->btnResetRange->setEnabled(false);
 }
 
 // ─────────────────────────────── 坐标转换 helpers

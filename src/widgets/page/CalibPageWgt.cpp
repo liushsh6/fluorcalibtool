@@ -3,7 +3,6 @@
 #include <QBuffer>
 #include <QInputDialog>
 #include <QLineEdit>
-#include <QHBoxLayout>
 #include <QPushButton>
 #include <QColor>
 #include <QDataStream>
@@ -384,25 +383,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 void CalibPageWgt::initUi() {
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &CalibPageWgt::onSwitchFitting);
-  ui->listSampType->hide();
-  ui->label_3->hide();
-  ui->label_2->setText(tr("拟合曲线库"));
-  auto *actions = new QHBoxLayout;
-  auto *add = new QPushButton(tr("新增"), this);
-  auto *rename = new QPushButton(tr("重命名"), this);
-  auto *remove = new QPushButton(tr("删除"), this);
-  actions->addWidget(add);
-  actions->addWidget(rename);
-  actions->addWidget(remove);
-  ui->gridLayout->addLayout(actions, 4, 0);
-  auto *configuration = new QPushButton(tr("参考范围与绑定..."), this);
-  configuration->setObjectName(QStringLiteral("btnCalibrationConfig"));
-  ui->gridLayout->addWidget(configuration, 5, 0);
-  connect(configuration, &QPushButton::clicked, this,
-          &CalibPageWgt::on_btnCalibrationConfig_clicked);
-  connect(add, &QPushButton::clicked, this, &CalibPageWgt::on_btnNewFitting_clicked);
-  connect(rename, &QPushButton::clicked, this, &CalibPageWgt::on_btnRenameFitting_clicked);
-  connect(remove, &QPushButton::clicked, this, &CalibPageWgt::on_btnRemoveFitting_clicked);
+  // The Designer-named buttons are connected by setupUi/connectSlotsByName.
   ui->ledBiasR->setReadOnly(true);
   ui->ledBiasR->setPlaceholderText(QStringLiteral(""));
 }

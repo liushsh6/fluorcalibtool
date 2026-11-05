@@ -45,39 +45,18 @@
     </widget>
    </item>
    <item row="2" column="0" rowspan="3">
-    <widget class="QFrame" name="frameChart">
+    <widget class="SegmentedChartView" name="chartPreview">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-       <horstretch>1</horstretch>
-       <verstretch>1</verstretch>
+       <horstretch>1</horstretch><verstretch>1</verstretch>
       </sizepolicy>
      </property>
      <property name="minimumSize">
-      <size>
-       <width>460</width>
-       <height>330</height>
-      </size>
+      <size><width>460</width><height>330</height></size>
      </property>
      <property name="frameShape">
-      <enum>QFrame::StyledPanel</enum>
+      <enum>QFrame::NoFrame</enum>
      </property>
-     <layout class="QVBoxLayout" name="layoutChartHost">
-      <property name="spacing">
-       <number>0</number>
-      </property>
-      <property name="leftMargin">
-       <number>0</number>
-      </property>
-      <property name="topMargin">
-       <number>0</number>
-      </property>
-      <property name="rightMargin">
-       <number>0</number>
-      </property>
-      <property name="bottomMargin">
-       <number>0</number>
-      </property>
-     </layout>
     </widget>
    </item>
    <item row="2" column="1">
@@ -438,6 +417,18 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>QChartView</class>
+   <extends>QGraphicsView</extends>
+   <header>QtCharts/qchartview.h</header>
+  </customwidget>
+  <customwidget>
+   <class>SegmentedChartView</class>
+   <extends>QChartView</extends>
+   <header>widgets/dialog/SegmentedChartView.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

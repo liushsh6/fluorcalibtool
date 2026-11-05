@@ -198,6 +198,7 @@ set(HDRS
     widgets/dialog/LoginDlg.h
     widgets/dialog/NewItemDlg.h
     widgets/dialog/SegmentConfigDlg.h
+    widgets/dialog/SegmentedChartView.h
     widgets/graphics/ChartView.h
     widgets/page/CalibPageWgt.h
     widgets/page/SegmentFitStatus.h
@@ -207,6 +208,7 @@ set(HDRS
     widgets/page/ItemPageWgt.h
     widgets/page/MeasPageWgt.h
     widgets/widget/CurveChartView.h
+    widgets/widget/XRangeSlider.h
     widgets/widget/IPageWidget.h
     widgets/widget/RawDataChartView.h
     widgets/widget/PeakRangeColors.h
