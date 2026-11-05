@@ -3,7 +3,7 @@
 #include <QComboBox>
 #include <QLabel>
 #include "database/codec/PkgCodec.hpp"
-#include "public/widgets/FormulaCfgWgt.h"
+#include "widgets/widget/FormulaCfgWgt.h"
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 
 class PeakFormulaTest : public QObject {

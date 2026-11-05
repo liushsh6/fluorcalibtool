@@ -298,7 +298,7 @@
   <customwidget>
    <class>RawDataChartView</class>
    <extends>QWidget</extends>
-   <header>widgets/widget/RawDataChartView.h</header>
+   <header>widgets/chart/RawDataChartView.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>

@@ -1,21 +1,19 @@
 #include <QtTest>
 
 #include <QApplication>
+#include <QChartView>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFrame>
-#include <QPushButton>
-#include <QComboBox>
-#include <QChartView>
+#include <QLabel>
 #include <QLineSeries>
-#include <cmath>
+#include <QPushButton>
 #include <QStandardItemModel>
 #include <QTableWidget>
-#include <QLabel>
+#include <cmath>
 
-#include "widgets/page/SegmentFitStatus.h"
-
-#include "widgets/dialog/SegmentConfigDlg.h"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
+#include "widgets/dialog/SegmentConfigDlg.h"
 
 class SegmentConfigDlgTest : public QObject {
   Q_OBJECT
@@ -25,7 +23,6 @@ private slots:
   void changesSegmentCountAndBreakpoints();
   void supportsTwelveSegmentsWithEnoughPoints();
   void cubicSplineIsPiecewiseCubic();
-  void distinguishesFittingStates();
   void polynomialDegreeAndGlobalMode();
   void restoresManualSplineBreakpoints();
   void splineManualPreviewMatchesFittedModel();
@@ -34,8 +31,8 @@ private slots:
 void SegmentConfigDlgTest::usesDesignerLayoutAndReflows() {
   const std::vector<double> x{0, 10, 25, 50, 100, 200};
   const std::vector<double> y{5, 25, 55, 105, 155, 255};
-  SegmentConfigDlg dlg(calibfit::FittingAlgo::MultiLine, x, y, {},
-                       false, ThemeMode::VsLight);
+  SegmentConfigDlg dlg(calibfit::FittingAlgo::MultiLine, x, y, {}, false,
+                       ThemeMode::VsLight);
   dlg.show();
   QApplication::processEvents();
 
@@ -54,9 +51,9 @@ void SegmentConfigDlgTest::usesDesignerLayoutAndReflows() {
 void SegmentConfigDlgTest::changesSegmentCountAndBreakpoints() {
   const std::vector<double> x{0, 10, 25, 50, 100, 200};
   const std::vector<double> y{5, 25, 55, 105, 155, 255};
-  for (auto algo : {calibfit::FittingAlgo::MultiLine,
-                    calibfit::FittingAlgo::Poly,
-                    calibfit::FittingAlgo::SplineCubic}) {
+  for (auto algo :
+       {calibfit::FittingAlgo::MultiLine, calibfit::FittingAlgo::Poly,
+        calibfit::FittingAlgo::SplineCubic}) {
     SegmentConfigDlg dlg(algo, x, y, {}, false, ThemeMode::VsDark);
     auto *count = dlg.findChild<QComboBox *>("comboSegmentCount");
     auto *breakpoints = dlg.findChild<QTableWidget *>("tableBreakpoints");
@@ -87,16 +84,15 @@ void SegmentConfigDlgTest::changesSegmentCountAndBreakpoints() {
   }
 }
 
-
 void SegmentConfigDlgTest::supportsTwelveSegmentsWithEnoughPoints() {
   std::vector<double> x, y;
   for (int i = 0; i < 16; ++i) {
     x.push_back(i * 10.0);
     y.push_back(i * 15.0 + 2.0);
   }
-  for (const auto algo : {calibfit::FittingAlgo::MultiLine,
-                          calibfit::FittingAlgo::Poly,
-                          calibfit::FittingAlgo::SplineCubic}) {
+  for (const auto algo :
+       {calibfit::FittingAlgo::MultiLine, calibfit::FittingAlgo::Poly,
+        calibfit::FittingAlgo::SplineCubic}) {
     SegmentConfigDlg dlg(algo, x, y, {}, false, ThemeMode::VsLight);
     auto *count = dlg.findChild<QComboBox *>("comboSegmentCount");
     auto *knots = dlg.findChild<QTableWidget *>("tableBreakpoints");
@@ -104,7 +100,8 @@ void SegmentConfigDlgTest::supportsTwelveSegmentsWithEnoughPoints() {
     QVERIFY(count && knots && ranges);
     const int index = count->findText(QStringLiteral("12"));
     QVERIFY(index >= 0);
-    QVERIFY(count->model()->index(index, 0).flags().testFlag(Qt::ItemIsEnabled));
+    QVERIFY(
+        count->model()->index(index, 0).flags().testFlag(Qt::ItemIsEnabled));
     count->setCurrentIndex(index);
     QCOMPARE(count->currentText(), QStringLiteral("12"));
     QCOMPARE(knots->rowCount(), 11);
@@ -114,46 +111,51 @@ void SegmentConfigDlgTest::supportsTwelveSegmentsWithEnoughPoints() {
 }
 
 void SegmentConfigDlgTest::polynomialDegreeAndGlobalMode() {
-  const std::vector<double> x{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15};
+  const std::vector<double> x{0, 1, 2,  3,  4,  5,  6,  7,
+                              8, 9, 10, 11, 12, 13, 14, 15};
   std::vector<double> y;
-  for (double v:x) y.push_back(2+3*v+0.04*v*v);
-  SegmentConfigDlg dlg(calibfit::FittingAlgo::Poly,x,y,{},false,ThemeMode::VsLight);
-  auto *count=dlg.findChild<QComboBox *>("comboSegmentCount");
-  auto *degree=dlg.findChild<QComboBox *>("comboDegree");
-  auto *breaks=dlg.findChild<QTableWidget *>("tableBreakpoints");
+  for (double v : x)
+    y.push_back(2 + 3 * v + 0.04 * v * v);
+  SegmentConfigDlg dlg(calibfit::FittingAlgo::Poly, x, y, {}, false,
+                       ThemeMode::VsLight);
+  auto *count = dlg.findChild<QComboBox *>("comboSegmentCount");
+  auto *degree = dlg.findChild<QComboBox *>("comboDegree");
+  auto *breaks = dlg.findChild<QTableWidget *>("tableBreakpoints");
   QVERIFY(count && degree && breaks);
-  QCOMPARE(count->currentText(),QStringLiteral("1"));
-  QCOMPARE(dlg.breakpoints().size(),size_t(0));
-  QCOMPARE(degree->currentText(),QStringLiteral("2"));
+  QCOMPARE(count->currentText(), QStringLiteral("1"));
+  QCOMPARE(dlg.breakpoints().size(), size_t(0));
+  QCOMPARE(degree->currentText(), QStringLiteral("2"));
   degree->setCurrentIndex(degree->findText(QStringLiteral("5")));
-  QCOMPARE(dlg.degree(),unsigned(5));
-  QVERIFY(!count->model()->index(count->findText(QStringLiteral("12")),0)
-           .flags().testFlag(Qt::ItemIsEnabled));
+  QCOMPARE(dlg.degree(), unsigned(5));
+  QVERIFY(!count->model()
+               ->index(count->findText(QStringLiteral("12")), 0)
+               .flags()
+               .testFlag(Qt::ItemIsEnabled));
   count->setCurrentIndex(count->findText(QStringLiteral("2")));
-  QCOMPARE(dlg.breakpoints().size(),size_t(1));
+  QCOMPARE(dlg.breakpoints().size(), size_t(1));
 }
 
 void SegmentConfigDlgTest::restoresManualSplineBreakpoints() {
-  const std::vector<double> x{0,10,20,30,40,50};
-  const std::vector<double> y{1,11,21,31,41,51};
-  SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic,x,y,{20.0,40.0},
-                       true,ThemeMode::VsLight);
-  auto *count=dlg.findChild<QComboBox *>("comboSegmentCount");
-  auto *table=dlg.findChild<QTableWidget *>("tableBreakpoints");
-  auto *ranges=dlg.findChild<QTableWidget *>("tableRanges");
+  const std::vector<double> x{0, 10, 20, 30, 40, 50};
+  const std::vector<double> y{1, 11, 21, 31, 41, 51};
+  SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic, x, y, {20.0, 40.0},
+                       true, ThemeMode::VsLight);
+  auto *count = dlg.findChild<QComboBox *>("comboSegmentCount");
+  auto *table = dlg.findChild<QTableWidget *>("tableBreakpoints");
+  auto *ranges = dlg.findChild<QTableWidget *>("tableRanges");
   QVERIFY(count && table && ranges);
-  QCOMPARE(count->currentText(),QStringLiteral("3"));
-  QVERIFY(dlg.breakpoints()==(std::vector<double>{20.0,40.0}));
-  QCOMPARE(table->rowCount(),2);
-  QCOMPARE(ranges->rowCount(),3);
+  QCOMPARE(count->currentText(), QStringLiteral("3"));
+  QVERIFY(dlg.breakpoints() == (std::vector<double>{20.0, 40.0}));
+  QCOMPARE(table->rowCount(), 2);
+  QCOMPARE(ranges->rowCount(), 3);
 }
 
 void SegmentConfigDlgTest::splineManualPreviewMatchesFittedModel() {
   const std::vector<double> x{0, 1, 2, 3, 4, 5};
   const std::vector<double> y{1, 6.4, 12.6, 19.6, 27.4, 36};
-  SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic, x, y, {2.0},
-                       true, ThemeMode::VsLight);
-  QVERIFY(dlg.breakpoints()==(std::vector<double>{2.0}));
+  SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic, x, y, {2.0}, true,
+                       ThemeMode::VsLight);
+  QVERIFY(dlg.breakpoints() == (std::vector<double>{2.0}));
   auto *chartView = dlg.findChild<QChartView *>();
   QVERIFY(chartView && chartView->chart());
   const auto series = chartView->chart()->series();
@@ -170,19 +172,11 @@ void SegmentConfigDlgTest::splineManualPreviewMatchesFittedModel() {
 void SegmentConfigDlgTest::cubicSplineIsPiecewiseCubic() {
   const std::vector<double> x{0, 10, 20, 30, 40};
   const std::vector<double> y{1, 11, 21, 31, 41};
-  SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic, x, y, {},
-                       false, ThemeMode::VsLight);
+  SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic, x, y, {}, false,
+                       ThemeMode::VsLight);
   const auto *description = dlg.findChild<QLabel *>("lblDescription");
   QVERIFY(description);
   QVERIFY(description->text().contains(QStringLiteral("分段三次多项式")));
-}
-
-void SegmentConfigDlgTest::distinguishesFittingStates() {
-  using calibfit::SegmentFitStatus;
-  using calibfit::resolveSegmentFitStatus;
-  QVERIFY(resolveSegmentFitStatus(false, false) == SegmentFitStatus::Unconfigured);
-  QVERIFY(resolveSegmentFitStatus(true, false) == SegmentFitStatus::Configured);
-  QVERIFY(resolveSegmentFitStatus(true, true) == SegmentFitStatus::Fitted);
 }
 
 QTEST_MAIN(SegmentConfigDlgTest)

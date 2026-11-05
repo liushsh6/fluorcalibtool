@@ -4,15 +4,11 @@
 #include <QxOrm.h>
 
 #include <QAbstractTableModel>
+#include <QItemSelection>
+#include <QVector>
 #include <QObject>
 #include <QVariant>
 #include <type_traits>
-
-#include "../proxy/TableViewProxy.h"
-// #include "db/base/precompiled.h"
-// #include "PoModelFiled.h"
-// #include "utils/EnumShow.h"
-#include "utils/MacrosLog.h"
 
 class AbstractPoModel : public QAbstractTableModel {
 public:
@@ -38,11 +34,6 @@ public:
   // 选中行的数量
   virtual quint32 selectCount() const = 0;
 
-  // 设置代理
-  void setProxy(TableViewProxy *proxy) { m_proxy = proxy; }
-
-protected:
-  TableViewProxy *m_proxy = nullptr;
 };
 
 #endif // POMODEL_H

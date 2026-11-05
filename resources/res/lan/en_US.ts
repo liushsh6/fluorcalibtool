@@ -773,12 +773,12 @@
 <context>
     <name>CurveChartView</name>
     <message>
-        <location filename="../../../src/widgets/widget/CurveChartView.cpp" line="90"/>
+        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="90"/>
         <source>浓度(X)</source>
         <translation>Conc. (X)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/CurveChartView.cpp" line="91"/>
+        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="91"/>
         <source>反应度(Y)</source>
         <translation>Resp. (Y)</translation>
     </message>
@@ -1283,37 +1283,37 @@
 <context>
     <name>FormulaCfgWgt</name>
     <message>
-        <location filename="../../../src/public/widgets/FormulaCfgWgt.ui" line="14"/>
+        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="14"/>
         <source>Form</source>
         <translation>Form</translation>
     </message>
     <message>
-        <location filename="../../../src/public/widgets/FormulaCfgWgt.ui" line="32"/>
+        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="32"/>
         <source>幅值公式：</source>
         <translation>Amplitude formula:</translation>
     </message>
     <message>
-        <location filename="../../../src/public/widgets/FormulaCfgWgt.ui" line="73"/>
+        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="73"/>
         <source>P1:</source>
         <translation>P1:</translation>
     </message>
     <message>
-        <location filename="../../../src/public/widgets/FormulaCfgWgt.ui" line="98"/>
+        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="98"/>
         <source>P2:</source>
         <translation>P2:</translation>
     </message>
     <message>
-        <location filename="../../../src/public/widgets/FormulaCfgWgt.ui" line="127"/>
+        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="127"/>
         <source>P3:</source>
         <translation>P3:</translation>
     </message>
     <message>
-        <location filename="../../../src/public/widgets/FormulaCfgWgt.ui" line="147"/>
+        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="147"/>
         <source>(C + T1) / T2</source>
         <translation>(C + T1) / T2</translation>
     </message>
     <message>
-        <location filename="../../../src/public/widgets/FormulaCfgWgt.ui" line="51"/>
+        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="51"/>
         <source>计算方式：</source>
         <translation>Calculation method:</translation>
     </message>
@@ -1952,193 +1952,193 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="14"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="14"/>
         <source>荧光试剂开发与定标系统</source>
         <translation>Fluorescent reagent dev. &amp; calib. system</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="72"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="350"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="72"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="350"/>
         <source>实验</source>
         <translation>Experiment</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="111"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="351"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="111"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="351"/>
         <source>拟合</source>
         <translation>Fitting</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="147"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="353"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="147"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="353"/>
         <source>调试</source>
         <translation>Debug</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="183"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="348"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="183"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="348"/>
         <source>主页</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="225"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="349"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="225"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="349"/>
         <source>项目</source>
         <translation>Items</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="265"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="352"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="265"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="352"/>
         <source>生成</source>
         <translation>Generate</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="318"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="318"/>
         <source>首选项</source>
         <translation>Preferences</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="322"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="322"/>
         <source>语言</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="329"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="329"/>
         <source>界面主题</source>
         <translation>UI theme</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="343"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="343"/>
         <source>帮助</source>
         <translation>Help</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="353"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="353"/>
         <source>刷卡版</source>
         <translation>Card version</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="361"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="361"/>
         <source>关于</source>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="369"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="369"/>
         <source>保存更改</source>
         <translation>Save changes</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="380"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="380"/>
         <source>仪器连接</source>
         <translation>Instrument connection</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="394"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="394"/>
         <source>荧光暗色</source>
         <translation>Fluoro dark</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="402"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="402"/>
         <source>荧光亮色</source>
         <translation>Fluoro light</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="421"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="421"/>
         <source>英文</source>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.ui" line="426"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="426"/>
         <source>项目/试剂配置信息</source>
         <translation>Item / reagent configuration</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="516"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="516"/>
         <source>附近设备:</source>
         <translation>Nearby devices:</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="604"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="661"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="669"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="676"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="686"/>
-        <location filename="../../../src/app/MainWindow.cpp" line="696"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="604"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="661"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="669"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="676"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="686"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="696"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="604"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="604"/>
         <source>重启软件后语言修改生效</source>
         <translation>Language change takes effect after restart.</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="642"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="642"/>
         <source>保存成功</source>
         <translation>Saved successfully</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="662"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="662"/>
         <source>无法打开内置页面：%1</source>
         <translation>Cannot open built-in page: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="669"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="669"/>
         <source>未找到临时目录，无法打开页面</source>
         <translation>Temporary directory not found, cannot open page.</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="677"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="677"/>
         <source>无法创建临时目录：%1</source>
         <translation>Cannot create temporary directory: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="687"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="687"/>
         <source>无法创建页面文件：%1</source>
         <translation>Cannot create page file: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="697"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="697"/>
         <source>无法在默认浏览器中打开：%1</source>
         <translation>Cannot open in default browser: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="711"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="711"/>
         <source>请求超时，请重试！</source>
         <translation>Request timed out. Please try again.</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="714"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="714"/>
         <source>仪器忙，请稍后再试！</source>
         <translation>Instrument busy. Please try again later.</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="717"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="717"/>
         <source>帧错误</source>
         <translation>Frame error</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="720"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="720"/>
         <source>仪器回复错误！</source>
         <translation>Instrument reply error!</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="723"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="723"/>
         <source>仪器通信错误！</source>
         <translation>Instrument communication error!</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="726"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="726"/>
         <source>发现重复的设备地址，请检查网络中是否有多个相同地址的设备！</source>
         <translation>Duplicate device addresses detected. Check whether multiple devices on the network share the same address!</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="730"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="730"/>
         <source>发现重复的设备序列号，请检查网络中是否有多个相同序列号的设备！</source>
         <translation>Duplicate device serial numbers detected. Check whether multiple devices on the network share the same serial number!</translation>
     </message>
     <message>
-        <location filename="../../../src/app/MainWindow.cpp" line="737"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="737"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
@@ -2533,37 +2533,19 @@
     </message>
 </context>
 <context>
-    <name>RangeTableModel</name>
-    <message>
-        <location filename="../../../src/middle/model/RangeModel.h" line="37"/>
-        <source>最小值</source>
-        <translation>Min</translation>
-    </message>
-    <message>
-        <location filename="../../../src/middle/model/RangeModel.h" line="37"/>
-        <source>最大值</source>
-        <translation>Max</translation>
-    </message>
-    <message>
-        <location filename="../../../src/middle/model/RangeModel.h" line="37"/>
-        <source>标签</source>
-        <translation>Label</translation>
-    </message>
-</context>
-<context>
     <name>RawDataChartView</name>
     <message>
-        <location filename="../../../src/widgets/widget/RawDataChartView.cpp" line="135"/>
+        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="135"/>
         <source>位置</source>
         <translation>Position</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/RawDataChartView.cpp" line="136"/>
+        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="136"/>
         <source>信号强度</source>
         <translation>Ad Value</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/RawDataChartView.cpp" line="484"/>
+        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="484"/>
         <source>x = %1
 y = %2</source>
         <translation>x = %1
@@ -2672,19 +2654,6 @@ y = %2</translation>
         <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="0"/>
         <source>幅值算法：</source>
         <translation>Amplitude calculation:</translation>
-    </message>
-</context>
-<context>
-    <name>ToggleButton</name>
-    <message>
-        <location filename="../../../src/public/widgets/ToggleButton.cpp" line="12"/>
-        <source>开</source>
-        <translation>On</translation>
-    </message>
-    <message>
-        <location filename="../../../src/public/widgets/ToggleButton.cpp" line="13"/>
-        <source>关</source>
-        <translation>Off</translation>
     </message>
 </context>
 <context>

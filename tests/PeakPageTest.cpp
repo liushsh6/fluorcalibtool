@@ -32,7 +32,7 @@
 #include <QChartView>
 #include <QValueAxis>
 #include <memory>
-#include "app/MainWindow.h"
+#include "widgets/widget/MainWindow.h"
 #include "middle/service/DataSrv.h"
 #include "public/settings/DbgCfg.h"
 #include "public/settings/LogCfg.h"
@@ -40,10 +40,10 @@
 #include "widgets/dialog/NewItemDlg.h"
 #include "widgets/page/ItemPageWgt.h"
 #include "widgets/page/DebugPageWgt.h"
-#include "widgets/widget/RawDataChartView.h"
+#include "widgets/chart/RawDataChartView.h"
 #include "widgets/widget/StripRangeWgt.h"
 #include "widgets/widget/SubItemWgt.h"
-#include "public/widgets/FormulaCfgWgt.h"
+#include "widgets/widget/FormulaCfgWgt.h"
 
 class PeakPageTest : public QObject {
   Q_OBJECT

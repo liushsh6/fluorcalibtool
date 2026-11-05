@@ -426,7 +426,7 @@
   <customwidget>
    <class>SegmentedChartView</class>
    <extends>QChartView</extends>
-   <header>widgets/dialog/SegmentedChartView.h</header>
+   <header>widgets/chart/SegmentedChartView.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

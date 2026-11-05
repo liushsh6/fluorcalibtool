@@ -19,7 +19,7 @@
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "database/store/ItemValidator.hpp"
-#include "widgets/dialog/CalibrationConfigDlg.hpp"
+#include "widgets/dialog/CalibrationConfigDlg.h"
 #include "widgets/dialog/NewItemDlg.h"
 
 class CalibrationConfigDlgTest : public QObject {
@@ -95,8 +95,7 @@ private slots:
       }
       dialog->reject();
     });
-    QVERIFY(!calibration_ui::editConfiguration(
-        item, removedBindings, removedProfiles, removedRanges, nullptr));
+    QVERIFY(!(CalibrationConfigDlg(item, removedBindings, removedProfiles, removedRanges, nullptr).exec() == QDialog::Accepted));
     QVERIFY(verified);
   }
 
@@ -139,8 +138,7 @@ private slots:
                  table->selectionModel()->selectedRows().first().row() == 1;
       dialog->reject();
     });
-    QVERIFY(!calibration_ui::editConfiguration(
-        item, removedBindings, removedProfiles, removedRanges, nullptr));
+    QVERIFY(!(CalibrationConfigDlg(item, removedBindings, removedProfiles, removedRanges, nullptr).exec() == QDialog::Accepted));
     QVERIFY(verified);
   }
 
@@ -171,8 +169,7 @@ private slots:
                  profiles->item(0)->text() != QStringLiteral("Normal");
       dialog->reject();
     });
-    QVERIFY(!calibration_ui::editConfiguration(
-        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY(!(CalibrationConfigDlg(item, deletedBindings, deletedProfiles, deletedRanges, nullptr).exec() == QDialog::Accepted));
     QVERIFY(verified);
   }
 
@@ -207,8 +204,7 @@ private slots:
       remove->click();
       buttons->button(QDialogButtonBox::Save)->click();
     });
-    QVERIFY(calibration_ui::editConfiguration(
-        item, removedBindings, removedProfiles, removedRanges, nullptr));
+    QVERIFY((CalibrationConfigDlg(item, removedBindings, removedProfiles, removedRanges, nullptr).exec() == QDialog::Accepted));
     QCOMPARE(profile->m_rangePtrVect.size(), 2);
     QCOMPARE(profile->m_rangePtrVect.at(0)->m_id, 101L);
     QCOMPARE(profile->m_rangePtrVect.at(1)->m_id, 103L);
@@ -259,8 +255,7 @@ private slots:
       if (buttons) buttons->button(QDialogButtonBox::Save)->click();
       else dialog->reject();
     });
-    const bool saved = calibration_ui::editConfiguration(
-        item, deletedBindings, deletedProfiles, deletedRanges, nullptr);
+    const bool saved = (CalibrationConfigDlg(item, deletedBindings, deletedProfiles, deletedRanges, nullptr).exec() == QDialog::Accepted);
     QVERIFY(performed);
     QVERIFY(saved);
     QCOMPARE(item->m_bindingPtrVect.size(), 1);
@@ -295,8 +290,7 @@ private slots:
         selected = true;
         buttons->button(QDialogButtonBox::Save)->click();
       });
-      QVERIFY(calibration_ui::editConfiguration(
-          item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+      QVERIFY((CalibrationConfigDlg(item, deletedBindings, deletedProfiles, deletedRanges, nullptr).exec() == QDialog::Accepted));
       QVERIFY(selected);
       QCOMPARE(item->m_bindingPtrVect.size(), 1);
       const auto binding = item->m_bindingPtrVect.first();
@@ -331,8 +325,7 @@ private slots:
       fit->setCurrentIndex(0);
       buttons->button(QDialogButtonBox::Save)->click();
     });
-    QVERIFY(calibration_ui::editConfiguration(
-        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY((CalibrationConfigDlg(item, deletedBindings, deletedProfiles, deletedRanges, nullptr).exec() == QDialog::Accepted));
     QCOMPARE(item->m_bindingPtrVect.size(), 1);
     QVERIFY(item->m_bindingPtrVect.first() == existing);
     QCOMPARE(existing->m_id, 31L);
@@ -368,8 +361,7 @@ private slots:
       range->setCurrentIndex(0);
       buttons->button(QDialogButtonBox::Save)->click();
     });
-    QVERIFY(calibration_ui::editConfiguration(
-        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY((CalibrationConfigDlg(item, deletedBindings, deletedProfiles, deletedRanges, nullptr).exec() == QDialog::Accepted));
     QVERIFY(item->m_bindingPtrVect.isEmpty());
     QCOMPARE(deletedBindings.size(), 1);
     QVERIFY(deletedBindings.first() == existing);
@@ -405,8 +397,7 @@ private slots:
       edited = true;
       buttons->button(QDialogButtonBox::Save)->click();
     });
-    QVERIFY(calibration_ui::editConfiguration(
-        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY((CalibrationConfigDlg(item, deletedBindings, deletedProfiles, deletedRanges, nullptr).exec() == QDialog::Accepted));
     QVERIFY(edited);
     const auto &rows = item->m_rangeProfilePtrVect.first()->m_rangePtrVect;
     QCOMPARE(rows.size(), 2);
@@ -437,8 +428,7 @@ private slots:
         verified = verified && table->item(i, 3)->checkState() == Qt::Unchecked;
       buttons->button(QDialogButtonBox::Save)->click();
     });
-    QVERIFY(calibration_ui::editConfiguration(
-        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY((CalibrationConfigDlg(item, deletedBindings, deletedProfiles, deletedRanges, nullptr).exec() == QDialog::Accepted));
     QVERIFY(verified);
     QCOMPARE(item->m_rangeProfilePtrVect.size(), 1);
     const auto &rows = item->m_rangeProfilePtrVect.first()->m_rangePtrVect;
@@ -460,8 +450,7 @@ private slots:
               qobject_cast<QDialog *>(QApplication::activeModalWidget()))
         dialog->reject();
     });
-    QVERIFY(!calibration_ui::editConfiguration(
-        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY(!(CalibrationConfigDlg(item, deletedBindings, deletedProfiles, deletedRanges, nullptr).exec() == QDialog::Accepted));
     QVERIFY(item->m_bindingPtrVect.isEmpty());
     QCOMPARE(item->m_rangeProfilePtrVect.size(), 1);
   }

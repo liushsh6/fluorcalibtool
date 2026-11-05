@@ -416,7 +416,7 @@
   <customwidget>
    <class>CurveChartView</class>
    <extends>QWidget</extends>
-   <header>widgets/widget/CurveChartView.h</header>
+   <header>widgets/chart/CurveChartView.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>

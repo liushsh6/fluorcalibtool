@@ -111,8 +111,8 @@ add_test(NAME CalibModelRangeTest COMMAND CalibModelRangeTest)
 
 add_executable(PeakFormulaTest
     PeakFormulaTest.cpp
-    "${PROJECT_SOURCE_DIR}/src/public/widgets/FormulaCfgWgt.cpp"
-    "${PROJECT_SOURCE_DIR}/src/public/widgets/FormulaCfgWgt.ui"
+    "${PROJECT_SOURCE_DIR}/src/widgets/widget/FormulaCfgWgt.cpp"
+    "${PROJECT_SOURCE_DIR}/src/widgets/widget/FormulaCfgWgt.ui"
     "${PROJECT_SOURCE_DIR}/src/database/calibfit/fluor/SignalAnalyzer.cpp"
 )
 set_target_properties(PeakFormulaTest PROPERTIES AUTOMOC ON AUTOUIC ON)

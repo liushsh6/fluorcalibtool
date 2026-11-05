@@ -5,7 +5,6 @@
 #include <QTableView>
 #include <QWidget>
 
-#include "modelproxy/proxy/TableViewProxy.h"
 #include "widgets/widget/IPageWidget.h"
 
 namespace Ui {

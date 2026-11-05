@@ -4,12 +4,12 @@
 #include <QStyleFactory>
 #include <QTranslator>
 
-#include "MainWindow.h"
+#include "widgets/widget/MainWindow.h"
 #include "settings/AppPaths.h"
 #include "settings/DbgCfg.h"
 #include "settings/LogCfg.h"
 #include "settings/SysCfg.h"
-#include "utils/TableViewClipboard.h"
+#include "widgets/widget/TableViewClipboard.h"
 #include "version.hpp"
 
 int main(int argc, char *argv[]) {

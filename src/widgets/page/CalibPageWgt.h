@@ -15,7 +15,7 @@
 #include "database/po/RangeProfilePo.h"
 #include "database/po/SubItemPo.h"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
-#include "widgets/widget/CurveChartView.h"
+#include "widgets/chart/CurveChartView.h"
 #include "widgets/widget/IPageWidget.h"
 
 #include <memory>

@@ -53,12 +53,11 @@ set(SRCS
     database/show/ItemInfoHtmlRenderer.cpp
     database/show/PoEnumMappings.cpp
     middle/model/ItemModel.cpp
-    middle/delegate/ButtonDelegate.cpp
-    middle/delegate/ComboBoxDelegate.cpp
-    middle/delegate/DoubleSpinBoxDelegate.cpp
-    middle/delegate/EnumDelegate.cpp
-    middle/delegate/LineEditDelegate.cpp
-    middle/delegate/SpinBoxDelegate.cpp
+    widgets/widget/delegate/ComboBoxDelegate.cpp
+    widgets/widget/delegate/DoubleSpinBoxDelegate.cpp
+    widgets/widget/delegate/EnumDelegate.cpp
+    widgets/widget/delegate/LineEditDelegate.cpp
+    widgets/widget/delegate/SpinBoxDelegate.cpp
     middle/service/DataSrv.cpp
     middle/service/SignalExport.cpp
     ${CALIBFIT_SOURCES}
@@ -66,7 +65,6 @@ set(SRCS
     public/cardreader/CardReader.cpp
     public/cardreader/HXW523.cpp
     public/modelproxy/model/PoModel.cpp
-    public/modelproxy/proxy/TableViewProxy.cpp
     public/network/CmdFrame.cpp
     public/network/DeviceServer.cpp
     public/qrcode/CalibrateParam.cpp
@@ -78,30 +76,26 @@ set(SRCS
     public/settings/LogCfg.cpp
     public/settings/SysCfg.cpp
     public/utils/Logger.cpp
-    public/utils/TableViewClipboard.cpp
+    widgets/widget/TableViewClipboard.cpp
     public/utils/Util.cpp
-    public/widgets/ClickableLabel.cpp
-    public/widgets/NetWorkEdit.cpp
-    public/widgets/FormulaCfgWgt.cpp
-    public/widgets/ToggleButton.cpp
+    widgets/widget/FormulaCfgWgt.cpp
     widgets/dialog/CalibrationConfigDlg.cpp
     widgets/dialog/ClientOnlineDlg.cpp
     widgets/dialog/LoginDlg.cpp
     widgets/dialog/NewItemDlg.cpp
     widgets/dialog/SegmentConfigDlg.cpp
-    widgets/graphics/ChartView.cpp
     widgets/page/CalibPageWgt.cpp
     widgets/page/CardPageWgt.cpp
     widgets/page/DebugPageWgt.cpp
     widgets/page/HomePageWgt.cpp
     widgets/page/ItemPageWgt.cpp
     widgets/page/MeasPageWgt.cpp
-    widgets/widget/CurveChartView.cpp
-    widgets/widget/RawDataChartView.cpp
+    widgets/chart/CurveChartView.cpp
+    widgets/chart/RawDataChartView.cpp
     widgets/widget/StripRangeWgt.cpp
     widgets/widget/SubItemWgt.cpp
     app/main.cpp
-    app/MainWindow.cpp
+    widgets/widget/MainWindow.cpp
 )
 
 set(HDRS
@@ -128,14 +122,12 @@ set(HDRS
     database/codec/QxOrmAdapter.hpp
     database/codec/Package.hpp
 
-    middle/delegate/ButtonDelegate.h
-    middle/delegate/ComboBoxDelegate.h
-    middle/delegate/DoubleSpinBoxDelegate.h
-    middle/delegate/EnumDelegate.h
-    middle/delegate/LineEditDelegate.h
-    middle/delegate/NoEditDelegate.h
-    middle/delegate/SpinBoxDelegate.h
-    app/MainWindow.h
+    widgets/widget/delegate/ComboBoxDelegate.h
+    widgets/widget/delegate/DoubleSpinBoxDelegate.h
+    widgets/widget/delegate/EnumDelegate.h
+    widgets/widget/delegate/LineEditDelegate.h
+    widgets/widget/delegate/SpinBoxDelegate.h
+    widgets/widget/MainWindow.h
     middle/model/ItemModel.h
     middle/service/DataSrv.h
     middle/service/SignalExport.h
@@ -158,7 +150,6 @@ set(HDRS
     public/cardreader/HXW523.h
     public/modelproxy/model/PoModel.h
     public/modelproxy/model/PoModelFiled.h
-    public/modelproxy/proxy/TableViewProxy.h
     public/network/CmdFrame.h
     public/network/DeviceServer.h
     public/qrcode/CalibrateParam.h
@@ -175,7 +166,7 @@ set(HDRS
     public/utils/CharCode.h
     public/utils/EnumString.h
     public/utils/Logger.h
-    public/utils/TableViewClipboard.h
+    widgets/widget/TableViewClipboard.h
     public/utils/MacrosLog.h
     public/utils/Singleton.h
     public/utils/Util.h
@@ -188,31 +179,25 @@ set(HDRS
     public/utils/magic_enum/magic_enum_iostream.hpp
     public/utils/magic_enum/magic_enum_switch.hpp
     public/utils/magic_enum/magic_enum_utility.hpp
-    public/widgets/ClickableLabel.h
-    public/widgets/NetWorkEdit.h
-    public/widgets/FormulaCfgWgt.h
-    public/widgets/ToggleButton.h
-    public/widgets/RoundedItemDelegate.hpp
-    widgets/dialog/CalibrationConfigDlg.hpp
+    widgets/widget/ClickableLabel.h
+    widgets/widget/FormulaCfgWgt.h
+    widgets/dialog/CalibrationConfigDlg.h
     widgets/dialog/ClientOnlineDlg.h
     widgets/dialog/LoginDlg.h
     widgets/dialog/NewItemDlg.h
     widgets/dialog/SegmentConfigDlg.h
-    widgets/dialog/SegmentedChartView.h
-    widgets/graphics/ChartView.h
+    widgets/chart/SegmentedChartView.h
     widgets/page/CalibPageWgt.h
-    widgets/page/SegmentFitStatus.h
     widgets/page/CardPageWgt.h
     widgets/page/DebugPageWgt.h
     widgets/page/HomePageWgt.h
     widgets/page/ItemPageWgt.h
     widgets/page/MeasPageWgt.h
-    widgets/widget/CurveChartView.h
+    widgets/chart/CurveChartView.h
     widgets/widget/XRangeSlider.h
     widgets/widget/IPageWidget.h
-    widgets/widget/ListRowActions.h
-    widgets/widget/RawDataChartView.h
-    widgets/widget/PeakRangeColors.h
+    widgets/chart/RawDataChartView.h
+    widgets/chart/PeakRangeColors.h
     widgets/widget/StripRangeWgt.h
     widgets/widget/SubItemWgt.h
 
@@ -238,9 +223,8 @@ set(HDRS
 )
 
 set(UIS
-    app/MainWindow.ui
-    public/widgets/NetWorkEdit.ui
-    public/widgets/FormulaCfgWgt.ui
+    widgets/widget/MainWindow.ui
+    widgets/widget/FormulaCfgWgt.ui
     widgets/dialog/CalibrationConfigDlg.ui
     widgets/dialog/ClientOnlineDlg.ui
     widgets/dialog/LoginDlg.ui
@@ -252,7 +236,7 @@ set(UIS
     widgets/page/HomePageWgt.ui
     widgets/page/ItemPageWgt.ui
     widgets/page/MeasPageWgt.ui
-    widgets/widget/CurveChartView.ui
+    widgets/chart/CurveChartView.ui
     widgets/widget/SubItemWgt.ui
 )
 

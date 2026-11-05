@@ -1,7 +1,7 @@
 #include "SegmentConfigDlg.h"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "ui_SegmentConfigDlg.h"
-#include "widgets/dialog/SegmentedChartView.h"
+#include "widgets/chart/SegmentedChartView.h"
 
 #include <QAbstractAxis>
 #include <QChart>

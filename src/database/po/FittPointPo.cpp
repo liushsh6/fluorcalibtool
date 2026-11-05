@@ -9,15 +9,13 @@ QX_PERSISTABLE_CPP(FittPointPo)
 
 namespace qx {
 
-template <>
-void register_class(QxClass<FittPointPo> &t) {
+template <> void register_class(QxClass<FittPointPo> &t) {
   t.setName("d_fitt_point");
 
-  // t.data(&FittPoint::m_sampIndex, "samp_index");
   t.data(&FittPointPo::m_solubility, "solubility");
   t.data(&FittPointPo::m_reactivity, "reactivity");
 
   t.relationManyToOne(&FittPointPo::m_fittingPtr, "fitting_id");
 }
 
-}  // namespace qx
+} // namespace qx

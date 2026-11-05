@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "utils/Logger.h"
-#include "widgets/ClickableLabel.h"
+#include "widgets/widget/ClickableLabel.h"
 #include "widgets/page/CalibPageWgt.h"
 #include "widgets/page/ItemPageWgt.h"
 

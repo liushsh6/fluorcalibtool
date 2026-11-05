@@ -2,14 +2,14 @@
 
 #include <QDateTime>
 #include <QMessageBox>
+#include <QItemSelectionModel>
 
 #include "database/po/PoCleanup.h"
-#include "middle/delegate/EnumDelegate.h"
-#include "middle/delegate/LineEditDelegate.h"
+#include "widgets/widget/delegate/EnumDelegate.h"
+#include "widgets/widget/delegate/LineEditDelegate.h"
 #include "middle/service/DataSrv.h"
 #include "widgets/dialog/NewItemDlg.h"
 #include "ui_HomePageWgt.h"
-#include "widgets/widget/ListRowActions.h"
 
 HomePageWgt::HomePageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::HomePageWgt) {
@@ -142,7 +142,8 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
   } else {
     emit hasSelectRow(-1);
   }
-  ui->btnDel->setEnabled(ListRowActions::selectedRow(ui->tableView) >= 0);
+  ui->btnDel->setEnabled(
+      !ui->tableView->selectionModel()->selectedRows().isEmpty());
 }
 
 void HomePageWgt::on_btnAdd_clicked() {
@@ -158,8 +159,9 @@ void HomePageWgt::on_btnAdd_clicked() {
 }
 
 void HomePageWgt::on_btnDel_clicked() {
-  const int row = ListRowActions::selectedRow(ui->tableView);
-  if (row < 0) return;
+  const auto selected = ui->tableView->selectionModel()->selectedRows();
+  if (selected.isEmpty()) return;
+  const int row = selected.first().row();
   if (QMessageBox::question(
           this, tr("删除提示"), tr("你是否要删除选中数据，删除后无法恢复?")) !=
       QMessageBox::Yes)

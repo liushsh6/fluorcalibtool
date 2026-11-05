@@ -1,6 +1,6 @@
 #include "StripRangeWgt.h"
 #include "database/show/PoEnumMappings.h"
-#include "PeakRangeColors.h"
+#include "widgets/chart/PeakRangeColors.h"
 #include <QApplication>
 #include <QKeyEvent>
 #include <QMouseEvent>

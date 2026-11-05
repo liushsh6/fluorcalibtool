@@ -3,7 +3,9 @@
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QMessageBox>
+#include <QItemSelectionModel>
 #include <QScrollBar>
+#include <QSignalBlocker>
 #include <QStandardItem>
 #include <algorithm>
 #include <array>
@@ -19,13 +21,12 @@
 #include "database/calibfit/result/ResultEngine.hpp"
 #include "database/show/PoEnumMappings.h"
 #include "database/calibfit/fluor/SignalAnalyzer.h"
-#include "middle/delegate/DoubleSpinBoxDelegate.h"
+#include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
 #include "middle/service/DataSrv.h"
 #include "middle/service/SignalExport.h"
 #include "public/network/DeviceServer.h"
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "ui_MeasPageWgt.h"
-#include "widgets/widget/ListRowActions.h"
 
 namespace {
 
@@ -270,10 +271,26 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
   auto *dst = (src == ui->tableViewData->selectionModel())
                   ? ui->tableViewResult->selectionModel()
                   : ui->tableViewData->selectionModel();
-  ListRowActions::mirrorRowSelection(selected, deselected, dst);
-  ui->chartWgt->setCurrentRow(ListRowActions::selectedRow(ui->tableViewData));
-  ui->btnDelRows->setEnabled(
-      !ListRowActions::selectedRowsDescending(ui->tableViewData).isEmpty());
+  // Each view has a different model: translate selections to destination rows.
+  const QSignalBlocker blocker(dst);
+  for (const auto &range : deselected)
+    for (int row = range.top(); row <= range.bottom(); ++row) {
+      const auto index = dst->model()->index(row, 0);
+      if (index.isValid())
+        dst->select(index, QItemSelectionModel::Deselect |
+                               QItemSelectionModel::Rows);
+    }
+  for (const auto &range : selected)
+    for (int row = range.top(); row <= range.bottom(); ++row) {
+      const auto index = dst->model()->index(row, 0);
+      if (index.isValid())
+        dst->select(index, QItemSelectionModel::Select |
+                               QItemSelectionModel::Rows);
+    }
+  const auto selectedRows = ui->tableViewData->selectionModel()->selectedRows();
+  ui->chartWgt->setCurrentRow(selectedRows.isEmpty()
+                                  ? -1 : selectedRows.first().row());
+  ui->btnDelRows->setEnabled(!selectedRows.isEmpty());
 }
 void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
                                       bool compressed, QString serialNumber) {
@@ -681,16 +698,21 @@ void MeasPageWgt::on_btnClearAll_clicked() {
 }
 
 void MeasPageWgt::on_btnDelRows_clicked() {
-  const auto rows = ListRowActions::selectedRowsDescending(ui->tableViewData);
+  auto rows = ui->tableViewData->selectionModel()->selectedRows();
   if (rows.isEmpty()) return;
+  std::sort(rows.begin(), rows.end(),
+            [](const QModelIndex &a, const QModelIndex &b) {
+              return a.row() > b.row();
+            });
   if (QMessageBox::question(this, tr("删除数据"),
                              tr("确定删除选中行的数据吗？")) != QMessageBox::Yes)
     return;
 
   auto &cache = DataSrv::instance().rawDataMap();
   const QString key = QString::number(ui->listSampType->currentRow());
-  for (int row : rows) {
-    const int index = m_dataModel->index(row, 0).data(Qt::UserRole).toInt();
+  for (const auto &selected : rows) {
+    const int index = m_dataModel->index(selected.row(), 0)
+                          .data(Qt::UserRole).toInt();
     m_delRawDataVect.append(cache[key].takeAt(index));
   }
   if (cache[key].isEmpty()) cache.remove(key);

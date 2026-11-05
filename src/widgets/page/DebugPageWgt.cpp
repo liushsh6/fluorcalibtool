@@ -5,6 +5,7 @@
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QMessageBox>
+#include <QItemSelectionModel>
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QScopedValueRollback>
@@ -12,9 +13,9 @@
 #include <array>
 #include <cmath>
 
-#include "middle/delegate/ComboBoxDelegate.h"
-#include "middle/delegate/DoubleSpinBoxDelegate.h"
-#include "middle/delegate/SpinBoxDelegate.h"
+#include "widgets/widget/delegate/ComboBoxDelegate.h"
+#include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
+#include "widgets/widget/delegate/SpinBoxDelegate.h"
 #include "middle/service/DataSrv.h"
 #include "database/po/PoCleanup.h"
 #include "database/show/PoEnumMappings.h"
@@ -24,7 +25,6 @@
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "widgets/dialog/NewItemDlg.h"
 #include "ui_DebugPageWgt.h"
-#include "widgets/widget/ListRowActions.h"
 
 namespace {
 constexpr int kMaxUiPeaks = static_cast<int>(kMaxPeaks);
@@ -200,7 +200,7 @@ void DebugPageWgt::loadConfig() {
 
   ensureFormulaRowConstraints();
   syncModelsToFormula();
-  ListRowActions::selectRow(ui->tableViewFormula, 0);
+  ui->tableViewFormula->selectRow(0);
   updateFormulaRowActions();
   setAnalyzerPeakInfo();
   ui->chartWgt->setPeakVect(m_peakVect);
@@ -322,10 +322,26 @@ void DebugPageWgt::onSelectModel(const QItemSelection &selected,
   auto *dst = (src == ui->tableViewData->selectionModel())
                   ? ui->tableViewResult->selectionModel()
                   : ui->tableViewData->selectionModel();
-  ListRowActions::mirrorRowSelection(selected, deselected, dst);
-  ui->chartWgt->setCurrentRow(ListRowActions::selectedRow(ui->tableViewData));
-  ui->btnDelRows->setEnabled(
-      !ListRowActions::selectedRowsDescending(ui->tableViewData).isEmpty());
+  // Each view has a different model: translate selections to destination rows.
+  const QSignalBlocker blocker(dst);
+  for (const auto &range : deselected)
+    for (int row = range.top(); row <= range.bottom(); ++row) {
+      const auto index = dst->model()->index(row, 0);
+      if (index.isValid())
+        dst->select(index, QItemSelectionModel::Deselect |
+                               QItemSelectionModel::Rows);
+    }
+  for (const auto &range : selected)
+    for (int row = range.top(); row <= range.bottom(); ++row) {
+      const auto index = dst->model()->index(row, 0);
+      if (index.isValid())
+        dst->select(index, QItemSelectionModel::Select |
+                               QItemSelectionModel::Rows);
+    }
+  const auto selectedRows = ui->tableViewData->selectionModel()->selectedRows();
+  ui->chartWgt->setCurrentRow(selectedRows.isEmpty()
+                                  ? -1 : selectedRows.first().row());
+  ui->btnDelRows->setEnabled(!selectedRows.isEmpty());
 }
 
 void DebugPageWgt::onSignalAcqReceivedFromDevice(QByteArray data,
@@ -716,7 +732,7 @@ void DebugPageWgt::initFormula() {
 
   ensureFormulaRowConstraints();
   syncModelsToFormula();
-  ListRowActions::selectRow(ui->tableViewFormula, 0);
+  ui->tableViewFormula->selectRow(0);
   updateFormulaRowActions();
 }
 
@@ -941,8 +957,12 @@ void DebugPageWgt::recomputeStatistics() {
 }
 
 void DebugPageWgt::on_btnDelRows_clicked() {
-  const auto rows = ListRowActions::selectedRowsDescending(ui->tableViewData);
+  auto rows = ui->tableViewData->selectionModel()->selectedRows();
   if (rows.isEmpty()) return;
+  std::sort(rows.begin(), rows.end(),
+            [](const QModelIndex &a, const QModelIndex &b) {
+              return a.row() > b.row();
+            });
   const QString serial = ui->cbbDevice->currentData().toString();
   auto deviceIt = m_deviceDataBySerial.find(serial);
   if (deviceIt == m_deviceDataBySerial.end()) return;
@@ -950,7 +970,8 @@ void DebugPageWgt::on_btnDelRows_clicked() {
                              tr("确定删除选中行的数据吗？")) != QMessageBox::Yes)
     return;
 
-  for (int row : rows) {
+  for (const auto &selected : rows) {
+    const int row = selected.row();
     m_dataModel->removeRow(row);
     m_resultModel->removeRow(row);
     ui->chartWgt->removeOneRawData(row);
@@ -1037,18 +1058,19 @@ void DebugPageWgt::on_btnAddFormula_clicked() {
   if (m_formulaModel->rowCount() >= 16) return;
   const int row = m_formulaModel->rowCount();
   m_formulaModel->appendRow(defaultFormulaRow());
-  ListRowActions::selectRow(ui->tableViewFormula, row);
+  ui->tableViewFormula->selectRow(row);
   updateFormulaRowActions();
 }
 
 void DebugPageWgt::on_btnRmvFormula_clicked() {
-  const int row = ListRowActions::selectedRow(ui->tableViewFormula);
+  const auto selectedRows = ui->tableViewFormula->selectionModel()->selectedRows();
+  const int row = selectedRows.isEmpty() ? -1 : selectedRows.first().row();
   if (m_formulaModel->rowCount() <= 1 || row < 0 ||
       row >= m_formulaModel->rowCount())
     return;
   m_formulaModel->removeRow(row);
-  ListRowActions::selectRow(
-      ui->tableViewFormula, qMin(row, m_formulaModel->rowCount() - 1));
+  ui->tableViewFormula->selectRow(
+      qMin(row, m_formulaModel->rowCount() - 1));
   updateFormulaRowActions();
 }
 
@@ -1063,7 +1085,8 @@ void DebugPageWgt::ensureFormulaRowConstraints() {
 void DebugPageWgt::updateFormulaRowActions() {
   const int count = m_formulaModel->rowCount();
   ui->btnAddFormula->setEnabled(count < 16);
-  const int selected = ListRowActions::selectedRow(ui->tableViewFormula);
+  const auto selectedRows = ui->tableViewFormula->selectionModel()->selectedRows();
+  const int selected = selectedRows.isEmpty() ? -1 : selectedRows.first().row();
   ui->btnRmvFormula->setEnabled(count > 1 &&
                                 selected >= 0 && selected < count);
 }

@@ -1,6 +1,7 @@
 #include "ItemPageWgt.h"
 
 #include <QMessageBox>
+#include <QItemSelectionModel>
 #include <QProxyStyle>
 #include <QScopedValueRollback>
 #include <QStandardItemModel>
@@ -12,14 +13,12 @@
 #include "database/po/ItemPo.h"
 #include "database/po/SampTypePo.h"
 #include "database/show/PoEnumMappings.h"
-#include "middle/delegate/ComboBoxDelegate.h"
-#include "middle/delegate/SpinBoxDelegate.h"
+#include "widgets/widget/delegate/ComboBoxDelegate.h"
+#include "widgets/widget/delegate/SpinBoxDelegate.h"
 #include "middle/service/DataSrv.h"
 #include "ui_ItemPageWgt.h"
 #include "widgets/widget/SubItemWgt.h"
 
-#include "public/widgets/RoundedItemDelegate.hpp"
-#include "widgets/widget/ListRowActions.h"
 
 ItemPageWgt::ItemPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::ItemPageWgt) {
@@ -42,7 +41,9 @@ void ItemPageWgt::onEnter(EPageModel) {
 
   // 基本参数 &测试参数
   this->loadItemToUi(ptr);
-  ListRowActions::selectRow(ui->listViewSamp, 0);
+  ui->listViewSamp->selectionModel()->setCurrentIndex(
+      m_sampTypeModel->index(0, 0),
+      QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
   updateSampleRowActions();
 
   const QSignalBlocker peakCountBlocker(ui->cbbPeakSize);
@@ -418,7 +419,6 @@ void ItemPageWgt::on_cbbSubItemSize_currentIndexChanged(int idx) {
 
 void ItemPageWgt::initUi() {
   // 圆角检测项目
-  // ui->listViewSamp->setItemDelegate(new RoundedItemDelegate());
   ui->listViewSamp->viewport()->setMouseTracking(true);
 
   // 限制输入
@@ -485,7 +485,8 @@ void ItemPageWgt::updateSampleRowActions() {
   const auto item = DataSrv::instance().itemPtr();
   const int size = item ? item->m_sampTypePtrVect.size() : 0;
   ui->btnAddSt->setEnabled(item && size < m_sampTypeMax);
-  const int selected = ListRowActions::selectedRow(ui->listViewSamp);
+  const auto selectedRows = ui->listViewSamp->selectionModel()->selectedRows();
+  const int selected = selectedRows.isEmpty() ? -1 : selectedRows.first().row();
   ui->btnDelSt->setEnabled(item && size > 1 &&
                            selected >= 0 && selected < size);
 }
@@ -741,14 +742,17 @@ void ItemPageWgt::on_btnAddSt_clicked() {
 
   item->m_sampTypePtrVect.append(sample);
   loadSpTyModel(item);
-  ListRowActions::selectRow(ui->listViewSamp, item->m_sampTypePtrVect.size() - 1);
+  ui->listViewSamp->selectionModel()->setCurrentIndex(
+      m_sampTypeModel->index(item->m_sampTypePtrVect.size() - 1, 0),
+      QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
   updateSampleRowActions();
   setValueChange();
 }
 
 void ItemPageWgt::on_btnDelSt_clicked() {
   const ItemPtr item = DataSrv::instance().itemPtr();
-  const int row = ListRowActions::selectedRow(ui->listViewSamp);
+  const auto selectedRows = ui->listViewSamp->selectionModel()->selectedRows();
+  const int row = selectedRows.isEmpty() ? -1 : selectedRows.first().row();
   if (!item || row < 0 || row >= item->m_sampTypePtrVect.size() ||
       item->m_sampTypePtrVect.size() <= 1)
     return;
@@ -756,8 +760,9 @@ void ItemPageWgt::on_btnDelSt_clicked() {
   m_delSampTypeVect.append(item->m_sampTypePtrVect.takeAt(row));
   pruneBindings();
   loadSpTyModel(item);
-  ListRowActions::selectRow(ui->listViewSamp,
-                             qMin(row, item->m_sampTypePtrVect.size() - 1));
+  ui->listViewSamp->selectionModel()->setCurrentIndex(
+      m_sampTypeModel->index(qMin(row, item->m_sampTypePtrVect.size() - 1), 0),
+      QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
   updateSampleRowActions();
   setValueChange();
 }
