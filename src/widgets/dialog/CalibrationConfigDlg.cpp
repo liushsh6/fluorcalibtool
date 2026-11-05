@@ -372,14 +372,11 @@ bool editConfiguration(const ItemPtr &item,
       return;
     }
     for (const auto &binding : bindings) {
-      const bool hasFit = bool(binding.fit);
-      const bool hasRange = binding.rangeProfile >= 0;
-      if (hasFit != hasRange ||
-          (hasRange && (binding.rangeProfile >= profiles.size() ||
-                        !profiles.at(binding.rangeProfile).active))) {
-        QMessageBox::warning(
-            &dlg, tr("绑定配置不完整"),
-            tr("每个组合必须同时选择拟合曲线与参考范围，或两者都不选择。"));
+      if (binding.rangeProfile >= 0 &&
+          (binding.rangeProfile >= profiles.size() ||
+           !profiles.at(binding.rangeProfile).active)) {
+        QMessageBox::warning(&dlg, tr("参考范围配置无效"),
+                             tr("所选择的参考范围配置已被删除。"));
         ui.tabs->setCurrentWidget(ui.tabBindings);
         return;
       }
@@ -431,7 +428,8 @@ bool editConfiguration(const ItemPtr &item,
 
   for (const auto &draft : bindings) {
     auto binding = draft.original;
-    if (!draft.fit) {
+    // Either selection may be saved alone; a cell with neither has no row.
+    if (!draft.fit && draft.rangeProfile < 0) {
       if (binding) {
         item->m_bindingPtrVect.removeOne(binding);
         if (binding->m_id > 0) deletedBindings.append(binding);
@@ -447,7 +445,9 @@ bool editConfiguration(const ItemPtr &item,
     binding->m_subItemPtr = draft.sub;
     binding->m_sampTypePtr = draft.sample;
     binding->m_fittingPtr = draft.fit;
-    binding->m_rangeProfilePtr = resolved.at(draft.rangeProfile);
+    binding->m_rangeProfilePtr = draft.rangeProfile >= 0
+                                     ? resolved.at(draft.rangeProfile)
+                                     : RangeProfilePtr();
   }
   return true;
 }

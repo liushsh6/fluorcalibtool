@@ -8,6 +8,7 @@
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
 #include "database/po/FittingPo.h"
+#include "database/store/ItemValidator.hpp"
 #include "database/po/FittPointPo.h"
 #include "database/show/ItemInfoHtmlRenderer.h"
 
@@ -155,6 +156,30 @@ private slots:
     QCOMPARE(cardCurves.size(), 1);
     QCOMPARE(decodedCard->m_bindingPtrVect.size(), 10);
   }
+  void partialBindingsSaveAsDraftsButCannotExport() {
+    auto item = makeItem();
+    QVERIFY(item);
+    item_io::QtPackage codec;
+    item_io::ProtoMessage proto;
+    auto &binding = item->m_bindingPtrVect[0];
+
+    binding->m_rangeProfilePtr.clear();
+    QVERIFY(ItemValidator::check(item).isEmpty());
+    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
+    const QString fitOnlyHtml = ItemInfoHtmlRenderer::buildHtml(item);
+    QVERIFY(fitOnlyHtml.contains(QStringLiteral("Curve A")));
+    QVERIFY(fitOnlyHtml.contains(QStringLiteral("未选择")));
+
+    binding->m_rangeProfilePtr = item->m_rangeProfilePtrVect.first();
+    binding->m_fittingPtr.clear();
+    QVERIFY(ItemValidator::check(item).isEmpty());
+    QVERIFY(!codec.toProto(item, item->m_fittingPtrVect, proto));
+
+    binding->m_fittingPtr = item->m_fittingPtrVect.first();
+    QVERIFY(ItemValidator::check(item).isEmpty());
+    QVERIFY(codec.toProto(item, item->m_fittingPtrVect, proto));
+  }
+
   void incompleteOrInvalidBindingIsRejected() {
     auto item = makeItem();
     QVERIFY(item);

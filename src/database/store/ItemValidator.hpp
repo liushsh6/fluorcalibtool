@@ -52,19 +52,23 @@ public:
     }
     QSet<int> cells;
     for (const auto &binding : item->m_bindingPtrVect) {
-      if (!binding || !binding->m_subItemPtr || !binding->m_sampTypePtr ||
-          !binding->m_fittingPtr || !binding->m_rangeProfilePtr)
-        return tr("存在不完整的绑定。");
+      if (!binding || !binding->m_subItemPtr || !binding->m_sampTypePtr)
+        return tr("存在无效绑定记录。");
+      if (!binding->m_fittingPtr && !binding->m_rangeProfilePtr)
+        return tr("存在空绑定记录。");
       const int sub = findByIdentity(item->m_subItemPtrVect, binding->m_subItemPtr);
       const int sample = findByIdentity(item->m_sampTypePtrVect, binding->m_sampTypePtr);
       const int fit = findByIdentity(item->m_fittingPtrVect, binding->m_fittingPtr);
       const int range = findByIdentity(item->m_rangeProfilePtrVect, binding->m_rangeProfilePtr);
-      if (sub < 0 || sample < 0 || fit < 0 || range < 0)
+      if (sub < 0 || sample < 0 ||
+          (binding->m_fittingPtr && fit < 0) ||
+          (binding->m_rangeProfilePtr && range < 0))
         return tr("绑定引用不属于当前试剂。");
       const int cell = sub * 6 + sample;
       if (cells.contains(cell)) return tr("检测项目和样本类型存在重复绑定。");
       cells.insert(cell);
-      if (!normal_range::isValid(binding->m_rangeProfilePtr->m_rangePtrVect))
+      if (binding->m_rangeProfilePtr &&
+          !normal_range::isValid(binding->m_rangeProfilePtr->m_rangePtrVect))
         return tr("绑定的参考范围区间无效。");
     }
     return {};

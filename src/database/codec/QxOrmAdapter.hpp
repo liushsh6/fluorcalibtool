@@ -437,6 +437,8 @@ inline QString QxOrmAdapter::validationError(const ItemPtr &item,
   QSet<int> seen;
   for (const auto &binding : item->m_bindingPtrVect) {
     if (!binding) return msg("存在无效绑定记录。");
+    if (!binding->m_fittingPtr || !binding->m_rangeProfilePtr)
+      return msg("二维码导出要求每个组合同时配置拟合曲线与参考范围。");
     const int sub = subItemIndex(item, binding->m_subItemPtr);
     const int sample = sampTypeIndex(item, binding->m_sampTypePtr);
     const int fit = profileIndex(profiles, binding->m_fittingPtr);

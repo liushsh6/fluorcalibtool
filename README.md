@@ -124,6 +124,8 @@ Windows 和 macOS 分别使用 `windows-release`、`macos-release`。Windows 本
 
 未发布的 V2 数据库结构已直接调整：移除 `sort_order` 列，相关数据按 ID 升序排序。数据库版本和文件名仍为 V2，不提供旧结构自动迁移。如果本机已生成更改前的 `database_v2.db`，请先备份并根据需要重新创建。
 
+定标页面允许先独立保存拟合曲线或参考范围的组合绑定（草稿配置），不要求两者同时设置。未完成的组合不能导出二维码或试剂卡；导出前必须补齐所有检测项目与样本类型组合。
+
 Windows 日志保存到 `%LOCALAPPDATA%/Fluor/FluorCalibTool/logs/now.log`，
 不依赖安装目录的写入权限；日志文件无法打开时不会中止程序。
 

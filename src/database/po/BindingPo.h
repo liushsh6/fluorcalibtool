@@ -6,7 +6,8 @@
 #include "RangePo.h"
 
 // One binding for each supported sub-item x sample-type combination.
-// Unbound combinations are represented by absence of a binding.
+// Drafts may have either fitting or range selected; neither means no row.
+// QR export requires both selections for every combination.
 class APP_DLL_EXPORT BindingPo : public APo {
   QX_PERSISTABLE_HPP(BindingPo)
 public:

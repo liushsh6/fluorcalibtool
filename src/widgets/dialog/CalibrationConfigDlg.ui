@@ -33,7 +33,7 @@
        <item>
         <widget class="QLabel" name="labelBindings">
          <property name="text">
-          <string>每个组合分别选择拟合曲线与参考范围配置；两者都选择后才算已绑定。</string>
+          <string>每个组合可分别配置拟合曲线与参考范围，允许先保存部分配置；生成二维码前需补齐。</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>

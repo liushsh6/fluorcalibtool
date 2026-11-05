@@ -350,16 +350,19 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPtr itPtr,
           }
         const QString subName = esc(sub->m_name);
         const QString sampleName = esc(EnumMappings::toText(sample->m_sampType));
-        if (!binding || !binding->m_fittingPtr ||
-            !binding->m_rangeProfilePtr) {
+        if (!binding) {
           h += trrow(QString("<td>%1</td><td>%2</td><td colspan=\"2\">%3</td>")
                          .arg(subName, sampleName, esc(tr("未绑定"))));
           continue;
         }
         h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
                        .arg(subName, sampleName,
-                            esc(binding->m_fittingPtr->m_name),
-                            esc(binding->m_rangeProfilePtr->m_name)));
+                            binding->m_fittingPtr
+                                ? esc(binding->m_fittingPtr->m_name)
+                                : esc(tr("未选择")),
+                            binding->m_rangeProfilePtr
+                                ? esc(binding->m_rangeProfilePtr->m_name)
+                                : esc(tr("未选择"))));
       }
     }
     h += "</table>\n<br/>\n";

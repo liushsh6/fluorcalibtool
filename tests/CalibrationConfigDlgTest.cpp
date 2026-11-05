@@ -18,6 +18,7 @@
 #include "database/po/RangeProfilePo.h"
 #include "database/po/SampTypePo.h"
 #include "database/po/SubItemPo.h"
+#include "database/store/ItemValidator.hpp"
 #include "widgets/dialog/CalibrationConfigDlg.hpp"
 #include "widgets/dialog/NewItemDlg.h"
 
@@ -193,6 +194,110 @@ private slots:
             item->m_rangeProfilePtrVect.first());
     QVERIFY(deletedBindings.isEmpty() && deletedProfiles.isEmpty() &&
             deletedRanges.isEmpty());
+  }
+
+  void savePartiallyConfiguredBindings() {
+    for (int side = 0; side < 2; ++side) {
+      auto item = makeItem();
+      BindingPtrVect deletedBindings;
+      RangeProfilePtrVect deletedProfiles;
+      RangePtrVect deletedRanges;
+      bool selected = false;
+      QTimer::singleShot(0, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        auto *table = dialog->findChild<QTableWidget *>("bindingMatrix");
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        if (!table || !buttons || table->rowCount() != 1) {
+          dialog->reject(); return;
+        }
+        auto *fit = qobject_cast<QComboBox *>(table->cellWidget(0, 2));
+        auto *range = qobject_cast<QComboBox *>(table->cellWidget(0, 3));
+        if (!fit || !range) { dialog->reject(); return; }
+        fit->setCurrentIndex(side == 0 ? 1 : 0);
+        range->setCurrentIndex(side == 1 ? 1 : 0);
+        selected = true;
+        buttons->button(QDialogButtonBox::Save)->click();
+      });
+      QVERIFY(calibration_ui::editConfiguration(
+          item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+      QVERIFY(selected);
+      QCOMPARE(item->m_bindingPtrVect.size(), 1);
+      const auto binding = item->m_bindingPtrVect.first();
+      QCOMPARE(bool(binding->m_fittingPtr), side == 0);
+      QCOMPARE(bool(binding->m_rangeProfilePtr), side == 1);
+      QVERIFY(ItemValidator::check(item).isEmpty());
+      QVERIFY(deletedBindings.isEmpty());
+    }
+  }
+
+  void clearingOneSideKeepsTheOther() {
+    auto item = makeItem();
+    auto existing = QSharedPointer<BindingPo>::create();
+    existing->m_id = 31;
+    existing->m_itemPtr = item;
+    existing->m_subItemPtr = item->m_subItemPtrVect.first();
+    existing->m_sampTypePtr = item->m_sampTypePtrVect.first();
+    existing->m_fittingPtr = item->m_fittingPtrVect.first();
+    existing->m_rangeProfilePtr = item->m_rangeProfilePtrVect.first();
+    item->m_bindingPtrVect.append(existing);
+    BindingPtrVect deletedBindings;
+    RangeProfilePtrVect deletedProfiles;
+    RangePtrVect deletedRanges;
+    QTimer::singleShot(0, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *table = dialog->findChild<QTableWidget *>("bindingMatrix");
+      auto *buttons = dialog->findChild<QDialogButtonBox *>();
+      if (!table || !buttons) { dialog->reject(); return; }
+      auto *fit = qobject_cast<QComboBox *>(table->cellWidget(0, 2));
+      if (!fit) { dialog->reject(); return; }
+      fit->setCurrentIndex(0);
+      buttons->button(QDialogButtonBox::Save)->click();
+    });
+    QVERIFY(calibration_ui::editConfiguration(
+        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QCOMPARE(item->m_bindingPtrVect.size(), 1);
+    QVERIFY(item->m_bindingPtrVect.first() == existing);
+    QCOMPARE(existing->m_id, 31L);
+    QVERIFY(!existing->m_fittingPtr);
+    QVERIFY(existing->m_rangeProfilePtr == item->m_rangeProfilePtrVect.first());
+    QVERIFY(ItemValidator::check(item).isEmpty());
+    QVERIFY(deletedBindings.isEmpty());
+  }
+
+  void clearingBothSelectionsDeletesBinding() {
+    auto item = makeItem();
+    auto existing = QSharedPointer<BindingPo>::create();
+    existing->m_id = 37;
+    existing->m_itemPtr = item;
+    existing->m_subItemPtr = item->m_subItemPtrVect.first();
+    existing->m_sampTypePtr = item->m_sampTypePtrVect.first();
+    existing->m_fittingPtr = item->m_fittingPtrVect.first();
+    existing->m_rangeProfilePtr = item->m_rangeProfilePtrVect.first();
+    item->m_bindingPtrVect.append(existing);
+    BindingPtrVect deletedBindings;
+    RangeProfilePtrVect deletedProfiles;
+    RangePtrVect deletedRanges;
+    QTimer::singleShot(0, [&] {
+      auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      auto *table = dialog->findChild<QTableWidget *>("bindingMatrix");
+      auto *buttons = dialog->findChild<QDialogButtonBox *>();
+      if (!table || !buttons) { dialog->reject(); return; }
+      auto *fit = qobject_cast<QComboBox *>(table->cellWidget(0, 2));
+      auto *range = qobject_cast<QComboBox *>(table->cellWidget(0, 3));
+      if (!fit || !range) { dialog->reject(); return; }
+      fit->setCurrentIndex(0);
+      range->setCurrentIndex(0);
+      buttons->button(QDialogButtonBox::Save)->click();
+    });
+    QVERIFY(calibration_ui::editConfiguration(
+        item, deletedBindings, deletedProfiles, deletedRanges, nullptr));
+    QVERIFY(item->m_bindingPtrVect.isEmpty());
+    QCOMPARE(deletedBindings.size(), 1);
+    QVERIFY(deletedBindings.first() == existing);
+    QVERIFY(ItemValidator::check(item).isEmpty());
   }
 
   void rangeEditorAllowsMultipleNormalRows() {
