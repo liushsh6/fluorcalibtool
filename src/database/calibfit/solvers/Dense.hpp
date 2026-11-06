@@ -14,7 +14,8 @@ inline bool gauss_jordan(const double (&matrix)[N][N], const double (&rhs)[N],
   double A[N][N];
   double b[N];
   for (int r = 0; r < N; ++r) {
-    for (int c = 0; c < N; ++c) A[r][c] = matrix[r][c];
+    for (int c = 0; c < N; ++c)
+      A[r][c] = matrix[r][c];
     b[r] = rhs[r];
   }
   for (int i = 0; i < N; ++i) {
@@ -27,23 +28,30 @@ inline bool gauss_jordan(const double (&matrix)[N][N], const double (&rhs)[N],
         pivot = r;
       }
     }
-    if (largest < 1e-18) return false;
+    if (largest < 1e-18)
+      return false;
     if (pivot != i) {
-      for (int c = i; c < N; ++c) std::swap(A[i][c], A[pivot][c]);
+      for (int c = i; c < N; ++c)
+        std::swap(A[i][c], A[pivot][c]);
       std::swap(b[i], b[pivot]);
     }
     const double inverse = 1.0 / A[i][i];
-    for (int c = i; c < N; ++c) A[i][c] *= inverse;
+    for (int c = i; c < N; ++c)
+      A[i][c] *= inverse;
     b[i] *= inverse;
     for (int r = 0; r < N; ++r) {
-      if (r == i) continue;
+      if (r == i)
+        continue;
       const double factor = A[r][i];
-      if (factor == 0.0) continue;
-      for (int c = i; c < N; ++c) A[r][c] -= factor * A[i][c];
+      if (factor == 0.0)
+        continue;
+      for (int c = i; c < N; ++c)
+        A[r][c] -= factor * A[i][c];
       b[r] -= factor * b[i];
     }
   }
-  for (int i = 0; i < N; ++i) solution[i] = b[i];
+  for (int i = 0; i < N; ++i)
+    solution[i] = b[i];
   return true;
 }
 
@@ -59,5 +67,5 @@ void multiply(double *result, const double *left, const double *right, int rows,
 // 4x4 inverse through an unpivoted LU factorization. `matrix` is overwritten.
 bool invert4(double *result, double *matrix);
 
-}  // namespace solvers
-}  // namespace calibfit
+} // namespace solvers
+} // namespace calibfit

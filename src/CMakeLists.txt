@@ -39,37 +39,20 @@ set_source_files_properties(${PROJECT_SOURCE_DIR}/src/public/utils/base45/base45
 
 # 显式列出源/头/ui/资源
 set(SRCS
-    database/base/APo.cpp
-    database/po/FittingPo.cpp
-    database/po/BindingPo.cpp
-    database/po/RangeProfilePo.cpp
-    database/po/ItemPo.cpp
-    database/po/PeakPo.cpp
-    database/po/RangePo.cpp
-    database/po/RawDataPo.cpp
-    database/po/SampTypePo.cpp
-    database/po/SubItemPo.cpp
-    database/po/FittPointPo.cpp
     database/show/ItemInfoHtmlRenderer.cpp
-    database/show/PoEnumMappings.cpp
+    database/show/EnumMappings.cpp
     middle/model/ItemModel.cpp
     widgets/widget/delegate/ComboBoxDelegate.cpp
     widgets/widget/delegate/DoubleSpinBoxDelegate.cpp
     widgets/widget/delegate/EnumDelegate.cpp
     widgets/widget/delegate/LineEditDelegate.cpp
     widgets/widget/delegate/SpinBoxDelegate.cpp
-    middle/service/DataSrv.cpp
     middle/service/SignalExport.cpp
-    ${CALIBFIT_SOURCES}
     database/calibfit/fluor/SignalAnalyzer.cpp
     public/cardreader/CardReader.cpp
     public/cardreader/HXW523.cpp
-    public/modelproxy/model/PoModel.cpp
     public/network/CmdFrame.cpp
     public/network/DeviceServer.cpp
-    public/qrcode/CalibrateParam.cpp
-    public/qrcode/QrCodeCombo.cpp
-    public/qrcode/QrCodeItem.cpp
     public/qrcode/QrCodeSrv.cpp
     public/settings/DbgCfg.cpp
     public/settings/AppPaths.cpp
@@ -99,27 +82,11 @@ set(SRCS
 )
 
 set(HDRS
-    database/base/APo.h
-    database/base/DbUtil.h
     database/calibfit/fluor/PoDef.h
-    database/base/export.h
-    database/base/precompiled.h
-    database/po/FittingPo.h
-    database/po/BindingPo.h
-    database/po/RangeProfilePo.h
-    database/po/ItemPo.h
-    database/po/PeakPo.h
-    database/po/PoCleanup.h
-    database/po/RangePo.h
-    database/po/RawDataPo.h
-    database/po/SampTypePo.h
-    database/po/SubItemPo.h
-    database/po/FittPointPo.h
     database/show/ItemInfoHtmlRenderer.h
-    database/show/PoEnumMappings.h
+    database/show/EnumMappings.h
     database/codec/Backends.hpp
     database/codec/PkgCodec.hpp
-    database/codec/QxOrmAdapter.hpp
     database/codec/Package.hpp
 
     widgets/widget/delegate/ComboBoxDelegate.h
@@ -129,7 +96,6 @@ set(HDRS
     widgets/widget/delegate/SpinBoxDelegate.h
     widgets/widget/MainWindow.h
     middle/model/ItemModel.h
-    middle/service/DataSrv.h
     middle/service/SignalExport.h
     database/calibfit/codec/ModelCodec.hpp
     database/calibfit/core/Coefficients.hpp
@@ -145,17 +111,10 @@ set(HDRS
     database/calibfit/solvers/SortSamples.hpp
     database/calibfit/iface/FittingEnumDef.hpp
     database/calibfit/fluor/SignalAnalyzer.h
-    database/calibfit/fluor/SignalAdapter.hpp
     public/cardreader/CardReader.h
     public/cardreader/HXW523.h
-    public/modelproxy/model/PoModel.h
-    public/modelproxy/model/PoModelFiled.h
     public/network/CmdFrame.h
     public/network/DeviceServer.h
-    public/qrcode/CalibrateParam.h
-    public/qrcode/GlobalEnum.h
-    public/qrcode/QrCodeCombo.h
-    public/qrcode/QrCodeItem.h
     public/qrcode/QrCodeSrv.h
     public/settings/AppConfig.h
     public/settings/AppPaths.h
@@ -264,12 +223,9 @@ add_library(${APP_CORE_TARGET} OBJECT
     ${HDRS}
     ${UIS}
     ${QRCS}
-    ${BASE45_FILES}
 
     ${PROTO_FILES}
     ${OPTION_FILES}
-    ${PROTO_SRCS}
-    ${PROTO_HDRS}
     ${APP_ICON}
 )
 
@@ -391,15 +347,6 @@ target_link_libraries(${APP_CORE_TARGET} PUBLIC
 # All third-party libraries are consumed through imported CMake targets above.
 
 
-# ======= 预编译头（等价 qmake PRECOMPILED_HEADER）=======
-# 仅当文件存在时启用
-if(EXISTS "${PROJECT_SOURCE_DIR}/src/database/base/precompiled.h")
-    target_precompile_headers(${APP_CORE_TARGET} PRIVATE
-        $<$<COMPILE_LANGUAGE:CXX>:database/base/precompiled.h>)
-endif()
-
-
-
 # ======= 翻译=======
 set(TS_FILES
     ${PROJECT_SOURCE_DIR}/resources/res/lan/en_US.ts
@@ -431,3 +378,7 @@ else()
     ${_gen_ts})
   add_custom_target(translations  DEPENDS ${QM_FILES})
 endif()
+
+include(ItemData.cmake)
+
+target_link_libraries(${APP_CORE_TARGET} PUBLIC ItemData)

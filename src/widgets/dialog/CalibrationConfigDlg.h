@@ -1,35 +1,21 @@
 #ifndef CALIBRATIONCONFIGDLG_H
 #define CALIBRATIONCONFIGDLG_H
-
+#include "database/po/ItemPo.h"
 #include <QDialog>
-#include <QString>
-#include <QVector>
-
-#include "database/po/BindingPo.h"
-#include "database/po/RangePo.h"
-#include "database/po/RangeProfilePo.h"
-
 class QComboBox;
 class QTableWidgetItem;
-
 namespace Ui {
 class CalibrationConfigDlg;
 }
-
 class CalibrationConfigDlg final : public QDialog {
   Q_OBJECT
-
 public:
-  explicit CalibrationConfigDlg(const ItemPtr &item,
-                                BindingPtrVect &deletedBindings,
-                                RangeProfilePtrVect &deletedProfiles,
-                                RangePtrVect &deletedRanges,
+  explicit CalibrationConfigDlg(const ItemPo &document,
                                 QWidget *parent = nullptr);
   ~CalibrationConfigDlg() override;
-
+  const ItemPo &document() const { return m_document; }
 public slots:
   void accept() override;
-
 private slots:
   void on_btnAddProfile_clicked();
   void on_btnDeleteProfile_clicked();
@@ -40,50 +26,31 @@ private slots:
 
 private:
   struct RangeDraft {
-    QString min;
-    QString max;
-    QString label;
+    QString min, max, label;
     bool normal = false;
-    RangePtr original;
+    EntityId id = 0; // Database identity of a persisted range row.
   };
-
   struct ProfileDraft {
-    RangeProfilePtr original;
+    EntityId id;
     QString name;
     QVector<RangeDraft> ranges;
-    bool active = true;
   };
-
-  struct BindingDraft {
-    SubItemPtr sub;
-    SampTypePtr sample;
-    BindingPtr original;
-    FittingPtr fit;
-    int rangeProfile = -1;
-  };
-
   static QVector<RangeDraft> defaultRanges();
-
   void loadDrafts();
   void initializeBindingTable();
-  int selectedProfile() const;
+  EntityId selectedProfile() const;
   int selectedRangeRow() const;
+  ProfileDraft *profile(EntityId id);
+  const ProfileDraft *profile(EntityId id) const;
   void updateRowActions();
   void showProfile();
   void refreshRangeCombos();
-  void refreshProfiles(int wantedIndex);
-  bool validProfiles() const;
-  bool validBindings() const;
-  void applyDrafts();
-
-  Ui::CalibrationConfigDlg *ui = nullptr;
-  ItemPtr m_item;
-  BindingPtrVect &m_deletedBindings;
-  RangeProfilePtrVect &m_deletedProfiles;
-  RangePtrVect &m_deletedRanges;
+  void refreshProfiles(EntityId wantedId);
+  bool buildDocument(ItemPo &candidate, QString &error) const;
+  Ui::CalibrationConfigDlg *ui;
+  ItemPo m_document;
   QVector<ProfileDraft> m_profiles;
-  QVector<BindingDraft> m_bindings;
+  QVector<BindingPo> m_bindings;
   QVector<QComboBox *> m_rangeCombos;
 };
-
-#endif // CALIBRATIONCONFIGDLG_H
+#endif

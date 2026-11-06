@@ -5,9 +5,9 @@
 
 class ClickableLabel : public QLabel {
   Q_OBJECT
- public:
+public:
   explicit ClickableLabel(QWidget *parent = nullptr) : QLabel(parent) {
-    setFixedSize(50, 25);  // 小圆点大小
+    setFixedSize(50, 25); // 小圆点大小
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::StrongFocus);
     setStatus(false);
@@ -22,13 +22,13 @@ class ClickableLabel : public QLabel {
     }
   }
 
- signals:
+signals:
   void clicked();
 
- protected:
+protected:
   void mousePressEvent(QMouseEvent *) override { emit clicked(); }
 
- private:
+private:
   bool m_isOn;
 };
-#endif  // CLICKABLELABEL_H
+#endif // CLICKABLELABEL_H

@@ -1,6 +1,6 @@
 // The shared calibration core alone: no Qt, protobuf or nanopb, built as strict
-// C++11 without exceptions or RTTI. Global operator new is counted to prove that
-// fitting and evaluating use no heap.
+// C++11 without exceptions or RTTI. Global operator new is counted to prove
+// that fitting and evaluating use no heap.
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -19,7 +19,8 @@ static std::size_t g_allocations = 0;
 void *operator new(std::size_t size) {
   ++g_allocations;
   void *memory = std::malloc(size ? size : 1);
-  if (!memory) std::abort();
+  if (!memory)
+    std::abort();
   return memory;
 }
 void *operator new[](std::size_t size) { return operator new(size); }
@@ -33,8 +34,8 @@ bool encode(const Coefficients &, std::uint8_t *, std::size_t, std::size_t *) {
   return false;
 }
 bool decode(const std::uint8_t *, std::size_t, Coefficients &) { return false; }
-}  // namespace codec
-}  // namespace calibfit
+} // namespace codec
+} // namespace calibfit
 
 namespace {
 
@@ -43,12 +44,46 @@ using namespace calibfit;
 int failures = 0;
 
 void check(bool condition, const char *what, int algo = 0) {
-  if (condition) return;
+  if (condition)
+    return;
   std::printf("FAILED: %s (algo %d)\n", what, algo);
   ++failures;
 }
 
 double straightLine(const double *p, int, double x) { return p[0] + p[1] * x; }
+
+void lineFitOrderIsSlopeThenIntercept() {
+  const double x[] = {-2, 0, 1, 3};
+  const double y[] = {13, 7, 4, -2};
+  double line[2];
+  check(solvers::line_fit(line, x, y, 4), "line fit descending samples");
+  check(std::fabs(line[0] + 3.0) < 1e-12,
+        "lineFitOrderIsSlopeThenIntercept/slope");
+  check(std::fabs(line[1] - 7.0) < 1e-12,
+        "lineFitOrderIsSlopeThenIntercept/intercept");
+}
+
+void logist3PUsesTheLineContract() {
+  // Independent centred least-squares calculation, followed by the specified
+  // two linearization rounds, gives (99.2175190591, 12.6306566146, 1e-6).
+  // These non-monotonic samples previously triggered swapped regression
+  // outputs.
+  const double x[] = {0, .00005, .08, .44, .73};
+  const double y[] = {.04, 10.8, 14.2, 11.3, .055};
+  CalibEngine engine;
+  check(engine.fit(FittingAlgo::Logist3P, x, y, 5, FitOptions()),
+        "Logist3P contract fixture fits");
+  if (engine.ready()) {
+    const auto &c = engine.coefficients();
+    // Coefficients are stored as float: tolerate two last-place float steps.
+    check(std::fabs(c.scalars[0] - 99.21751905910851) < 2e-5,
+          "Logist3P fixed amplitude");
+    check(std::fabs(c.scalars[1] - 12.630656614621653) < 2e-6,
+          "Logist3P fixed exponential intercept");
+    check(std::fabs(c.scalars[2] - 1e-6) < 1e-12,
+          "Logist3P clamped negative slope");
+  }
+}
 
 void solversWork() {
   const double x[] = {0, 1, 2, 3};
@@ -65,35 +100,44 @@ void solversWork() {
 
   double identity[] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
   double inverse[16];
-  check(solvers::invert4(inverse, identity) && inverse[0] == 1 && inverse[5] == 1,
+  check(solvers::invert4(inverse, identity) && inverse[0] == 1 &&
+            inverse[5] == 1,
         "invert4 of the identity");
 
-  const double halfway = solvers::invert([](double value) { return 2 * value; },
-                                         5.0, 0.0, 10.0);
+  const double halfway =
+      solvers::invert([](double value) { return 2 * value; }, 5.0, 0.0, 10.0);
   check(std::fabs(halfway - 2.5) < 1e-9, "invert on a line");
 }
 
 double reference(FittingAlgo algo, double x) {
   const double l = std::log(x);
   switch (algo) {
-    case FittingAlgo::Linear: return 4. + 1.2 * x;
-    case FittingAlgo::Log: return 3. + 2. * l;
-    case FittingAlgo::Exp: return 2. * std::exp(.012 * x);
-    case FittingAlgo::Power: return 3. * std::pow(x, .6);
-    case FittingAlgo::Hill:
-      return 160. * std::pow(x, 1.4) / (std::pow(20., 1.4) + std::pow(x, 1.4));
-    case FittingAlgo::Logist3P: return 180. / (1. + 5. * std::exp(-.045 * x));
-    case FittingAlgo::Logist4P: return 4. + 146. / (1. + std::pow(x / 20., 1.5));
-    case FittingAlgo::Logist5P:
-      return 4. + 150. / (1. + std::exp(-(-2. + l + .01 * x)));
-    case FittingAlgo::Exp5P:
-      return 2. + 1.2 * std::exp(.7 * l + .02 * l * l + .002 * l * l * l);
-    case FittingAlgo::MMF:
-      return (500. + 150. * std::pow(x, 1.2)) / (100. + std::pow(x, 1.2));
-    case FittingAlgo::SplineCubic: return 3. + 2. * x;
-    case FittingAlgo::MultiLine:
-      return 4. + x + .5 * (x > 8. ? x - 8. : 0.) + .2 * (x > 32. ? x - 32. : 0.);
-    case FittingAlgo::Poly: return 2. + .5 * x + .001 * x * x;
+  case FittingAlgo::Linear:
+    return 4. + 1.2 * x;
+  case FittingAlgo::Log:
+    return 3. + 2. * l;
+  case FittingAlgo::Exp:
+    return 2. * std::exp(.012 * x);
+  case FittingAlgo::Power:
+    return 3. * std::pow(x, .6);
+  case FittingAlgo::Hill:
+    return 160. * std::pow(x, 1.4) / (std::pow(20., 1.4) + std::pow(x, 1.4));
+  case FittingAlgo::Logist3P:
+    return 180. / (1. + 5. * std::exp(-.045 * x));
+  case FittingAlgo::Logist4P:
+    return 4. + 146. / (1. + std::pow(x / 20., 1.5));
+  case FittingAlgo::Logist5P:
+    return 4. + 150. / (1. + std::exp(-(-2. + l + .01 * x)));
+  case FittingAlgo::Exp5P:
+    return 2. + 1.2 * std::exp(.7 * l + .02 * l * l + .002 * l * l * l);
+  case FittingAlgo::MMF:
+    return (500. + 150. * std::pow(x, 1.2)) / (100. + std::pow(x, 1.2));
+  case FittingAlgo::SplineCubic:
+    return 3. + 2. * x;
+  case FittingAlgo::MultiLine:
+    return 4. + x + .5 * (x > 8. ? x - 8. : 0.) + .2 * (x > 32. ? x - 32. : 0.);
+  case FittingAlgo::Poly:
+    return 2. + .5 * x + .001 * x * x;
   }
   return 0.0;
 }
@@ -106,7 +150,8 @@ void everyModelFitsWithoutHeap() {
   for (int id = 1; id <= 13; ++id) {
     const FittingAlgo algo = static_cast<FittingAlgo>(id);
     double y[8];
-    for (int i = 0; i < 8; ++i) y[i] = reference(algo, x[i]);
+    for (int i = 0; i < 8; ++i)
+      y[i] = reference(algo, x[i]);
     FitOptions options;
     if (id >= 11) {
       options.knots = knots;
@@ -128,7 +173,6 @@ void everyModelFitsWithoutHeap() {
   }
 }
 
-
 void hillNativeRegression() {
   // Exact Hill calibrators including the blank and the saturation plateau.
   const double x[] = {0, .5, 1, 2, 5, 8, 10, 20, 40, 80};
@@ -143,10 +187,8 @@ void hillNativeRegression() {
   check(g_allocations == before, "native QR LM never allocates memory");
   if (fitted.ready()) {
     const Coefficients &coeff = fitted.coefficients();
-    check(std::fabs(coeff.scalars[0] - 140.0) < .3,
-          "Hill plateau parameter");
-    check(std::fabs(coeff.scalars[1] - 2.0) < .02,
-          "Hill slope parameter");
+    check(std::fabs(coeff.scalars[0] - 140.0) < .3, "Hill plateau parameter");
+    check(std::fabs(coeff.scalars[1] - 2.0) < .02, "Hill slope parameter");
     check(std::fabs(coeff.scalars[2] - 8.0) < .03,
           "Hill half-saturation parameter");
     check(std::fabs(fitted.forward(8.0) - 70.0) < .3,
@@ -173,7 +215,8 @@ void hillNativeRegression() {
   const double fieldX[] = {1, 2, 3, 4, 5};
   const double fieldY[] = {22, 33, 55, 88, 111};
   CalibEngine field;
-  const bool good = field.fit(FittingAlgo::Hill, fieldX, fieldY, 5, FitOptions());
+  const bool good =
+      field.fit(FittingAlgo::Hill, fieldX, fieldY, 5, FitOptions());
   if (good) {
     double error = 0.0;
     for (int i = 0; i < 5; ++i) {
@@ -182,7 +225,8 @@ void hillNativeRegression() {
       error += (prediction - fieldY[i]) * (prediction - fieldY[i]);
     }
     check(error < 3000.0, "field Hill improves residual sum of squares");
-  } else check(!field.ready(), "failed Hill does not publish coefficients");
+  } else
+    check(!field.ready(), "failed Hill does not publish coefficients");
 
   const double duplicateX[] = {1, 1, 1, 1, 1};
   check(!field.fit(FittingAlgo::Hill, duplicateX, fieldY, 5, FitOptions()),
@@ -196,7 +240,7 @@ void hillNativeRegression() {
   double simpleY[8];
   for (int i = 0; i < 8; ++i) {
     const double v = std::sqrt(simpleX[i]);
-    simpleY[i] = simpleX[i] == 0 ? 0.0 : 200.0*v / (4.0 + v);
+    simpleY[i] = simpleX[i] == 0 ? 0.0 : 200.0 * v / (4.0 + v);
   }
   CalibEngine shallow;
   check(shallow.fit(FittingAlgo::Hill, simpleX, simpleY, 8, FitOptions()),
@@ -204,6 +248,28 @@ void hillNativeRegression() {
   if (shallow.ready())
     check(std::fabs(shallow.forward(16.0) - 100.0) < .5,
           "Hill shallow exponent forward");
+}
+
+void invalidMetadataKeepsTheCalibration() {
+  const double x[] = {1, 2, 3, 4, 5}, y[] = {3, 5, 7, 9, 11};
+  CalibEngine engine;
+  check(engine.fit(FittingAlgo::Linear, x, y, 5, FitOptions()),
+        "metadata initial fit");
+  const double before = engine.forward(10);
+  Coefficients c = engine.coefficients();
+  c.degree = 255;
+  check(!engine.load(FittingAlgo::Linear, c), "scalar degree rejected");
+  check(engine.forward(10) == before, "failed metadata load preserves model");
+  c = engine.coefficients();
+  c.coeff_count = 2;
+  check(!engine.load(FittingAlgo::Linear, c), "scalar segment width rejected");
+  c = Coefficients();
+  c.segment_count = 1;
+  c.coeff_count = 2;
+  c.degree = 2;
+  c.segments[0].coeffs[1] = 1;
+  check(!engine.load(FittingAlgo::MultiLine, c),
+        "non-poly segment degree rejected");
 }
 
 void failedFitsKeepTheCalibration() {
@@ -223,14 +289,18 @@ void failedFitsKeepTheCalibration() {
   check(engine.algo() == FittingAlgo::Linear, "algorithm survives");
 }
 
-}  // namespace
+} // namespace
 
 int main() {
+  lineFitOrderIsSlopeThenIntercept();
+  logist3PUsesTheLineContract();
   solversWork();
   everyModelFitsWithoutHeap();
   hillNativeRegression();
+  invalidMetadataKeepsTheCalibration();
   failedFitsKeepTheCalibration();
   std::printf("sizeof(CalibEngine)=%u\n", unsigned(sizeof(CalibEngine)));
-  if (!failures) std::printf("PASS\n");
+  if (!failures)
+    std::printf("PASS\n");
   return failures ? 1 : 0;
 }

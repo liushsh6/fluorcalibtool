@@ -17,10 +17,10 @@ public:
 
   std::size_t min_points(const FitOptions &) const override { return 3; }
 
-
   bool fit(const double *x, const double *y, std::size_t n, const FitOptions &,
            Coefficients &out) const override {
-    if (!x || !y || n < 3 || n > Limits::max_points) return false;
+    if (!x || !y || n < 3 || n > Limits::max_points)
+      return false;
     double xmin = DBL_MAX, xmax = 0.0, ymax = 0.0;
     for (std::size_t i = 0; i < n; ++i) {
       if (!std::isfinite(x[i]) || !std::isfinite(y[i]) || x[i] < 0.0)
@@ -31,7 +31,8 @@ public:
       }
       ymax = std::max(ymax, y[i]);
     }
-    if (!(xmin < xmax) || !(ymax > 0.0)) return false;
+    if (!(xmin < xmax) || !(ymax > 0.0))
+      return false;
     const double logXscale = 0.5 * (std::log(xmin) + std::log(xmax));
     const HillResidual function = {x, y, n, ymax, logXscale};
     // Multi-start minimizes dependence on the initial asymptote estimate.
@@ -39,8 +40,7 @@ public:
         {std::log(1.5), 0.0, 0.0},
         {std::log(3.0), std::log(2.0), std::log(xmax) - logXscale},
         {std::log(1.1), std::log(0.7), std::log(xmin) - logXscale},
-        {std::log(1.5), std::log(3.0), 0.0}
-    };
+        {std::log(1.5), std::log(3.0), 0.0}};
     double best[3] = {};
     double bestCost = std::numeric_limits<double>::infinity();
     bool solved = false;
@@ -58,8 +58,8 @@ public:
       const float fa = static_cast<float>(a);
       const float fb = static_cast<float>(b);
       const float fc = static_cast<float>(c);
-      if (!(fa > 0.0f && fb > 0.0f && fc > 0.0f) ||
-          !std::isfinite(fa) || !std::isfinite(fb) || !std::isfinite(fc))
+      if (!(fa > 0.0f && fb > 0.0f && fc > 0.0f) || !std::isfinite(fa) ||
+          !std::isfinite(fb) || !std::isfinite(fc))
         continue;
 
       double sse = 0.0;
@@ -79,9 +79,11 @@ public:
         best[2] = c;
         solved = true;
       }
-      if (bestCost < 1e-24) break;
+      if (bestCost < 1e-24)
+        break;
     }
-    if (!solved) return false;
+    if (!solved)
+      return false;
     set_scalars(out, best, 3);
     return true;
   }
@@ -90,21 +92,25 @@ public:
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2];
     if (!(a > 0.0 && b > 0.0 && c > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
-    if (!(x > 0.0)) return 0.0;
+    if (!(x > 0.0))
+      return 0.0;
     const double t = clamp_value(b * (std::log(c) - std::log(x)), -50.0, 50.0);
     return a * (1.0 / (1.0 + std::exp(t)));
   }
 
   // x = c*(y/(a-y))^(1/b), with y kept just inside (0,a).
-  double inverse(const Coefficients &p, double y, const Domain &) const override {
+  double inverse(const Coefficients &p, double y,
+                 const Domain &) const override {
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2];
     if (!(a > 0 && b > 0 && c > 0))
       return std::numeric_limits<double>::quiet_NaN();
 
     const double eps = std::max(1e-12, 1e-12 * a);
     double yb = y;
-    if (yb <= 0.0) yb = eps;
-    if (yb >= a) yb = a - eps;
+    if (yb <= 0.0)
+      yb = eps;
+    if (yb >= a)
+      yb = a - eps;
 
     const double lnratio = std::log(yb) - std::log(a - yb);
     const double x = c * std::exp(lnratio / b);
@@ -112,10 +118,9 @@ public:
   }
 
   bool valid(const Coefficients &c) const override {
-    return scalars_valid(c, 3) && c.scalars[0] > 0.0f &&
-           c.scalars[1] > 0.0f && c.scalars[2] > 0.0f;
+    return scalars_valid(c, 3) && c.scalars[0] > 0.0f && c.scalars[1] > 0.0f &&
+           c.scalars[2] > 0.0f;
   }
-
 
 private:
   struct HillResidual {
@@ -130,9 +135,8 @@ private:
     bool operator()(const double p[3], double *residual,
                     double (*jac)[3]) const {
       if (!residual || !std::isfinite(p[0]) || !std::isfinite(p[1]) ||
-          !std::isfinite(p[2]) ||
-          std::fabs(p[0]) > 25.0 || std::fabs(p[1]) > 7.0 ||
-          std::fabs(p[2]) > 25.0)
+          !std::isfinite(p[2]) || std::fabs(p[0]) > 25.0 ||
+          std::fabs(p[1]) > 7.0 || std::fabs(p[2]) > 25.0)
         return false;
       const double ratioA = std::exp(p[0]);
       const double b = std::exp(p[1]);
@@ -140,7 +144,9 @@ private:
       for (std::size_t i = 0; i < n; ++i) {
         if (x[i] == 0.0) {
           residual[i] = -y[i] / yscale;
-          if (jac) for (int j = 0; j < 3; ++j) jac[i][j] = 0.0;
+          if (jac)
+            for (int j = 0; j < 3; ++j)
+              jac[i][j] = 0.0;
           continue;
         }
         const double raw = b * (logC - std::log(x[i]));
@@ -149,14 +155,15 @@ private:
         const double predicted = ratioA * sigmoid;
         residual[i] = predicted - y[i] / yscale;
         if (jac) {
-          const double derivative =
-              raw > -50.0 && raw < 50.0
-                  ? ratioA * sigmoid * (1.0 - sigmoid) : 0.0;
+          const double derivative = raw > -50.0 && raw < 50.0
+                                        ? ratioA * sigmoid * (1.0 - sigmoid)
+                                        : 0.0;
           jac[i][0] = predicted;
           jac[i][1] = -derivative * raw;
           jac[i][2] = -derivative * b;
         }
-        if (!std::isfinite(residual[i])) return false;
+        if (!std::isfinite(residual[i]))
+          return false;
       }
       return true;
     }
@@ -165,10 +172,11 @@ private:
   static double curve(double a, double b, double c, double x) {
     if (!(x >= 0.0) || !(a > 0.0) || !(b > 0.0) || !(c > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
-    if (x == 0.0) return 0.0;  // Zero-concentration limit.
+    if (x == 0.0)
+      return 0.0; // Zero-concentration limit.
     const double t = clamp_value(b * (std::log(c) - std::log(x)), -50.0, 50.0);
     return a * (1.0 / (1.0 + std::exp(t)));
   }
 };
 
-}  // namespace calibfit
+} // namespace calibfit

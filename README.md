@@ -36,12 +36,17 @@ cmake -P cmake/PrepareVcpkg.cmake
 
 ```text
 src/
-  app/          应用入口和主窗口
-  database/     数据库、数据对象和定标算法
-  middle/       模型、委托和服务
+  app/          应用入口
+  database/
+    item/       试剂业务校验与 PO 值操作（无独立 Document 结构）
+    po/         PC 唯一试剂模型与 QxOrm 字段、关系注册
+    store/      唯一 SQLite 仓储，负责事务、行归属及存储格式适配
+    codec/      当前 V2 试剂包的 PO 映射与编解码
+    calibfit/   PC/MCU 共用的定标与结果计算
+  middle/       项目摘要模型、编辑会话和导出服务
   public/       公共组件、设备通信和配置
     utils/
-      base45/   随应用 target 编译的 base45 C 源码
+      base45/   随 ItemData 编译的 Base45 C 源码
   widgets/      页面、对话框和复合控件
 resources/      Qt 资源、图标、主题、翻译和 Windows 资源
 cmake/          CMake 依赖和安装打包模块
@@ -122,9 +127,25 @@ Windows 和 macOS 分别使用 `windows-release`、`macos-release`。Windows 本
 
 程序在标准用户数据目录中创建和使用 `config.ini` 与 `database_v2.db`，已有文件不会被覆盖。
 
-未发布的 V2 数据库结构已直接调整：移除 `sort_order` 列，相关数据按 ID 升序排序。数据库版本和文件名仍为 V2，不提供旧结构自动迁移。如果本机已生成更改前的 `database_v2.db`，请先备份并根据需要重新创建。
+数据库及 QR/卡片试剂包固定使用当前 **V2**，软件显示和安装包保留现有应用版本 **4.0**，设备采样协议保持 **1**。内部未发布结构直接重构，不提供历史数据库迁移、旧包解码或兼容接口。已有 V2 库必须与当前表、字段和约束一致；不符时明确拒绝，程序不会自动删除或改造该库。开发环境中的旧内部库请另行备份、重建。
+
+PC 端仅有 `ItemPo` 和各子实体 PO 一套权威试剂数据结构，界面、校验、仓储和试剂包编解码使用同一组 PO；原 `ItemDocument` 已移除。`ItemEditSession` 管理已保存快照和当前编辑内容。项目、定标、实验及生成页面共享同一编辑会话；保存或放弃针对整条试剂。`ItemRepository` 是数据库唯一写入口，所有保存使用同一事务，失败保留编辑内容。首页只显示摘要，分页不影响当前文档。
+
+数据库实体在 `src/database/po/` 中各自定义 `.h/.cpp`，字段和 QxOrm 关系注册随实体放置。仓储按指定关系读取配置，曲线的定标点、范围组的区间使用受控关系保存。绑定仅用数值 ID，不再持有 `shared_ptr` 关系图，允许安全深拷贝编辑。拟合系数和断点的 BLOB 只作为持久化适配字段，在仓储边界编解码。删除移出集合的旧行、共享曲线与范围的归属、波形正文按需读取及 ID 发布由仓储统一控制；PO 业务值图直接由编辑会话持有，QxOrm 对象关系只用于归属的一对多读取与保存。
+
+已有实体按 ID 排序；新实体使用文档内唯一负 ID，提交成功才统一替换为正 ID。校准点和区间使用有序值列表，保存重载保持行序。原始扫描属于试剂和样本，一次扫描用于全部检测项目；删除检测项目保留扫描，删除样本或整条试剂才清理相应扫描。
 
 定标页面允许先独立保存拟合曲线或参考范围的组合绑定（草稿配置），不要求两者同时设置。未完成的组合不能导出二维码或试剂卡；导出前必须补齐所有检测项目与样本类型组合。
+
+试剂协议容量由 `src/database/calibfit/proto/item_limits.json` 统一生成 C++11 常量和 nanopb options，使用 `python3 tools/generate-item-limits.py --check` 检查。文本限制按 UTF-8 字节计算；最大结构超出二维码或所选卡片容量时返回具体错误，不截断数据。
+
+导出固件建表脚本：
+
+```bash
+cmake --build build/linux-debug --target export-firmware-schema
+```
+
+该目标从 QxOrm 新建库生成 `mcu/schema_v2.sql`；`SchemaExportTest` 检查导出 SQL 与实际新库结构一致。完整 PC/nanopb 试剂包互操作、资源检查见 `tools/verify-calibfit.sh`。
 
 Windows 日志保存到 `%LOCALAPPDATA%/Fluor/FluorCalibTool/logs/now.log`，
 不依赖安装目录的写入权限；日志文件无法打开时不会中止程序。

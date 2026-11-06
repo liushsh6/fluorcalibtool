@@ -1,4 +1,4 @@
-﻿#ifndef MAINWINDOW_H
+#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
 #include <QActionGroup>
@@ -12,9 +12,9 @@
 #include <vector>
 
 #include "utils/Logger.h"
-#include "widgets/widget/ClickableLabel.h"
 #include "widgets/page/CalibPageWgt.h"
 #include "widgets/page/ItemPageWgt.h"
+#include "widgets/widget/ClickableLabel.h"
 
 #include "network/DeviceServer.h"
 
@@ -35,7 +35,7 @@ class MainWindow : public QMainWindow {
   Q_OBJECT
 
 public:
-  MainWindow(QWidget *parent = nullptr);
+  MainWindow(QWidget *parent = nullptr, const QString &dataDirectory = {});
   ~MainWindow();
   void closeEvent(QCloseEvent *e) override;
 
@@ -46,16 +46,18 @@ private:
   void createTs();
   void createUi();
   void createSet();
-  void createDb();
+  void createDb(const QString &dataDirectory);
   void createPages();
   void refreshStrip();
+  bool confirmDocumentLeave();
+  bool saveDocument();
   void initStatusBar();
   void setupThemeMenu();
   void applyTheme(ThemeMode theme, bool initial = false);
   void notifyThemeChanged(ThemeMode theme);
 
 private slots:
-  void switchPage(int pageId, QVariant var = QVariant());
+  void switchPage(int pageId);
 
 private slots:
   void onDeviceError(DeviceServer::DeviceError err);

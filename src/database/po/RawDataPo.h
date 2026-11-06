@@ -1,24 +1,19 @@
-#ifndef RAWDATAPO_H
-#define RAWDATAPO_H
-
-#include "../base/APo.h"
-#include "../po/ItemPo.h"
-
-class APP_DLL_EXPORT RawDataPo : public APo {
-  QX_PERSISTABLE_HPP(RawDataPo)
-
-public:
-  ItemPtr m_itemPtr; // 项目类别
-
-  int m_solubIdx;            // 浓度索引
-  SubItemPtr m_subItemPtr;   // 子项目
-  SampTypePtr m_sampTypePtr; // 样本类别
-
-  QByteArray m_rawData; // 原始数据
+#pragma once
+#include <QByteArray>
+#include <QxOrm.h>
+#include <utility>
+struct RawDataPo {
+  qint64 id = 0;           /** 主键 **/
+  qint64 itemId = 0;       /** 所属试剂 **/
+  qint64 sampleTypeId = 0; /** 样本类型 **/
+  int solutionIndex = 0;   /** 溶液序号 **/
+  QByteArray newPayload;   /** 待保存的原始波形 **/
+  RawDataPo() = default;
+  RawDataPo(qint64 identity, qint64 sample, int solution, QByteArray wave = {})
+      : id(identity), sampleTypeId(sample), solutionIndex(solution),
+        newPayload(std::move(wave)) {}
 };
-
-typedef QSharedPointer<RawDataPo> RawDataPtr;
-
-QX_REGISTER_HPP_PO(RawDataPo, APo, 0)
-
-#endif // RAWDATAPO_H
+QX_REGISTER_PRIMARY_KEY(RawDataPo, qint64)
+QX_REGISTER_HPP(RawDataPo, qx::trait::no_base_class_defined, 0)
+QX_REGISTER_CLASS_MAPPING_FCT_HPP(, RawDataPo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_HPP(, RawDataPo)

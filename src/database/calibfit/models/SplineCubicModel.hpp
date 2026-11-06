@@ -33,7 +33,8 @@ public:
       for (std::size_t j = 0; j < dim; ++j)
         design[i][j] = solvers::natural_basis(data, j, data.x[i]);
     std::array<double, solvers::MaxDimension> coeff{};
-    if (!solvers::least_squares_inplace(design, data.y, n, dim, coeff)) return false;
+    if (!solvers::least_squares_inplace(design, data.y, n, dim, coeff))
+      return false;
 
     out.coeff_count = 4;
     double direction = 0.0;
@@ -51,7 +52,8 @@ public:
       a /= data.span * data.span;
       d /= data.span * data.span * data.span;
       const double width = (data.knots[i + 1] - t) * data.span;
-      if (!solvers::monotone_polynomial(b, a, d, width, direction)) return false;
+      if (!solvers::monotone_polynomial(b, a, d, width, direction))
+        return false;
 
       Segment &segment = out.segments[out.segment_count++];
       segment.x0 = static_cast<float>(data.left + t * data.span);
@@ -67,7 +69,8 @@ public:
     return solvers::segment_polynomial(c, x);
   }
 
-  double inverse(const Coefficients &c, double y, const Domain &d) const override {
+  double inverse(const Coefficients &c, double y,
+                 const Domain &d) const override {
     return solvers::invert(
         [&c](double x) { return solvers::segment_polynomial(c, x); }, y, d.low,
         d.high);
@@ -78,4 +81,4 @@ public:
   }
 };
 
-}  // namespace calibfit
+} // namespace calibfit

@@ -188,7 +188,8 @@ void DeviceServer::onUdpReadyRead() {
       continue;
     }
     if (hasConnectedDevice(senderAddress) &&
-        m_deviceByAddr.value(senderAddress).m_client.serialNumber != serialStr) {
+        m_deviceByAddr.value(senderAddress).m_client.serialNumber !=
+            serialStr) {
       LOG_WARN << "Duplicate host address:" << senderAddress.toString();
       emit deviceError(DeviceError::DuplicateHostAddress);
       continue;
@@ -201,8 +202,7 @@ void DeviceServer::onUdpReadyRead() {
 
     m_addrBySerial.insert(serialStr, senderAddress);
     m_serialByAddr.insert(senderAddress,
-                          {serialStr,
-                           QString::fromStdString(probe.device())});
+                          {serialStr, QString::fromStdString(probe.device())});
 
     fluor::Server::UdpProbe probeReply;
     probeReply.set_version(1);

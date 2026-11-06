@@ -6,13 +6,17 @@
 class StripRangeWgt final : public QWidget {
   Q_OBJECT
 public:
-  struct Range { int start = 0; int end = 0; };
+  struct Range {
+    int start = 0;
+    int end = 0;
+  };
   explicit StripRangeWgt(QWidget *parent = nullptr);
   QSize sizeHint() const override;
   void setData(int pointCount, const QVector<Range> &ranges);
   void setEditable(bool editable);
 signals:
   void rangeEdited(int index, int start, int end);
+
 protected:
   void paintEvent(QPaintEvent *) override;
   void mousePressEvent(QMouseEvent *) override;
@@ -20,9 +24,13 @@ protected:
   void mouseReleaseEvent(QMouseEvent *) override;
   void keyPressEvent(QKeyEvent *) override;
   void leaveEvent(QEvent *) override;
+
 private:
   enum class Drag { None, Move, Left, Right };
-  struct Hit { int index = -1; Drag mode = Drag::None; };
+  struct Hit {
+    int index = -1;
+    Drag mode = Drag::None;
+  };
   QRectF outerRect() const;
   QRectF innerRect() const;
   QRectF rangeRect(const Range &range) const;

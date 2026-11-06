@@ -19,8 +19,8 @@
    returns 0 on sucess.
 */
 
-
-int base45_encode(char * dstOrNull, size_t *dst_lenOrNull, const unsigned char * src, size_t src_len);
+int base45_encode(char *dstOrNull, size_t *dst_lenOrNull,
+                  const unsigned char *src, size_t src_len);
 
 /** int base45_decode(unsigned char * dstOrNull, size_t *dst_lenOrNull, const char * src, size_t src_len);
 
@@ -44,6 +44,6 @@ int base45_encode(char * dstOrNull, size_t *dst_lenOrNull, const unsigned char *
    returns -1 on illegal values or impossible lengths, -2 on illegal inputs.
 */
 
-int base45_decode(unsigned char * dstOrNull, size_t *dst_lenOrNull, const char * src, size_t src_len);
+int base45_decode(unsigned char *dstOrNull, size_t *dst_lenOrNull,
+                  const char *src, size_t src_len);
 #endif
-

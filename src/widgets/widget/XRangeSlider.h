@@ -34,7 +34,8 @@ protected:
     const int right = pixelAt(m_right);
     painter.setPen(Qt::NoPen);
     painter.setBrush(palette().mid().color());
-    painter.drawRoundedRect(QRectF(9, center - 2, qMax(1, width() - 18), 4), 2, 2);
+    painter.drawRoundedRect(QRectF(9, center - 2, qMax(1, width() - 18), 4), 2,
+                            2);
     painter.setBrush(palette().highlight().color());
     painter.drawRoundedRect(QRectF(left, center - 2, right - left, 4), 2, 2);
     painter.setPen(QPen(palette().windowText().color(), 1));
@@ -44,14 +45,16 @@ protected:
   }
 
   void mousePressEvent(QMouseEvent *event) override {
-    if (event->button() != Qt::LeftButton) return;
+    if (event->button() != Qt::LeftButton)
+      return;
     m_dragLeft = std::abs(event->x() - pixelAt(m_left)) <=
                  std::abs(event->x() - pixelAt(m_right));
     moveHandle(event->x());
   }
 
   void mouseMoveEvent(QMouseEvent *event) override {
-    if (event->buttons() & Qt::LeftButton) moveHandle(event->x());
+    if (event->buttons() & Qt::LeftButton)
+      moveHandle(event->x());
   }
 
 private:
@@ -60,14 +63,18 @@ private:
   }
 
   void moveHandle(int pixel) {
-    const int value = qBound(0, qRound((pixel - 9) * 1000.0 /
-                                      qMax(1, width() - 18)), 1000);
+    const int value =
+        qBound(0, qRound((pixel - 9) * 1000.0 / qMax(1, width() - 18)), 1000);
     const int beforeLeft = m_left, beforeRight = m_right;
-    if (m_dragLeft) m_left = qMin(value, m_right - 1);
-    else m_right = qMax(value, m_left + 1);
-    if (m_left == beforeLeft && m_right == beforeRight) return;
+    if (m_dragLeft)
+      m_left = qMin(value, m_right - 1);
+    else
+      m_right = qMax(value, m_left + 1);
+    if (m_left == beforeLeft && m_right == beforeRight)
+      return;
     update();
-    if (onChanged) onChanged();
+    if (onChanged)
+      onChanged();
   }
 
   int m_left = 0;

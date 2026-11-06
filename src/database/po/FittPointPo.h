@@ -1,25 +1,14 @@
-#ifndef FITTPOINTPO_H
-#define FITTPOINTPO_H
-
-#include "FittingPo.h"
-
-class APP_DLL_EXPORT FittPointPo : public APo {
-  QX_PERSISTABLE_HPP(FittPointPo)
-
- public:
-  ~FittPointPo() { LOG_DEBUG << "~FittPointPo()"; }
-
- public:
-  double m_solubility; /** 浓度 **/
-  double m_reactivity; /** 反应度 **/
-
-  FittingPtr m_fittingPtr; /** 对应的项目 **/
+#pragma once
+#include <QxOrm.h>
+struct FittPointPo {
+  qint64 id = 0;            /** 主键 **/
+  qint64 curveId = 0;       /** 所属拟合曲线 **/
+  double concentration = 0; /** 浓度 **/
+  double response = 0;      /** 反应度 **/
+  FittPointPo() = default;
+  FittPointPo(double x, double y) : concentration(x), response(y) {}
 };
-
-QX_REGISTER_HPP_PO(FittPointPo, APo, 0)
-
-typedef QSharedPointer<FittPointPo> FittPointPtr;
-
-#endif  // FITTPOINTPO_H
-
-// reactivity
+QX_REGISTER_PRIMARY_KEY(FittPointPo, qint64)
+QX_REGISTER_HPP(FittPointPo, qx::trait::no_base_class_defined, 0)
+QX_REGISTER_CLASS_MAPPING_FCT_HPP(, FittPointPo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_HPP(, FittPointPo)

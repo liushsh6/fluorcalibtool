@@ -24,13 +24,16 @@ struct Problem {
 
 double evaluate(const Problem &p, const double *parameters, double *residual) {
   double cost = 0.0;
-  if (residual) std::fill(residual, residual + p.n, 0.0);
+  if (residual)
+    std::fill(residual, residual + p.n, 0.0);
   for (int i = 0; i < p.n; ++i) {
     const double f = p.curve(parameters, p.m, p.x[i]);
-    if (!std::isfinite(f)) return std::numeric_limits<double>::infinity();
+    if (!std::isfinite(f))
+      return std::numeric_limits<double>::infinity();
     const double r = p.y[i] - f;
     cost += r * r;
-    if (residual) residual[i] = r;
+    if (residual)
+      residual[i] = r;
   }
   return cost;
 }
@@ -59,9 +62,11 @@ bool solve(double *matrix, double *rhs, int m, double *delta) {
   std::fill(delta, delta + m, 0.0);
   for (int k = m - 1; k >= 0; --k) {
     double v = rhs[k];
-    for (int col = k + 1; col < m; ++col) v -= matrix[k * m + col] * delta[col];
+    for (int col = k + 1; col < m; ++col)
+      v -= matrix[k * m + col] * delta[col];
     delta[k] = v / matrix[k * m + k];
-    if (!std::isfinite(delta[k])) return false;
+    if (!std::isfinite(delta[k]))
+      return false;
   }
   return true;
 }
@@ -93,7 +98,7 @@ bool jacobian(const Problem &p, const double *current, const double *residual,
   return true;
 }
 
-}  // namespace
+} // namespace
 
 bool levenberg_marquardt(Curve curve, double *parameters, int count,
                          const double *x, const double *y, int n) {
@@ -101,7 +106,8 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
       count > MaxParameters || n > MaxSamples)
     return false;
   for (int i = 0; i < n; ++i)
-    if (!std::isfinite(x[i]) || !std::isfinite(y[i])) return false;
+    if (!std::isfinite(x[i]) || !std::isfinite(y[i]))
+      return false;
 
   const int m = count;
   const Problem problem = {curve, m, x, y, n};
@@ -109,17 +115,21 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
   double residual[MaxSamples];
   std::copy(parameters, parameters + m, current);
   for (int i = 0; i < m; ++i)
-    if (!std::isfinite(current[i])) return false;
+    if (!std::isfinite(current[i]))
+      return false;
 
   double cost = evaluate(problem, current, residual);
-  if (!std::isfinite(cost)) return false;
-  if (cost <= 1e-24) return true;
+  if (!std::isfinite(cost))
+    return false;
+  if (cost <= 1e-24)
+    return true;
   double lambda = 1e-3;
   bool converged = false;
 
   for (int iter = 0; iter < 200; ++iter) {
     double jac[MaxSamples * MaxParameters];
-    if (!jacobian(problem, current, residual, jac)) return false;
+    if (!jacobian(problem, current, residual, jac))
+      return false;
 
     double normal[MaxParameters * MaxParameters] = {0.0};
     double gradient[MaxParameters] = {0.0};
@@ -134,7 +144,8 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
       gInfinity = std::max(gInfinity, std::abs(gradient[i]));
       normP = std::max(normP, std::abs(current[i]));
     }
-    if (!std::isfinite(gInfinity)) return false;
+    if (!std::isfinite(gInfinity))
+      return false;
     if (gInfinity <= 1e-10 * (1.0 + std::sqrt(cost))) {
       converged = true;
       break;
@@ -148,7 +159,8 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
       std::copy(gradient, gradient + m, rhs);
       for (int i = 0; i < m; ++i)
         damped[i * m + i] += lambda * std::max(1.0, normal[i * m + i]);
-      if (!solve(damped, rhs, m, delta)) return false;
+      if (!solve(damped, rhs, m, delta))
+        return false;
 
       double stepNorm = 0.0;
       for (int i = 0; i < m; ++i) {
@@ -167,14 +179,17 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
         break;
       }
       lambda *= 10.0;
-      if (lambda > 1e16) break;
+      if (lambda > 1e16)
+        break;
     }
-    if (converged || !accepted) break;
+    if (converged || !accepted)
+      break;
   }
-  if (!converged || !std::isfinite(cost)) return false;
+  if (!converged || !std::isfinite(cost))
+    return false;
   std::copy(current, current + m, parameters);
   return true;
 }
 
-}  // namespace solvers
-}  // namespace calibfit
+} // namespace solvers
+} // namespace calibfit

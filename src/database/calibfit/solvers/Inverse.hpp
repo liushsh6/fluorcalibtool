@@ -30,17 +30,22 @@ inline double bisect(Forward forward, double y, double low, double high,
 template <class Forward>
 inline double invert(Forward forward, double y, double lo, double hi) {
   const double nan = std::numeric_limits<double>::quiet_NaN();
-  if (!std::isfinite(y) || !std::isfinite(lo) || !std::isfinite(hi) || !(hi > lo))
+  if (!std::isfinite(y) || !std::isfinite(lo) || !std::isfinite(hi) ||
+      !(hi > lo))
     return nan;
   const double yl = forward(lo), yr = forward(hi);
-  if (!std::isfinite(yl) || !std::isfinite(yr) || yl == yr) return nan;
+  if (!std::isfinite(yl) || !std::isfinite(yr) || yl == yr)
+    return nan;
   const bool growing = yr > yl;
-  if ((growing && y <= yl) || (!growing && y >= yl)) return lo;
-  if ((growing && y >= yr) || (!growing && y <= yr)) return hi;
+  if ((growing && y <= yl) || (!growing && y >= yl))
+    return lo;
+  if ((growing && y >= yr) || (!growing && y <= yr))
+    return hi;
   for (int k = 0; k < 65; ++k) {
     const double mid = lo + (hi - lo) * .5;
     const double ym = forward(mid);
-    if (!std::isfinite(ym)) return nan;
+    if (!std::isfinite(ym))
+      return nan;
     if ((ym < y) == growing)
       lo = mid;
     else
@@ -49,5 +54,5 @@ inline double invert(Forward forward, double y, double lo, double hi) {
   return lo + (hi - lo) * .5;
 }
 
-}  // namespace solvers
-}  // namespace calibfit
+} // namespace solvers
+} // namespace calibfit

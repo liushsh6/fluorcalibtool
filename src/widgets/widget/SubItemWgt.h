@@ -1,10 +1,12 @@
 #ifndef SUBITEMWGT_H
 #define SUBITEMWGT_H
 
+#include "database/po/ItemPo.h"
 #include <QWidget>
-#include "database/po/SubItemPo.h"
 
-namespace Ui { class SubItemWgt; }
+namespace Ui {
+class SubItemWgt;
+}
 
 // Detection target parameters only. Range profiles live on the reagent.
 class SubItemWgt : public QWidget {
@@ -12,15 +14,17 @@ class SubItemWgt : public QWidget {
 public:
   explicit SubItemWgt(QWidget *parent = nullptr);
   ~SubItemWgt();
-  void setSubItemPtr(SubItemPtr ptr);
+  void setDetectionItem(const SubItemPo &item);
+  SubItemPo detectionItem() const { return m_item; }
 signals:
   void valueChange();
+
 private:
   void initUi();
-  void loadDataFromPtr();
+  void loadData();
   void createLiveBindings();
   Ui::SubItemWgt *ui;
   bool m_blockSignal = false;
-  SubItemPtr m_ptr;
+  SubItemPo m_item;
 };
 #endif // SUBITEMWGT_H

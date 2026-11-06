@@ -26,9 +26,11 @@ public:
   bool fit(const double *x, const double *y, std::size_t n,
            const FitOptions &options, Coefficients &out) const override {
     const std::size_t knotCount = options.knot_count;
-    if (knotCount + 2 > n) return false;
+    if (knotCount + 2 > n)
+      return false;
     solvers::Data data;
-    if (!solvers::prepare(x, y, n, options.knots, knotCount, data)) return false;
+    if (!solvers::prepare(x, y, n, options.knots, knotCount, data))
+      return false;
     const double lo = data.left, span = data.span;
 
     // Design: y = a + b*t + sum(c_j * max(0, t - t_j)) on normalized t.
@@ -51,11 +53,15 @@ public:
     std::array<double, Limits::max_multiline_segments> slopes{};
     double delta = coeff[1], direction = 0.0;
     for (std::size_t i = 0; i <= knotCount; ++i) {
-      if (i) delta += coeff[i + 1];
+      if (i)
+        delta += coeff[i + 1];
       slopes[i] = delta / span;
-      if (!std::isfinite(slopes[i]) || std::abs(slopes[i]) <= 1e-14) return false;
-      if (i == 0) direction = slopes[i] > 0.0 ? 1.0 : -1.0;
-      if (slopes[i] * direction <= 0.0) return false;
+      if (!std::isfinite(slopes[i]) || std::abs(slopes[i]) <= 1e-14)
+        return false;
+      if (i == 0)
+        direction = slopes[i] > 0.0 ? 1.0 : -1.0;
+      if (slopes[i] * direction <= 0.0)
+        return false;
     }
 
     out.coeff_count = 2;
@@ -79,33 +85,40 @@ public:
   }
 
   double forward(const Coefficients &c, double x) const override {
-    if (!std::isfinite(x)) return std::numeric_limits<double>::quiet_NaN();
+    if (!std::isfinite(x))
+      return std::numeric_limits<double>::quiet_NaN();
     const Segment &segment = segment_at(c, x);
     return double(segment.coeffs[0]) * x + double(segment.coeffs[1]);
   }
 
-  double inverse(const Coefficients &c, double y, const Domain &) const override {
+  double inverse(const Coefficients &c, double y,
+                 const Domain &) const override {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const int n = c.segment_count;
-    if (!std::isfinite(y)) return nan;
+    if (!std::isfinite(y))
+      return nan;
     const double firstSlope = c.segments[0].coeffs[0];
-    if (firstSlope == 0.0) return nan;
+    if (firstSlope == 0.0)
+      return nan;
     const double direction = firstSlope > 0.0 ? 1.0 : -1.0;
     for (int i = 0; i < n; ++i) {
       const Segment &segment = c.segments[i];
       const double k = segment.coeffs[0], b = segment.coeffs[1];
-      if (k * direction <= 0.0) return nan;
+      if (k * direction <= 0.0)
+        return nan;
       const double x = (y - b) / k;
       const double left = segment.x0;
       const double right = i + 1 < n ? double(c.segments[i + 1].x0)
                                      : std::numeric_limits<double>::infinity();
       if (x >= left - 1e-6 * std::max(1.0, std::abs(left)) &&
-          x <= right +
-                   (std::isfinite(right) ? 1e-6 * std::max(1.0, std::abs(right)) : 0))
+          x <= right + (std::isfinite(right)
+                            ? 1e-6 * std::max(1.0, std::abs(right))
+                            : 0))
         return x;
     }
     const Segment &first = c.segments[0];
-    const double yStart = double(first.x0) * firstSlope + double(first.coeffs[1]);
+    const double yStart =
+        double(first.x0) * firstSlope + double(first.coeffs[1]);
     const Segment &end = c.segments[(y - yStart) * direction < 0.0 ? 0 : n - 1];
     return (y - double(end.coeffs[1])) / double(end.coeffs[0]);
   }
@@ -115,4 +128,4 @@ public:
   }
 };
 
-}  // namespace calibfit
+} // namespace calibfit

@@ -1,0 +1,123 @@
+#include "DatabaseInitializer.hpp"
+#include "database/po/ItemPo.h"
+#include <QFileInfo>
+#include <QSqlQuery>
+#include <QUuid>
+#include <QxOrm_Impl.h>
+
+namespace {
+bool fail(QString *error, const QString &message) {
+  if (error)
+    *error = message;
+  return false;
+}
+bool createTablesOnConnection(QSqlDatabase &database, QString *error) {
+#define CREATE_PO(Type)                                                        \
+  do {                                                                         \
+    const auto e = qx::dao::create_table<Type>(&database);                     \
+    if (e.isValid())                                                           \
+      return fail(error, e.text());                                            \
+  } while (false)
+  CREATE_PO(ItemPo);
+  CREATE_PO(SubItemPo);
+  CREATE_PO(SampTypePo);
+  CREATE_PO(PeakPo);
+  CREATE_PO(FittingPo);
+  CREATE_PO(FittPointPo);
+  CREATE_PO(RangeProfilePo);
+  CREATE_PO(RangePo);
+  CREATE_PO(BindingPo);
+  CREATE_PO(RawDataPo);
+#undef CREATE_PO
+  QSqlQuery version(database);
+  return version.exec("PRAGMA user_version = 2") ||
+         fail(error, version.lastError().text());
+}
+bool schema(QSqlDatabase &database, QStringList &out, QString *error) {
+  QSqlQuery query(database);
+  // sqlite_master retains defaults, CHECK/UNIQUE clauses, autoindexes and all
+  // other schema objects. sqlite_sequence holds data, not application schema.
+  if (!query.exec("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE "
+                  "name<>'sqlite_sequence' ORDER BY type,name"))
+    return fail(error, query.lastError().text());
+  while (query.next()) {
+    out.append(query.value(0).toString() + ':' + query.value(1).toString() +
+               ':' + query.value(2).toString() + ':' +
+               query.value(3).toString().trimmed());
+  }
+  return true;
+}
+bool sameSchema(QSqlDatabase &database, QSqlDatabase &reference,
+                QString *error) {
+  QSqlQuery query(database);
+  if (!query.exec("PRAGMA user_version") || !query.next() ||
+      query.value(0).toInt() != 2)
+    return fail(error, QStringLiteral(
+                           "当前数据库不是 V2，请使用重新创建的内部数据库。"));
+  QStringList actual, expected;
+  if (!schema(database, actual, error) || !schema(reference, expected, error))
+    return false;
+  if (actual != expected) {
+    QStringList differences;
+    for (const auto &entry : actual)
+      if (!expected.contains(entry))
+        differences.append(entry.section(':', 1, 1));
+    for (const auto &entry : expected)
+      if (!actual.contains(entry))
+        differences.append(entry.section(':', 1, 1));
+    differences.removeDuplicates();
+    return fail(error,
+                QStringLiteral("V2 数据库结构不符：%1；请另行重建内部数据库。")
+                    .arg(differences.join(", ")));
+  }
+  return true;
+}
+} // namespace
+bool DatabaseInitializer::createTables(const QString &file, QString *error) {
+  if (error)
+    error->clear();
+  const bool existing = QFileInfo::exists(file);
+  const QString referenceConnection =
+      "v2-reference-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
+  const QString inspectionConnection =
+      "v2-inspect-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
+  bool valid = false;
+  {
+    auto reference = QSqlDatabase::addDatabase("QSQLITE", referenceConnection);
+    reference.setDatabaseName(":memory:");
+    if (reference.open() && createTablesOnConnection(reference, error)) {
+      if (existing) {
+        auto inspection =
+            QSqlDatabase::addDatabase("QSQLITE", inspectionConnection);
+        inspection.setConnectOptions("QSQLITE_OPEN_READONLY");
+        inspection.setDatabaseName(file);
+        valid = inspection.open() ? sameSchema(inspection, reference, error)
+                                  : fail(error, inspection.lastError().text());
+        inspection.close();
+      } else
+        valid = true;
+    }
+    reference.close();
+  }
+  QSqlDatabase::removeDatabase(inspectionConnection);
+  QSqlDatabase::removeDatabase(referenceConnection);
+  if (!valid)
+    return false;
+  auto *settings = qx::QxSqlDatabase::getSingleton();
+  settings->setDriverName("QSQLITE");
+  settings->setDatabaseName(file);
+  QSqlDatabase database = settings->getDatabase();
+  if (!database.isOpen() && !database.open())
+    return fail(error, database.lastError().text());
+  if (existing)
+    return true;
+  if (!database.transaction())
+    return fail(error, database.lastError().text());
+  if (!createTablesOnConnection(database, error)) {
+    database.rollback();
+    return false;
+  }
+  if (!database.commit())
+    return fail(error, database.lastError().text());
+  return true;
+}

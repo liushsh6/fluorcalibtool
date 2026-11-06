@@ -1,0 +1,630 @@
+#include "database/store/DatabaseInitializer.hpp"
+#include "database/store/ItemRepository.h"
+#include "middle/model/ItemModel.h"
+#include "middle/service/ItemEditSession.h"
+#include "public/network/DeviceServer.h"
+#include "settings/AppPaths.h"
+#include "settings/DbgCfg.h"
+#include "settings/LogCfg.h"
+#include "settings/SysCfg.h"
+#include "widgets/dialog/NewItemDlg.h"
+#include "widgets/page/DebugPageWgt.h"
+#include "widgets/page/HomePageWgt.h"
+#include "widgets/page/ItemPageWgt.h"
+#include "widgets/page/MeasPageWgt.h"
+#include "widgets/widget/MainWindow.h"
+#include <QAbstractButton>
+#include <QComboBox>
+#include <QDir>
+#include <QFile>
+#include <QLineEdit>
+#include <QListView>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QStackedWidget>
+#include <QTabWidget>
+#include <QTableView>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <QToolButton>
+#include <QtEndian>
+#include <QtTest>
+#include <memory>
+
+class ProjectDocumentUiTest : public QObject {
+  Q_OBJECT
+  QTemporaryDir databaseDirectory;
+  int serial = 0;
+  EntityId savedFixture() {
+    auto &session = ItemEditSession::instance();
+    session.clear();
+    auto document = makeDefaultItemPo();
+    document.name = document.code = QString("item%1").arg(++serial);
+    document.batchNumber = "batch";
+    SaveResult result;
+    QString error;
+    if (!ItemRepository::instance().save({}, document, result, &error)) {
+      QTest::qFail(qPrintable(error), __FILE__, __LINE__);
+      return 0;
+    }
+    if (!session.open(result.document.id, &error)) {
+      QTest::qFail(qPrintable(error), __FILE__, __LINE__);
+      return 0;
+    }
+    return result.document.id;
+  }
+  static void navigate(MainWindow &window, EPageModel page) {
+    QVERIFY(QMetaObject::invokeMethod(&window, "switchPage",
+                                      Q_ARG(int, int(page))));
+  }
+  std::unique_ptr<QTimer>
+  answerPrompts(QVector<QMessageBox::StandardButton> answers,
+                QStringList &observed) {
+    auto timer = std::make_unique<QTimer>();
+    connect(timer.get(), &QTimer::timeout, this,
+            [answers, &observed]() mutable {
+              if (answers.isEmpty())
+                return;
+              for (QWidget *widget : QApplication::topLevelWidgets()) {
+                auto *message = qobject_cast<QMessageBox *>(widget);
+                if (!message || !message->isVisible())
+                  continue;
+                observed.append(message->windowTitle());
+                const auto choice = answers.takeFirst();
+                if (auto *button = message->button(choice))
+                  button->click();
+                else
+                  message->reject();
+                return;
+              }
+            });
+    timer->start(1);
+    return timer;
+  }
+
+private slots:
+  void initTestCase() {
+    qRegisterMetaType<EntityId>("EntityId");
+    cfg::App::instance().setFileName(databaseDirectory.filePath("test.ini"));
+    cfg::App::instance().createSettings<DbgCfg>("debug");
+    cfg::App::instance().createSettings<LogCfg>("log");
+    cfg::App::instance().createSettings<SysCfg>("sys");
+    QString error;
+    QVERIFY2(DatabaseInitializer::createTables(
+                 databaseDirectory.filePath("database_v2.db"), &error),
+             qPrintable(error));
+  }
+  void init() {
+    QVERIFY(ItemEditSession::instance().create(makeDefaultItemPo()));
+  }
+  void cleanup() { ItemEditSession::instance().clear(); }
+  void peakDragPublishesAtomicDocument() {
+    ItemPageWgt page;
+    page.onEnter(EHome);
+    auto &session = ItemEditSession::instance();
+    QSignalSpy changed(&session, &ItemEditSession::itemChanged);
+    QVERIFY(page.setPeakRange(0, 20, 90));
+    QCOMPARE(session.current().peaks[0].startPos, 20);
+    QCOMPARE(session.current().peaks[0].endPos, 90);
+    QCOMPARE(changed.count(), 1);
+    const auto before = session.current();
+    QVERIFY(!page.setPeakRange(0, 90, 20));
+    QVERIFY(session.current() == before);
+    QCOMPARE(changed.count(), 1);
+    auto *table = page.findChild<QTableView *>("tableView");
+    QVERIFY(table);
+    QCOMPARE(table->model()->index(0, 0).data().toInt(), 20);
+  }
+  void invalidTableEditDoesNotCorruptWorking() {
+    ItemPageWgt page;
+    page.onEnter(EHome);
+    auto *table = page.findChild<QTableView *>("tableView");
+    QVERIFY(table);
+    const auto before = ItemEditSession::instance().current();
+    table->model()->setData(table->model()->index(0, 0), 200);
+    QVERIFY(ItemEditSession::instance().current() == before);
+    QCOMPARE(table->model()->index(0, 0).data().toInt(), 0);
+  }
+  void deletingItemKeepsWaveformsAndSampleDeletionRemovesThem() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    TemporaryIdAllocator ids(doc);
+    doc.subItems.append(SubItemPo{ids.next()});
+    doc.bindings = {{doc.subItems[0].id,
+                     doc.sampleTypes[0].id,
+                     {},
+                     doc.rangeProfiles[0].id},
+                    {doc.subItems[1].id,
+                     doc.sampleTypes[0].id,
+                     {},
+                     doc.rangeProfiles[0].id}};
+    doc.measurements = {{ids.next(), doc.sampleTypes[0].id, 0, "wave0"},
+                        {ids.next(), doc.sampleTypes[0].id, 0, "wave1"}};
+    QVERIFY(session.replaceWorking(doc));
+    ItemPageWgt page;
+    page.onEnter(EHome);
+    auto *count = page.findChild<QComboBox *>("cbbSubItemSize");
+    QVERIFY(count);
+    count->setCurrentIndex(0);
+    QCOMPARE(session.current().subItems.size(), 1);
+    QCOMPARE(session.current().bindings.size(), 1);
+    QCOMPARE(session.current().measurements.size(), 2);
+    QCOMPARE(session.current().measurements[0].newPayload, QByteArray("wave0"));
+    QCOMPARE(session.current().measurements[1].newPayload, QByteArray("wave1"));
+    count->setCurrentIndex(1);
+    QCOMPARE(session.current().subItems.size(), 2);
+    QVERIFY(session.current().subItems[1].id != doc.subItems[1].id);
+    auto withSample = session.current();
+    TemporaryIdAllocator sampleIds(withSample);
+    const auto extraSample = sampleIds.next();
+    withSample.sampleTypes.append({extraSample, SampType::Serum});
+    withSample.measurements.append(
+        {sampleIds.next(), extraSample, 0, "sample2"});
+    QVERIFY(session.replaceWorking(withSample));
+    auto *samples = page.findChild<QListView *>("listViewSamp");
+    QVERIFY(samples);
+    samples->setCurrentIndex(samples->model()->index(1, 0));
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnDelSt_clicked"));
+    QCOMPARE(session.current().sampleTypes.size(), 1);
+    QCOMPARE(session.current().measurements.size(), 2);
+    QCOMPARE(session.current().measurements[1].newPayload, QByteArray("wave1"));
+  }
+  void unfinishedTextStaysInLocalEditor() {
+    QVERIFY(savedFixture());
+    ItemPageWgt page;
+    page.onEnter(EHome);
+    auto *name = page.findChild<QLineEdit *>("letName");
+    QVERIFY(name);
+    const auto before = ItemEditSession::instance().current();
+    name->clear();
+    QMetaObject::invokeMethod(name, "textEdited", Q_ARG(QString, QString()));
+    QVERIFY(ItemEditSession::instance().current() == before);
+    page.giveUp();
+    QVERIFY(ItemEditSession::instance().current() == before);
+  }
+  void newDialogIsValueOnlyAndCancelDoesNotChangeSession() {
+    const auto before = ItemEditSession::instance().current();
+    NewItemDlg dialog;
+    auto *name = dialog.findChild<QLineEdit *>("letName");
+    QVERIFY(name);
+    name->setText("Test");
+    const auto document = dialog.document(5);
+    QCOMPARE(document.subItems.size(), 5);
+    QSet<EntityId> ids;
+    ids.insert(document.id);
+    for (const auto &sub : document.subItems) {
+      QVERIFY(!ids.contains(sub.id));
+      ids.insert(sub.id);
+    }
+    for (const auto &sample : document.sampleTypes) {
+      QVERIFY(!ids.contains(sample.id));
+      ids.insert(sample.id);
+    }
+    dialog.reject();
+    QVERIFY(ItemEditSession::instance().current() == before);
+  }
+  void noDocumentPageIsSafe() {
+    ItemEditSession::instance().clear();
+    ItemPageWgt page;
+    QVERIFY(!page.isEnabled());
+    page.onEnter(EHome);
+    QVERIFY(page.onLeave(EHome));
+    QVERIFY(!page.setPeakRange(0, 1, 10));
+    auto *count = page.findChild<QComboBox *>("cbbSubItemSize");
+    QVERIFY(count);
+    count->setCurrentIndex(2);
+    QVERIFY(!ItemEditSession::instance().hasItem());
+  }
+  void negativePasteRollsBackPeakAndCountChangesKeepValues() {
+    ItemPageWgt page;
+    page.onEnter(EHome);
+    auto &session = ItemEditSession::instance();
+    auto *table = page.findChild<QTableView *>("tableView");
+    QVERIFY(table);
+    const auto before = session.current();
+    QVERIFY(table->model()->setData(table->model()->index(0, 0), -1));
+    QVERIFY(session.current() == before);
+    QCOMPARE(table->model()->index(0, 0).data().toInt(),
+             before.peaks[0].startPos);
+    auto *count = page.findChild<QComboBox *>("cbbPeakSize");
+    QVERIFY(count);
+    count->setCurrentIndex(4);
+    QCOMPARE(session.current().peaks.size(), 6);
+    count->setCurrentIndex(0);
+    QCOMPARE(session.current().peaks.size(), 2);
+    count->setCurrentIndex(4);
+    QCOMPARE(session.current().peaks.size(), 6);
+    for (int i = 0; i < 6; ++i)
+      QCOMPARE(int(session.current().peaks[i].peakType), i);
+  }
+  void homeFindsIdentityBeyondFirstPageWithoutOpeningOtherDocuments() {
+    auto &repository = ItemRepository::instance();
+    EntityId target = 0;
+    QString error;
+    for (int i = 0; i < 43; ++i) {
+      auto document = makeDefaultItemPo();
+      document.name = document.code = QString("page%1").arg(i);
+      document.batchNumber = "batch";
+      SaveResult result;
+      QVERIFY2(repository.save({}, document, result, &error),
+               qPrintable(error));
+      if (i == 0)
+        target = result.document.id;
+    }
+    ItemEditSession::instance().clear();
+    HomePageWgt home;
+    QSignalSpy changed(&ItemEditSession::instance(),
+                       &ItemEditSession::itemChanged);
+    home.selectItem(target);
+    QVERIFY(ItemEditSession::instance().hasItem());
+    QCOMPARE(ItemEditSession::instance().current().id, target);
+    QCOMPARE(changed.count(), 1);
+    auto *table = home.findChild<QTableView *>("tableView");
+    QVERIFY(table);
+    auto *model = qobject_cast<ItemModel *>(table->model());
+    QVERIFY(model);
+    QVERIFY(model->currentPage() > 0);
+  }
+  void dirtySessionBlocksDebugReagentCreation() {
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.isDirty());
+    const auto before = session.current();
+    DebugPageWgt page;
+    page.onEnter(EHome);
+    QSignalSpy created(&page, &DebugPageWgt::reagentCreated);
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Ok}, observed);
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnAsNewReagent_clicked"));
+    QCOMPARE(observed.size(), 1);
+    QVERIFY(created.isEmpty());
+    QVERIFY(session.current() == before);
+  }
+  void debugValuesCsvAndReagentCreationKeepCurrentSession() {
+    QVERIFY(savedFixture());
+    DbgCfg config;
+    cfg::App::instance().read(config);
+    config.m_pointCount = 600;
+    config.m_pos1Vect = {0, 150, 300, 450};
+    config.m_pos2Vect = {149, 299, 449, 599};
+    config.m_numberVect = {20, 20, 20, 20};
+    config.m_formulaTypeVect = {0};
+    config.m_formulaP1Vect = {0};
+    config.m_formulaP2Vect = {1};
+    config.m_formulaP3Vect = {2};
+    cfg::App::instance().write(config);
+    const auto before = ItemEditSession::instance().current();
+    DebugPageWgt page;
+    page.onEnter(EHome);
+    QVERIFY(page.setPeakRange(0, 10, 140));
+    QCOMPARE(page.peakRanges()[0].startPos, 10);
+    QVERIFY(!page.setPeakRange(0, -1, 140));
+    QVERIFY(!page.setPeakRange(0, 130, 140));
+    auto *peakTable = page.findChild<QTableView *>("tableViewPeak");
+    QVERIFY(peakTable);
+    peakTable->model()->setData(peakTable->model()->index(0, 2), -1);
+    QCOMPARE(page.peakRanges()[0].number, 20);
+    auto *count = page.findChild<QComboBox *>("cbbPeak");
+    QVERIFY(count);
+    count->setCurrentIndex(4);
+    QCOMPARE(page.peakRanges().size(), 6);
+    count->setCurrentIndex(2);
+    QCOMPARE(page.peakRanges().size(), 4);
+    QByteArray waveform(1200, '\0');
+    for (int i = 0; i < 600; ++i)
+      qToLittleEndian<quint16>(i % 150 == 60 ? 1000 : 20,
+                               reinterpret_cast<uchar *>(waveform.data()) +
+                                   i * 2);
+    QVERIFY(QMetaObject::invokeMethod(
+        &page, "onSignalAcqReceivedFromDevice", Q_ARG(QByteArray, waveform),
+        Q_ARG(uint32_t, uint32_t(600)), Q_ARG(bool, false),
+        Q_ARG(QString, QString("deviceA"))));
+    QTemporaryDir directory;
+    QString error;
+    QVERIFY2(page.exportData(directory.path(), &error), qPrintable(error));
+    const auto files = QDir(directory.path()).entryList({"*.csv"}, QDir::Files);
+    QCOMPARE(files.size(), 1);
+    QFile csv(directory.filePath(files[0]));
+    QVERIFY(csv.open(QIODevice::ReadOnly));
+    const auto content = QString::fromUtf8(csv.readAll());
+    QVERIFY(content.contains(QString::fromUtf8("原始数据")));
+    QVERIFY(content.contains("\"1000\""));
+    QSignalSpy created(&page, &DebugPageWgt::reagentCreated);
+    QTimer::singleShot(0, this, [] {
+      for (auto *widget : QApplication::topLevelWidgets()) {
+        auto *dialog = qobject_cast<NewItemDlg *>(widget);
+        if (!dialog)
+          continue;
+        dialog->findChild<QLineEdit *>("letName")->setText("DebugNew");
+        dialog->findChild<QLineEdit *>("letCode")->setText("DebugNew");
+        QMetaObject::invokeMethod(dialog, "on_btnOk_clicked");
+        return;
+      }
+    });
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnAsNewReagent_clicked"));
+    QCOMPARE(created.size(), 1);
+    ItemPo loaded;
+    QVERIFY2(ItemRepository::instance().load(created[0][0].toLongLong(), loaded,
+                                             &error),
+             qPrintable(error));
+    QVERIFY(loaded.peaks == page.peakRanges());
+    QCOMPARE(loaded.collectingPoints, 600);
+    QCOMPARE(loaded.subItems.size(), 1);
+    QCOMPARE(int(loaded.subItems[0].p2), 1);
+    QVERIFY(ItemEditSession::instance().current() == before);
+    QVERIFY(page.onLeave(EHome));
+  }
+  void sharedDirtyNavigationCancelDiscardAndSave() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    QVERIFY(savedFixture());
+    auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
+    QVERIFY(stack);
+    navigate(window, EItem);
+    auto &session = ItemEditSession::instance();
+    const auto base = session.current();
+    auto next = base;
+    next.peaks[0].startPos = 20;
+    QVERIFY(session.replaceWorking(next));
+    for (const auto *name :
+         {"tbtnItem", "tbtnTest", "tbtnFitting", "tbtnGenerate"}) {
+      auto *button = window.findChild<QToolButton *>(name);
+      QVERIFY(button);
+      QVERIFY(button->text().startsWith('*'));
+    }
+    navigate(window, EGenerate);
+    QCOMPARE(stack->currentIndex(), int(EGenerate));
+    navigate(window, ETest);
+    QCOMPARE(stack->currentIndex(), int(ETest));
+    navigate(window, EFitting);
+    QCOMPARE(stack->currentIndex(), int(EFitting));
+    QVERIFY(session.current() == next);
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+      navigate(window, EHome);
+    }
+    QCOMPARE(observed.size(), 1);
+    QCOMPARE(stack->currentIndex(), int(EFitting));
+    QVERIFY(session.isDirty());
+    {
+      auto answers = answerPrompts({QMessageBox::Discard}, observed);
+      navigate(window, EHome);
+    }
+    QCOMPARE(stack->currentIndex(), int(EHome));
+    QVERIFY(session.current() == base);
+    QVERIFY(!session.isDirty());
+    navigate(window, EItem);
+    next = base;
+    next.peaks[0].startPos = 30;
+    QVERIFY(session.replaceWorking(next));
+    {
+      auto answers = answerPrompts({QMessageBox::Save}, observed);
+      navigate(window, EDebug);
+    }
+    QCOMPARE(stack->currentIndex(), int(EDebug));
+    QVERIFY(!session.isDirty());
+    ItemPo loaded;
+    QString error;
+    QVERIFY(ItemRepository::instance().load(base.id, loaded, &error));
+    QCOMPARE(loaded.peaks[0].startPos, 30);
+  }
+  void failedSaveKeepsWorkingAndCurrentPage() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    QVERIFY(savedFixture());
+    navigate(window, EGenerate);
+    auto &session = ItemEditSession::instance();
+    auto next = session.current();
+    next.peaks[0].startPos = 20;
+    QVERIFY(session.replaceWorking(next));
+    auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
+    QVERIFY(stack);
+    auto other = makeDefaultItemPo();
+    other.name = "duplicate";
+    other.code = "duplicate";
+    other.batchNumber = next.batchNumber;
+    QString error;
+    SaveResult saved;
+    QVERIFY(ItemRepository::instance().save({}, other, saved, &error));
+    next.code = other.code;
+    QVERIFY(session.replaceWorking(next));
+    QStringList observed;
+    {
+      auto answers =
+          answerPrompts({QMessageBox::Save, QMessageBox::Ok}, observed);
+      navigate(window, EHome);
+    }
+    QCOMPARE(observed.size(), 2);
+    QCOMPARE(stack->currentIndex(), int(EGenerate));
+    QVERIFY(session.current() == next);
+    QVERIFY(session.isDirty());
+  }
+  void closingCardPageUsesSharedDirtyPrompt() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    QVERIFY(savedFixture());
+    navigate(window, EGenerate);
+    auto &session = ItemEditSession::instance();
+    auto next = session.current();
+    next.peaks[0].startPos = 20;
+    QVERIFY(session.replaceWorking(next));
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+      QVERIFY(!window.close());
+    }
+    QCOMPARE(observed.size(), 1);
+    QVERIFY(session.isDirty());
+    {
+      auto answers = answerPrompts({QMessageBox::Discard}, observed);
+      QVERIFY(window.close());
+    }
+    QVERIFY(!session.isDirty());
+  }
+  void cancelledAndFailedLeaveKeepMeasurementAcquisitionConnected() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    QVERIFY(savedFixture());
+    navigate(window, ETest);
+    auto &session = ItemEditSession::instance();
+    const auto originalCode = session.current().code;
+    auto next = session.current();
+    next.peaks[0].startPos = 20;
+    QVERIFY(session.replaceWorking(next));
+    auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
+    QVERIFY(stack);
+    auto *page = qobject_cast<MeasPageWgt *>(stack->currentWidget());
+    QVERIFY(page);
+    auto *solutions = page->findChild<QListWidget *>("listSlobIndex");
+    QVERIFY(solutions);
+    solutions->setCurrentRow(2);
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+      navigate(window, EHome);
+    }
+    QCOMPARE(stack->currentIndex(), int(ETest));
+    QCOMPARE(solutions->currentRow(), 2);
+    const auto acquire = [&] {
+      QByteArray data(session.current().collectingPoints * 2, '\0');
+      for (int i = 0; i < session.current().collectingPoints; ++i)
+        qToLittleEndian<quint16>(i % 100 == 40 ? 1000 : 20,
+                                 reinterpret_cast<uchar *>(data.data()) +
+                                     i * 2);
+      const int count = session.current().measurements.size();
+      emit DeviceServer::instance().signalAcqReceivedFromDevice(
+          data, session.current().collectingPoints, false, QString());
+      QCOMPARE(session.current().measurements.size(), count + 1);
+      QCOMPARE(session.current().measurements.last().solutionIndex, 1);
+    };
+    acquire();
+    auto other = makeDefaultItemPo();
+    other.code = "measure-duplicate";
+    other.name = "other";
+    other.batchNumber = session.current().batchNumber;
+    SaveResult saved;
+    QString error;
+    QVERIFY(ItemRepository::instance().save({}, other, saved, &error));
+    next = session.current();
+    next.code = other.code;
+    QVERIFY(session.replaceWorking(next));
+    {
+      auto answers =
+          answerPrompts({QMessageBox::Save, QMessageBox::Ok}, observed);
+      navigate(window, EHome);
+    }
+    QCOMPARE(stack->currentIndex(), int(ETest));
+    QCOMPARE(solutions->currentRow(), 2);
+    acquire();
+    next = session.current();
+    next.code = originalCode;
+    QVERIFY(session.replaceWorking(next));
+    QVERIFY(QMetaObject::invokeMethod(&window, "on_actionSave_triggered"));
+    QVERIFY(!session.isDirty());
+    QCOMPARE(solutions->currentRow(), 2);
+    acquire();
+  }
+  void toolbarSaveKeepsMeasurementSelectionAndDeletePersists() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    const auto itemId = savedFixture();
+    QVERIFY(itemId);
+    navigate(window, ETest);
+    auto &session = ItemEditSession::instance();
+    auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
+    QVERIFY(stack);
+    auto *page = qobject_cast<MeasPageWgt *>(stack->currentWidget());
+    QVERIFY(page);
+    auto *samples = page->findChild<QListWidget *>("listSampType");
+    auto *solutions = page->findChild<QListWidget *>("listSlobIndex");
+    auto *data = page->findChild<QTableView *>("tableViewData");
+    auto *result = page->findChild<QTableView *>("tableViewResult");
+    QVERIFY(samples && solutions && data && result);
+    solutions->setCurrentRow(4);
+    const QByteArray signal(session.current().collectingPoints * 2, '\0');
+    DeviceServer::instance().signalAcqReceivedFromDevice(
+        signal, session.current().collectingPoints, false, {});
+    QCOMPARE(session.current().measurements.size(), 1);
+    QVERIFY(session.current().measurements[0].id < 0);
+    data->setCurrentIndex(data->model()->index(0, 0));
+    data->selectRow(0);
+    QVERIFY(QMetaObject::invokeMethod(&window, "on_actionSave_triggered"));
+    QVERIFY(!session.isDirty());
+    QCOMPARE(stack->currentIndex(), int(ETest));
+    QCOMPARE(samples->currentRow(), 0);
+    QCOMPARE(solutions->currentRow(), 4);
+    QCOMPARE(data->currentIndex().row(), 0);
+    const auto recordId = session.current().measurements[0].id;
+    QVERIFY(recordId > 0);
+    for (auto *table : {data, result}) {
+      QCOMPARE(table->selectionModel()->selectedRows().size(), 1);
+      QCOMPARE(table->model()->index(0, 0).data(Qt::UserRole).toLongLong(),
+               recordId);
+    }
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Yes}, observed);
+      QVERIFY(QMetaObject::invokeMethod(page, "on_btnDelRows_clicked"));
+    }
+    QCOMPARE(observed.size(), 1);
+    QVERIFY(session.current().measurements.isEmpty());
+    QVERIFY(QMetaObject::invokeMethod(&window, "on_actionSave_triggered"));
+    ItemPo loaded;
+    QString error;
+    QVERIFY2(ItemRepository::instance().load(itemId, loaded, &error),
+             qPrintable(error));
+    QVERIFY(loaded.measurements.isEmpty());
+    DeviceServer::instance().signalAcqReceivedFromDevice(
+        signal, session.current().collectingPoints, false, {});
+    QCOMPARE(session.current().measurements.size(), 1);
+    QCOMPARE(session.current().measurements[0].solutionIndex, 3);
+  }
+  void invalidUnfinishedEditorBlocksBeforeSharedPrompt() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    QVERIFY(savedFixture());
+    navigate(window, EItem);
+    auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
+    QVERIFY(stack);
+    auto *page = qobject_cast<ItemPageWgt *>(stack->currentWidget());
+    QVERIFY(page);
+    auto *name = page->findChild<QLineEdit *>("letName");
+    QVERIFY(name);
+    name->clear();
+    QMetaObject::invokeMethod(name, "textEdited", Q_ARG(QString, QString()));
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Ok}, observed);
+      navigate(window, EHome);
+    }
+    QCOMPARE(observed.size(), 1);
+    QCOMPARE(stack->currentIndex(), int(EItem));
+    QCOMPARE(observed[0], QString::fromUtf8("项目参数无效"));
+  }
+  void paginationDoesNotMutateCurrentDocument() {
+    QString error;
+    auto &repository = ItemRepository::instance();
+    const auto initialCount = repository.count(&error);
+    QVERIFY(error.isEmpty());
+    for (int i = 0; i < 3; ++i) {
+      auto document = makeDefaultItemPo();
+      document.name = QString("n%1").arg(i);
+      document.code = QString("c%1").arg(i);
+      document.batchNumber = "batch";
+      SaveResult result;
+      QVERIFY2(repository.save({}, document, result, &error),
+               qPrintable(error));
+    }
+    ItemModel model(repository);
+    model.setPageSize(1);
+    model.fetchFirstPage();
+    const auto before = ItemEditSession::instance().current();
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.pageCount(), int(initialCount + 3));
+    QVERIFY(!(model.flags(model.index(0, 0)) & Qt::ItemIsEditable));
+    QVERIFY(!model.setData(model.index(0, 2), "changed"));
+    model.nextPage();
+    model.lastPage();
+    model.refresh();
+    QVERIFY(ItemEditSession::instance().current() == before);
+    QCOMPARE(model.columnCount(), 6);
+  }
+};
+QTEST_MAIN(ProjectDocumentUiTest)
+#include "ProjectDocumentUiTest.moc"

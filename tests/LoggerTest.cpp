@@ -15,20 +15,23 @@ int main(int argc, char **argv) {
     return 1;
   // A file blocks creation of a logs directory, regardless of user privileges.
   QFile blockedWorkingLog("logs");
-  if (!blockedWorkingLog.open(QIODevice::WriteOnly)) return 2;
+  if (!blockedWorkingLog.open(QIODevice::WriteOnly))
+    return 2;
   blockedWorkingLog.close();
 
-  const QString data = QStandardPaths::writableLocation(
-      QStandardPaths::AppLocalDataLocation);
+  const QString data =
+      QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
   const QString logPath = data + "/logs/now.log";
   const bool blocked = app.arguments().contains("--blocked");
-  if (blocked && !QDir().mkpath(logPath)) return 3;
+  if (blocked && !QDir().mkpath(logPath))
+    return 3;
   {
     Logger logger;
     logger(QtInfoMsg, "startup");
     if (blocked) {
       // A failed open must be harmless and a subsequent write must recover.
-      if (!QDir().rmdir(logPath)) return 4;
+      if (!QDir().rmdir(logPath))
+        return 4;
       logger(QtInfoMsg, "recovered");
     }
     logger.setReopenLineSize(1);
@@ -41,7 +44,8 @@ int main(int argc, char **argv) {
   QByteArray content;
   for (const QString &name : logs.entryList(QDir::Files)) {
     QFile file(logs.filePath(name));
-    if (file.open(QIODevice::ReadOnly)) content += file.readAll();
+    if (file.open(QIODevice::ReadOnly))
+      content += file.readAll();
   }
   const bool ok = content.contains(blocked ? "recovered" : "startup") &&
                   content.contains("reopened") && content.contains("rotated") &&

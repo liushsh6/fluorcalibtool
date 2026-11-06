@@ -1,15 +1,11 @@
-﻿#include "NewItemDlg.h"
+#include "NewItemDlg.h"
 
 #include <QMessageBox>
 
-#include "database/po/FittingPo.h"
-#include "database/po/PeakPo.h"
-#include "database/po/RangePo.h"
-#include "database/po/RangeProfilePo.h"
-#include "database/po/SampTypePo.h"
-#include "database/po/SubItemPo.h"
-#include "MacrosLog.h"
+#include "database/item/ItemValidation.h"
+#include "database/store/ItemRepository.h"
 #include "ui_NewItemDlg.h"
+#include <QRegularExpressionValidator>
 
 NewItemDlg::NewItemDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::NewItemDlg) {
@@ -35,91 +31,44 @@ void NewItemDlg::setFixedCollectingPoints(int pointCount) {
   ui->sbxColle->setToolTip(tr("沿用调试页的采样点数"));
 }
 
-ItemPtr NewItemDlg::getData(int subItemCount) {
-  // 创建项目
-  ItemPtr itemPtr(new ItemPo);
-  itemPtr->m_id = -1;
-  itemPtr->m_deviceType = DeviceType(ui->cbbDevType->currentIndex());
-  itemPtr->m_batchNumber = ui->letBatch->text();
-  itemPtr->m_expiration = ui->detExpire->date();
-  itemPtr->m_code = ui->letCode->text();
-  itemPtr->m_name = ui->letName->text();
-  itemPtr->m_collectingPoints = ui->sbxColle->value();
-  itemPtr->m_serialNumber = 1;
-
-  for (int i = 0; i < 1; i++) {
-    SampTypePtr sampTypePtr(new SampTypePo);
-    sampTypePtr->m_id = -1;
-    sampTypePtr->m_sampType = SampType(i);
-    sampTypePtr->m_itemPtr = itemPtr;
-    itemPtr->m_sampTypePtrVect << sampTypePtr;
+ItemPo NewItemDlg::document(int subItemCount) const {
+  auto result = makeDefaultItemPo();
+  result.deviceType = ui->cbbDevType->currentIndex();
+  result.batchNumber = ui->letBatch->text().trimmed();
+  result.expiration = ui->detExpire->date();
+  result.code = ui->letCode->text().trimmed();
+  result.name = ui->letName->text().trimmed();
+  result.collectingPoints = ui->sbxColle->value();
+  result.serialNumber = 1;
+  TemporaryIdAllocator ids(result);
+  while (result.subItems.size() < qBound(1, subItemCount, kMaxSubItems)) {
+    SubItemPo sub{ids.next()};
+    sub.name = QString("Item%1").arg(result.subItems.size() + 1);
+    result.subItems.append(sub);
   }
-
-  for (int i = 0; i < qBound(1, subItemCount, kMaxSubItems); i++) {
-    SubItemPtr subPtr(new SubItemPo);
-    subPtr->m_id = -1;
-    subPtr->m_name = QString("Item%1").arg(i + 1);
-    // subPtr->m_itemType = static_cast<ItemType>(i);
-    subPtr->m_itemPtr = itemPtr;
-
-    itemPtr->m_subItemPtrVect << subPtr;
-  }
-
-  // Create one reusable reference profile, not separate ranges per target.
-  auto profile = QSharedPointer<RangeProfilePo>::create();
-  profile->m_id = -1;
-  profile->m_name = tr("默认参考范围");
-  profile->m_itemPtr = itemPtr;
-  // Historical defaults: six [min, max] rows in ten-unit increments.
-  // The first row is normal; users can adjust every row in the range editor.
-  for (int i = 0; i < 6; ++i) {
-    auto range = QSharedPointer<RangePo>::create();
-    range->m_id = -1;
-    range->m_minValue = static_cast<float>(i * 10);
-    range->m_maxValue = static_cast<float>((i + 1) * 10);
-    range->m_isNormal = (i == 0);
-    range->m_rangeProfilePtr = profile;
-    profile->m_rangePtrVect.append(range);
-  }
-  itemPtr->m_rangeProfilePtrVect.append(profile);
-
-  for (int i = 0; i < 2; i++) {
-    PeakPtr peak(new PeakPo);
-    peak->m_id = -1;
-    peak->m_peakType = static_cast<PeakType>(i);
-    peak->m_startPos = (i == 0) ? 0 : 100;
-    peak->m_endPos = (i == 0) ? 100 : 200;
-    peak->m_number = 20;
-    peak->m_itemPtr = itemPtr;
-
-    itemPtr->m_peakPtrVect << peak;
-  }
-
-  return itemPtr;
+  return result;
 }
 
 void NewItemDlg::on_btnOk_clicked() {
-  if (ui->letBatch->text().trimmed() == "" ||
-      ui->letCode->text().trimmed() == "" ||
-      ui->letName->text().trimmed() == "") {
+  const auto candidate = document();
+  const auto validation = validateItem(candidate);
+  if (!validation) {
+    QMessageBox::warning(this, tr("警告"), validation.message());
+    return;
+  }
+  if (candidate.batchNumber.isEmpty() || candidate.code.isEmpty() ||
+      candidate.name.isEmpty()) {
     QMessageBox::warning(this, tr("警告"), tr("存在空字段"));
     return;
   }
-
-  // 检测项目是否存在
-  qx_query query;
-  query.where("t_item.batch_number")
-      .isEqualTo(ui->letBatch->text())
-      .and_OpenParenthesis("t_item.code")
-      .isEqualTo(ui->letCode->text())
-      .or_("t_item.name")
-      .isEqualTo(ui->letName->text())
-      .closeParenthesis();
-  if (qx::dao::count<ItemPo>(query)) {
-    QMessageBox::warning(this, tr("提示"), tr("项目已存在！！"));
+  QString error;
+  const bool duplicate = ItemRepository::instance().exists(
+      candidate.code, candidate.name, candidate.batchNumber, 0, &error);
+  if (!error.isEmpty() || duplicate) {
+    QMessageBox::warning(this, tr("提示"),
+                         error.isEmpty() ? tr("项目已存在！") : error);
     return;
   }
-
   accept();
 }
 

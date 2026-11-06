@@ -1,44 +1,29 @@
-#ifndef HOMEPAGEWGT_H
-#define HOMEPAGEWGT_H
-
-#include <QItemSelection>
-#include <QTableView>
-#include <QWidget>
-
+#pragma once
+#include "database/po/ItemPo.h"
 #include "widgets/widget/IPageWidget.h"
-
+#include <QItemSelection>
 namespace Ui {
 class HomePageWgt;
 }
-
+class ItemModel;
 class HomePageWgt : public IPageWidget {
   Q_OBJECT
-
- public:
+public:
   explicit HomePageWgt(QWidget *parent = nullptr);
   ~HomePageWgt();
-
-  void showEvent(QShowEvent *e) override;
-  void selectRow(int row);
-
- signals:
+  void showEvent(QShowEvent *event) override;
+  void selectItem(EntityId id);
+signals:
   void hasSelectRow(int row);
-
- private:
-  void initTable();
-
- private slots:
+private slots:
   void onSelectionChanged(const QItemSelection &selected,
                           const QItemSelection &deselected);
-
   void on_btnAdd_clicked();
-
   void on_btnDel_clicked();
 
- private:
+private:
+  void initTable();
   Ui::HomePageWgt *ui;
-
-  int m_selectAfterPageChanged = -1;
+  ItemModel *m_model;
+  bool m_refreshing = false;
 };
-
-#endif  // HOMEPAGEWGT_H

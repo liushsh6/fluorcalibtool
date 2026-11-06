@@ -33,25 +33,38 @@ const SplineCubicModel kSplineCubic;
 const MultiLineModel kMultiLine;
 const PolyModel kPoly;
 
-}  // namespace
+} // namespace
 
 const ICalibModel *model_for(FittingAlgo algo) {
   switch (algo) {
-    case FittingAlgo::Linear: return &kLinear;
-    case FittingAlgo::Log: return &kLog;
-    case FittingAlgo::Exp: return &kExp;
-    case FittingAlgo::Power: return &kPower;
-    case FittingAlgo::Hill: return &kHill;
-    case FittingAlgo::Logist3P: return &kLogist3P;
-    case FittingAlgo::Logist4P: return &kLogist4P;
-    case FittingAlgo::Logist5P: return &kLogist5P;
-    case FittingAlgo::Exp5P: return &kExp5P;
-    case FittingAlgo::MMF: return &kMMF;
-    case FittingAlgo::SplineCubic: return &kSplineCubic;
-    case FittingAlgo::MultiLine: return &kMultiLine;
-    case FittingAlgo::Poly: return &kPoly;
+  case FittingAlgo::Linear:
+    return &kLinear;
+  case FittingAlgo::Log:
+    return &kLog;
+  case FittingAlgo::Exp:
+    return &kExp;
+  case FittingAlgo::Power:
+    return &kPower;
+  case FittingAlgo::Hill:
+    return &kHill;
+  case FittingAlgo::Logist3P:
+    return &kLogist3P;
+  case FittingAlgo::Logist4P:
+    return &kLogist4P;
+  case FittingAlgo::Logist5P:
+    return &kLogist5P;
+  case FittingAlgo::Exp5P:
+    return &kExp5P;
+  case FittingAlgo::MMF:
+    return &kMMF;
+  case FittingAlgo::SplineCubic:
+    return &kSplineCubic;
+  case FittingAlgo::MultiLine:
+    return &kMultiLine;
+  case FittingAlgo::Poly:
+    return &kPoly;
   }
   return nullptr;
 }
 
-}  // namespace calibfit
+} // namespace calibfit

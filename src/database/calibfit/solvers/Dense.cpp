@@ -12,17 +12,20 @@ constexpr int N = 4;
 
 // In-place Doolittle factorization, split into unit-lower and upper factors.
 void lu_factor(double *lower, double *upper, double *s) {
-  for (int i = 1; i < N; ++i) s[i * N] = s[i * N] / s[0];
+  for (int i = 1; i < N; ++i)
+    s[i * N] = s[i * N] / s[0];
 
   for (int k = 1; k < N; ++k) {
     for (int j = k; j < N; ++j) {
       double sum = 0;
-      for (int i = 0; i < k; ++i) sum = sum + s[k * N + i] * s[i * N + j];
+      for (int i = 0; i < k; ++i)
+        sum = sum + s[k * N + i] * s[i * N + j];
       s[k * N + j] = s[k * N + j] - sum;
     }
     for (int i = k + 1; i < N; ++i) {
       double sum = 0;
-      for (int j = 0; j < k; ++j) sum = sum + s[i * N + j] * s[j * N + k];
+      for (int j = 0; j < k; ++j)
+        sum = sum + s[i * N + j] * s[j * N + k];
       s[i * N + k] = (s[i * N + k] - sum) / s[k * N + k];
     }
   }
@@ -48,13 +51,15 @@ void invert_lower(double *result, const double *lower) {
     result[i * N + i] = 1;
     for (int k = i + 1; k < N; ++k)
       for (int j = i; j <= k - 1; ++j)
-        result[k * N + i] = result[k * N + i] - lower[k * N + j] * result[j * N + i];
+        result[k * N + i] =
+            result[k * N + i] - lower[k * N + j] * result[j * N + i];
   }
 }
 
 bool invert_upper(double *result, const double *upper) {
   for (int i = 0; i < N; ++i)
-    if (std::fabs(upper[i * N + i]) < DBL_EPSILON) return false;
+    if (std::fabs(upper[i * N + i]) < DBL_EPSILON)
+      return false;
 
   for (int i = 0; i < N; ++i) {
     result[i * N + i] = 1.0 / upper[i * N + i];
@@ -68,7 +73,7 @@ bool invert_upper(double *result, const double *upper) {
   return true;
 }
 
-}  // namespace
+} // namespace
 
 void transpose(double *result, const double *source, int rows, int columns) {
   for (int i = 0; i < rows; ++i)
@@ -93,10 +98,11 @@ bool invert4(double *result, double *matrix) {
   double lowerInverse[N * N] = {0.0}, upperInverse[N * N] = {0.0};
   lu_factor(lower, upper, matrix);
   invert_lower(lowerInverse, lower);
-  if (!invert_upper(upperInverse, upper)) return false;
+  if (!invert_upper(upperInverse, upper))
+    return false;
   multiply(result, upperInverse, lowerInverse, N, N, N);
   return true;
 }
 
-}  // namespace solvers
-}  // namespace calibfit
+} // namespace solvers
+} // namespace calibfit

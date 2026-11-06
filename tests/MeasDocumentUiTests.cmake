@@ -1,0 +1,6 @@
+add_executable(MeasDocumentUiTest MeasDocumentUiTest.cpp)
+set_target_properties(MeasDocumentUiTest PROPERTIES AUTOMOC ON)
+target_compile_features(MeasDocumentUiTest PRIVATE cxx_std_17)
+target_link_libraries(MeasDocumentUiTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
+add_test(NAME MeasDocumentUiTest COMMAND MeasDocumentUiTest)
+set_tests_properties(MeasDocumentUiTest PROPERTIES TIMEOUT 45 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

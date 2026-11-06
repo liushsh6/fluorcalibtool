@@ -15,19 +15,19 @@ class LoginDlg : public QDialog, public Singleton<LoginDlg> {
   explicit LoginDlg(QWidget *parent = nullptr);
   ~LoginDlg();
 
- public slots:
+public slots:
   void onLogout();
 
- signals:
+signals:
   void levelOneLogin();
   void levelTowLogin();
   void loginlogout(bool on);
 
- private slots:
+private slots:
   void on_pushButton_clicked();
 
- private:
+private:
   Ui::LoginDlg *ui;
 };
 
-#endif  // LOGINDLG_H
+#endif // LOGINDLG_H

@@ -21,22 +21,26 @@ public:
   bool fit(const double *x, const double *y, std::size_t n, const FitOptions &,
            Coefficients &out) const override {
     for (std::size_t i = 0; i < n; ++i)
-      if (!(x[i] >= 0.0)) return false;
+      if (!(x[i] >= 0.0))
+        return false;
 
     // Blank calibrators join the regression but not the starting point.
     double xmin = DBL_MAX, xmax = -DBL_MAX;
     for (std::size_t i = 0; i < n; ++i) {
-      if (x[i] == 0.0) continue;
+      if (x[i] == 0.0)
+        continue;
       xmin = std::min(xmin, x[i]);
       xmax = std::max(xmax, x[i]);
     }
-    if (!(xmin < xmax)) return false;
+    if (!(xmin < xmax))
+      return false;
 
     // Start from the means of the lowest and highest quarters of the range.
     double ylo = 0.0, yhi = 0.0;
     std::size_t cntlo = 0, cnthi = 0;
     for (std::size_t i = 0; i < n; ++i) {
-      if (x[i] == 0.0) continue;
+      if (x[i] == 0.0)
+        continue;
       if (x[i] <= xmin + 0.25 * (xmax - xmin)) {
         ylo += y[i];
         ++cntlo;
@@ -46,16 +50,20 @@ public:
         ++cnthi;
       }
     }
-    if (cntlo == 0 || cnthi == 0) return false;
+    if (cntlo == 0 || cnthi == 0)
+      return false;
     double a = ylo / double(cntlo);
     double c = yhi / double(cnthi);
-    if (!std::isfinite(a) || !std::isfinite(c)) return false;
+    if (!std::isfinite(a) || !std::isfinite(c))
+      return false;
 
     double sortedX[Limits::max_points];
     std::size_t positive = 0;
     for (std::size_t i = 0; i < n; ++i)
-      if (x[i] > 0.0) sortedX[positive++] = x[i];
-    if (positive < 3) return false;
+      if (x[i] > 0.0)
+        sortedX[positive++] = x[i];
+    if (positive < 3)
+      return false;
     std::sort(sortedX, sortedX + positive);
     const double xmed = sortedX[positive / 2];
 
@@ -67,11 +75,13 @@ public:
     const double kTolAbs = 1e-10;
     const double kTolRel = 1e-10;
 
-    const auto sse_of = [&](double aa, double bb, double cc, double dd) -> double {
+    const auto sse_of = [&](double aa, double bb, double cc,
+                            double dd) -> double {
       double sse = 0.0;
       for (std::size_t i = 0; i < n; ++i) {
         const double fi = curve(aa, bb, cc, dd, x[i]);
-        if (!std::isfinite(fi)) return std::numeric_limits<double>::infinity();
+        if (!std::isfinite(fi))
+          return std::numeric_limits<double>::infinity();
         const double r = y[i] - fi;
         sse += r * r;
       }
@@ -79,7 +89,8 @@ public:
     };
 
     double sse = sse_of(a, b, c, d);
-    if (!std::isfinite(sse)) return false;
+    if (!std::isfinite(sse))
+      return false;
     bool converged = sse < 1e-24;
     for (int it = 0; it < kMaxIter && !converged; ++it) {
       double H[4][4] = {{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
@@ -87,15 +98,16 @@ public:
 
       for (std::size_t i = 0; i < n; ++i) {
         const double xi = x[i], yi = y[i];
-        if (xi == 0.0) {  // The curve equals a, so only a is affected.
+        if (xi == 0.0) { // The curve equals a, so only a is affected.
           g[0] += yi - a;
           H[0][0] += 1.0;
           continue;
         }
         const double lnxi = std::log(xi);
-        const double t = std::exp(clamp_value(d * lnxi, -50.0, 50.0));  // x^d
+        const double t = std::exp(clamp_value(d * lnxi, -50.0, 50.0)); // x^d
         const double den = b + t;
-        if (!(den > 0.0)) continue;
+        if (!(den > 0.0))
+          continue;
 
         const double fi = (a * b + c * t) / den;
         const double r = yi - fi;
@@ -109,7 +121,8 @@ public:
         const double J[4] = {dfa, dfb, dfc, dfd};
         for (int r1 = 0; r1 < 4; ++r1) {
           g[r1] += J[r1] * r;
-          for (int c1 = 0; c1 < 4; ++c1) H[r1][c1] += J[r1] * J[c1];
+          for (int c1 = 0; c1 < 4; ++c1)
+            H[r1][c1] += J[r1] * J[c1];
         }
       }
 
@@ -119,7 +132,8 @@ public:
       H[3][3] += lambda;
 
       double dp[4];
-      if (!solvers::gauss_jordan<4>(H, g, dp)) break;
+      if (!solvers::gauss_jordan<4>(H, g, dp))
+        break;
 
       // Backtrack under b > 0 and d > 0; a and c may rise or fall.
       double step = 1.0;
@@ -135,7 +149,8 @@ public:
           step *= 0.5;
           continue;
         }
-        if (d_new > 10.0) d_new = 10.0;
+        if (d_new > 10.0)
+          d_new = 10.0;
 
         sse_new = sse_of(a_new, b_new, c_new, d_new);
         if (std::isfinite(sse_new) && sse_new < sse) {
@@ -147,7 +162,8 @@ public:
 
       if (!accepted) {
         lambda *= 10.0;
-        if (lambda > 1e12) break;
+        if (lambda > 1e12)
+          break;
         continue;
       }
 
@@ -174,7 +190,8 @@ public:
       }
     }
 
-    if (!converged || !(b > 0.0 && d > 0.0) || !std::isfinite(sse)) return false;
+    if (!converged || !(b > 0.0 && d > 0.0) || !std::isfinite(sse))
+      return false;
     const double scalars[] = {a, b, c, d};
     set_scalars(out, scalars, 4);
     return true;
@@ -185,7 +202,8 @@ public:
   }
 
   // x = (b*(y-a)/(c-y))^(1/d), for y between the two asymptotes.
-  double inverse(const Coefficients &p, double y, const Domain &domain) const override {
+  double inverse(const Coefficients &p, double y,
+                 const Domain &domain) const override {
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2],
                  d = p.scalars[3];
     if (!(b > 0.0) || !(d > 0.0) || a == c)
@@ -193,29 +211,36 @@ public:
 
     // The curve runs from a at x=0 to c at large x.
     const bool increasing = c > a;
-    if (y <= std::min(a, c)) return increasing ? domain.low : domain.high;
-    if (y >= std::max(a, c)) return increasing ? domain.high : domain.low;
+    if (y <= std::min(a, c))
+      return increasing ? domain.low : domain.high;
+    if (y >= std::max(a, c))
+      return increasing ? domain.high : domain.low;
 
     const double q = b * (y - a) / (c - y);
     if (!(q > 0.0) || !std::isfinite(q))
       return std::numeric_limits<double>::quiet_NaN();
     const double x = std::exp(std::log(q) / d);
-    return std::isfinite(x) && x > 0.0 ? x
-                                       : std::numeric_limits<double>::quiet_NaN();
+    return std::isfinite(x) && x > 0.0
+               ? x
+               : std::numeric_limits<double>::quiet_NaN();
   }
 
-  bool valid(const Coefficients &c) const override { return scalars_valid(c, 4); }
+  bool valid(const Coefficients &c) const override {
+    return scalars_valid(c, 4);
+  }
 
 private:
   static double curve(double a, double b, double c, double d, double x) {
     if (!(x >= 0.0) || !(b > 0.0) || !(d > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
-    if (x == 0.0) return a;
-    const double t = std::exp(clamp_value(d * std::log(x), -50.0, 50.0));  // x^d
+    if (x == 0.0)
+      return a;
+    const double t = std::exp(clamp_value(d * std::log(x), -50.0, 50.0)); // x^d
     const double den = b + t;
-    if (!(den > 0.0)) return std::numeric_limits<double>::quiet_NaN();
+    if (!(den > 0.0))
+      return std::numeric_limits<double>::quiet_NaN();
     return (a * b + c * t) / den;
   }
 };
 
-}  // namespace calibfit
+} // namespace calibfit

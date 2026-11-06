@@ -1,34 +1,20 @@
-﻿#ifndef RANGEPO_H
-#define RANGEPO_H
-
-#include <QObject>
-#include <QVector>
-
-#include "../base/APo.h"
-#include <QSharedPointer>
-#include "utils/MacrosLog.h"
-
-class RangeProfilePo;
-
-class APP_DLL_EXPORT RangePo {
-  // QX_PERSISTABLE_HPP(RangePo)
-
- public:
-  ~RangePo() { LOG_DEBUG << "~RangePo()"; }
-
- public:
-  long m_id = -1;
-  float m_minValue; /** 最小值 **/
-  float m_maxValue; /** 最大值 **/
-  QString m_label;  /** 标签 **/
-  bool m_isNormal = false; /** 是否为所属配置的正常参考区间 **/
-
-  QSharedPointer<RangeProfilePo> m_rangeProfilePtr; /** 所属共享参考范围配置 **/
+#pragma once
+#include <QString>
+#include <QxOrm.h>
+#include <utility>
+struct RangePo {
+  qint64 id = 0;         /** 主键 **/
+  qint64 profileId = 0;  /** 所属参考范围配置 **/
+  double minValue = 0;   /** 最小值 **/
+  double maxValue = 100; /** 最大值 **/
+  QString label;         /** 标签 **/
+  bool isNormal = true;  /** 是否为正常参考区间 **/
+  RangePo() = default;
+  RangePo(double minimum, double maximum, QString text = {}, bool normal = true)
+      : minValue(minimum), maxValue(maximum), label(std::move(text)),
+        isNormal(normal) {}
 };
-
-typedef QSharedPointer<RangePo> RangePtr;
-typedef QVector<RangePtr> RangePtrVect;
-
-QX_REGISTER_HPP_PO(RangePo, qx::trait::no_base_class_defined, 0)
-
-#endif  // RANGEPO_H
+QX_REGISTER_PRIMARY_KEY(RangePo, qint64)
+QX_REGISTER_HPP(RangePo, qx::trait::no_base_class_defined, 0)
+QX_REGISTER_CLASS_MAPPING_FCT_HPP(, RangePo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_HPP(, RangePo)

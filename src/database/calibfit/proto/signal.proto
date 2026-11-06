@@ -8,9 +8,9 @@ enum Status {
 }
 
 message Server {
-  message UdpProbe{
+  message UdpProbe {
     uint32 version = 1;
-    string device  = 2; // Desktop/Handheld
+    string device = 2; // Desktop/Handheld
     string serial_number = 3;
     uint32 tcp_port = 4;
   }
@@ -25,20 +25,18 @@ message Server {
     uint32 version = 1;
 
     oneof body {
-      Status status = 10; 
+      Status status = 10;
       SignalAcq signal_acq = 11;
-
     }
   }
 }
 
 message Client {
-  message UdpProbe{
+  message UdpProbe {
     uint32 version = 1;
-    string device  = 2; // Desktop/Handheld
+    string device = 2; // Desktop/Handheld
     string serial_number = 3;
   }
-
 
   message SignalAcq {
     uint32 sample_count = 1;
@@ -50,9 +48,8 @@ message Client {
     uint32 version = 1;
 
     oneof body {
-      Status status = 10; 
+      Status status = 10;
       SignalAcq signal_acq = 11;
     }
   }
 }
-

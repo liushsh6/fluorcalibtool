@@ -6,7 +6,7 @@
 
 class EnumDelegate : public QStyledItemDelegate {
   Q_OBJECT
- public:
+public:
   explicit EnumDelegate(QMap<int, QString> enumValue,
                         QObject *parent = nullptr);
 
@@ -26,9 +26,9 @@ class EnumDelegate : public QStyledItemDelegate {
   QString displayText(const QVariant &value,
                       const QLocale &locale) const override;
 
- private:
+private:
   bool m_enable = true;
   QMap<int, QString> m_enumValue;
 };
 
-#endif  // ENUMDELEGATE_H
+#endif // ENUMDELEGATE_H

@@ -5,15 +5,9 @@
 #include <cstring>
 #include <string>
 
-#include "database/po/FittingPo.h"
-#include "database/po/ItemPo.h"
-#include "database/po/PeakPo.h"
-#include "database/po/RangePo.h"
-#include "database/po/SampTypePo.h"
-#include "database/po/SubItemPo.h"
+#include "EnumMappings.h"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
-#include "middle/service/DataSrv.h"
-#include "PoEnumMappings.h"
+#include "database/po/ItemPo.h"
 
 class ItemInfoHtmlRenderer {
   Q_DECLARE_TR_FUNCTIONS(ItemInfoHtmlRenderer)
@@ -34,6 +28,6 @@ public:
     HtmlOptions();
   };
 
-  static QString buildHtml(const ItemPtr itPtr,
+  static QString buildHtml(const ItemPo &document,
                            const HtmlOptions &opt = HtmlOptions());
 };

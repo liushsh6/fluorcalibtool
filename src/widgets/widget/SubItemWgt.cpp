@@ -1,10 +1,10 @@
 #include "SubItemWgt.h"
 
+#include "ui_SubItemWgt.h"
 #include <QComboBox>
 #include <QLineEdit>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
-#include "ui_SubItemWgt.h"
 
 SubItemWgt::SubItemWgt(QWidget *parent)
     : QWidget(parent), ui(new Ui::SubItemWgt) {
@@ -15,10 +15,9 @@ SubItemWgt::SubItemWgt(QWidget *parent)
 
 SubItemWgt::~SubItemWgt() { delete ui; }
 
-void SubItemWgt::setSubItemPtr(SubItemPtr ptr) {
-  if (m_ptr == ptr) return;
-  m_ptr = ptr;
-  loadDataFromPtr();
+void SubItemWgt::setDetectionItem(const SubItemPo &item) {
+  m_item = item;
+  loadData();
 }
 
 void SubItemWgt::initUi() {
@@ -34,16 +33,16 @@ void SubItemWgt::initUi() {
   ui->letUnit->setValidator(new QRegularExpressionValidator(unitPattern, this));
 }
 
-void SubItemWgt::loadDataFromPtr() {
-  if (!m_ptr) return;
+void SubItemWgt::loadData() {
   m_blockSignal = true;
-  ui->letName->setText(m_ptr->m_name);
-  ui->letUnit->setText(m_ptr->m_unit);
-  ui->cbbDecimal->setCurrentIndex(static_cast<int>(m_ptr->m_decimal));
+  ui->letName->setText(m_item.name);
+  ui->letUnit->setText(m_item.unit);
+  ui->cbbDecimal->setCurrentIndex(static_cast<int>(m_item.decimal));
   ui->cbbConcentrationVisibility->setCurrentIndex(
-      ui->cbbConcentrationVisibility->findData(m_ptr->m_hideConcentration));
-  ui->wgtCalcType->setValue(m_ptr->m_p1, m_ptr->m_p2, m_ptr->m_p3,
-                            m_ptr->m_formulaType);
+      ui->cbbConcentrationVisibility->findData(m_item.hideConcentration));
+  ui->wgtCalcType->setValue(PeakType(m_item.p1), PeakType(m_item.p2),
+                            PeakType(m_item.p3),
+                            FormulaType(m_item.formulaType));
   m_blockSignal = false;
 }
 
@@ -51,33 +50,38 @@ void SubItemWgt::createLiveBindings() {
   const auto bindText = [this](QLineEdit *edit, QString SubItemPo::*member) {
     connect(edit, &QLineEdit::textChanged, this,
             [this, member](const QString &value) {
-              if (m_blockSignal || !m_ptr) return;
-              m_ptr.data()->*member = value;
+              if (m_blockSignal)
+                return;
+              m_item.*member = value;
               emit valueChange();
             });
   };
-  bindText(ui->letName, &SubItemPo::m_name);
-  bindText(ui->letUnit, &SubItemPo::m_unit);
-  connect(ui->cbbConcentrationVisibility, qOverload<int>(&QComboBox::currentIndexChanged),
-          this, [this](int index) {
-            if (m_blockSignal || !m_ptr || index < 0) return;
-            m_ptr->m_hideConcentration =
+  bindText(ui->letName, &SubItemPo::name);
+  bindText(ui->letUnit, &SubItemPo::unit);
+  connect(ui->cbbConcentrationVisibility,
+          qOverload<int>(&QComboBox::currentIndexChanged), this,
+          [this](int index) {
+            if (m_blockSignal || index < 0)
+              return;
+            m_item.hideConcentration =
                 ui->cbbConcentrationVisibility->itemData(index).toBool();
             emit valueChange();
           });
-  connect(ui->cbbDecimal, qOverload<int>(&QComboBox::currentIndexChanged),
-          this, [this](int index) {
-            if (m_blockSignal || !m_ptr || index < 0) return;
-            m_ptr->m_decimal = static_cast<quint32>(index);
+  connect(ui->cbbDecimal, qOverload<int>(&QComboBox::currentIndexChanged), this,
+          [this](int index) {
+            if (m_blockSignal || index < 0)
+              return;
+            m_item.decimal = index;
             emit valueChange();
           });
   connect(ui->wgtCalcType, &FormulaCfgWgt::valueChange, this,
           [this](PeakType p1, PeakType p2, PeakType p3, FormulaType formula) {
-            if (m_blockSignal || !m_ptr) return;
-            m_ptr->m_p1 = p1;
-            m_ptr->m_p2 = p2;
-            m_ptr->m_p3 = p3;
-            m_ptr->m_formulaType = formula;
+            if (m_blockSignal)
+              return;
+            m_item.p1 = qint64(p1);
+            m_item.p2 = qint64(p2);
+            m_item.p3 = qint64(p3);
+            m_item.formulaType = qint64(formula);
             emit valueChange();
           });
 }

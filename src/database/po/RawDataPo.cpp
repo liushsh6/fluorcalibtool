@@ -1,26 +1,16 @@
 #include "RawDataPo.h"
-
 #include <QxOrm_Impl.h>
 
-#include "../base/precompiled.h"
-#include "../po/SampTypePo.h"
-#include "../po/SubItemPo.h"
-
-QX_REGISTER_CPP_PO(RawDataPo)
-QX_PERSISTABLE_CPP(RawDataPo)
+QX_REGISTER_CPP(RawDataPo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_CPP(RawDataPo)
 
 namespace qx {
-
 template <> void register_class(QxClass<RawDataPo> &t) {
   t.setName("d_raw_data");
-
-  t.data(&RawDataPo::m_solubIdx, "solub_idx");
-
-  t.data(&RawDataPo::m_rawData, "raw_data");
-
-  t.relationManyToOne(&RawDataPo::m_itemPtr, "item_id");
-  t.relationManyToOne(&RawDataPo::m_subItemPtr, "sub_item_id");
-  t.relationManyToOne(&RawDataPo::m_sampTypePtr, "samp_type_id");
+  t.id(&RawDataPo::id, "id");
+  t.data(&RawDataPo::itemId, "item_id");
+  t.data(&RawDataPo::sampleTypeId, "samp_type_id");
+  t.data(&RawDataPo::solutionIndex, "solub_idx");
+  t.data(&RawDataPo::newPayload, "raw_data");
 }
-
 } // namespace qx

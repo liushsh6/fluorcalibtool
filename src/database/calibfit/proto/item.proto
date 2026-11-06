@@ -11,58 +11,56 @@ package fluor;
 
 // ====== 区间范围 ======
 message Range {
-    float minValue    = 1;    /** 最小值 **/
-    float maxValue    = 2;    /** 最大值 **/
-    string label      = 3;    /** 标签 **/
-    bool isNormal     = 4;    /** 该范围配置的正常区间 **/
-    reserved 5, 6; // Sort order and former conclusion category are removed.
+  float minValue = 1; /** 最小值 **/
+  float maxValue = 2; /** 最大值 **/
+  string label = 3;   /** 标签 **/
+  bool isNormal = 4;  /** 该范围配置的正常区间 **/
+  reserved 5, 6;      // Sort order and former conclusion category are removed.
 }
 
 // ====== 子项目 ======
 message SubItem {
-    string name         = 1;    /** 项目名称 **/
-    string unit         = 2;    /** 单位 **/
-    uint32 decimal        = 3;    /** 小数位数 **/
-    bool hideConcentration = 8; /** 隐藏溶度数值（false 显示，true 隐藏） **/
-    reserved 9; // Sort order is derived from row IDs.
+  string name = 1;            /** 项目名称 **/
+  string unit = 2;            /** 单位 **/
+  uint32 decimal = 3;         /** 小数位数 **/
+  bool hideConcentration = 8; /** 隐藏溶度数值（false 显示，true 隐藏） **/
+  reserved 9;                 // Sort order is derived from row IDs.
 
-    uint32 p1             = 4;    /** P1映射关系 **/
-    uint32 p2             = 5;    /** P2映射关系 **/
-    uint32 p3             = 6;    /** P3映射关系 **/
-    uint32 formulaType    = 7;    /** 幅值计算公式 **/
-
+  uint32 p1 = 4;          /** P1映射关系 **/
+  uint32 p2 = 5;          /** P2映射关系 **/
+  uint32 p3 = 6;          /** P3映射关系 **/
+  uint32 formulaType = 7; /** 幅值计算公式 **/
 }
-
 
 // ====== 峰值 ======
 message Peak {
-    int32 peakType    = 1;    /** 峰值类型 **/
-    uint32 startPos   = 2;    /** 起始位 **/
-    uint32 endPos     = 3;   /** 结束位 **/
-    uint32 number     = 4;   /** 取值数量 **/
+  int32 peakType = 1;  /** 峰值类型 **/
+  uint32 startPos = 2; /** 起始位 **/
+  uint32 endPos = 3;   /** 结束位 **/
+  uint32 number = 4;   /** 取值数量 **/
 }
 
 // ====== 项目主体 ======
 message Item {
-    int32 deviceType      = 1;    /** 适用机型 **/
-    string name           = 2;    /** 项目名称 **/
-    string code           = 3;    /** 项目代号 **/
-    string batchNumber    = 4;    /** 批次号 **/
-    int32 serialNumber    = 5;    /** 试剂序列 **/
-    int32 expiration      = 6;    /** 过期时间 **/
+  int32 deviceType = 1;   /** 适用机型 **/
+  string name = 2;        /** 项目名称 **/
+  string code = 3;        /** 项目代号 **/
+  string batchNumber = 4; /** 批次号 **/
+  int32 serialNumber = 5; /** 试剂序列 **/
+  int32 expiration = 6;   /** 过期时间 **/
 
-    bool isRemoveBase     = 10;    /** 是否去除本底 **/
-    uint32 incubationTime = 11;    /** 孵育时间 **/
-    int32 peakAlgor       = 12;   /** 峰值算法 **/
-    bool isToTop          = 13;   /** 是否冲顶 **/
-    uint32 topThreshold   = 14;   /** 冲顶阈值 **/
-    int32 topPeakType     = 15;   /** 冲顶峰值类别 **/
-    bool isToBottom       = 16;   /** 是否加样 **/
-    uint32 bottomThreshold    = 17;   /** 加样阈值 **/
-    int32 bottomPeakType      = 18;   /** 加样峰值类别 **/
-    uint32 collectingPoints   = 19;   /** 采集点数 **/
+  bool isRemoveBase = 10;       /** 是否去除本底 **/
+  uint32 incubationTime = 11;   /** 孵育时间 **/
+  int32 peakAlgor = 12;         /** 峰值算法 **/
+  bool isToTop = 13;            /** 是否冲顶 **/
+  uint32 topThreshold = 14;     /** 冲顶阈值 **/
+  int32 topPeakType = 15;       /** 冲顶峰值类别 **/
+  bool isToBottom = 16;         /** 是否加样 **/
+  uint32 bottomThreshold = 17;  /** 加样阈值 **/
+  int32 bottomPeakType = 18;    /** 加样峰值类别 **/
+  uint32 collectingPoints = 19; /** 采集点数 **/
 
-    repeated int32 sampTypes   = 30;  /** 范围标准 1...6 **/
-    repeated Peak peaks        = 40;  /** 峰值区间 1...6（C、T1～T5） **/
-    repeated SubItem subItems  = 50;  /** 子项目 1...5 **/
+  repeated int32 sampTypes = 30;  /** 范围标准 1...6 **/
+  repeated Peak peaks = 40;       /** 峰值区间 1...6（C、T1～T5） **/
+  repeated SubItem subItems = 50; /** 子项目 1...5 **/
 }

@@ -13,20 +13,20 @@ class NewItemDlg;
 class NewItemDlg : public QDialog {
   Q_OBJECT
 
- public:
+public:
   explicit NewItemDlg(QWidget *parent = nullptr);
   ~NewItemDlg();
 
-  ItemPtr getData(int subItemCount = 1);
+  ItemPo document(int subItemCount = 1) const;
   void setFixedCollectingPoints(int pointCount);
 
- private slots:
+private slots:
   void on_btnOk_clicked();
 
   void on_btnCancel_clicked();
 
- private:
+private:
   Ui::NewItemDlg *ui;
 };
 
-#endif  // NEWITEMDLG_H
+#endif // NEWITEMDLG_H

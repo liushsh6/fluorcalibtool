@@ -11,11 +11,10 @@ bool isLittleEndian() {
 }
 
 // 模板函数：交换数据字节顺序
-template <typename T>
-T swapEndian(const T& val) {
+template <typename T> T swapEndian(const T &val) {
   T ret;
-  const unsigned char* src = reinterpret_cast<const unsigned char*>(&val);
-  unsigned char* dst = reinterpret_cast<unsigned char*>(&ret);
+  const unsigned char *src = reinterpret_cast<const unsigned char *>(&val);
+  unsigned char *dst = reinterpret_cast<unsigned char *>(&ret);
   for (std::size_t i = 0; i < sizeof(T); ++i) {
     dst[i] = src[sizeof(T) - 1 - i];
   }
@@ -23,8 +22,7 @@ T swapEndian(const T& val) {
 }
 
 // 序列化函数：将数据转换为小端格式并复制到 buffer 中
-template <typename T>
-void serialize(const T& input, unsigned char* buffer) {
+template <typename T> void serialize(const T &input, unsigned char *buffer) {
   T tmp = input;
   // 如果当前系统非小端（即大端），需要交换成小端
   if (!isLittleEndian()) {
@@ -34,8 +32,7 @@ void serialize(const T& input, unsigned char* buffer) {
 }
 
 // 反序列化函数：从 buffer 中读取数据，并转换为当前系统字节序
-template <typename T>
-T deserialize(const unsigned char* buffer) {
+template <typename T> T deserialize(const unsigned char *buffer) {
   T tmp;
   memcpy(&tmp, buffer, sizeof(T));
   // 如果当前系统非小端，则反向交换回来（恢复为本机字节序）
@@ -45,4 +42,4 @@ T deserialize(const unsigned char* buffer) {
   return tmp;
 }
 
-#endif  // CHARCODE_H
+#endif // CHARCODE_H

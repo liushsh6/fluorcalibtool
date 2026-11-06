@@ -17,12 +17,11 @@ int main() {
   const auto above = evaluate(Decreasing{}, 0, 0, 20, intervals, 2);
   const auto reverse = evaluate(Decreasing{}, 81, 0, 20, intervals, 2);
   const auto none = evaluate(Increasing{}, 39, 0, 20, intervals, 1);
-  if (at.status != Status::Valid || at.isNormal ||
-      at.concentration != 10 || below.status != Status::BelowMeasuringRange ||
+  if (at.status != Status::Valid || at.isNormal || at.concentration != 10 ||
+      below.status != Status::BelowMeasuringRange ||
       above.status != Status::AboveMeasuringRange ||
       reverse.status != Status::Valid || reverse.concentration != 10 ||
-       reverse.isNormal ||
-      none.status != Status::NotClassified) {
+      reverse.isNormal || none.status != Status::NotClassified) {
     std::puts("ResultEngineTest FAILED");
     return 1;
   }

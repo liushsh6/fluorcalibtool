@@ -114,55 +114,55 @@ void HXW523::receiveInfo() {
     // LOG_DEBUG << i << (int)byte << sta;
 
     switch (sta) {
-      case E_Head:
-        if (byte == EFF_Head) {
-          checkSum ^= byte;
-          sta = E_Ctrl;
+    case E_Head:
+      if (byte == EFF_Head) {
+        checkSum ^= byte;
+        sta = E_Ctrl;
+      }
+      break;
+    case E_Ctrl:
+      checkSum ^= byte;
+      cmd = static_cast<CardCmd>(byte);
+      sta = E_Statu;
+      break;
+    case E_Statu:
+      checkSum ^= byte;
+      cardSta = static_cast<CardStatus>(byte);
+      sta = E_Length;
+      break;
+    case E_Length:
+      checkSum ^= byte;
+      length = byte;
+      sta = length ? E_Data : E_Check;
+      break;
+    case E_Data:
+      checkSum ^= byte;
+      data.append(byte);
+      if (data.length() >= length) {
+        sta = E_Check;
+      }
+      break;
+    case E_Check:
+      // LOG_DEBUG << byte << checkSum;
+      sta = E_Tail;
+      // if (byte == checkSum) {
+      //   sta = E_Tail;
+      // } else {
+      //   emit protocolError(EPE_CheckSumErr);
+      // }
+      break;
+    case E_Tail:
+      if (byte == EFF_Tail) {
+        if (m_currCmd == cmd) {
+          LOG_DEBUG << "frame parsing success";
+          emit recvFrame(cmd, cardSta, data);
+        } else {
+          emit protocolError(EPE_CmdErr);
         }
-        break;
-      case E_Ctrl:
-        checkSum ^= byte;
-        cmd = static_cast<CardCmd>(byte);
-        sta = E_Statu;
-        break;
-      case E_Statu:
-        checkSum ^= byte;
-        cardSta = static_cast<CardStatus>(byte);
-        sta = E_Length;
-        break;
-      case E_Length:
-        checkSum ^= byte;
-        length = byte;
-        sta = length ? E_Data : E_Check;
-        break;
-      case E_Data:
-        checkSum ^= byte;
-        data.append(byte);
-        if (data.length() >= length) {
-          sta = E_Check;
-        }
-        break;
-      case E_Check:
-        // LOG_DEBUG << byte << checkSum;
-        sta = E_Tail;
-        // if (byte == checkSum) {
-        //   sta = E_Tail;
-        // } else {
-        //   emit protocolError(EPE_CheckSumErr);
-        // }
-        break;
-      case E_Tail:
-        if (byte == EFF_Tail) {
-          if (m_currCmd == cmd) {
-            LOG_DEBUG << "frame parsing success";
-            emit recvFrame(cmd, cardSta, data);
-          } else {
-            emit protocolError(EPE_CmdErr);
-          }
-        }
-        break;
-      default:
-        break;
+      }
+      break;
+    default:
+      break;
     }
   }
 }

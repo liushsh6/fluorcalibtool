@@ -1,40 +1,27 @@
 #include "CalibPageWgt.h"
 
-#include <QBuffer>
 #include <QColor>
-#include <QDataStream>
 #include <QImage>
 #include <QInputDialog>
-#include <QLegendMarker>
-#include <QLineEdit>
-#include <QLineSeries>
-#include <QMessageBox>
 #include <QItemSelectionModel>
+#include <QLineEdit>
+#include <QMessageBox>
 #include <QPalette>
 #include <QPushButton>
 #include <QSignalBlocker>
-#include <QSortFilterProxyModel>
-#include <QValueAxis>
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstring>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "database/calibfit/iface/PcModelAdapter.hpp"
-#include "database/po/BindingPo.h"
-#include "database/po/FittPointPo.h"
-#include "database/po/PoCleanup.h"
-#include "database/po/RangeProfilePo.h"
-#include "database/show/PoEnumMappings.h"
-#include "database/store/ItemStore.hpp"
-#include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
-#include "middle/service/DataSrv.h"
+#include "database/show/EnumMappings.h"
+#include "middle/service/ItemEditSession.h"
 #include "ui_CalibPageWgt.h"
 #include "widgets/dialog/CalibrationConfigDlg.h"
 #include "widgets/dialog/SegmentConfigDlg.h"
+#include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
 
 namespace {
 struct AlgoMeta {
@@ -49,9 +36,12 @@ constexpr double kDefaultLineMax = 100.0;
 
 // Reject half-filled/invalid rows; (0,0) is a legitimate calibrator.
 bool readCalibrationPoints(const QStandardItemModel *model,
-                           std::vector<double> &xs, std::vector<double> &ys) {
+                           std::vector<double> &xs, std::vector<double> &ys,
+                           std::vector<int> *sourceRows = nullptr) {
   xs.clear();
   ys.clear();
+  if (sourceRows)
+    sourceRows->clear();
   for (int row = 0; row < model->rowCount(); ++row) {
     const QVariant xv = model->data(model->index(row, 0), Qt::EditRole);
     const QVariant yv = model->data(model->index(row, 1), Qt::EditRole);
@@ -67,6 +57,8 @@ bool readCalibrationPoints(const QStandardItemModel *model,
       return false;
     xs.push_back(x);
     ys.push_back(y);
+    if (sourceRows)
+      sourceRows->push_back(row);
   }
   return true;
 }
@@ -123,31 +115,30 @@ QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme) {
   return QPixmap::fromImage(image);
 }
 
-void bindPointsToFitting(const FittingPtr &fitting) {
-  if (!fitting)
-    return;
-  for (auto &point : fitting->m_fittingPointVect) {
-    if (!point)
-      continue;
-    point->m_fittingPtr = fitting;
+std::shared_ptr<calibfit::PcModelAdapter>
+modelForCurve(const FittingPo *curve) {
+  if (!curve || !curve->coefficients)
+    return {};
+  auto model = std::make_shared<calibfit::PcModelAdapter>();
+  if (!model->create(calibfit::FittingAlgo(curve->method),
+                     *curve->coefficients))
+    return {};
+  model->setDomain(curve->lineMin, curve->lineMax);
+  std::vector<double> x, y;
+  for (const auto &point : curve->points) {
+    x.push_back(point.concentration);
+    y.push_back(point.response);
   }
+  model->setPoint(x, y);
+  return model;
 }
-
-void refreshProfileCache(const ItemPtr &item) {
-  if (!item)
-    return;
-  auto &cache = DataSrv::instance().fittingMap();
-  cache.clear();
-  for (int i = 0; i < item->m_fittingPtrVect.size(); ++i)
-    if (item->m_fittingPtrVect[i])
-      cache.insert(QString::number(i), item->m_fittingPtrVect[i]);
-}
-void ensureFittingCache(const ItemPtr &item) {
-  if (!item)
-    return;
-  if (item->m_fittingPtrVect.isEmpty())
-    item->m_fittingPtrVect = DataSrv::fetchCalibrations(item);
-  refreshProfileCache(item);
+void curveData(const FittingPo *curve, std::vector<double> &x,
+               std::vector<double> &y) {
+  if (curve)
+    for (const auto &point : curve->points) {
+      x.push_back(point.concentration);
+      y.push_back(point.response);
+    }
 }
 } // namespace
 
@@ -157,6 +148,16 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
 
   this->initUi();
   this->initModel();
+  connect(&ItemEditSession::instance(), &ItemEditSession::committed, this,
+          [this](const IdMap &ids) {
+            m_currentCurveId = ids.value(m_currentCurveId, m_currentCurveId);
+          });
+
+  connect(&ItemEditSession::instance(), &ItemEditSession::itemChanged, this,
+          [this] {
+            if (!m_updating)
+              refreshItem();
+          });
 }
 
 CalibPageWgt::~CalibPageWgt() { delete ui; }
@@ -215,169 +216,42 @@ void CalibPageWgt::updateParameterPalette() {
   ui->textBrowser->viewport()->setPalette(pal);
 }
 
-void CalibPageWgt::onEnter(EPageModel) {
-  m_removedPoints.clear();
-  m_segmentConfigs.clear();
-  auto &srv = DataSrv::instance();
-  // 1.初始化界面选择
-  ItemPtr ptr = srv.itemPtr();
-  this->initAlgo(ptr->m_deviceType);
-  ensureFittingCache(ptr);
+void CalibPageWgt::onEnter(EPageModel) { refreshItem(); }
 
-  this->populateProfileList(ptr, 0);
-
-  this->onSwitchFitting();
-}
-
-void CalibPageWgt::onEnter(EPageModel epm, QVariant var) {
-  Q_UNUSED(epm)
-
-  QVariantList varList = var.toList();
-  if (varList.size() < 2) {
-    QMessageBox::warning(this, tr("错误"), tr("数据格式错误！"));
-    return;
-  }
-
-  // 最后两个是 subItemRow / sampTypeRow
-  int siRow = varList.takeLast().toInt(); // sampTypeRow
-  int stRow = varList.takeLast().toInt(); // subItemRow
-
-  // 选中实验中选中的项目和样本
-  m_removedPoints.clear();
-  m_segmentConfigs.clear();
-  auto &srv = DataSrv::instance();
-  ItemPtr ptr = srv.itemPtr();
-  this->initAlgo(ptr->m_deviceType);
-  ensureFittingCache(ptr);
-  int profileIndex = 0;
-  if (stRow >= 0 && stRow < ptr->m_subItemPtrVect.size() && siRow >= 0 &&
-      siRow < ptr->m_sampTypePtrVect.size()) {
-    const auto sub = ptr->m_subItemPtrVect[stRow];
-    const auto sample = ptr->m_sampTypePtrVect[siRow];
-    for (const auto &binding : ptr->m_bindingPtrVect) {
-      if (!binding || binding->m_subItemPtr != sub ||
-          binding->m_sampTypePtr != sample)
-        continue;
-      const int selected = ptr->m_fittingPtrVect.indexOf(binding->m_fittingPtr);
-      if (selected >= 0)
-        profileIndex = selected;
-      break;
-    }
-  }
-  this->populateProfileList(ptr, profileIndex);
-
-  // Importing measured reactions does not invalidate shared coefficients.
-
-  // 用当前缓存的定标点刷新表格 (X, Y)
-  this->onSwitchFitting();
-
-  // 用测量统计结果覆盖 Y 列（反应度）
-  const int rowCount = m_calibModel->rowCount();
-  const int valueCount = varList.size();
-  for (int i = 0; i < rowCount && i < valueCount; ++i) {
-    m_calibModel->setData(m_calibModel->index(i, 1), varList[i]);
-  }
-
-  // 如果你希望多出来的行 Y 全清 0，也可以加上这一段：
-  for (int i = valueCount; i < rowCount; ++i) {
-    m_calibModel->setData(m_calibModel->index(i, 1), QVariant());
-  }
-
-  // 此时：
-  //  - X：保留原先的浓度（来自数据库里的定标点）
-  //  - Y：替换成当前测量统计值
-  //  - 拟合参数为空，曲线/偏差等都被清空，等你重新“拟合”后再生成新的参数
-}
-
-bool CalibPageWgt::onLeave(EPageModel next) {
-  Q_UNUSED(next)
-  auto &fittingMap = DataSrv::instance().fittingMap();
-  if (!isChangeData()) {
-    fittingMap.clear();
-    m_segmentConfigs.clear();
-    return true;
-  }
-
-  QMessageBox msgBox(this);
-  msgBox.setIcon(QMessageBox::Question);
-  msgBox.setWindowTitle(tr("提示"));
-  msgBox.setText(tr("是否保存更改？"));
-  QPushButton *btnEdit =
-      msgBox.addButton(tr("继续拟合"), QMessageBox::DestructiveRole);
-  QPushButton *btnExit =
-      msgBox.addButton(tr("放弃更改"), QMessageBox::RejectRole);
-  QPushButton *btnSave =
-      msgBox.addButton(tr("保存更改"), QMessageBox::AcceptRole);
-
-  msgBox.setDefaultButton(btnSave);
-  msgBox.exec();
-
-  if (msgBox.clickedButton() == btnSave) {
-    this->save();
-    if (isChangeData())
-      return false; // Failed transaction: remain in editor.
-  } else if (msgBox.clickedButton() == btnExit) {
-    this->giveUp(); // 退出而不保存
-  } else if (msgBox.clickedButton() == btnEdit) {
-    return false; // 不退出
-  }
-
-  fittingMap.clear();
-  m_segmentConfigs.clear();
-
-  return true;
-}
+bool CalibPageWgt::onLeave(EPageModel) { return syncCalibrationPoints(true); }
 
 void CalibPageWgt::save() {
-  const ItemPtr item = DataSrv::instance().itemPtr();
-  if (!item)
+  if (!syncCalibrationPoints(true))
     return;
-  for (const auto &fit : item->m_fittingPtrVect)
-    if (fit)
-      bindPointsToFitting(fit);
   QString error;
-  if (!ItemStore::saveCalibration(item, m_removedPoints, m_deletedFittings,
-                                  m_deletedRanges, m_deletedRangeProfiles,
-                                  m_deletedBindings, &error)) {
-    LOG_WARN << "Calibration transaction failed";
-    QMessageBox::warning(this, tr("保存失败"),
-                         tr("拟合曲线与参考范围保存失败：%1").arg(error));
+  if (!ItemEditSession::instance().commit(&error)) {
+    QMessageBox::warning(this, tr("保存失败"), error);
     return;
   }
-  m_removedPoints.clear();
-  m_deletedFittings.clear();
-  m_deletedRangeProfiles.clear();
-  m_deletedRanges.clear();
-  m_deletedBindings.clear();
   IPageWidget::save();
+  refreshItem();
 }
 
 void CalibPageWgt::giveUp() {
-  m_removedPoints.clear();
-  m_segmentConfigs.clear();
-  m_deletedFittings.clear();
-  m_deletedRangeProfiles.clear();
-  m_deletedRanges.clear();
-  m_deletedBindings.clear();
-  DataSrv::instance().resetItemPtr();
+  ItemEditSession::instance().discard();
   IPageWidget::giveUp();
+  refreshItem();
 }
 
 void CalibPageWgt::onSwitchFitting() {
-  const auto fitting = currentFittingPtr();
-  ui->groupBox_2->setEnabled(bool(fitting));
-  if (!fitting) {
-    displayFittingPointData({});
-    displayFittingResult({});
+  if (m_updating)
+    return;
+  const auto *entry = ui->listSubItem->currentItem();
+  const EntityId next = entry ? entry->data(Qt::UserRole).toLongLong() : 0;
+  if (next != m_currentCurveId && !syncCalibrationPoints(true)) {
+    populateProfileList(m_currentCurveId);
     return;
   }
-  bindPointsToFitting(fitting);
-  displayFittingPointData(fitting);
-  const int algoIdx = ui->cbbFittingAlgo->currentIndex();
-  if (algoIdx >= 0 && algoIdx < m_algoOptions.size())
-    refreshFittingResultForAlgo(m_algoOptions[algoIdx].algo);
-  else
-    displayFittingResult({});
+  m_currentCurveId = next;
+  const auto *curve = currentCurve();
+  ui->groupBox_2->setEnabled(curve);
+  displayFittingPointData(curve);
+  displayFittingResult(curve);
   updateSegmentControls();
 }
 
@@ -404,10 +278,13 @@ void CalibPageWgt::initUi() {
 
 void CalibPageWgt::initModel() {
   m_calibModel = new QStandardItemModel(16, 2, this);
-  // Recompute the fit status when the user changes any calibration input.
-  connect(m_calibModel, &QAbstractItemModel::dataChanged, this,
-          [this](const QModelIndex &, const QModelIndex &,
-                 const QVector<int> &) { updateSegmentControls(); });
+  connect(
+      m_calibModel, &QAbstractItemModel::dataChanged, this,
+      [this](const QModelIndex &, const QModelIndex &, const QVector<int> &) {
+        if (!m_updating)
+          syncCalibrationPoints();
+        updateSegmentControls();
+      });
   m_calibModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
   m_calibModel->setHeaderData(1, Qt::Horizontal, tr("反应度"));
   ui->tableViewCalib->setModel(m_calibModel);
@@ -476,8 +353,6 @@ void CalibPageWgt::initModel() {
       2, delegate = new DoubleSpinBoxDelegate(6, this));
   delegate->setRange(-1e9, 1e9);
 
-  // ui->sbxLineMin->setRange(0, 1000000);
-  // ui->sbxLineMax->setRange(0, 1000000);
   connect(
       ui->sbxLineMin, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
       [this](double) { handleLineRangeEdit(true); }, Qt::UniqueConnection);
@@ -506,9 +381,11 @@ void CalibPageWgt::initAlgo(DeviceType dev) {
   }
 }
 
-void CalibPageWgt::displayFittingPointData(const FittingPtr &fitPtr) {
+void CalibPageWgt::displayFittingPointData(const FittingPo *fitPtr) {
+  const QSignalBlocker tableBlocker(m_calibModel);
   const calibfit::FittingAlgo targetAlgo =
-      fitPtr ? fitPtr->m_calibMethod : calibfit::FittingAlgo::Linear;
+      fitPtr ? calibfit::FittingAlgo(fitPtr->method)
+             : calibfit::FittingAlgo::Linear;
   const int algoIndex = findAlgoIndex(targetAlgo);
   if (algoIndex >= 0 && algoIndex < m_algoOptions.size()) {
     QSignalBlocker block(ui->cbbFittingAlgo);
@@ -525,9 +402,10 @@ void CalibPageWgt::displayFittingPointData(const FittingPtr &fitPtr) {
   std::vector<double> xVect;
   std::vector<double> yVect;
   if (fitPtr) {
-    fitPtr->getCalibData(xVect, yVect);
+    curveData(fitPtr, xVect, yVect);
   }
 
+  m_calibModel->setRowCount(std::max(16, fitPtr ? fitPtr->points.size() : 0));
   const int rowCount = m_calibModel->rowCount();
   const std::size_t limit = static_cast<std::size_t>(rowCount);
   const std::size_t pointCount = std::min({xVect.size(), yVect.size(), limit});
@@ -535,9 +413,14 @@ void CalibPageWgt::displayFittingPointData(const FittingPtr &fitPtr) {
     if (static_cast<std::size_t>(row) < pointCount) {
       m_calibModel->setData(m_calibModel->index(row, 0), xVect[row]);
       m_calibModel->setData(m_calibModel->index(row, 1), yVect[row]);
+      m_calibModel->setData(m_calibModel->index(row, 0),
+                            QVariant::fromValue(fitPtr->points[row].id),
+                            Qt::UserRole);
     } else {
       m_calibModel->setData(m_calibModel->index(row, 0), QVariant());
       m_calibModel->setData(m_calibModel->index(row, 1), QVariant());
+      m_calibModel->setData(m_calibModel->index(row, 0),
+                            QVariant::fromValue(qint64(0)), Qt::UserRole);
     }
   }
 }
@@ -558,8 +441,8 @@ void CalibPageWgt::resetDeviationTables() {
   }
 }
 
-void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
-  if (fitPtr.isNull() || fitPtr->m_calibPara.isEmpty()) {
+void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
+  if (!fitPtr || !fitPtr->coefficients) {
     ui->textBrowser->clear();
     ui->ledBiasR->setText(QStringLiteral("N/A"));
     resetDeviationTables();
@@ -567,7 +450,7 @@ void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
     return;
   }
 
-  auto model = fitPtr->toCalibModel();
+  auto model = modelForCurve(fitPtr);
   if (!model) {
     ui->textBrowser->clear();
     ui->ledBiasR->setText(QStringLiteral("N/A"));
@@ -578,7 +461,7 @@ void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
 
   std::vector<double> xVect;
   std::vector<double> yVect;
-  fitPtr->getCalibData(xVect, yVect);
+  curveData(fitPtr, xVect, yVect);
   if (!xVect.empty() && xVect.size() == yVect.size())
     model->setPoint(xVect, yVect);
 
@@ -641,47 +524,27 @@ void CalibPageWgt::displayFittingResult(const FittingPtr &fitPtr) {
     m_reactivityModel->setData(m_reactivityModel->index(row, 3), dyStr);
   }
 
-  ui->wgtGraphics->setFitting(fitPtr);
+  ui->wgtGraphics->setCurve(*fitPtr);
 }
 
 void CalibPageWgt::refreshFittingResultForAlgo(calibfit::FittingAlgo algo) {
-  FittingPtr fitting = currentFittingPtr();
-  if (!fitting.isNull() && !fitting->m_calibPara.isEmpty() &&
-      fitting->m_calibMethod == algo) {
-    displayFittingResult(fitting);
-  } else {
-    displayFittingResult(FittingPtr());
-  }
+  const auto *curve = currentCurve();
+  displayFittingResult(curve && curve->method == qint64(algo) ? curve
+                                                              : nullptr);
 }
 
 std::shared_ptr<calibfit::PcModelAdapter> CalibPageWgt::currentFitModel() {
-  auto comboIdx = ui->cbbFittingAlgo->currentIndex();
-  if (comboIdx < 0 || comboIdx >= m_algoOptions.size())
-    return nullptr;
-
-  FittingPtr fitting = currentFittingPtr();
-  if (fitting.isNull())
-    return nullptr;
-  if (fitting->m_calibPara.isEmpty()) {
+  auto model = modelForCurve(currentCurve());
+  if (!model)
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
-    return nullptr;
-  }
-
-  auto model = fitting->toCalibModel();
-  if (!model) {
-    QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
-    return nullptr;
-  }
-  // model->setDomain(fitting->m_lineMin, fitting->m_lineMax);
   return model;
 }
 
-FittingPtr CalibPageWgt::currentFittingPtr() const {
-  const ItemPtr item = DataSrv::instance().itemPtr();
-  const int row = ui->listSubItem->currentRow();
-  if (!item || row < 0 || row >= item->m_fittingPtrVect.size())
-    return {};
-  return item->m_fittingPtrVect.at(row);
+const FittingPo *CalibPageWgt::currentCurve() const {
+  const auto &session = ItemEditSession::instance();
+  return session.hasItem()
+             ? findEntityById(session.current().curves, m_currentCurveId)
+             : nullptr;
 }
 
 int CalibPageWgt::findAlgoIndex(calibfit::FittingAlgo algo) const {
@@ -692,51 +555,33 @@ int CalibPageWgt::findAlgoIndex(calibfit::FittingAlgo algo) const {
   return -1;
 }
 
-void CalibPageWgt::syncCalibTableToFitting(FittingPtr fitPtr, QString fitKey) {
-  if (fitPtr.isNull())
-    return;
-
-  std::vector<double> xs;
-  std::vector<double> ys;
-  const int rowCount = m_calibModel->rowCount();
-  xs.reserve(static_cast<size_t>(rowCount));
-  ys.reserve(static_cast<size_t>(rowCount));
-
-  if (!readCalibrationPoints(m_calibModel, xs, ys)) {
-    QMessageBox::warning(this, tr("校准数据"),
-                         tr("校准点不完整或包含无效数值，无法保存。"));
-    return;
+bool CalibPageWgt::syncCalibrationPoints(bool showError) {
+  if (m_updating || !currentCurve())
+    return true;
+  std::vector<double> x, y;
+  std::vector<int> sourceRows;
+  if (!readCalibrationPoints(m_calibModel, x, y, &sourceRows)) {
+    if (showError)
+      QMessageBox::warning(
+          this, tr("校准数据"),
+          tr("请完整填写每个校准点的浓度与反应度，且必须为有限数值。"));
+    return false;
   }
-
-  const int newCount = static_cast<int>(std::min(xs.size(), ys.size()));
-  auto &points = fitPtr->m_fittingPointVect;
-  auto &recycle = m_removedPoints[fitKey];
-
-  if (points.size() > newCount) {
-    for (int idx = newCount; idx < points.size(); ++idx) {
-      const auto &pt = points.at(idx);
-      if (!pt.isNull())
-        recycle.append(pt);
-    }
+  ItemPo next = ItemEditSession::instance().current();
+  auto *curve = findEntityById(next.curves, m_currentCurveId);
+  QVector<FittPointPo> points;
+  for (std::size_t i = 0; i < x.size(); ++i) {
+    const QModelIndex xCell = m_calibModel->index(sourceRows[i], 0);
+    FittPointPo point;
+    point.id = m_calibModel->data(xCell, Qt::UserRole).toLongLong();
+    point.concentration = x[i];
+    point.response = y[i];
+    points.append(point);
   }
-
-  points.resize(newCount);
-  for (int idx = 0; idx < newCount; ++idx) {
-    FittPointPtr &pt = points[idx];
-    if (pt.isNull()) {
-      if (!recycle.isEmpty()) {
-        pt = recycle.takeLast();
-      } else {
-        pt = QSharedPointer<FittPointPo>::create();
-        pt->m_id = -1;
-      }
-    }
-    pt->m_solubility = xs[static_cast<size_t>(idx)];
-    pt->m_reactivity = ys[static_cast<size_t>(idx)];
-    pt->m_fittingPtr = fitPtr;
-  }
-
-  bindPointsToFitting(fitPtr);
+  if (curve->points == points)
+    return true;
+  curve->points = points;
+  return publish(std::move(next));
 }
 
 void CalibPageWgt::on_btnClear_clicked() {
@@ -748,37 +593,30 @@ void CalibPageWgt::on_btnClear_clicked() {
 }
 
 void CalibPageWgt::on_btnClearFP_clicked() {
-  for (int i = 0; i < m_calibModel->rowCount(); i++) {
-    for (int j = 0; j < m_calibModel->columnCount(); j++) {
-      m_calibModel->setData(m_calibModel->index(i, j), QVariant());
-    }
+  {
+    const QSignalBlocker blocker(m_calibModel);
+    for (int row = 0; row < m_calibModel->rowCount(); ++row)
+      for (int col = 0; col < 2; ++col)
+        m_calibModel->setData(m_calibModel->index(row, col), QVariant());
   }
+  syncCalibrationPoints();
+  updateSegmentControls();
 }
 
 void CalibPageWgt::on_btnFitting_clicked() {
-  int comboIdx = ui->cbbFittingAlgo->currentIndex();
-  if (comboIdx < 0 || comboIdx >= m_algoOptions.size())
+  const int index = ui->cbbFittingAlgo->currentIndex();
+  if (index < 0 || index >= m_algoOptions.size() || !currentCurve())
     return;
-
-  std::vector<double> xVect, yVect;
-  xVect.reserve(m_calibModel->rowCount());
-  yVect.reserve(m_calibModel->rowCount());
-  if (!readCalibrationPoints(m_calibModel, xVect, yVect)) {
-    QMessageBox::warning(
-        this, tr("校准数据"),
-        tr("请完整填写每个校准点的浓度与反应度，且必须为有限数值。"));
+  if (!syncCalibrationPoints(true))
     return;
-  }
-
-  // Fit all calibrators with selected interior breakpoints.
-  auto algo = m_algoOptions[comboIdx].algo;
-  const QString segmentKey = QString::number(ui->listSubItem->currentRow()) +
-                             QStringLiteral(":") + QString::number(int(algo));
+  std::vector<double> x, y;
+  readCalibrationPoints(m_calibModel, x, y);
+  const auto algo = m_algoOptions[index].algo;
   const bool segmented = algo == calibfit::FittingAlgo::MultiLine ||
                          algo == calibfit::FittingAlgo::Poly ||
                          algo == calibfit::FittingAlgo::SplineCubic;
-  const auto knots = segmented ? currentSegmentBreakpoints(segmentKey, xVect)
-                               : std::vector<double>{};
+  const auto knots =
+      segmented ? currentSegmentBreakpoints(x) : std::vector<double>{};
   if ((algo == calibfit::FittingAlgo::MultiLine ||
        algo == calibfit::FittingAlgo::SplineCubic) &&
       knots.empty()) {
@@ -786,33 +624,24 @@ void CalibPageWgt::on_btnFitting_clicked() {
                          tr("至少需要 2 段及足够的校准点，请先配置分段。"));
     return;
   }
-  auto model = std::make_shared<calibfit::PcModelAdapter>();
-  model->setDomain(ui->sbxLineMin->value(), ui->sbxLineMax->value());
-  const unsigned polyDegree = algo == calibfit::FittingAlgo::Poly
-                                  ? currentPolynomialDegree(segmentKey)
-                                  : 2;
-  if (!model->fit(algo, xVect, yVect, knots, polyDegree)) {
+  calibfit::PcModelAdapter model;
+  model.setDomain(ui->sbxLineMin->value(), ui->sbxLineMax->value());
+  if (!model.fit(algo, x, y, knots,
+                 algo == calibfit::FittingAlgo::Poly
+                     ? unsigned(currentCurve()->degree)
+                     : 2)) {
     QMessageBox::warning(this, tr("提示"), tr("拟合失败！"));
     return;
   }
-
-  FittingPtr fitting = currentFittingPtr();
-  if (!fitting) {
-    QMessageBox::warning(this, tr("提示"), tr("请先创建一条拟合曲线。"));
-    return;
+  ItemPo next = ItemEditSession::instance().current();
+  auto *curve = findEntityById(next.curves, m_currentCurveId);
+  curve->method = qint64(algo);
+  curve->coefficients = model.coefficients();
+  curve->breakpoints = QVector<double>(knots.cbegin(), knots.cend());
+  if (publish(std::move(next))) {
+    displayFittingResult(currentCurve());
+    updateSegmentControls();
   }
-  const QString fitKey = QString::number(ui->listSubItem->currentRow());
-  if (!fitting->fromCalibModel(*model)) {
-    QMessageBox::warning(this, tr("提示"), tr("模型序列化失败！"));
-    return;
-  }
-
-  this->syncCalibTableToFitting(fitting, fitKey);
-  this->displayFittingPointData(fitting);
-  this->refreshFittingResultForAlgo(algo);
-  updateSegmentControls();
-
-  emit valueChange();
 }
 
 void CalibPageWgt::on_btnCalcX_clicked() {
@@ -862,8 +691,9 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
   std::sort(xy.begin(), xy.end(),
             [](auto &a, auto &b) { return a.first < b.first; });
 
+  QSignalBlocker blocker(m_calibModel);
   for (int i = 0; i < m_calibModel->rowCount(); i++) {
-    if (i < xy.size()) {
+    if (static_cast<size_t>(i) < xy.size()) {
       m_calibModel->setData(m_calibModel->index(i, 0), xy[i].first);
       m_calibModel->setData(m_calibModel->index(i, 1), xy[i].second);
     } else {
@@ -871,131 +701,112 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
       m_calibModel->setData(m_calibModel->index(i, 1), QVariant());
     }
   }
+  blocker.unblock();
+  syncCalibrationPoints();
+  updateSegmentControls();
 }
 
-// 新增：公共方法实现
-void CalibPageWgt::populateProfileList(const ItemPtr &item, int selected) {
-  QSignalBlocker blocker(ui->listSubItem);
+void CalibPageWgt::populateProfileList(EntityId selected) {
+  const QSignalBlocker blocker(ui->listSubItem);
   ui->listSubItem->clear();
-  if (!item)
+  if (!ItemEditSession::instance().hasItem())
     return;
-  for (int i = 0; i < item->m_fittingPtrVect.size(); ++i) {
-    const auto fit = item->m_fittingPtrVect.at(i);
-    ui->listSubItem->addItem(
-        fit && !fit->m_name.isEmpty() ? fit->m_name : tr("曲线 %1").arg(i + 1));
+  int selectedRow = 0;
+  for (const auto &curve : ItemEditSession::instance().current().curves) {
+    auto *entry = new QListWidgetItem(curve.name, ui->listSubItem);
+    entry->setData(Qt::UserRole, QVariant::fromValue(curve.id));
+    if (curve.id == selected)
+      selectedRow = ui->listSubItem->count() - 1;
   }
-  if (!item->m_fittingPtrVect.isEmpty())
-    ui->listSubItem->setCurrentRow(
-        qBound(0, selected, item->m_fittingPtrVect.size() - 1),
-        QItemSelectionModel::ClearAndSelect);
+  if (ui->listSubItem->count())
+    ui->listSubItem->setCurrentRow(selectedRow,
+                                   QItemSelectionModel::ClearAndSelect);
   updateFittingRowActions();
 }
 
 void CalibPageWgt::updateFittingRowActions() {
   const auto selected = ui->listSubItem->selectedItems();
-  const int row = selected.isEmpty() ? -1 :
-      ui->listSubItem->row(selected.first());
+  const int row =
+      selected.isEmpty() ? -1 : ui->listSubItem->row(selected.first());
   ui->btnRenameFitting->setEnabled(row >= 0);
   ui->btnRemoveFitting->setEnabled(row >= 0);
 }
 
 void CalibPageWgt::on_btnCalibrationConfig_clicked() {
-  const auto item = DataSrv::instance().itemPtr();
-  if (!item)
+  if (!ItemEditSession::instance().hasItem() || !syncCalibrationPoints(true))
     return;
-  CalibrationConfigDlg dialog(item, m_deletedBindings,
-                              m_deletedRangeProfiles, m_deletedRanges, this);
+  CalibrationConfigDlg dialog(ItemEditSession::instance().current(), this);
   if (dialog.exec() == QDialog::Accepted)
-    emit valueChange();
+    publish(dialog.document());
 }
 
 void CalibPageWgt::on_btnNewFitting_clicked() {
-  const auto item = DataSrv::instance().itemPtr();
-  if (!item)
+  auto &session = ItemEditSession::instance();
+  if (!session.hasItem() || !syncCalibrationPoints(true))
     return;
   bool ok = false;
   const QString name =
       QInputDialog::getText(
           this, tr("新增曲线"), tr("曲线名称"), QLineEdit::Normal,
-          tr("曲线 %1").arg(item->m_fittingPtrVect.size() + 1), &ok)
+          tr("曲线 %1").arg(session.current().curves.size() + 1), &ok)
           .trimmed();
   if (!ok || name.isEmpty())
     return;
-  for (const auto &existing : item->m_fittingPtrVect)
-    if (existing && existing->m_name == name) {
-      QMessageBox::warning(this, tr("提示"), tr("曲线名称不能重复。"));
-      return;
-    }
-  FittingPtr fit = QSharedPointer<FittingPo>::create();
-  fit->m_id = -1;
-  fit->m_name = name;
-  fit->m_itemPtr = item;
-  fit->m_calibMethod = calibfit::FittingAlgo::Linear;
-  item->m_fittingPtrVect.append(fit);
-  refreshProfileCache(item);
-  populateProfileList(item, item->m_fittingPtrVect.size() - 1);
-  onSwitchFitting();
-  emit valueChange();
+  auto next = session.current();
+  FittingPo curve;
+  curve.id = TemporaryIdAllocator(next).next();
+  curve.name = name;
+  next.curves.append(curve);
+  if (publish(std::move(next))) {
+    m_currentCurveId = curve.id;
+    refreshItem();
+  }
 }
 
 void CalibPageWgt::on_btnRenameFitting_clicked() {
-  const auto item = DataSrv::instance().itemPtr();
-  const auto fit = currentFittingPtr();
-  if (!item || !fit)
+  const auto *curve = currentCurve();
+  if (!curve)
     return;
   bool ok = false;
   const QString name =
       QInputDialog::getText(this, tr("重命名曲线"), tr("曲线名称"),
-                            QLineEdit::Normal, fit->m_name, &ok)
+                            QLineEdit::Normal, curve->name, &ok)
           .trimmed();
   if (!ok || name.isEmpty())
     return;
-  for (const auto &other : item->m_fittingPtrVect)
-    if (other && other != fit && other->m_name == name) {
-      QMessageBox::warning(this, tr("提示"), tr("曲线名称不能重复。"));
-      return;
-    }
-  fit->m_name = name;
-  populateProfileList(item, item->m_fittingPtrVect.indexOf(fit));
-  emit valueChange();
+  auto next = ItemEditSession::instance().current();
+  findEntityById(next.curves, m_currentCurveId)->name = name;
+  if (publish(std::move(next)))
+    populateProfileList(m_currentCurveId);
 }
 
 void CalibPageWgt::on_btnRemoveFitting_clicked() {
-  const auto item = DataSrv::instance().itemPtr();
-  const auto selected = ui->listSubItem->selectedItems();
-  const int row = selected.isEmpty() ? -1 :
-      ui->listSubItem->row(selected.first());
-  if (!item || row < 0 || row >= item->m_fittingPtrVect.size())
+  if (!currentCurve())
     return;
-  const auto fit = item->m_fittingPtrVect.at(row);
-  if (!fit)
-    return;
-  for (const auto &binding : item->m_bindingPtrVect)
-    if (binding && (binding->m_fittingPtr == fit ||
-                    (fit->m_id > 0 && binding->m_fittingPtr &&
-                     binding->m_fittingPtr->m_id == fit->m_id))) {
+  auto next = ItemEditSession::instance().current();
+  for (const auto &binding : next.bindings)
+    if (binding.curveId == m_currentCurveId) {
       QMessageBox::warning(this, tr("提示"),
                            tr("该曲线已被项目和样本类型引用，请先解除绑定。"));
       return;
     }
-  if (fit->m_id > 0)
-    m_deletedFittings.append(fit);
-  item->m_fittingPtrVect.removeAt(row);
-  m_removedPoints.clear();
-  m_segmentConfigs.clear();
-  refreshProfileCache(item);
-  populateProfileList(item, qMin(row, item->m_fittingPtrVect.size() - 1));
-  onSwitchFitting();
-  emit valueChange();
+  for (int row = 0; row < next.curves.size(); ++row)
+    if (next.curves[row].id == m_currentCurveId) {
+      next.curves.removeAt(row);
+      break;
+    }
+  if (publish(std::move(next))) {
+    m_currentCurveId = 0;
+    refreshItem();
+  }
 }
 
-void CalibPageWgt::syncLineRangeControls(const FittingPtr &fitPtr) {
+void CalibPageWgt::syncLineRangeControls(const FittingPo *fitPtr) {
   QSignalBlocker blockMin(ui->sbxLineMin);
   QSignalBlocker blockMax(ui->sbxLineMax);
-  const double minValue = fitPtr.isNull() ? kDefaultLineMin : fitPtr->m_lineMin;
-  const double rawMax = fitPtr.isNull()
-                            ? kDefaultLineMax
-                            : static_cast<double>(fitPtr->m_lineMax);
+  const double minValue = !fitPtr ? kDefaultLineMin : fitPtr->lineMin;
+  const double rawMax =
+      !fitPtr ? kDefaultLineMax : static_cast<double>(fitPtr->lineMax);
   const double maxValue = std::max(minValue, rawMax);
   const double minRounded = static_cast<double>((minValue));
   const double maxRounded = static_cast<double>((maxValue));
@@ -1004,206 +815,139 @@ void CalibPageWgt::syncLineRangeControls(const FittingPtr &fitPtr) {
 }
 
 void CalibPageWgt::handleLineRangeEdit(bool fromMin) {
-  if (m_lineRangeGuard)
+  if (m_lineRangeGuard || m_updating || !currentCurve())
     return;
   m_lineRangeGuard = true;
-  auto minValue = ui->sbxLineMin->value();
-  auto maxValue = ui->sbxLineMax->value();
-  if (fromMin && minValue > maxValue) {
-    ui->sbxLineMax->setValue(minValue);
-    maxValue = minValue;
-  } else if (!fromMin && maxValue < minValue) {
-    ui->sbxLineMin->setValue(maxValue);
-    minValue = maxValue;
+  if (ui->sbxLineMin->value() > ui->sbxLineMax->value()) {
+    if (fromMin)
+      ui->sbxLineMax->setValue(ui->sbxLineMin->value());
+    else
+      ui->sbxLineMin->setValue(ui->sbxLineMax->value());
   }
   m_lineRangeGuard = false;
-
-  auto fitting = currentFittingPtr();
-  if (fitting.isNull())
-    return;
-  fitting->m_lineMin = static_cast<float>(ui->sbxLineMin->value());
-  fitting->m_lineMax = static_cast<float>(ui->sbxLineMax->value());
-  ui->wgtGraphics->setFitting(fitting);
-  emit valueChange();
-}
-
-QVector<double> CalibPageWgt::storedBreakpoints(const FittingPtr &fit) const {
-  QVector<double> knots;
-  const auto model = fit ? fit->toCalibModel() : nullptr;
-  if (!model)
-    return knots;
-  for (double knot : model->breakpoints())
-    knots.push_back(knot);
-  return knots;
-}
-
-unsigned CalibPageWgt::storedPolynomialDegree(const FittingPtr &fit) const {
-  if (!fit || fit->m_calibMethod != calibfit::FittingAlgo::Poly ||
-      fit->m_calibPara.isEmpty())
-    return 2;
-  const auto model = fit->toCalibModel();
-  return model ? model->polynomialDegree() : 0;
-}
-
-unsigned CalibPageWgt::currentPolynomialDegree(const QString &key) const {
-  const auto found = m_segmentConfigs.constFind(key);
-  if (found != m_segmentConfigs.cend())
-    return found.value().degree;
-  const unsigned saved = storedPolynomialDegree(currentFittingPtr());
-  return saved ? saved : 2;
+  auto next = ItemEditSession::instance().current();
+  auto *curve = findEntityById(next.curves, m_currentCurveId);
+  curve->lineMin = ui->sbxLineMin->value();
+  curve->lineMax = ui->sbxLineMax->value();
+  if (publish(std::move(next)))
+    displayFittingResult(currentCurve());
 }
 
 std::vector<double>
-CalibPageWgt::currentSegmentBreakpoints(const QString &fitKey,
-                                        const std::vector<double> &x) const {
-  const auto found = m_segmentConfigs.constFind(fitKey);
-  const auto fitted = currentFittingPtr();
-  const int index = ui->cbbFittingAlgo->currentIndex();
-  const auto algo = m_algoOptions[index].algo;
-  const bool saved =
-      fitted && fitted->m_calibMethod == algo && !fitted->m_calibPara.isEmpty();
-  QVector<double> knots = found != m_segmentConfigs.cend()
-                              ? found.value().breakpoints
-                          : saved ? storedBreakpoints(fitted)
-                                  : QVector<double>{};
-  if ((algo == calibfit::FittingAlgo::MultiLine ||
+CalibPageWgt::currentSegmentBreakpoints(const std::vector<double> &x) const {
+  const auto *curve = currentCurve();
+  if (!curve)
+    return {};
+  auto knots = curve->breakpoints;
+  const auto algo = m_algoOptions[ui->cbbFittingAlgo->currentIndex()].algo;
+  if (knots.isEmpty() && !curve->coefficients &&
+      (algo == calibfit::FittingAlgo::MultiLine ||
        algo == calibfit::FittingAlgo::SplineCubic) &&
-      found == m_segmentConfigs.cend() && !saved &&
       x.size() >= (algo == calibfit::FittingAlgo::SplineCubic ? 4u : 3u)) {
-    std::vector<double> sorted = x;
+    auto sorted = x;
     std::sort(sorted.begin(), sorted.end());
-    knots.push_back(sorted[sorted.size() / 2]);
+    knots.append(sorted[sorted.size() / 2]);
   }
-  return std::vector<double>(knots.cbegin(), knots.cend());
-}
-
-bool CalibPageWgt::matchesFittedCalibrators(const FittingPtr &fit) const {
-  if (!fit)
-    return false;
-  std::vector<double> fittedX, fittedY;
-  fit->getCalibData(fittedX, fittedY);
-  if (fittedX.size() != fittedY.size())
-    return false;
-
-  std::vector<double> actualX, actualY;
-  if (!readCalibrationPoints(m_calibModel, actualX, actualY))
-    return false;
-  return actualX == fittedX && actualY == fittedY;
+  return {knots.cbegin(), knots.cend()};
 }
 
 void CalibPageWgt::updateSegmentControls() {
-
-  enum class SegmentFitStatus {
-    Unconfigured,
-    Configured,
-    Fitted,
-  };
-
   const int index = ui->cbbFittingAlgo->currentIndex();
-  const bool valid = index >= 0 && index < m_algoOptions.size();
-  const auto algo =
-      valid ? m_algoOptions[index].algo : calibfit::FittingAlgo::Linear;
-  const bool segmented = algo == calibfit::FittingAlgo::SplineCubic ||
-                         algo == calibfit::FittingAlgo::MultiLine ||
-                         algo == calibfit::FittingAlgo::Poly;
+  const auto algo = index >= 0 && index < m_algoOptions.size()
+                        ? m_algoOptions[index].algo
+                        : calibfit::FittingAlgo::Linear;
+  const bool poly = algo == calibfit::FittingAlgo::Poly;
+  const bool segmented = poly || algo == calibfit::FittingAlgo::MultiLine ||
+                         algo == calibfit::FittingAlgo::SplineCubic;
   ui->wgtSegmentConfig->setVisible(segmented);
   if (!segmented)
     return;
-
-  const bool poly = algo == calibfit::FittingAlgo::Poly;
-  ui->btnSegmentConfig->setVisible(true);
-  const QString key = QString::number(ui->listSubItem->currentRow()) +
-                      QStringLiteral(":") + QString::number(int(algo));
-  const auto pending = m_segmentConfigs.constFind(key);
-  const bool hasPending = pending != m_segmentConfigs.cend();
-  const auto fit = currentFittingPtr();
-  const bool fitted =
-      fit && fit->m_calibMethod == algo && !fit->m_calibPara.isEmpty();
-  const QVector<double> fittedKnots =
-      fitted ? storedBreakpoints(fit) : QVector<double>{};
-  const QVector<double> knots =
-      hasPending ? pending.value().breakpoints : fittedKnots;
-
-  bool sameKnots = knots.size() == fittedKnots.size();
-  for (int i = 0; sameKnots && i < knots.size(); ++i)
-    sameKnots =
-        std::abs(knots[i] - fittedKnots[i]) <=
-        1e-5 * std::max({1.0, std::abs(knots[i]), std::abs(fittedKnots[i])});
-  const bool sameDegree =
-      !poly || (storedPolynomialDegree(fit) >= 2 &&
-                currentPolynomialDegree(key) == storedPolynomialDegree(fit));
-  const bool match =
-      fitted && sameKnots && sameDegree && matchesFittedCalibrators(fit);
-  const auto status = match                    ? SegmentFitStatus::Fitted
-                      : (hasPending || fitted) ? SegmentFitStatus::Configured
-                                               : SegmentFitStatus::Unconfigured;
-  const int count = knots.size() + 1;
-  switch (status) {
-  case SegmentFitStatus::Unconfigured:
+  const auto *curve = currentCurve();
+  if (!curve) {
     ui->lblSegmentSummary->setText(tr("未配置"));
-    break;
-  case SegmentFitStatus::Configured:
-    ui->lblSegmentSummary->setText(
-        poly ? tr("已配置 · %1 段 · %2 次")
-                   .arg(count)
-                   .arg(int(currentPolynomialDegree(key)))
-             : tr("已配置 · %1 段").arg(count));
-    break;
-  case SegmentFitStatus::Fitted:
-    ui->lblSegmentSummary->setText(
-        poly ? tr("已拟合 · %1 段 · %2 次")
-                   .arg(count)
-                   .arg(int(currentPolynomialDegree(key)))
-             : tr("已拟合 · %1 段").arg(count));
-    break;
+    return;
   }
+  const QString state =
+      curve->coefficients
+          ? tr("已有拟合结果")
+          : (curve->breakpoints.isEmpty() && !poly ? tr("未配置")
+                                                   : tr("已配置"));
+  ui->lblSegmentSummary->setText(
+      poly ? tr("%1 · %2 段 · %3 次")
+                 .arg(state)
+                 .arg(curve->breakpoints.size() + 1)
+                 .arg(curve->degree)
+           : tr("%1 · %2 段").arg(state).arg(curve->breakpoints.size() + 1));
 }
 
 void CalibPageWgt::on_btnSegmentConfig_clicked() {
   const int index = ui->cbbFittingAlgo->currentIndex();
-  if (index < 0 || index >= m_algoOptions.size())
+  if (index < 0 || index >= m_algoOptions.size() || !currentCurve())
     return;
   const auto algo = m_algoOptions[index].algo;
   if (algo != calibfit::FittingAlgo::MultiLine &&
       algo != calibfit::FittingAlgo::Poly &&
       algo != calibfit::FittingAlgo::SplineCubic)
     return;
-
-  std::vector<double> x, y;
-  if (!readCalibrationPoints(m_calibModel, x, y)) {
-    QMessageBox::warning(this, tr("分段设置"),
-                         tr("请完整填写校准点，且使用有限数值。"));
+  if (!syncCalibrationPoints(true))
     return;
-  }
-  const size_t required = algo == calibfit::FittingAlgo::SplineCubic ? 4u : 3u;
-  if (x.size() < required || x.size() > calibfit::Limits::max_points) {
+  std::vector<double> x, y;
+  readCalibrationPoints(m_calibModel, x, y);
+  const size_t required = algo == calibfit::FittingAlgo::SplineCubic ? 4 : 3;
+  if (x.size() < required) {
     QMessageBox::warning(
         this, tr("分段设置"),
-        tr("请至少输入 %1 个有效校准点（最多 16 个）。").arg(int(required)));
+        tr("请至少输入 %1 个有效校准点（最多 16 个）。").arg(required));
     return;
   }
-  std::vector<double> sorted = x;
+  auto sorted = x;
   std::sort(sorted.begin(), sorted.end());
   if (std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end()) {
     QMessageBox::warning(this, tr("分段设置"), tr("校准浓度不能重复。"));
     return;
   }
-  const QString key = QString::number(ui->listSubItem->currentRow()) +
-                      QStringLiteral(":") + QString::number(int(algo));
-  const auto knots = currentSegmentBreakpoints(key, x);
-  const auto fitted = currentFittingPtr();
-  const bool configured = m_segmentConfigs.contains(key) ||
-                          (fitted && fitted->m_calibMethod == algo &&
-                           !fitted->m_calibPara.isEmpty());
-  SegmentConfigDlg dialog(
-      algo, x, y, knots, configured, m_themeMode, this,
-      algo == calibfit::FittingAlgo::Poly ? currentPolynomialDegree(key) : 2);
+  const auto *curve = currentCurve();
+  SegmentConfigDlg dialog(algo, x, y, currentSegmentBreakpoints(x),
+                          !curve->breakpoints.isEmpty() ||
+                              bool(curve->coefficients),
+                          m_themeMode, this, unsigned(curve->degree));
   if (dialog.exec() != QDialog::Accepted)
     return;
-  QVector<double> selected;
-  for (double knot : dialog.breakpoints())
-    selected.push_back(knot);
-  m_segmentConfigs[key] = SegmentFitConfig{selected, dialog.degree()};
-  updateSegmentControls(); // Keep configured state if fitting is rejected.
-  on_btnFitting_clicked();
+  auto next = ItemEditSession::instance().current();
+  auto *edited = findEntityById(next.curves, m_currentCurveId);
+  const auto knots = dialog.breakpoints();
+  edited->breakpoints = QVector<double>(knots.begin(), knots.end());
+  edited->degree = int(dialog.degree());
+  if (publish(std::move(next))) {
+    updateSegmentControls();
+    on_btnFitting_clicked();
+  }
+}
+
+bool CalibPageWgt::publish(ItemPo next) {
+  const bool previous = m_updating;
+  m_updating = true;
+  QString error;
+  const bool accepted =
+      ItemEditSession::instance().replaceWorking(std::move(next), &error);
+  m_updating = previous;
+  if (!accepted)
+    QMessageBox::warning(this, tr("配置无效"), error);
+  else
+    emit valueChange();
+  return accepted;
+}
+void CalibPageWgt::refreshItem() {
+  m_updating = true;
+  auto &session = ItemEditSession::instance();
+  if (session.hasItem())
+    initAlgo(DeviceType(session.current().deviceType));
+  populateProfileList(m_currentCurveId);
+  auto *entry = ui->listSubItem->currentItem();
+  m_currentCurveId = entry ? entry->data(Qt::UserRole).toLongLong() : 0;
+  displayFittingPointData(currentCurve());
+  displayFittingResult(currentCurve());
+  ui->groupBox_2->setEnabled(currentCurve());
+  m_updating = false;
+  updateSegmentControls();
 }

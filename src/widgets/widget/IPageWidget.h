@@ -17,36 +17,44 @@ enum EPageModel {
 
 class IPageWidget : public QWidget {
   Q_OBJECT
- public:
-  IPageWidget(QWidget* parent = nullptr) : QWidget(parent) {
+public:
+  IPageWidget(QWidget *parent = nullptr) : QWidget(parent) {
     connect(this, &IPageWidget::valueChange, this,
-            [=]() { m_bindBtn->setText("*" + m_text); });
+            [this]() { setItemDirty(true); });
   }
 
-  void bindButton(QString text, QToolButton* btn) {
+  void bindButton(QString text, QToolButton *btn) {
     m_text = text;
     m_bindBtn = btn;
+    updateCaption();
   }
   void setValueChange() { emit valueChange(); }
-  bool isChangeData() { return m_bindBtn->text().contains("*"); }
+  bool isChangeData() const { return m_changed; }
+  void setItemDirty(bool dirty) {
+    m_changed = dirty;
+    updateCaption();
+  }
 
   virtual void onEnter(EPageModel) {}
-  virtual void onEnter(EPageModel, QVariant) {}
   virtual bool onLeave(EPageModel) { return true; }
-  virtual void save() { m_bindBtn->setText(m_text); }
-  virtual void giveUp() { m_bindBtn->setText(m_text); }
+  virtual void onLeaveCancelled() {}
+  virtual void save() { setItemDirty(false); }
+  virtual void giveUp() { setItemDirty(false); }
   virtual void applyTheme(ThemeMode) {}
 
- signals:
+signals:
   void valueChange();
   void changeEnable(bool on);
   void readyMessage(QString msg);
 
-  void switchPage(int pageId, QVariant var);
-
- private:
+private:
+  void updateCaption() {
+    if (m_bindBtn)
+      m_bindBtn->setText((m_changed ? "*" : "") + m_text);
+  }
+  bool m_changed = false;
   QString m_text;
-  QToolButton* m_bindBtn = nullptr;
+  QToolButton *m_bindBtn = nullptr;
 };
 
-#endif  // IPAGEWIDGET_H
+#endif // IPAGEWIDGET_H

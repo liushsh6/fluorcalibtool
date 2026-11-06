@@ -1,69 +1,98 @@
 #pragma once
+#include "database/calibfit/core/ItemLimits.hpp"
 #include <cstddef>
 #include <cstdint>
 
-// Lightweight firmware row types. Field semantics and SQLite names follow
-// the QxOrm PO registrations. Pointers and Qt types are deliberately absent.
-// Strings are UTF-8; storage adapters must validate/copy bounded data.
+// 固件试剂模型。
 namespace fluor_mcu {
 struct ItemPo {
-  std::int64_t id = 0;
-  char code[11] = {};
-  char name[11] = {};
-  char batch_number[21] = {};
-  std::uint32_t device_type = 0, serial_number = 0;
-  std::int32_t expiration = 0; // YYYYMMDD on wire; adapter handles SQLite date
-  std::uint32_t collecting_points = 600, incubation_time = 0;
-  std::uint32_t peak_calc_method = 0;
-  bool is_remove_base = false;
-  bool is_to_top = false, is_to_bottom = false;
-  std::uint32_t top_threshold = 0, bottom_threshold = 0;
-  std::uint32_t top_peak_type = 0, bottom_peak_type = 0;
+  std::int64_t id = 0;                                      /** 主键 **/
+  char code[calibfit::ItemLimits::max_code_bytes + 1] = {}; /** 试剂代号 **/
+  char name[calibfit::ItemLimits::max_name_bytes + 1] = {}; /** 名称 **/
+  char batch_number[calibfit::ItemLimits::max_batch_number_bytes + 1] =
+      {};                                /** 批号 **/
+  std::uint32_t device_type = 0;         /** 适用机型 **/
+  std::uint32_t serial_number = 0;       /** 试剂序列 **/
+  std::int32_t expiration = 0;           /** 过期时间 **/
+  std::uint32_t collecting_points = 600; /** 采集点数 **/
+  std::uint32_t incubation_time = 0;     /** 孵育时间 **/
+  std::uint32_t peak_calc_method = 0;    /** 峰值算法 **/
+  bool is_remove_base = false;           /** 是否去除本底 **/
+  bool is_to_top = false;                /** 是否判断冲顶 **/
+  bool is_to_bottom = false;             /** 是否判断加样 **/
+  std::uint32_t top_threshold = 0;       /** 冲顶阈值 **/
+  std::uint32_t bottom_threshold = 0;    /** 加样阈值 **/
+  std::uint32_t top_peak_type = 0;       /** 冲顶峰值类别 **/
+  std::uint32_t bottom_peak_type = 0;    /** 加样峰值类别 **/
 };
 struct SubItemPo {
-  std::int64_t id = 0, item_id = 0;
-  char name[11] = {}, unit[11] = {};
-  std::uint32_t decimal = 2;
-  bool hide_concentration = false;
-  std::uint32_t p1 = 0, p2 = 0, p3 = 0, formula_type = 0;
+  std::int64_t id = 0;      /** 主键 **/
+  std::int64_t item_id = 0; /** 所属试剂 **/
+  char name[calibfit::ItemLimits::max_sub_item_name_bytes + 1] =
+      {};                                                   /** 名称 **/
+  char unit[calibfit::ItemLimits::max_unit_bytes + 1] = {}; /** 单位 **/
+  std::uint32_t decimal = 2;                                /** 小数位数 **/
+  bool hide_concentration = false;                          /** 是否隐藏浓度 **/
+  std::uint32_t p1 = 0;                                     /** P1 映射关系 **/
+  std::uint32_t p2 = 0;                                     /** P2 映射关系 **/
+  std::uint32_t p3 = 0;                                     /** P3 映射关系 **/
+  std::uint32_t formula_type = 0;                           /** 幅值计算公式 **/
 };
 struct SampTypePo {
-  std::int64_t id = 0, item_id = 0;
-  std::uint32_t samp_type = 0;
+  std::int64_t id = 0;         /** 主键 **/
+  std::int64_t item_id = 0;    /** 所属试剂 **/
+  std::uint32_t samp_type = 0; /** 样本类型 **/
 };
 struct PeakPo {
-  std::int64_t id = 0, item_id = 0;
-  std::uint32_t peak_type = 0, start_pos = 0, end_pos = 0, number = 1;
+  std::int64_t id = 0;         /** 主键 **/
+  std::int64_t item_id = 0;    /** 所属试剂 **/
+  std::uint32_t peak_type = 0; /** 峰值类别 **/
+  std::uint32_t start_pos = 0; /** 起始位 **/
+  std::uint32_t end_pos = 0;   /** 结束位 **/
+  std::uint32_t number = 1;    /** 取值数量 **/
 };
 struct FittingPo {
-  std::int64_t id = 0, item_id = 0;
-  char name[64] = {}; // Not present in the runtime QR payload
-  std::uint32_t calib_method = 0;
-  float line_min = 0, line_max = 0;
-  std::uint8_t calib_para[512] = {};
-  std::size_t calib_para_size = 0;
+  std::int64_t id = 0;            /** 主键 **/
+  std::int64_t item_id = 0;       /** 所属试剂 **/
+  char name[64] = {};             /** 名称 **/
+  std::uint32_t calib_method = 0; /** 定标方法 **/
+  float line_min = 0;             /** 线性最小值 **/
+  float line_max = 0;             /** 线性最大值 **/
+  std::uint8_t calib_para[calibfit::ItemLimits::max_coefficient_bytes] =
+      {};                          /** 拟合系数 **/
+  std::size_t calib_para_size = 0; /** 拟合系数字节数 **/
 };
 struct FittPointPo {
-  std::int64_t id = 0, fitting_id = 0;
-  double solubility = 0, reactivity = 0;
+  std::int64_t id = 0;         /** 主键 **/
+  std::int64_t fitting_id = 0; /** 定标曲线 **/
+  double solubility = 0;       /** 浓度 **/
+  double reactivity = 0;       /** 反应度 **/
 };
 struct RangeProfilePo {
-  std::int64_t id = 0, item_id = 0;
-  char name[64] = {}; // PC-only descriptive name
+  std::int64_t id = 0;      /** 主键 **/
+  std::int64_t item_id = 0; /** 所属试剂 **/
+  char name[64] = {};       /** 名称 **/
 };
 struct RangePo {
-  std::int64_t id = 0, range_profile_id = 0;
-  float min_value = 0, max_value = 0;
-  char label[11] = {};
-  bool is_normal = false;
+  std::int64_t id = 0;               /** 主键 **/
+  std::int64_t range_profile_id = 0; /** 范围方案 **/
+  float min_value = 0;               /** 最小值 **/
+  float max_value = 0;               /** 最大值 **/
+  char label[calibfit::ItemLimits::max_range_label_bytes + 1] = {}; /** 标签 **/
+  bool is_normal = false; /** 是否正常区间 **/
 };
 struct BindingPo {
-  std::int64_t id = 0, item_id = 0, sub_item_id = 0, samp_type_id = 0;
-  std::int64_t fitting_id = 0, range_profile_id = 0;
+  std::int64_t id = 0;               /** 主键 **/
+  std::int64_t item_id = 0;          /** 所属试剂 **/
+  std::int64_t sub_item_id = 0;      /** 子项目 **/
+  std::int64_t samp_type_id = 0;     /** 样本类型 **/
+  std::int64_t fitting_id = 0;       /** 定标曲线 **/
+  std::int64_t range_profile_id = 0; /** 范围方案 **/
 };
 struct RawDataPo {
-  std::int64_t id = 0, item_id = 0, sub_item_id = 0, samp_type_id = 0;
-  std::uint32_t solub_idx = 0;
-  // raw_data BLOB is PC-only; stream from SQLite on demand.
+  std::int64_t id = 0;           /** 主键 **/
+  std::int64_t item_id = 0;      /** 所属试剂 **/
+  std::int64_t samp_type_id = 0; /** 样本类型 **/
+  std::uint32_t solub_idx = 0;   /** 溶液序号 **/
 };
 } // namespace fluor_mcu

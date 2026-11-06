@@ -6,7 +6,8 @@
 
 // Portable, allocation-free result calculation used by Qt and STM32H7.
 // The fitting model is provided by the existing shared CalibEngine adapters.
-namespace calibfit { namespace result {
+namespace calibfit {
+namespace result {
 enum class Status : std::uint8_t {
   Valid = 0,
   BelowMeasuringRange,
@@ -34,13 +35,13 @@ struct Result {
 // Boundaries refer to *concentration* even on decreasing response curves.
 // Outside the calibrated domain, expose an explicit status instead of
 // presenting the endpoint as a valid concentration.
-template<class Model>
-Result evaluate(const Model &model, double response,
-                double lineMin, double lineMax,
-                const Range *ranges, std::size_t count) {
+template <class Model>
+Result evaluate(const Model &model, double response, double lineMin,
+                double lineMax, const Range *ranges, std::size_t count) {
   Result out;
   out.response = response;
-  if (!std::isfinite(response)) return out;
+  if (!std::isfinite(response))
+    return out;
   if (!std::isfinite(lineMin) || !std::isfinite(lineMax) ||
       !(lineMin < lineMax)) {
     out.status = Status::InvalidCurve;
@@ -53,14 +54,12 @@ Result evaluate(const Model &model, double response,
     return out;
   }
   const bool increasing = yHigh > yLow;
-  if ((increasing && response < yLow) ||
-      (!increasing && response > yLow)) {
+  if ((increasing && response < yLow) || (!increasing && response > yLow)) {
     out.concentration = lineMin;
     out.status = Status::BelowMeasuringRange;
     return out;
   }
-  if ((increasing && response > yHigh) ||
-      (!increasing && response < yHigh)) {
+  if ((increasing && response > yHigh) || (!increasing && response < yHigh)) {
     out.concentration = lineMax;
     out.status = Status::AboveMeasuringRange;
     return out;
@@ -87,7 +86,8 @@ Result evaluate(const Model &model, double response,
       out.status = Status::InvalidCurve;
       return out;
     }
-    if (ranges[i].maxValue > highest) highest = ranges[i].maxValue;
+    if (ranges[i].maxValue > highest)
+      highest = ranges[i].maxValue;
   }
   for (std::size_t i = 0; i < count; ++i) {
     const auto &r = ranges[i];
@@ -107,4 +107,5 @@ Result evaluate(const Model &model, double response,
   return out;
 }
 
-}} // namespace calibfit::result
+} // namespace result
+} // namespace calibfit

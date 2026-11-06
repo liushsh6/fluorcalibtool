@@ -1,8 +1,11 @@
 ﻿#include <QApplication>
 #include <QFontDatabase>
+#include <QSqlDatabase>
 #include <QStandardPaths>
 #include <QStyleFactory>
+#include <QTemporaryDir>
 #include <QTranslator>
+#include <memory>
 
 #include "widgets/widget/MainWindow.h"
 #include "settings/AppPaths.h"
@@ -40,18 +43,32 @@ int main(int argc, char *argv[]) {
       "Arial", "sans-serif"});
   QApplication::setFont(f);
 
-  cfg::App::instance().setFileName(app::prepareDataFile("config.ini"));
+  std::unique_ptr<QTemporaryDir> smokeData;
+  if (smokeTest) {
+    smokeData = std::make_unique<QTemporaryDir>();
+    if (!smokeData->isValid())
+      return 1;
+  }
+  const QString dataDirectory = smokeData ? smokeData->path() : QString();
+  cfg::App::instance().setFileName(
+      app::prepareDataFile("config.ini", dataDirectory));
   cfg::App::instance().createSettings<SysCfg>("System");
   cfg::App::instance().createSettings<DbgCfg>("Debug");
   cfg::App::instance().createSettings<LogCfg>("Logger");
 
-  MainWindow w;
-  if (smokeTest) {
-    app.processEvents();
-    return 0;
+  int result = 0;
+  {
+    MainWindow w(nullptr, dataDirectory);
+    if (smokeTest) {
+      app.processEvents();
+    } else {
+      w.showMaximized();
+      result = app.exec();
+    }
   }
-  // w.show();
-  w.showMaximized();
-
-  return app.exec();
+  if (smokeTest)
+    // Release SQLite file handles before QTemporaryDir cleans up on Windows.
+    for (const auto &name : QSqlDatabase::connectionNames())
+      QSqlDatabase::database(name, false).close();
+  return result;
 }

@@ -1,10 +1,11 @@
-#include <QtTest>
-#include <QDir>
-#include <QComboBox>
-#include <QLabel>
+#include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "database/codec/PkgCodec.hpp"
 #include "widgets/widget/FormulaCfgWgt.h"
-#include "database/calibfit/fluor/SignalAnalyzer.h"
+#include <QComboBox>
+#include <QDir>
+#include <QLabel>
+#include <QLineEdit>
+#include <QtTest>
 
 class PeakFormulaTest : public QObject {
   Q_OBJECT
@@ -13,26 +14,40 @@ private slots:
     FormulaCfgWgt widget;
     auto *method = widget.findChild<QComboBox *>("cbbFormulaType");
     QVERIFY(method);
-    const QStringList formulas{"P1 / P2", "P1", "P1 + P2", "P1 + P2 + P3",
-      "(P1 + P2) / P3", "P1 / (P1 + P2 + P3)", "P1 / (P1 + P2)", "P1 / (P2 + P3)", "P1 / P2 / P3"};
-    const QStringList previews{"T1 / T2", "T1", "T1 + T2", "T1 + T2 + C",
-      "(T1 + T2) / C", "T1 / (T1 + T2 + C)", "T1 / (T1 + T2)", "T1 / (T2 + C)", "T1 / T2 / C"};
+    const QStringList formulas{"P1 / P2",        "P1",
+                               "P1 + P2",        "P1 + P2 + P3",
+                               "(P1 + P2) / P3", "P1 / (P1 + P2 + P3)",
+                               "P1 / (P1 + P2)", "P1 / (P2 + P3)",
+                               "P1 / P2 / P3"};
+    const QStringList previews{"T1 / T2",        "T1",
+                               "T1 + T2",        "T1 + T2 + C",
+                               "(T1 + T2) / C",  "T1 / (T1 + T2 + C)",
+                               "T1 / (T1 + T2)", "T1 / (T2 + C)",
+                               "T1 / T2 / C"};
     const QStringList names{"C", "T1", "T2", "T3", "T4", "T5"};
     QCOMPARE(method->count(), formulas.size());
     for (int i = 0; i < formulas.size(); ++i) {
       QCOMPARE(method->itemText(i), formulas[i]);
       QCOMPARE(method->itemData(i).toInt(), i);
-      widget.setValue(PeakType::PT_T1, PeakType::PT_T2, PeakType::PT_C, static_cast<FormulaType>(i));
-      PeakType p1, p2, p3; FormulaType type;
+      widget.setValue(PeakType::PT_T1, PeakType::PT_T2, PeakType::PT_C,
+                      static_cast<FormulaType>(i));
+      PeakType p1, p2, p3;
+      FormulaType type;
       widget.getValue(p1, p2, p3, type);
-      QCOMPARE(int(p1), 1); QCOMPARE(int(p2), 2); QCOMPARE(int(p3), 0); QCOMPARE(int(type), i);
-      QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), previews[i]);
+      QCOMPARE(int(p1), 1);
+      QCOMPARE(int(p2), 2);
+      QCOMPARE(int(p3), 0);
+      QCOMPARE(int(type), i);
+      QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(),
+               previews[i]);
       for (int p = 1; p <= 3; ++p) {
         auto *combo = widget.findChild<QComboBox *>(QString("cbbP%1").arg(p));
-        QVERIFY(combo); QVERIFY(!combo->isHidden());
+        QVERIFY(combo);
+        QVERIFY(!combo->isHidden());
         QCOMPARE(combo->count(), names.size());
         for (int n = 0; n < names.size(); ++n) {
-          QCOMPARE(combo->itemText(n), names[n]); QCOMPARE(combo->itemData(n).toInt(), n);
+          QCOMPARE(combo->itemText(n), names[n]);
+          QCOMPARE(combo->itemData(n).toInt(), n);
         }
       }
     }
@@ -44,37 +59,54 @@ private slots:
     FormulaCfgWgt widget;
     int changes = 0;
     connect(&widget, &FormulaCfgWgt::valueChange, this, [&]() { ++changes; });
-    widget.setValue(PeakType::PT_C, PeakType::PT_T1, PeakType::PT_T3, FormulaType::P1OverP2);
+    widget.setValue(PeakType::PT_C, PeakType::PT_T1, PeakType::PT_T3,
+                    FormulaType::P1OverP2);
     QCOMPARE(changes, 0);
-    PeakType p1, p2, p3; FormulaType type;
+    PeakType p1, p2, p3;
+    FormulaType type;
     widget.getValue(p1, p2, p3, type);
-    QCOMPARE(int(p1), 0); QCOMPARE(int(p2), 1); QCOMPARE(int(p3), 3);
+    QCOMPARE(int(p1), 0);
+    QCOMPARE(int(p2), 1);
+    QCOMPARE(int(p3), 3);
     widget.findChild<QComboBox *>("cbbP1")->setCurrentIndex(2);
     QCOMPARE(changes, 1);
-    QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("T2 / T1"));
+    QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(),
+             QString("T2 / T1"));
     widget.getValue(p1, p2, p3, type);
-    QCOMPARE(int(p1), 2); QCOMPARE(int(p2), 1); QCOMPARE(int(p3), 3);
+    QCOMPARE(int(p1), 2);
+    QCOMPARE(int(p2), 1);
+    QCOMPARE(int(p3), 3);
   }
   void numericProtocolRoundTrips() {
-    QCOMPARE(int(PeakType::PT_C), 0); QCOMPARE(int(PeakType::PT_T1), 1);
-    QCOMPARE(int(PeakType::PT_T2), 2); QCOMPARE(int(PeakType::PT_T3), 3);
-    QCOMPARE(int(PeakType::PT_T4), 4); QCOMPARE(int(PeakType::PT_T5), 5);
+    QCOMPARE(int(PeakType::PT_C), 0);
+    QCOMPARE(int(PeakType::PT_T1), 1);
+    QCOMPARE(int(PeakType::PT_T2), 2);
+    QCOMPARE(int(PeakType::PT_T3), 3);
+    QCOMPARE(int(PeakType::PT_T4), 4);
+    QCOMPARE(int(PeakType::PT_T5), 5);
     fluor::ItemPackage original;
     auto *item = original.mutable_item();
     for (int i = 0; i < 4; ++i) {
       auto *peak = item->add_peaks();
-      peak->set_peaktype(i); peak->set_startpos((3-i)*100);
-      peak->set_endpos((3-i)*100+80); peak->set_number(21);
+      peak->set_peaktype(i);
+      peak->set_startpos((3 - i) * 100);
+      peak->set_endpos((3 - i) * 100 + 80);
+      peak->set_number(21);
     }
     auto *sub = item->add_subitems();
-    sub->set_p1(0); sub->set_p2(1); sub->set_p3(3); sub->set_formulatype(0);
-    item->set_toppeaktype(2); item->set_bottompeaktype(0);
+    sub->set_p1(0);
+    sub->set_p2(1);
+    sub->set_p3(3);
+    sub->set_formulatype(0);
+    item->set_toppeaktype(2);
+    item->set_bottompeaktype(0);
     item_io::PcBackend backend;
     item_io::pkg::PkgCodec codec(backend);
     const auto card = codec.protoToCard(original);
     QVERIFY(!card.empty());
     fluor::ItemPackage fromCard;
-    QVERIFY(codec.cardToProto(item_io::ConstBuffer{card.data(), card.size()}, fromCard));
+    QVERIFY(codec.cardToProto(item_io::ConstBuffer{card.data(), card.size()},
+                              fromCard));
     QCOMPARE(fromCard.SerializeAsString(), original.SerializeAsString());
     const auto qr = codec.protoToQr(original);
     QVERIFY(!qr.empty());
@@ -83,14 +115,18 @@ private slots:
     QCOMPARE(fromQr.SerializeAsString(), original.SerializeAsString());
     FormulaCfgWgt widget;
     const auto &saved = fromQr.item().subitems(0);
-    widget.setValue(static_cast<PeakType>(saved.p1()), static_cast<PeakType>(saved.p2()),
-        static_cast<PeakType>(saved.p3()), static_cast<FormulaType>(saved.formulatype()));
-    QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("C / T1"));
+    widget.setValue(static_cast<PeakType>(saved.p1()),
+                    static_cast<PeakType>(saved.p2()),
+                    static_cast<PeakType>(saved.p3()),
+                    static_cast<FormulaType>(saved.formulatype()));
+    QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(),
+             QString("C / T1"));
   }
   void concentrationVisibilityUsesWireTag8() {
     const auto *field = fluor::SubItem::descriptor()->FindFieldByNumber(8);
     QVERIFY(field);
-    QCOMPARE(QString::fromStdString(field->name()), QString("hideConcentration"));
+    QCOMPARE(QString::fromStdString(field->name()),
+             QString("hideConcentration"));
     QCOMPARE(field->type(), google::protobuf::FieldDescriptor::TYPE_BOOL);
   }
   void concentrationVisibilitySurvivesQrAndCard_data() {
@@ -105,9 +141,11 @@ private slots:
     QFETCH(QByteArray, wirePayload);
     fluor::SubItem subItem;
     subItem.set_hideconcentration(hideConcentration);
-    QCOMPARE(QByteArray::fromStdString(subItem.SerializeAsString()), wirePayload);
+    QCOMPARE(QByteArray::fromStdString(subItem.SerializeAsString()),
+             wirePayload);
     fluor::SubItem fromProto;
-    QVERIFY(fromProto.ParseFromArray(wirePayload.constData(), wirePayload.size()));
+    QVERIFY(
+        fromProto.ParseFromArray(wirePayload.constData(), wirePayload.size()));
     QCOMPARE(fromProto.hideconcentration(), hideConcentration);
 
     fluor::ItemPackage original;
@@ -119,7 +157,8 @@ private slots:
     fluor::ItemPackage fromCard;
     QVERIFY(codec.cardToProto({card.data(), card.size()}, fromCard));
     QCOMPARE(fromCard.item().subitems_size(), 1);
-    QCOMPARE(fromCard.item().subitems(0).hideconcentration(), hideConcentration);
+    QCOMPARE(fromCard.item().subitems(0).hideconcentration(),
+             hideConcentration);
     QCOMPARE(fromCard.SerializeAsString(), original.SerializeAsString());
     const auto qr = codec.protoToQr(original);
     QVERIFY(!qr.empty());
@@ -131,8 +170,10 @@ private slots:
   }
   void widgetRenderSmoke() {
     FormulaCfgWgt widget;
-    widget.setValue(PeakType::PT_T1, PeakType::PT_T2, PeakType::PT_C, FormulaType::P1PlusP2OverP3);
-    widget.resize(945, 72); widget.show();
+    widget.setValue(PeakType::PT_T1, PeakType::PT_T2, PeakType::PT_C,
+                    FormulaType::P1PlusP2OverP3);
+    widget.resize(945, 72);
+    widget.show();
     QCoreApplication::processEvents();
     QVERIFY(widget.grab().save(QDir::temp().filePath("peak-ct-formula.png")));
   }
@@ -146,14 +187,21 @@ private slots:
     analyzer.setPeakInfo(peaks, 3);
     QVERIFY(analyzer.findPeaksPos(samples, 9));
     QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_Peak, false));
-    QCOMPARE(analyzer.calcFinalResult(static_cast<PeakType>(0),
-        static_cast<PeakType>(1), static_cast<PeakType>(2), FormulaType::P1OverP2), 0.5);
-    QCOMPARE(analyzer.calcFinalResult(static_cast<PeakType>(1),
-        static_cast<PeakType>(2), static_cast<PeakType>(0), FormulaType::P1PlusP2OverP3), 5.0);
-    const std::array<double, 9> expected{{12.0/18, 12, 30, 36, 5, 12.0/36, 12.0/30, 12.0/24, 12.0/18/6}};
+    QCOMPARE(analyzer.calcFinalResult(
+                 static_cast<PeakType>(0), static_cast<PeakType>(1),
+                 static_cast<PeakType>(2), FormulaType::P1OverP2),
+             0.5);
+    QCOMPARE(analyzer.calcFinalResult(
+                 static_cast<PeakType>(1), static_cast<PeakType>(2),
+                 static_cast<PeakType>(0), FormulaType::P1PlusP2OverP3),
+             5.0);
+    const std::array<double, 9> expected{{12.0 / 18, 12, 30, 36, 5, 12.0 / 36,
+                                          12.0 / 30, 12.0 / 24, 12.0 / 18 / 6}};
     for (int i = 0; i < 9; ++i)
-      QCOMPARE(analyzer.calcFinalResult(PeakType::PT_T1, PeakType::PT_T2, PeakType::PT_C,
-          static_cast<FormulaType>(i)), expected[i]);
+      QCOMPARE(analyzer.calcFinalResult(PeakType::PT_T1, PeakType::PT_T2,
+                                        PeakType::PT_C,
+                                        static_cast<FormulaType>(i)),
+               expected[i]);
   }
   void fourthTargetCalculation_data() {
     QTest::addColumn<int>("algorithm");
@@ -180,37 +228,35 @@ private slots:
                         {PeakType::PT_T3, 9, 11, 1},
                         {PeakType::PT_T1, 3, 5, 1},
                         {t4, 12, 14, 1}};
-    uint16_t samples[] = {0, 10, 0, 0, 20, 0, 0, 30, 0,
-                          0, 40, 0, 0, 50, 0};
+    uint16_t samples[] = {0, 10, 0, 0, 20, 0, 0, 30, 0, 0, 40, 0, 0, 50, 0};
     analyzer.setPeakInfo(peaks, 5);
     QVERIFY(analyzer.findPeaksPos(samples, 15));
-    QVERIFY(analyzer.calcPeaksResult(static_cast<PeakAlgor>(algorithm), removeBaseline));
+    QVERIFY(analyzer.calcPeaksResult(static_cast<PeakAlgor>(algorithm),
+                                     removeBaseline));
     QCOMPARE(analyzer.analysis().peaks.size(), size_t(5));
     QCOMPARE(analyzer.peakResultBy(PeakType::PT_C), cResult);
     QCOMPARE(analyzer.peakResultBy(t4), t4Result);
     QCOMPARE(analyzer.calcFinalResult(t4, PeakType::PT_C, PeakType::PT_T3,
-                                     FormulaType::P1OverP2), 5.0);
+                                      FormulaType::P1OverP2),
+             5.0);
   }
   void fifthTargetCalculation() {
     SignalAnalyzer analyzer;
     // Peak windows are intentionally unordered: numeric identity must win.
     const PeakInfo peaks[] = {
-        {PeakType::PT_T5, 15, 17, 1},
-        {PeakType::PT_T2, 6, 8, 1},
-        {PeakType::PT_C, 0, 2, 1},
-        {PeakType::PT_T4, 12, 14, 1},
-        {PeakType::PT_T1, 3, 5, 1},
-        {PeakType::PT_T3, 9, 11, 1}};
-    const uint16_t samples[] = {
-        0, 10, 0, 0, 20, 0, 0, 30, 0,
-        0, 40, 0, 0, 50, 0, 0, 60, 0};
+        {PeakType::PT_T5, 15, 17, 1}, {PeakType::PT_T2, 6, 8, 1},
+        {PeakType::PT_C, 0, 2, 1},    {PeakType::PT_T4, 12, 14, 1},
+        {PeakType::PT_T1, 3, 5, 1},   {PeakType::PT_T3, 9, 11, 1}};
+    const uint16_t samples[] = {0, 10, 0, 0, 20, 0, 0, 30, 0,
+                                0, 40, 0, 0, 50, 0, 0, 60, 0};
     analyzer.setPeakInfo(peaks, 6);
     QVERIFY(analyzer.findPeaksPos(samples, 18));
     QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_Peak, false));
     QCOMPARE(analyzer.analysis().peaks.size(), size_t(6));
     QCOMPARE(analyzer.peakResultBy(PeakType::PT_T5), 60.0);
     QCOMPARE(analyzer.calcFinalResult(PeakType::PT_T5, PeakType::PT_C,
-                                     PeakType::PT_T1, FormulaType::P1OverP2), 6.0);
+                                      PeakType::PT_T1, FormulaType::P1OverP2),
+             6.0);
   }
   void originalWindowAndBaselineSemantics_data() {
     QTest::addColumn<int>("algorithm");
@@ -234,27 +280,99 @@ private slots:
     // Baseline: 7572c5e, the parent of 7f2c224 (numeric peak IDs unchanged).
     // Historical semantics: the center window keeps its full point count;
     // baseline removal leaves unconfigured samples zero in that window.
-    const Case cases[] = {
-        {"right-edge", 5, 9, 5, 9, 7, 11, {10, 10, 10, 50, 100}, 10,
-         {20032, 100160, 50000}, {26, 130, 45}},
-        {"left-edge", 5, 9, 5, 5, 3, 7, {100, 50, 10, 10, 10}, 10,
-         {20032, 100160, 50000}, {26, 130, 45}},
-        {"oversized-even-width", 5, 9, 20, 9, 0, 19, {10, 10, 10, 50, 100}, 10,
-         {37509, 750180, 125000}, {6.5, 130, 45}},
-        {"reversed-range", 9, 5, 5, 9, 7, 11, {10, 10, 10, 50, 100}, 10,
-         {20032, 100160, 50000}, {26, 130, 45}},
-        {"signal-start", 0, 3, 21, 0, 0, 10, {100, 50, 10, 10}, 30,
-         {350170.0 / 11, 350170, 175000}, {90.0 / 11, 90, 35}},
-        {"signal-end", 16, 25, 21, 19, 9, 19, {10, 10, 50, 100}, 30,
-         {350170.0 / 11, 350170, 175000}, {90.0 / 11, 90, 35}},
-        {"single-point", 8, 8, 21, 8, 0, 18, {100}, 100,
-         {900100.0 / 19, 900100, 200000}, {0, 0, 0}},
-        {"interior", 5, 9, 3, 7, 6, 8, {10, 50, 100, 50, 10}, 50,
-         {200.0 / 3, 200, 50}, {50.0 / 3, 50, 25}}};
+    const Case cases[] = {{"right-edge",
+                           5,
+                           9,
+                           5,
+                           9,
+                           7,
+                           11,
+                           {10, 10, 10, 50, 100},
+                           10,
+                           {20032, 100160, 50000},
+                           {26, 130, 45}},
+                          {"left-edge",
+                           5,
+                           9,
+                           5,
+                           5,
+                           3,
+                           7,
+                           {100, 50, 10, 10, 10},
+                           10,
+                           {20032, 100160, 50000},
+                           {26, 130, 45}},
+                          {"oversized-even-width",
+                           5,
+                           9,
+                           20,
+                           9,
+                           0,
+                           19,
+                           {10, 10, 10, 50, 100},
+                           10,
+                           {37509, 750180, 125000},
+                           {6.5, 130, 45}},
+                          {"reversed-range",
+                           9,
+                           5,
+                           5,
+                           9,
+                           7,
+                           11,
+                           {10, 10, 10, 50, 100},
+                           10,
+                           {20032, 100160, 50000},
+                           {26, 130, 45}},
+                          {"signal-start",
+                           0,
+                           3,
+                           21,
+                           0,
+                           0,
+                           10,
+                           {100, 50, 10, 10},
+                           30,
+                           {350170.0 / 11, 350170, 175000},
+                           {90.0 / 11, 90, 35}},
+                          {"signal-end",
+                           16,
+                           25,
+                           21,
+                           19,
+                           9,
+                           19,
+                           {10, 10, 50, 100},
+                           30,
+                           {350170.0 / 11, 350170, 175000},
+                           {90.0 / 11, 90, 35}},
+                          {"single-point",
+                           8,
+                           8,
+                           21,
+                           8,
+                           0,
+                           18,
+                           {100},
+                           100,
+                           {900100.0 / 19, 900100, 200000},
+                           {0, 0, 0}},
+                          {"interior",
+                           5,
+                           9,
+                           3,
+                           7,
+                           6,
+                           8,
+                           {10, 50, 100, 50, 10},
+                           50,
+                           {200.0 / 3, 200, 50},
+                           {50.0 / 3, 50, 25}}};
     for (const auto &c : cases)
       for (int algorithm = 0; algorithm < 3; ++algorithm)
         for (bool remove : {false, true})
-          QTest::newRow(qPrintable(QString("%1-%2-%3").arg(c.name).arg(algorithm).arg(remove)))
+          QTest::newRow(qPrintable(
+              QString("%1-%2-%3").arg(c.name).arg(algorithm).arg(remove)))
               << algorithm << remove << c.start << c.end << c.number
               << c.peakIndex << c.left << c.right << c.values
               << (remove ? c.baseline : 0u)
@@ -274,12 +392,14 @@ private slots:
     QFETCH(double, expected);
     std::vector<uint16_t> samples(20, 50000);
     const unsigned first = std::min(start, end);
-    for (int i = 0; i < values.size(); ++i) samples[first + i] = values[i];
+    for (int i = 0; i < values.size(); ++i)
+      samples[first + i] = values[i];
     SignalAnalyzer analyzer;
     const PeakInfo config{PeakType::PT_C, start, end, number};
     analyzer.setPeakInfo(&config, 1);
     QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
-    QVERIFY(analyzer.calcPeaksResult(static_cast<PeakAlgor>(algorithm), removeBaseline));
+    QVERIFY(analyzer.calcPeaksResult(static_cast<PeakAlgor>(algorithm),
+                                     removeBaseline));
     QCOMPARE(analyzer.peakResultBy(PeakType::PT_C), expected);
     const auto &peak = analyzer.analysis().peaks.front();
     QCOMPARE(peak.peakIndex, size_t(peakIndex));
@@ -297,10 +417,12 @@ private slots:
         if (i < peak.searchLeft || i > peak.searchRight)
           QCOMPARE(calculation.samples[i - left], 0.0);
     }
-    if (algorithm == int(PeakAlgor::PCM_HalfArea) && calculation.hasHalfSegment) {
+    if (algorithm == int(PeakAlgor::PCM_HalfArea) &&
+        calculation.hasHalfSegment) {
       QVERIFY(calculation.segmentLeft >= left);
       QVERIFY(calculation.segmentRight <= right);
-      QVERIFY(calculation.maximumIndex >= left && calculation.maximumIndex <= right);
+      QVERIFY(calculation.maximumIndex >= left &&
+              calculation.maximumIndex <= right);
     }
   }
   void fifthTargetFormulaSurvivesQrAndCard() {
@@ -340,7 +462,8 @@ private slots:
                     static_cast<PeakType>(saved.p2()),
                     static_cast<PeakType>(saved.p3()),
                     static_cast<FormulaType>(saved.formulatype()));
-    QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("T5 / C"));
+    QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(),
+             QString("T5 / C"));
   }
   void fourthTargetFormulaSurvivesQrAndCard() {
     fluor::ItemPackage original;
@@ -353,7 +476,9 @@ private slots:
     }
     for (int i = 0; i < 4; ++i) {
       auto *sub = item->add_subitems();
-      sub->set_p1(i + 1); sub->set_p2(0); sub->set_p3(2);
+      sub->set_p1(i + 1);
+      sub->set_p2(0);
+      sub->set_p3(2);
       sub->set_formulatype(0);
     }
     item_io::PcBackend backend;
@@ -368,12 +493,18 @@ private slots:
     QCOMPARE(decoded.SerializeAsString(), original.SerializeAsString());
     const auto &saved = decoded.item().subitems(3);
     FormulaCfgWgt widget;
-    widget.setValue(static_cast<PeakType>(saved.p1()), static_cast<PeakType>(saved.p2()),
-                    static_cast<PeakType>(saved.p3()), static_cast<FormulaType>(saved.formulatype()));
-    QCOMPARE(widget.findChild<QLabel *>("lblPreview")->text(), QString("T4 / C"));
-    PeakType p1, p2, p3; FormulaType type;
+    widget.setValue(static_cast<PeakType>(saved.p1()),
+                    static_cast<PeakType>(saved.p2()),
+                    static_cast<PeakType>(saved.p3()),
+                    static_cast<FormulaType>(saved.formulatype()));
+    QCOMPARE(widget.findChild<QLineEdit *>("letPreview")->text(),
+             QString("T4 / C"));
+    PeakType p1, p2, p3;
+    FormulaType type;
     widget.getValue(p1, p2, p3, type);
-    QCOMPARE(int(p1), 4); QCOMPARE(int(p2), 0); QCOMPARE(int(p3), 2);
+    QCOMPARE(int(p1), 4);
+    QCOMPARE(int(p2), 0);
+    QCOMPARE(int(p3), 2);
   }
 };
 QTEST_MAIN(PeakFormulaTest)

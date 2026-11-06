@@ -1,24 +1,15 @@
-#ifndef SAMPTYPEPO_H
-#define SAMPTYPEPO_H
-
-#include <QObject>
-
-#include "../base/APo.h"
-#include "ItemPo.h"
-
-class APP_DLL_EXPORT SampTypePo : public APo {
-  QX_PERSISTABLE_HPP(SampTypePo)
- public:
-  ~SampTypePo() { LOG_DEBUG << "~SampTypePo()"; }
-
- public:
-  SampType m_sampType; /** 样本类别 **/
-
-  ItemPtr m_itemPtr; /** 所属项目组 **/
+#pragma once
+#include "database/calibfit/fluor/PoDef.h"
+#include <QxOrm.h>
+struct SampTypePo {
+  qint64 id = 0;                                    /** 主键 **/
+  qint64 itemId = 0;                                /** 所属试剂 **/
+  qint64 sampleType = qint64(SampType::WholeBlood); /** 样本类别 **/
+  SampTypePo() = default;
+  SampTypePo(qint64 identity, SampType kind = SampType::WholeBlood)
+      : id(identity), sampleType(qint64(kind)) {}
 };
-
-QX_REGISTER_HPP_PO(SampTypePo, APo, 0)
-
-typedef QSharedPointer<SampTypePo> SampTypePtr;
-
-#endif  // SAMPTYPEPO_H
+QX_REGISTER_PRIMARY_KEY(SampTypePo, qint64)
+QX_REGISTER_HPP(SampTypePo, qx::trait::no_base_class_defined, 0)
+QX_REGISTER_CLASS_MAPPING_FCT_HPP(, SampTypePo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_HPP(, SampTypePo)

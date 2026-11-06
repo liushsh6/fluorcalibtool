@@ -12,5 +12,5 @@ typedef double (*Curve)(const double *parameters, int count, double x);
 bool levenberg_marquardt(Curve curve, double *parameters, int count,
                          const double *x, const double *y, int n);
 
-}  // namespace solvers
-}  // namespace calibfit
+} // namespace solvers
+} // namespace calibfit

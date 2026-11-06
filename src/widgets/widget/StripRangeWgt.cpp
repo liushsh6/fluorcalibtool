@@ -1,13 +1,13 @@
 #include "StripRangeWgt.h"
-#include "database/show/PoEnumMappings.h"
+#include "database/show/EnumMappings.h"
 #include "widgets/chart/PeakRangeColors.h"
 #include <QApplication>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QStringList>
 #include <QStyleOption>
 #include <QSvgRenderer>
-#include <QStringList>
 #include <QtGlobal>
 #include <algorithm>
 #include <limits>
@@ -16,7 +16,7 @@ constexpr int kGripInset = 78;
 // Recessed assay strip; the translucent search windows float above it.
 constexpr int kStripInsetY = 5;
 constexpr int kEndInsetX = 13;
-}
+} // namespace
 StripRangeWgt::StripRangeWgt(QWidget *parent) : QWidget(parent) {
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   setFixedHeight(96);
@@ -27,12 +27,17 @@ QSize StripRangeWgt::sizeHint() const { return QSize(680, 96); }
 void StripRangeWgt::setData(int pointCount, const QVector<Range> &ranges) {
   m_pointCount = qMax(0, pointCount);
   m_ranges = ranges;
-  if (m_selected >= m_ranges.size()) m_selected = -1;
-  if (m_dragIndex >= m_ranges.size()) { m_drag = Drag::None; m_dragIndex = -1; }
+  if (m_selected >= m_ranges.size())
+    m_selected = -1;
+  if (m_dragIndex >= m_ranges.size()) {
+    m_drag = Drag::None;
+    m_dragIndex = -1;
+  }
   update();
 }
 void StripRangeWgt::setEditable(bool editable) {
-  if (m_editable == editable) return;
+  if (m_editable == editable)
+    return;
   m_editable = editable;
   if (!editable) {
     m_drag = Drag::None;
@@ -40,7 +45,8 @@ void StripRangeWgt::setEditable(bool editable) {
     m_selected = -1;
     unsetCursor();
   }
-  setToolTip(editable ? tr("拖动色块移动搜索区间，拖动两侧把手调整边界") : QString());
+  setToolTip(editable ? tr("拖动色块移动搜索区间，拖动两侧把手调整边界")
+                      : QString());
   update();
 }
 QRectF StripRangeWgt::outerRect() const {
@@ -51,18 +57,22 @@ QRectF StripRangeWgt::innerRect() const {
 }
 QRectF StripRangeWgt::rangeRect(const Range &range) const {
   const QRectF inner = innerRect();
-  if (m_pointCount <= 0 || inner.width() <= 0) return {};
+  if (m_pointCount <= 0 || inner.width() <= 0)
+    return {};
   const qreal start = inner.left() + inner.width() *
-                      qBound(0, range.start, m_pointCount) / m_pointCount;
+                                         qBound(0, range.start, m_pointCount) /
+                                         m_pointCount;
   const qreal end = inner.left() + inner.width() *
-                    qBound(0, range.end, m_pointCount) / m_pointCount;
+                                       qBound(0, range.end, m_pointCount) /
+                                       m_pointCount;
   return QRectF(start, 26, qMax(qreal(0), end - start), 52);
 }
 int StripRangeWgt::pointAt(qreal x) const {
   const QRectF inner = innerRect();
-  if (m_pointCount <= 0 || inner.width() <= 0) return 0;
-  return qRound(qBound(qreal(0), (x - inner.left()) / inner.width(),
-                       qreal(1)) * m_pointCount);
+  if (m_pointCount <= 0 || inner.width() <= 0)
+    return 0;
+  return qRound(qBound(qreal(0), (x - inner.left()) / inner.width(), qreal(1)) *
+                m_pointCount);
 }
 void StripRangeWgt::paintEvent(QPaintEvent *) {
   QPainter painter(this);
@@ -70,7 +80,8 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
   option.initFrom(this);
   style()->drawPrimitive(QStyle::PE_Widget, &option, &painter, this);
   painter.setRenderHint(QPainter::Antialiasing);
-  const bool dark = qApp->property("app.themeMode").toString() != QLatin1String("light");
+  const bool dark =
+      qApp->property("app.themeMode").toString() != QLatin1String("light");
   const QRectF outer = outerRect();
   // Dark outer shell and light strip form separate visual layers.
   // The deeper left and right tips are end caps, not border strokes.
@@ -78,8 +89,8 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
   painter.setBrush(QColor("#a6aeb5"));
   painter.drawRoundedRect(outer, 6, 6);
 
-  const QRectF content = outer.adjusted(kEndInsetX, kStripInsetY,
-                                        -kEndInsetX, -kStripInsetY);
+  const QRectF content =
+      outer.adjusted(kEndInsetX, kStripInsetY, -kEndInsetX, -kStripInsetY);
   const QRectF inner = innerRect();
   const QRectF head(content.left(), content.top(),
                     qMax(qreal(0), inner.left() - content.left()),
@@ -110,10 +121,12 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
   QVector<QRectF> labels;
   for (int i = 0; i < m_ranges.size(); ++i) {
     const Range &range = m_ranges[i];
-    if (range.start < 0 || range.end > m_pointCount || range.start >= range.end) continue;
+    if (range.start < 0 || range.end > m_pointCount || range.start >= range.end)
+      continue;
     const QRectF r = rangeRect(range);
     const QColor color = PeakRangeColors::color(i);
-    QColor fill = color; fill.setAlpha(80);
+    QColor fill = color;
+    fill.setAlpha(80);
     painter.fillRect(r, fill);
     const QString name = EnumMappings::toText(static_cast<PeakType>(i));
     const qreal labelWidth = painter.fontMetrics().horizontalAdvance(name) + 8;
@@ -126,10 +139,11 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
     QRectF labelRect(preferredLeft, 4, labelWidth, 17);
     qreal distance = std::numeric_limits<qreal>::max();
     for (const qreal candidate : candidates) {
-      const QRectF rect(qBound(qreal(0), candidate,
-                              qMax(qreal(0), width() - labelWidth)),
-                        4, labelWidth, 17);
-      const bool overlaps = std::any_of(labels.cbegin(), labels.cend(),
+      const QRectF rect(
+          qBound(qreal(0), candidate, qMax(qreal(0), width() - labelWidth)), 4,
+          labelWidth, 17);
+      const bool overlaps = std::any_of(
+          labels.cbegin(), labels.cend(),
           [&](const QRectF &placed) { return rect.intersects(placed); });
       const qreal delta = qAbs(rect.left() - preferredLeft);
       if (!overlaps && delta < distance) {
@@ -140,95 +154,131 @@ void StripRangeWgt::paintEvent(QPaintEvent *) {
     labels.append(labelRect);
     painter.setPen(PeakRangeColors::labelColor(i, dark));
     painter.drawText(labelRect, Qt::AlignCenter, name);
-    if (!m_editable) continue;
+    if (!m_editable)
+      continue;
     painter.setPen(QPen(color, i == m_selected ? 2 : 1, Qt::DashLine));
     painter.setBrush(Qt::NoBrush);
     painter.drawRoundedRect(r, 3, 3);
-    painter.setPen(Qt::NoPen); painter.setBrush(color);
-    painter.drawRoundedRect(QRectF(r.left()-4, r.center().y()-9, 8, 18), 2, 2);
-    painter.drawRoundedRect(QRectF(r.right()-4, r.center().y()-9, 8, 18), 2, 2);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(color);
+    painter.drawRoundedRect(QRectF(r.left() - 4, r.center().y() - 9, 8, 18), 2,
+                            2);
+    painter.drawRoundedRect(QRectF(r.right() - 4, r.center().y() - 9, 8, 18), 2,
+                            2);
   }
 }
 StripRangeWgt::Hit StripRangeWgt::hitAt(const QPointF &point) const {
-  if (!m_editable || m_pointCount <= 0) return {};
+  if (!m_editable || m_pointCount <= 0)
+    return {};
   QVector<int> order;
-  if (m_selected >= 0 && m_selected < m_ranges.size()) order.append(m_selected);
-  for (int i=m_ranges.size()-1; i>=0; --i) if(i!=m_selected) order.append(i);
+  if (m_selected >= 0 && m_selected < m_ranges.size())
+    order.append(m_selected);
+  for (int i = m_ranges.size() - 1; i >= 0; --i)
+    if (i != m_selected)
+      order.append(i);
   for (int i : order) {
     const Range range = m_ranges[i];
-    if (range.start < 0 || range.end > m_pointCount || range.start >= range.end) continue;
-    const QRectF r=rangeRect(range);
-    if (point.y()<r.top() || point.y()>r.bottom()) continue;
-    if (qAbs(point.x()-r.left())<=8) return {i,Drag::Left};
-    if (qAbs(point.x()-r.right())<=8) return {i,Drag::Right};
-    if (point.x()>r.left() && point.x()<r.right()) return {i,Drag::Move};
+    if (range.start < 0 || range.end > m_pointCount || range.start >= range.end)
+      continue;
+    const QRectF r = rangeRect(range);
+    if (point.y() < r.top() || point.y() > r.bottom())
+      continue;
+    if (qAbs(point.x() - r.left()) <= 8)
+      return {i, Drag::Left};
+    if (qAbs(point.x() - r.right()) <= 8)
+      return {i, Drag::Right};
+    if (point.x() > r.left() && point.x() < r.right())
+      return {i, Drag::Move};
   }
   return {};
 }
-bool StripRangeWgt::changeRange(int index,int start,int end) {
-  if(!m_editable || index<0 || index>=m_ranges.size() ||
-     start<0 || start>=end || end>m_pointCount) return false;
-  Range &range=m_ranges[index];
-  if(range.start==start && range.end==end) return false;
-  range={start,end};
+bool StripRangeWgt::changeRange(int index, int start, int end) {
+  if (!m_editable || index < 0 || index >= m_ranges.size() || start < 0 ||
+      start >= end || end > m_pointCount)
+    return false;
+  Range &range = m_ranges[index];
+  if (range.start == start && range.end == end)
+    return false;
+  range = {start, end};
   update();
-  emit rangeEdited(index,start,end);
+  emit rangeEdited(index, start, end);
   return true;
 }
 void StripRangeWgt::mousePressEvent(QMouseEvent *event) {
-  if(event->button()!=Qt::LeftButton) { QWidget::mousePressEvent(event); return; }
-  const Hit hit=hitAt(event->localPos());
-  if(hit.index<0) { QWidget::mousePressEvent(event); return; }
-  m_selected=hit.index; m_dragIndex=hit.index; m_drag=hit.mode;
-  m_dragOrigin=m_ranges[hit.index];
-  m_dragStartPoint=pointAt(event->localPos().x());
-  setFocus(Qt::MouseFocusReason); update(); event->accept();
-}
-void StripRangeWgt::mouseMoveEvent(QMouseEvent *event) {
-  if(m_drag==Drag::None || m_dragIndex<0) {
-    const Hit hit=hitAt(event->localPos());
-    if(hit.index<0) unsetCursor();
-    else setCursor(hit.mode==Drag::Move?Qt::SizeAllCursor:Qt::SizeHorCursor);
+  if (event->button() != Qt::LeftButton) {
+    QWidget::mousePressEvent(event);
     return;
   }
-  const int delta=pointAt(event->localPos().x())-m_dragStartPoint;
-  int start=m_dragOrigin.start,end=m_dragOrigin.end;
-  if(m_drag==Drag::Move) {
-    const int width=end-start;
-    start=qBound(0,start+delta,m_pointCount-width);
-    end=start+width;
-  } else if(m_drag==Drag::Left) start=qBound(0,start+delta,end-1);
-  else if(m_drag==Drag::Right) end=qBound(start+1,end+delta,m_pointCount);
-  changeRange(m_dragIndex,start,end);
+  const Hit hit = hitAt(event->localPos());
+  if (hit.index < 0) {
+    QWidget::mousePressEvent(event);
+    return;
+  }
+  m_selected = hit.index;
+  m_dragIndex = hit.index;
+  m_drag = hit.mode;
+  m_dragOrigin = m_ranges[hit.index];
+  m_dragStartPoint = pointAt(event->localPos().x());
+  setFocus(Qt::MouseFocusReason);
+  update();
+  event->accept();
+}
+void StripRangeWgt::mouseMoveEvent(QMouseEvent *event) {
+  if (m_drag == Drag::None || m_dragIndex < 0) {
+    const Hit hit = hitAt(event->localPos());
+    if (hit.index < 0)
+      unsetCursor();
+    else
+      setCursor(hit.mode == Drag::Move ? Qt::SizeAllCursor : Qt::SizeHorCursor);
+    return;
+  }
+  const int delta = pointAt(event->localPos().x()) - m_dragStartPoint;
+  int start = m_dragOrigin.start, end = m_dragOrigin.end;
+  if (m_drag == Drag::Move) {
+    const int width = end - start;
+    start = qBound(0, start + delta, m_pointCount - width);
+    end = start + width;
+  } else if (m_drag == Drag::Left)
+    start = qBound(0, start + delta, end - 1);
+  else if (m_drag == Drag::Right)
+    end = qBound(start + 1, end + delta, m_pointCount);
+  changeRange(m_dragIndex, start, end);
   event->accept();
 }
 void StripRangeWgt::mouseReleaseEvent(QMouseEvent *event) {
-  if(event->button()==Qt::LeftButton && m_drag!=Drag::None) {
+  if (event->button() == Qt::LeftButton && m_drag != Drag::None) {
     mouseMoveEvent(event);
-    m_drag=Drag::None; m_dragIndex=-1;
-    event->accept(); return;
+    m_drag = Drag::None;
+    m_dragIndex = -1;
+    event->accept();
+    return;
   }
   QWidget::mouseReleaseEvent(event);
 }
 void StripRangeWgt::keyPressEvent(QKeyEvent *event) {
-  if(!m_editable || m_selected<0 || m_selected>=m_ranges.size() ||
-     (event->key()!=Qt::Key_Left && event->key()!=Qt::Key_Right)) {
-    QWidget::keyPressEvent(event); return;
+  if (!m_editable || m_selected < 0 || m_selected >= m_ranges.size() ||
+      (event->key() != Qt::Key_Left && event->key() != Qt::Key_Right)) {
+    QWidget::keyPressEvent(event);
+    return;
   }
-  const int delta=(event->key()==Qt::Key_Right?1:-1)*
-                  ((event->modifiers()&Qt::ShiftModifier)?10:1);
-  const Range range=m_ranges[m_selected];
-  if(event->modifiers()&Qt::ControlModifier)
-    changeRange(m_selected,qBound(0,range.start+delta,range.end-1),range.end);
-  else if(event->modifiers()&Qt::AltModifier)
-    changeRange(m_selected,range.start,qBound(range.start+1,range.end+delta,m_pointCount));
+  const int delta = (event->key() == Qt::Key_Right ? 1 : -1) *
+                    ((event->modifiers() & Qt::ShiftModifier) ? 10 : 1);
+  const Range range = m_ranges[m_selected];
+  if (event->modifiers() & Qt::ControlModifier)
+    changeRange(m_selected, qBound(0, range.start + delta, range.end - 1),
+                range.end);
+  else if (event->modifiers() & Qt::AltModifier)
+    changeRange(m_selected, range.start,
+                qBound(range.start + 1, range.end + delta, m_pointCount));
   else {
-    const int start=qBound(0,range.start+delta,m_pointCount-(range.end-range.start));
-    changeRange(m_selected,start,start+(range.end-range.start));
+    const int start = qBound(0, range.start + delta,
+                             m_pointCount - (range.end - range.start));
+    changeRange(m_selected, start, start + (range.end - range.start));
   }
   event->accept();
 }
 void StripRangeWgt::leaveEvent(QEvent *event) {
-  if(m_drag==Drag::None) unsetCursor();
+  if (m_drag == Drag::None)
+    unsetCursor();
   QWidget::leaveEvent(event);
 }

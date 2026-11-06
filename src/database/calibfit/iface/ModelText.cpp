@@ -14,7 +14,8 @@ void append(std::string &text, const char *format, ...) {
   va_start(arguments, format);
   const int written = std::vsnprintf(line, sizeof(line), format, arguments);
   va_end(arguments);
-  if (written > 0) text += line;
+  if (written > 0)
+    text += line;
 }
 
 struct ScalarLayout {
@@ -47,8 +48,8 @@ void spline_text(std::string &text, const Coefficients &c) {
 }
 
 void multiline_text(std::string &text, const Coefficients &c, const Domain &d) {
-  append(text, "Continuous segmented linear [%g, %g] (%d pieces)", d.low, d.high,
-         int(c.segment_count));
+  append(text, "Continuous segmented linear [%g, %g] (%d pieces)", d.low,
+         d.high, int(c.segment_count));
   for (int i = 0; i < c.segment_count; ++i) {
     const Segment &s = c.segments[i];
     const double right =
@@ -69,7 +70,7 @@ void poly_text(std::string &text, const Coefficients &c) {
   }
 }
 
-}  // namespace
+} // namespace
 
 std::string model_text(FittingAlgo algo, const Coefficients &c,
                        const Domain &domain) {
@@ -82,7 +83,8 @@ std::string model_text(FittingAlgo algo, const Coefficients &c,
     poly_text(text, c);
   } else {
     for (const ScalarLayout &layout : kScalarLayouts) {
-      if (layout.algo != algo) continue;
+      if (layout.algo != algo)
+        continue;
       append(text, "%s [%.6g ~ %.6g]", layout.title, domain.low, domain.high);
       for (int i = 0; i < c.scalar_count; ++i)
         append(text, "\n%s=%.6g", layout.names[i], double(c.scalars[i]));
@@ -91,4 +93,4 @@ std::string model_text(FittingAlgo algo, const Coefficients &c,
   return text;
 }
 
-}  // namespace calibfit
+} // namespace calibfit

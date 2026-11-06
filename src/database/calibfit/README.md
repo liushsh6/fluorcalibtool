@@ -15,6 +15,10 @@ PC 工具和 STM32H723 固件共用这份代码。`core`、`solvers`、`models`�
 
 新增算法：增加一个 `models/` 文件，再改 `FittingEnumDef.hpp`、`ModelFactory.cpp`、`ModelText.cpp`。
 
+`proto/item_limits.json` 是项目协议容量的唯一声明。修改后执行
+`python3 tools/generate-item-limits.py`，CI/验证用 `--check` 检查生成物。
+算法自身上限留在 `core/Limits.hpp`，通过静态断言与生成容量对齐。
+
 ## 数据格式
 
 `calib_para` 列保存 `fitting.proto` 里的 `Coefficients`：10 个标量模型用 `scalars`，
@@ -29,6 +33,7 @@ PC 工具和 STM32H723 固件共用这份代码。`core`、`solvers`、`models`�
 - 没有设置线性范围就拟合时，使用校准点的范围。
 - 拟合或加载失败时保留原来的定标；未定标时 `forward`、`inverse` 返回 NaN。
 - 4P、5P、Exp5P 拟合前按浓度排序，结果与表格行序无关。
+- Logist3P 直线回归严格使用 slope/intercept 顺序；不猜测交换系数。
 - MMF 接受 x=0 的空白点，但数据看不出饱和时不会收敛，此时拟合失败。
 
 ## Hill 求解器
@@ -46,10 +51,18 @@ Jacobian 按解析公式计算、参数使用对数空间保持正值、按实�
 ## 验证
 
 ```bash
-tools/calib-diff.sh                # 与重构前的 8127d83 逐位比较，差异必须命中 allowed-rules.txt
+tools/check-hill.sh               # 13 模型解析样例、Hill 残差、LineFit/Logist3P 契约、无堆回归
 ctest --preset linux-debug         # 含 CalibPortableTest、CalibCpp11Check
-tools/verify-calibfit.sh           # nanopb、PC 与固件字节一致、Cortex-M7 编译和栈预算
+tools/verify-calibfit.sh           # 全部 proto、完整包互操作、Cortex-M7 编译和资源报告
 ```
+
+完整包检查还需要 nanopb 相邻目录的 miniz 源码（或设置 `MINIZ_ROOT`），
+以及 miniz CMake 配置生成的 `miniz_export.h`。CI 使用固定的 miniz 源码执行同一工具。
+
+无堆和栈预算门禁只覆盖可移植定标核心及系数适配器。完整试剂包的 miniz
+压缩后端使用堆；当前 Cortex-M7 编译报告中，nanopb 完整包对象约 20 KB，
+解帧函数的单函数栈帧约 20.6 KB。工具单独报告这部分，调用者缓冲区、调用链
+和设备线程的实际栈高水位还需实机测量。
 
 ## 固件接入
 

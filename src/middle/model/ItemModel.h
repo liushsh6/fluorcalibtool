@@ -1,75 +1,47 @@
-#ifndef ITEMMODEL_H
-#define ITEMMODEL_H
-
+#pragma once
+#include "database/store/ItemRepository.h"
 #include <QAbstractTableModel>
 
-#include "database/po/FittingPo.h"
-#include "database/po/ItemPo.h"
-#include "public/modelproxy/model/PoModel.h"
-
+// The home page holds summaries only; loading an editor is a session action.
 class ItemModel : public QAbstractTableModel {
   Q_OBJECT
- public:
-  explicit ItemModel(QObject* parent = nullptr);
-
-  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
-  int columnCount(const QModelIndex& parent = QModelIndex()) const override;
-  QVariant data(const QModelIndex& index,
+public:
+  explicit ItemModel(QObject *parent = nullptr);
+  explicit ItemModel(ItemRepository &repository, QObject *parent = nullptr);
+  int rowCount(const QModelIndex &parent = {}) const override;
+  int columnCount(const QModelIndex &parent = {}) const override;
+  QVariant data(const QModelIndex &index,
                 int role = Qt::DisplayRole) const override;
   QVariant headerData(int section, Qt::Orientation orientation,
                       int role) const override;
-  Qt::ItemFlags flags(const QModelIndex& index) const override;
-  bool setData(const QModelIndex& index, const QVariant& value,
-               int role = Qt::EditRole) override;
-
- public:
-  bool pushBack(const ItemPtr& po,
-                QVector<FittingPtr> fittings = QVector<FittingPtr>(),
-                QString* errorMessage = nullptr);
-  void removeRowPersistent(int row);  // 删除并同步数据库（级联）
-  ItemPtr atRow(int row) const;       // 当前页：行 → 对象
-  void setRowItem(int row, ItemPtr ptr);  // 当前页：更新行对象
-
-  void clearModel();
-
-  void saveAll();  // 保存当前页（含关联）
-
-  // 分页相关
-  void setQuery(const qx_query& q);
-  void setPageSize(int sz);
+  Qt::ItemFlags flags(const QModelIndex &index) const override;
+  const ItemSummary *summaryAt(int row) const;
+  bool removeSummary(int row, QString *error = nullptr);
+  void setPageSize(int size);
   int pageSize() const { return m_pageSize; }
   int currentPage() const { return m_currentPage; }
-  int pageCount() const { return (m_totalRows + m_pageSize - 1) / m_pageSize; }
+  int pageCount() const {
+    return int((m_totalRows + m_pageSize - 1) / m_pageSize);
+  }
   qint64 totalRowCount() const { return m_totalRows; }
-
-  void goToPage(int pageIndex);  // 跳转到
-  void nextPage();               // 下一页
-  void prevPage();               // 上一页
-  void firstPage();              // 首页
-  void lastPage();               // 尾页
-  void refresh();                // 重新加载页
-
-  // 便捷：加载第一页
+  void goToPage(int index);
+  void nextPage();
+  void prevPage();
+  void firstPage();
+  void lastPage();
+  void refresh();
   void fetchFirstPage();
-
- signals:
+signals:
   void pageChanged(int currentPage, int pageCount, qint64 totalRows);
+  void queryFailed(QString error);
 
- private:
-  inline int realIndex(int row) const { return row; }
-
-  void recalcTotalRows();      // 统计总数
-  void loadPage(int pageIdx);  // 按页加载
-
- private:
-  static constexpr int kColumnCount = 7;
-
-  QVector<ItemPtr> m_model;
-  qx_query m_queryCdi;  // 查询条件
-
-  int m_pageSize = 20;     // 默认 20
-  int m_currentPage = 0;   // 0-based
-  qint64 m_totalRows = 0;  // 满足条件的总行数
+private:
+  bool loadPage(int index);
+  ItemRepository *
+      m_repository; // 借用的试剂仓储；负责分页查询与删除，生命周期须覆盖此模型。
+  QVector<ItemSummary>
+      m_summaries;        // 当前页的试剂摘要，不含完整编辑数据或波形正文。
+  int m_pageSize = 20;    // 每页最多显示的摘要条数，设置时保证至少为 1。
+  int m_currentPage = 0;  // 当前页的零基索引，首页为 0。
+  qint64 m_totalRows = 0; // 最近一次查询得到的试剂总数，用于计算页数。
 };
-
-#endif  // ITEMMODEL_H

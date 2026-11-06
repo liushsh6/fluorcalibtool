@@ -39,4 +39,4 @@ private:
   std::size_t m_n = 0;
 };
 
-}  // namespace calibfit
+} // namespace calibfit

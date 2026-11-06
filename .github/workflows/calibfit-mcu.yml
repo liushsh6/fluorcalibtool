@@ -5,8 +5,12 @@ on:
   push:
     paths:
       - "src/database/calibfit/**"
+      - "src/database/codec/**"
       - "tests/portable/**"
       - "tests/nanopb/**"
+      - "tests/codec/**"
+      - "mcu/**"
+      - "tools/generate-item-limits.py"
       - "tools/verify-calibfit.sh"
       - ".github/workflows/calibfit-mcu.yml"
   workflow_dispatch:
@@ -28,6 +32,11 @@ jobs:
             protobuf-compiler libprotobuf-dev python3-protobuf
       - name: Fetch nanopb
         run: git clone --depth 1 --branch nanopb-0.4.9.1 https://github.com/nanopb/nanopb.git "$RUNNER_TEMP/nanopb"
+      - name: Fetch miniz
+        run: |
+          git clone --depth 1 --branch 3.0.2 https://github.com/richgel999/miniz.git "$RUNNER_TEMP/miniz"
+          # Generate miniz_export.h alongside the sources used by the standalone checks.
+          cmake -S "$RUNNER_TEMP/miniz" -B "$RUNNER_TEMP/miniz" -DBUILD_EXAMPLES=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
       - name: Run firmware checks
         run: tools/verify-calibfit.sh --nanopb "$RUNNER_TEMP/nanopb"
       - name: Portable V2 result evaluator

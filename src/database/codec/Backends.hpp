@@ -51,35 +51,35 @@ struct Buffer {
 
 // ---------------- Proto alias ----------------
 #if !defined(PB_PROTO_HEADER_VERSION)
-using ProtoMessage = fluor::ItemPackage;  // Google Protobuf class
+using ProtoMessage = fluor::ItemPackage; // Google Protobuf class
 #else
-using ProtoMessage = fluor_ItemPackage;  // nanopb struct
+using ProtoMessage = fluor_ItemPackage; // nanopb struct
 #endif
 
 // =============================================================
 // IBackend — single contract PkgCodec should depend on
 // =============================================================
 class IBackend {
- public:
+public:
   virtual ~IBackend() = default;
   virtual bool serializeProto(const ProtoMessage &proto, Buffer &out) = 0;
   virtual bool deserializeProto(ConstBuffer in, ProtoMessage &proto) = 0;
   virtual bool compress(ConstBuffer in, Buffer &out) = 0;
   virtual bool decompress(ConstBuffer in, Buffer &out) = 0;
-  virtual bool encode(ConstBuffer in, Buffer &out) = 0;  // Base45
-  virtual bool decode(ConstBuffer in, Buffer &out) = 0;  // Base45
+  virtual bool encode(ConstBuffer in, Buffer &out) = 0; // Base45
+  virtual bool decode(ConstBuffer in, Buffer &out) = 0; // Base45
 };
 
 // =============================================================
 // PcBackend — Google Protobuf + zlib + Base45
 // =============================================================
 class PcBackend final : public IBackend {
- public:
+public:
   bool serializeProto(const ProtoMessage &proto, Buffer &out) override {
 #if defined(PB_PROTO_HEADER_VERSION)
     (void)proto;
     (void)out;
-    return false;  // 防误用
+    return false; // 防误用
 #else
     if (!out.data || out.capacity == 0) {
       out.size = 0;
@@ -104,7 +104,8 @@ class PcBackend final : public IBackend {
     (void)proto;
     return false;
 #else
-    if (!in.data) return false;
+    if (!in.data)
+      return false;
     return proto.ParseFromArray(in.data, static_cast<int>(in.size));
 #endif
   }
@@ -114,7 +115,8 @@ class PcBackend final : public IBackend {
     (void)out;
     return false;
 #else
-    if (!in.data || !out.data) return false;
+    if (!in.data || !out.data)
+      return false;
     uLongf destLen = static_cast<uLongf>(out.capacity);
     const int ret =
         ::compress2(out.data, &destLen, in.data, static_cast<uLong>(in.size),
@@ -133,7 +135,8 @@ class PcBackend final : public IBackend {
     (void)out;
     return false;
 #else
-    if (!in.data || !out.data) return false;
+    if (!in.data || !out.data)
+      return false;
     uLongf destLen = static_cast<uLongf>(out.capacity);
     const int ret =
         ::uncompress(out.data, &destLen, in.data, static_cast<uLong>(in.size));
@@ -146,7 +149,8 @@ class PcBackend final : public IBackend {
 #endif
   }
   bool encode(ConstBuffer in, Buffer &out) override {
-    if (!in.data || !out.data) return false;
+    if (!in.data || !out.data)
+      return false;
     size_t written = out.capacity;
     const int rc = base45_encode(reinterpret_cast<char *>(out.data), &written,
                                  in.data, in.size);
@@ -158,7 +162,8 @@ class PcBackend final : public IBackend {
     return true;
   }
   bool decode(ConstBuffer in, Buffer &out) override {
-    if (!in.data || !out.data) return false;
+    if (!in.data || !out.data)
+      return false;
     size_t written = out.capacity;
     const int rc = base45_decode(
         out.data, &written, reinterpret_cast<const char *>(in.data), in.size);
@@ -175,7 +180,7 @@ class PcBackend final : public IBackend {
 // McuBackend — nanopb + miniz + Base45
 // =============================================================
 class McuBackend final : public IBackend {
- public:
+public:
   bool serializeProto(const ProtoMessage &proto, Buffer &out) override {
 #if !defined(PB_PROTO_HEADER_VERSION)
     (void)proto;
@@ -201,7 +206,8 @@ class McuBackend final : public IBackend {
     (void)proto;
     return false;
 #else
-    if (!in.data) return false;
+    if (!in.data)
+      return false;
     std::memset(&proto, 0, sizeof(proto));
     pb_istream_t stream = pb_istream_from_buffer(in.data, in.size);
     return pb_decode(&stream, fluor_ItemPackage_fields, &proto);
@@ -213,7 +219,8 @@ class McuBackend final : public IBackend {
     (void)out;
     return false;
 #else
-    if (!in.data || !out.data) return false;
+    if (!in.data || !out.data)
+      return false;
     mz_ulong destLen = static_cast<mz_ulong>(out.capacity);
     const int ret =
         ::mz_compress2(out.data, &destLen, in.data,
@@ -232,7 +239,8 @@ class McuBackend final : public IBackend {
     (void)out;
     return false;
 #else
-    if (!in.data || !out.data) return false;
+    if (!in.data || !out.data)
+      return false;
     mz_ulong destLen = static_cast<mz_ulong>(out.capacity);
     const int ret = ::mz_uncompress(out.data, &destLen, in.data,
                                     static_cast<mz_ulong>(in.size));
@@ -245,7 +253,8 @@ class McuBackend final : public IBackend {
 #endif
   }
   bool encode(ConstBuffer in, Buffer &out) override {
-    if (!in.data || !out.data) return false;
+    if (!in.data || !out.data)
+      return false;
     size_t written = out.capacity;
     const int rc = base45_encode(reinterpret_cast<char *>(out.data), &written,
                                  in.data, in.size);
@@ -257,7 +266,8 @@ class McuBackend final : public IBackend {
     return true;
   }
   bool decode(ConstBuffer in, Buffer &out) override {
-    if (!in.data || !out.data) return false;
+    if (!in.data || !out.data)
+      return false;
     size_t written = out.capacity;
     const int rc = base45_decode(
         out.data, &written, reinterpret_cast<const char *>(in.data), in.size);
@@ -270,4 +280,4 @@ class McuBackend final : public IBackend {
   }
 };
 
-}  // namespace item_io
+} // namespace item_io

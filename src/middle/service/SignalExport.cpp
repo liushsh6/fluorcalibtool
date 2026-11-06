@@ -54,7 +54,7 @@ void row(QTextStream &stream, const QStringList &cells) {
 }
 
 void signalTable(QTextStream &stream, const QString &title,
-             const QVector<SignalAnalysis> &records, bool corrected) {
+                 const QVector<SignalAnalysis> &records, bool corrected) {
   row(stream, {title});
   int points = 0;
   for (const auto &record : records)
@@ -64,7 +64,8 @@ void signalTable(QTextStream &stream, const QString &title,
     header << QString::number(i);
   row(stream, header);
   for (int i = 0; i < records.size(); ++i) {
-    const auto &values = corrected ? records[i].correctedSignal : records[i].raw;
+    const auto &values =
+        corrected ? records[i].correctedSignal : records[i].raw;
     QStringList cells{QString::number(i + 1)};
     for (int point = 0; point < points; ++point)
       cells << (point < int(values.size()) ? QString::number(values[point])

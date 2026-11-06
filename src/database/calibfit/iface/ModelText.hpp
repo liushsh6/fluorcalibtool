@@ -12,4 +12,4 @@ namespace calibfit {
 std::string model_text(FittingAlgo algo, const Coefficients &c,
                        const Domain &domain);
 
-}  // namespace calibfit
+} // namespace calibfit

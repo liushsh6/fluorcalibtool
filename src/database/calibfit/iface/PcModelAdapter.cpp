@@ -21,15 +21,18 @@ double PcModelAdapter::calculate_deviation_r() const {
 }
 
 std::string PcModelAdapter::toString() const {
-  if (!m_engine.ready()) return std::string();
-  return model_text(m_engine.algo(), m_engine.coefficients(), m_engine.domain());
+  if (!m_engine.ready())
+    return std::string();
+  return model_text(m_engine.algo(), m_engine.coefficients(),
+                    m_engine.domain());
 }
 
 std::vector<double> PcModelAdapter::breakpoints() const {
   std::vector<double> knots;
   if (m_engine.ready()) {
     const Coefficients &c = m_engine.coefficients();
-    for (int i = 1; i < c.segment_count; ++i) knots.push_back(c.segments[i].x0);
+    for (int i = 1; i < c.segment_count; ++i)
+      knots.push_back(c.segments[i].x0);
   }
   return knots;
 }
@@ -42,12 +45,14 @@ bool PcModelAdapter::fit(FittingAlgo algo, const std::vector<double> &x,
                          const std::vector<double> &y,
                          const std::vector<double> &breakpoints,
                          unsigned polynomialDegree) {
-  if (x.size() != y.size() || x.empty()) return false;
+  if (x.size() != y.size() || x.empty())
+    return false;
   FitOptions options;
   options.knots = breakpoints.data();
   options.knot_count = breakpoints.size();
   options.degree = polynomialDegree;
-  if (!m_engine.fit(algo, x.data(), y.data(), x.size(), options)) return false;
+  if (!m_engine.fit(algo, x.data(), y.data(), x.size(), options))
+    return false;
   m_x = x;
   m_y = y;
   return true;
@@ -55,7 +60,17 @@ bool PcModelAdapter::fit(FittingAlgo algo, const std::vector<double> &x,
 
 bool PcModelAdapter::create(FittingAlgo algo,
                             const std::vector<std::uint8_t> &calibPara) {
-  if (!m_engine.load(algo, calibPara.data(), calibPara.size())) return false;
+  if (!m_engine.load(algo, calibPara.data(), calibPara.size()))
+    return false;
+  m_x.clear();
+  m_y.clear();
+  return true;
+}
+
+bool PcModelAdapter::create(FittingAlgo algo,
+                            const Coefficients &coefficients) {
+  if (!m_engine.load(algo, coefficients))
+    return false;
   m_x.clear();
   m_y.clear();
   return true;
@@ -64,7 +79,8 @@ bool PcModelAdapter::create(FittingAlgo algo,
 bool PcModelAdapter::serialize(std::vector<std::uint8_t> &bytes) const {
   bytes.assign(Limits::max_proto_bytes, 0u);
   std::size_t written = 0;
-  if (!m_engine.save(bytes.data(), bytes.size(), &written)) return false;
+  if (!m_engine.save(bytes.data(), bytes.size(), &written))
+    return false;
   bytes.resize(written);
   return true;
 }
@@ -76,7 +92,8 @@ void PcModelAdapter::setPoint(const std::vector<double> &x,
 }
 
 bool PcModelAdapter::createFromProto(const fluor::Fitting &message) {
-  if (!message.has_coefficients()) return false;
+  if (!message.has_coefficients())
+    return false;
   const std::string blob = message.coefficients().SerializeAsString();
   if (!create(static_cast<FittingAlgo>(message.method()),
               std::vector<std::uint8_t>(blob.begin(), blob.end())))
@@ -87,7 +104,8 @@ bool PcModelAdapter::createFromProto(const fluor::Fitting &message) {
 
 bool PcModelAdapter::toProto(fluor::Fitting &message) const {
   std::vector<std::uint8_t> blob;
-  if (!serialize(blob)) return false;
+  if (!serialize(blob))
+    return false;
   message.Clear();
   message.set_method(static_cast<std::int32_t>(m_engine.algo()));
   message.set_linemin(static_cast<float>(m_engine.domain().low));
@@ -96,4 +114,4 @@ bool PcModelAdapter::toProto(fluor::Fitting &message) const {
                                                         int(blob.size()));
 }
 
-}  // namespace calibfit
+} // namespace calibfit

@@ -1,20 +1,15 @@
 #include "BindingPo.h"
-#include "FittingPo.h"
-#include "SubItemPo.h"
-#include "SampTypePo.h"
-#include "RangeProfilePo.h"
 #include <QxOrm_Impl.h>
-#include "../base/precompiled.h"
-QX_REGISTER_CPP_PO(BindingPo)
-QX_PERSISTABLE_CPP(BindingPo)
-
+QX_REGISTER_CPP(BindingPo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_CPP(BindingPo)
 namespace qx {
 template <> void register_class(QxClass<BindingPo> &t) {
   t.setName("d_binding");
-  t.relationManyToOne(&BindingPo::m_itemPtr, "item_id");
-  t.relationManyToOne(&BindingPo::m_subItemPtr, "sub_item_id");
-  t.relationManyToOne(&BindingPo::m_sampTypePtr, "samp_type_id");
-  t.relationManyToOne(&BindingPo::m_fittingPtr, "fitting_id");
-  t.relationManyToOne(&BindingPo::m_rangeProfilePtr, "range_profile_id");
+  t.id(&BindingPo::id, "id");
+  t.data(&BindingPo::itemId, "item_id");
+  t.data(&BindingPo::subItemId, "sub_item_id")->setSqlType("INTEGER");
+  t.data(&BindingPo::sampleTypeId, "samp_type_id")->setSqlType("INTEGER");
+  t.data(&BindingPo::curveId, "fitting_id")->setSqlType("INTEGER");
+  t.data(&BindingPo::rangeProfileId, "range_profile_id")->setSqlType("INTEGER");
 }
 } // namespace qx

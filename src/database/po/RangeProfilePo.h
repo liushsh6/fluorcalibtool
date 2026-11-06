@@ -1,19 +1,19 @@
-#ifndef RANGEPROFILEPO_H
-#define RANGEPROFILEPO_H
-
-#include "../base/APo.h"
-#include "ItemPo.h"
+#pragma once
 #include "RangePo.h"
+#include <QString>
+#include <QVector>
+#include <QxOrm.h>
 
-// Reusable reference-range specification owned by a single reagent item.
-// Every project x sample binding references exactly one profile.
-class APP_DLL_EXPORT RangeProfilePo : public APo {
-  QX_PERSISTABLE_HPP(RangeProfilePo)
-public:
-  QString m_name;
-  ItemPtr m_itemPtr;
-  RangePtrVect m_rangePtrVect;
+// 共享参考范围配置
+struct RangeProfilePo {
+  qint64 id = 0;             /** 主键 **/
+  qint64 itemId{};           /** 所属试剂 **/
+  QString name{};            /** 参考范围配置名称 **/
+  QVector<RangePo> ranges{}; /** 参考区间列表 **/
 };
 
-QX_REGISTER_HPP_PO(RangeProfilePo, APo, 0)
-#endif // RANGEPROFILEPO_H
+QX_REGISTER_PRIMARY_KEY(RangeProfilePo, qint64)
+QX_REGISTER_HPP(RangeProfilePo, qx::trait::no_base_class_defined, 0)
+// Declare the mapping before another translation unit instantiates QxClass.
+QX_REGISTER_CLASS_MAPPING_FCT_HPP(, RangeProfilePo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_HPP(, RangeProfilePo)

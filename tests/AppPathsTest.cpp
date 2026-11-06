@@ -10,7 +10,7 @@
 class AppPathsTest : public QObject {
   Q_OBJECT
 
- private slots:
+private slots:
   void createsDataDirectory();
   void ignoresFileInWorkingDirectory();
   void doesNotOverwriteExistingFile();
@@ -37,9 +37,8 @@ void AppPathsTest::ignoresFileInWorkingDirectory() {
   workingFile.close();
 
   const QString originalDirectory = QDir::currentPath();
-  const auto restoreDirectory = qScopeGuard([originalDirectory] {
-    QDir::setCurrent(originalDirectory);
-  });
+  const auto restoreDirectory =
+      qScopeGuard([originalDirectory] { QDir::setCurrent(originalDirectory); });
   QVERIFY(QDir::setCurrent(root.path()));
 
   const QString path = app::prepareDataFile("database_v2.db", targetDir);
@@ -81,12 +80,12 @@ void AppPathsTest::returnsTargetWhenDirectoryIsUnusable() {
   blocker.close();
 
   const QString originalDirectory = QDir::currentPath();
-  const auto restoreDirectory = qScopeGuard([originalDirectory] {
-    QDir::setCurrent(originalDirectory);
-  });
+  const auto restoreDirectory =
+      qScopeGuard([originalDirectory] { QDir::setCurrent(originalDirectory); });
   QVERIFY(QDir::setCurrent(root.path()));
 
-  const QString path = app::prepareDataFile("database_v2.db", unusableDirectory);
+  const QString path =
+      app::prepareDataFile("database_v2.db", unusableDirectory);
   QCOMPARE(path, QDir(unusableDirectory).filePath("database_v2.db"));
   QVERIFY(!QFileInfo::exists(path));
   QVERIFY(workingFile.open(QIODevice::ReadOnly));

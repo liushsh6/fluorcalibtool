@@ -1,26 +1,25 @@
 syntax = "proto3";
 package fluor;
 
-
 // 分段模型的一段：系数含义由模型决定，个数在同一条曲线内相同
 message Segment {
-    float x0 = 1;
-    repeated float coeffs = 2 [packed = true];
+  float x0 = 1;
+  repeated float coeffs = 2 [ packed = true ];
 }
 
 // 拟合系数。Linear、Log 等 10 个标量模型只用 scalars，
 // Spline、MultiLine、Poly 只用 segments；degree 仅 Poly 使用。
 message Coefficients {
-    repeated float scalars = 1 [packed = true];
-    repeated Segment segments = 2;
-    uint32 degree = 3;
+  repeated float scalars = 1 [ packed = true ];
+  repeated Segment segments = 2;
+  uint32 degree = 3;
 }
 
 // ===== 单个 Fitting 实体 =====
 message Fitting {
-    int32 method      = 1;    /** 定标方法 **/
-    float lineMin     = 2;    /** 线性最小值 **/
-    float lineMax     = 3;    /** 线性最大值 **/
+  int32 method = 1;  /** 定标方法 **/
+  float lineMin = 2; /** 线性最小值 **/
+  float lineMax = 3; /** 线性最大值 **/
 
-    Coefficients coefficients = 20;    /** 拟合系数 **/
+  Coefficients coefficients = 20; /** 拟合系数 **/
 }

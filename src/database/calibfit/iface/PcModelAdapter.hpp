@@ -37,6 +37,8 @@ public:
            const std::vector<double> &breakpoints = {},
            unsigned polynomialDegree = 2);
   bool create(FittingAlgo algo, const std::vector<std::uint8_t> &calibPara);
+  bool create(FittingAlgo algo, const Coefficients &coefficients);
+  const Coefficients &coefficients() const { return m_engine.coefficients(); }
   bool serialize(std::vector<std::uint8_t> &bytes) const;
   void setPoint(const std::vector<double> &x, const std::vector<double> &y);
 
@@ -48,4 +50,4 @@ private:
   std::vector<double> m_x, m_y;
 };
 
-}  // namespace calibfit
+} // namespace calibfit

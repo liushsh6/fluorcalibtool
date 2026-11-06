@@ -29,21 +29,24 @@ public:
     para[1] = X[n - 1];
     para[2] = 1.0;
     para[3] = 2 * Y[n - 1] - para[0];
-    if (!solvers::levenberg_marquardt(curve, para, 4, X, Y, int(n))) return false;
+    if (!solvers::levenberg_marquardt(curve, para, 4, X, Y, int(n)))
+      return false;
     const double scalars[] = {para[0], para[2], para[1], para[3]};
     set_scalars(out, scalars, 4);
     return true;
   }
 
   double forward(const Coefficients &p, double x) const override {
-    const double para[4] = {p.scalars[0], p.scalars[2], p.scalars[1], p.scalars[3]};
+    const double para[4] = {p.scalars[0], p.scalars[2], p.scalars[1],
+                            p.scalars[3]};
     // x=0 is a valid blank calibrator when the slope is positive.
     if (!(x >= 0.0) || !(para[1] > 0.0) || (x == 0.0 && !(para[2] > 0.0)))
       return std::numeric_limits<double>::quiet_NaN();
     return curve(para, 4, x);
   }
 
-  double inverse(const Coefficients &p, double y, const Domain &domain) const override {
+  double inverse(const Coefficients &p, double y,
+                 const Domain &domain) const override {
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2],
                  d = p.scalars[3];
     if (std::fabs(d) < 1e-18) {
@@ -64,13 +67,16 @@ public:
         domain.high, a < d ? 1 : -1);
   }
 
-  bool valid(const Coefficients &c) const override { return scalars_valid(c, 4); }
+  bool valid(const Coefficients &c) const override {
+    return scalars_valid(c, 4);
+  }
 
 private:
   static double curve(const double *a, int, double x) {
-    if (a[1] < DBL_EPSILON) return 0;
+    if (a[1] < DBL_EPSILON)
+      return 0;
     return (a[0] - a[3]) / (1.0 + std::pow(x / a[1], a[2])) + a[3];
   }
 };
 
-}  // namespace calibfit
+} // namespace calibfit

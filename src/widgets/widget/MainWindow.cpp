@@ -1,6 +1,4 @@
-﻿#include "MainWindow.h"
-
-#include <QxModelView/QxModel.h>
+#include "MainWindow.h"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -11,8 +9,6 @@
 #include <QPainter>
 #include <QPalette>
 #include <QSignalBlocker>
-#include <QSqlDatabase>
-#include <QSqlQuery>
 #include <QStandardPaths>
 #include <QSvgRenderer>
 #include <QToolButton>
@@ -32,23 +28,15 @@
 #include "widgets/page/MeasPageWgt.h"
 #include "widgets/widget/StripRangeWgt.h"
 
-// PO
-#include "database/po/BindingPo.h"
-#include "database/po/FittPointPo.h"
-#include "database/po/FittingPo.h"
-#include "database/po/ItemPo.h"
-#include "database/po/PeakPo.h"
-#include "database/po/RangePo.h"
-#include "database/po/RangeProfilePo.h"
-#include "database/po/RawDataPo.h"
-#include "database/po/SampTypePo.h"
-#include "database/po/SubItemPo.h"
 #include "database/store/DatabaseInitializer.hpp"
+#include "middle/service/ItemEditSession.h"
 
-// Comm
-#include "middle/service/DataSrv.h"
-
-// Algo
+namespace {
+bool isDocumentPage(int page) {
+  return page == EItem || page == EFitting || page == ETest ||
+         page == EGenerate;
+}
+} // namespace
 
 Logger *MainWindow::g_log = nullptr;
 
@@ -71,7 +59,7 @@ static void applyWindowsTitlebar(QWidget *w, bool dark) {
 
   // 2) Win11 能吃到的：真正的标题栏颜色 + 字色
   if (dark) {
-    // 你给的颜色 #1C2220 → BGR 顺序
+    // Windows 标题栏颜色使用 BGR 顺序。
     const DWORD caption = 0x0020221C;
     DwmSetWindowAttribute(hwnd, 35 /*DWMWA_CAPTION_COLOR*/, &caption,
                           sizeof(caption));
@@ -122,14 +110,14 @@ static WinTitlebarFilter *g_titlebarFilter = nullptr;
 
 #endif
 
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(QWidget *parent, const QString &dataDirectory)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
   ui->setupUi(this);
 
   this->createTs();
   this->createUi();
   this->createSet();
-  this->createDb();
+  this->createDb(dataDirectory);
   this->createPages();
   this->initStatusBar();
 }
@@ -169,9 +157,9 @@ void MainWindow::createSet() {
   LOG_I << "************************************************************/";
 }
 
-void MainWindow::createDb() {
+void MainWindow::createDb(const QString &dataDirectory) {
   QString error;
-  const QString path = app::prepareDataFile("database_v2.db");
+  const QString path = app::prepareDataFile("database_v2.db", dataDirectory);
   if (!DatabaseInitializer::createTables(path, &error)) {
     qCritical() << "Initialize V2 database failed:" << error;
     qFatal("Cannot initialize V2 database");
@@ -200,21 +188,32 @@ void MainWindow::createPages() {
   ui->stackedWidget->addWidget(cardPage);
   ui->stackedWidget->addWidget(debugPage);
 
-  connect(homePage, &HomePageWgt::hasSelectRow, this, [=](int row) {
+  auto refreshItemState = [this] {
+    auto &session = ItemEditSession::instance();
+    const bool enabled = session.hasItem();
+    for (const int pageId : {EItem, ETest, EFitting, EGenerate}) {
+      if (auto *page =
+              qobject_cast<IPageWidget *>(ui->stackedWidget->widget(pageId)))
+        page->setItemDirty(session.isDirty());
+    }
+    ui->tbtnItem->setEnabled(enabled);
+    ui->tbtnTest->setEnabled(enabled);
+    ui->tbtnFitting->setEnabled(enabled);
+    ui->tbtnGenerate->setEnabled(enabled);
     refreshStrip();
-    bool isOK = (row != -1);
-    ui->tbtnItem->setEnabled(isOK);
-    ui->tbtnTest->setEnabled(isOK);
-    ui->tbtnFitting->setEnabled(isOK);
-    ui->tbtnGenerate->setEnabled(isOK);
-  });
+  };
+  connect(&ItemEditSession::instance(), &ItemEditSession::itemChanged, this,
+          refreshItemState);
+  connect(&ItemEditSession::instance(), &ItemEditSession::dirtyChanged, this,
+          refreshItemState);
+  refreshItemState();
   connect(itemPage, &ItemPageWgt::peakRangesChanged, this,
           &MainWindow::refreshStrip);
   connect(debugPage, &DebugPageWgt::peakRangesChanged, this,
           &MainWindow::refreshStrip);
   connect(debugPage, &DebugPageWgt::reagentCreated, this,
-          [this, homePage](int row) {
-            homePage->selectRow(row);
+          [this, homePage](EntityId id) {
+            homePage->selectItem(id);
             switchPage(EItem);
             ui->statusBar->showMessage(tr("新试剂已创建，已带入调试参数"),
                                        5000);
@@ -231,7 +230,6 @@ void MainWindow::createPages() {
           });
   connect(measurePage, &IPageWidget::changeEnable, this,
           [&](bool on) { this->setEnabled(on); });
-  connect(measurePage, &IPageWidget::switchPage, this, &MainWindow::switchPage);
   connect(debugPage, &IPageWidget::changeEnable, this,
           [&](bool on) { this->setEnabled(on); });
   connect(cardPage, &IPageWidget::readyMessage, this,
@@ -386,26 +384,53 @@ void MainWindow::initStatusBar() {
 }
 
 void MainWindow::closeEvent(QCloseEvent *e) {
-  bool isSwitch = true;
-  if (auto exitPage =
-          dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-    if (auto debugPage = qobject_cast<DebugPageWgt *>(exitPage)) {
-      if (!debugPage->confirmCloseWithCachedData()) {
-        e->ignore();
-        return;
-      }
+  auto *page = qobject_cast<IPageWidget *>(ui->stackedWidget->currentWidget());
+  if (auto *debug = qobject_cast<DebugPageWgt *>(page)) {
+    if (!debug->confirmCloseWithCachedData()) {
+      e->ignore();
+      return;
     }
-    if (4 != ui->stackedWidget->currentIndex())
-      isSwitch = exitPage->onLeave(EPageModel::EHome);
-    else
-      isSwitch = true;
   }
+  if (page && !page->onLeave(EHome)) {
+    e->ignore();
+    return;
+  }
+  if (!confirmDocumentLeave()) {
+    if (page)
+      page->onLeaveCancelled();
+    e->ignore();
+    return;
+  }
+  e->accept();
+}
 
-  if (isSwitch) {
-    e->accept(); // 正常退出
-  } else {
-    e->ignore(); // 取消关闭
+bool MainWindow::saveDocument() {
+  auto &session = ItemEditSession::instance();
+  if (!session.hasItem())
+    return true;
+  QString error;
+  if (!session.commit(&error)) {
+    QMessageBox::warning(this, tr("保存失败"), error);
+    return false;
   }
+  ui->statusBar->showMessage(tr("保存成功"), 5000);
+  return true;
+}
+
+bool MainWindow::confirmDocumentLeave() {
+  auto &session = ItemEditSession::instance();
+  if (!session.isDirty())
+    return true;
+  const auto choice = QMessageBox::question(
+      this, tr("试剂尚未保存"), tr("是否保存当前试剂的修改？"),
+      QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
+      QMessageBox::Save);
+  if (choice == QMessageBox::Save)
+    return saveDocument();
+  if (choice != QMessageBox::Discard)
+    return false;
+  session.discard();
+  return true;
 }
 
 void MainWindow::logFunc(QtMsgType type, const QMessageLogContext &context,
@@ -482,44 +507,44 @@ void MainWindow::refreshStrip() {
         qobject_cast<DebugPageWgt *>(ui->stackedWidget->widget(EDebug));
     if (debug) {
       points = debug->pointCount();
-      for (const PeakPtr &peak : debug->peakRanges())
-        if (peak)
-          ranges.append({static_cast<int>(peak->m_startPos),
-                         static_cast<int>(peak->m_endPos)});
+      for (const auto &peak : debug->peakRanges())
+        ranges.append({peak.startPos, peak.endPos});
     }
   } else {
-    const ItemPtr item = DataSrv::instance().itemPtr();
-    if (item) {
-      points = static_cast<int>(item->m_collectingPoints);
-      for (const PeakPtr &peak : item->m_peakPtrVect)
-        if (peak)
-          ranges.append({static_cast<int>(peak->m_startPos),
-                         static_cast<int>(peak->m_endPos)});
+    const auto &session = ItemEditSession::instance();
+    if (session.hasItem()) {
+      const auto &document = session.current();
+      points = document.collectingPoints;
+      for (const auto &peak : document.peaks)
+        ranges.append({peak.startPos, peak.endPos});
     }
   }
   ui->stripRangeWgt->setData(points, ranges);
   ui->stripRangeWgt->setEditable(projectEdit || debugEdit);
 }
 
-void MainWindow::switchPage(int pageId, QVariant var) {
-  // 页面切换接口逻辑
+void MainWindow::switchPage(int pageId) {
+  if (pageId < EHome || pageId > EDebug)
+    return;
+  if (isDocumentPage(pageId) && !ItemEditSession::instance().hasItem())
+    return;
   auto next = static_cast<EPageModel>(pageId);
   auto last = static_cast<EPageModel>(ui->stackedWidget->currentIndex());
 
-  bool isSwitch = true;
-  if (auto exitPage =
-          dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-    isSwitch = exitPage->onLeave(next);
+  auto *exitPage =
+      qobject_cast<IPageWidget *>(ui->stackedWidget->currentWidget());
+  bool isSwitch = !exitPage || exitPage->onLeave(next);
+  if (isSwitch && isDocumentPage(last) && !isDocumentPage(next)) {
+    isSwitch = confirmDocumentLeave();
+    if (!isSwitch && exitPage)
+      exitPage->onLeaveCancelled();
   }
 
   if (isSwitch) {
     ui->stackedWidget->setCurrentIndex(pageId);
     if (auto enterPage =
             dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-      if (var.isNull())
-        enterPage->onEnter(last);
-      else
-        enterPage->onEnter(last, var);
+      enterPage->onEnter(last);
 
       m_navBtnGroup->button(next)->setChecked(true);
     }
@@ -533,13 +558,20 @@ void MainWindow::switchPage(int pageId, QVariant var) {
 }
 
 void MainWindow::on_actionSave_triggered() {
-  if (auto page =
-          dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
-    LOG_INFO << "save:" << ui->stackedWidget->currentIndex();
+  auto *page = qobject_cast<IPageWidget *>(ui->stackedWidget->currentWidget());
+  if (!page)
+    return;
+  const auto current =
+      static_cast<EPageModel>(ui->stackedWidget->currentIndex());
+  if (isDocumentPage(current)) {
+    if (page->onLeave(current)) {
+      saveDocument();
+      page->onLeaveCancelled();
+    }
+  } else {
     page->save();
-    refreshStrip();
-    ui->statusBar->showMessage(tr("保存成功"), 5000);
   }
+  refreshStrip();
 }
 
 void MainWindow::on_actionNet_triggered() {

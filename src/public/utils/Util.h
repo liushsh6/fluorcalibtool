@@ -11,7 +11,7 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QMutex>
-#include <QRegExp>  // 若你用的是 Qt6，可改成 QRegularExpression
+#include <QRegExp> // 若你用的是 Qt6，可改成 QRegularExpression
 #include <QTime>
 #include <QVariant>
 #include <QWaitCondition>
@@ -96,6 +96,6 @@ extern void DelayMsecTimeWithEvent(int msecTime);
 extern QString getScatterPathFromInfPath(const QString &infPath);
 
 extern QString objectName(QObject *object);
-}  // namespace util
+} // namespace util
 
-#endif  // UTIL_H
+#endif // UTIL_H

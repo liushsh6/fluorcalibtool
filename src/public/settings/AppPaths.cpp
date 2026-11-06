@@ -10,7 +10,8 @@ QString dataDirectory() {
   return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
 }
 
-QString prepareDataFile(const QString &fileName, const QString &targetDirectory) {
+QString prepareDataFile(const QString &fileName,
+                        const QString &targetDirectory) {
   const QString dataRoot =
       targetDirectory.isEmpty() ? dataDirectory() : targetDirectory;
   const QString targetPath = QDir(dataRoot).filePath(fileName);
@@ -20,4 +21,4 @@ QString prepareDataFile(const QString &fileName, const QString &targetDirectory)
   return targetPath;
 }
 
-}  // namespace app
+} // namespace app

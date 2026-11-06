@@ -115,8 +115,7 @@ bool TableViewClipboard::paste(QTableView *view) {
   }
   if (!anchor.isValid())
     anchor = model->index(0, 0);
-  if (!anchor.isValid() ||
-      !anchor.flags().testFlag(Qt::ItemIsEditable))
+  if (!anchor.isValid() || !anchor.flags().testFlag(Qt::ItemIsEditable))
     return false;
 
   bool changed = false;
@@ -133,8 +132,9 @@ bool TableViewClipboard::paste(QTableView *view) {
         break;
       const QModelIndex index = model->index(row, column);
       if (index.flags().testFlag(Qt::ItemIsEditable))
-        changed = model->setData(index, columns.at(columnOffset), Qt::EditRole) ||
-                  changed;
+        changed =
+            model->setData(index, columns.at(columnOffset), Qt::EditRole) ||
+            changed;
     }
   }
   return changed;

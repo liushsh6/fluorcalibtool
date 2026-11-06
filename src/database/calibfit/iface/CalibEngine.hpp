@@ -9,7 +9,8 @@
 namespace calibfit {
 
 // One calibration: the algorithm, its linear range and its coefficients.
-// Shared by PcModelAdapter and McuModelAdapter; uses no heap, exceptions or RTTI.
+// Shared by PcModelAdapter and McuModelAdapter; uses no heap, exceptions or
+// RTTI.
 //
 // New coefficients are built in the unused slot and only replace the current
 // ones on success, so a failed fit or load leaves the calibration unchanged.
@@ -28,14 +29,17 @@ public:
   bool fit(FittingAlgo algo, const double *x, const double *y, std::size_t n,
            const FitOptions &options);
   bool load(FittingAlgo algo, const std::uint8_t *bytes, std::size_t size);
-  bool save(std::uint8_t *buffer, std::size_t capacity, std::size_t *written) const;
+  bool load(FittingAlgo algo, const Coefficients &coefficients);
+  bool save(std::uint8_t *buffer, std::size_t capacity,
+            std::size_t *written) const;
 
   // NaN until a calibration has been fitted or loaded.
   double forward(double x) const;
   double inverse(double y) const;
 
   // Correlation of the samples with the curve, skipping undefined points.
-  bool deviationR(const double *x, const double *y, std::size_t n, double &r) const;
+  bool deviationR(const double *x, const double *y, std::size_t n,
+                  double &r) const;
 
   const Coefficients &coefficients() const { return m_slots[m_active]; }
 
@@ -51,4 +55,4 @@ private:
   int m_active = 0;
 };
 
-}  // namespace calibfit
+} // namespace calibfit

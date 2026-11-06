@@ -16,11 +16,11 @@
 #include "MacrosLog.h"
 
 class Logger {
- public:
+public:
   Logger();
   virtual ~Logger();
 
-  void operator()(QtMsgType msgType, const char* msg);
+  void operator()(QtMsgType msgType, const char *msg);
 
   uint maxLineSize() const;
   void setMaxLineSize(uint maxLineSize);
@@ -34,27 +34,27 @@ class Logger {
   uint reopenLineSize() const;
   void setReopenLineSize(uint reopenLineSize);
 
- private:
+private:
   void resetFileName();
-  FILE* openLogFile(const QString& path);
+  FILE *openLogFile(const QString &path);
   void adjustLog();
-  void cleanLogFile();  // 保留声明（与原版一致，若不需要可留空实现）
+  void cleanLogFile(); // 保留声明（与原版一致，若不需要可留空实现）
 
   // 兼容原签名：direntType 无意义（Qt 不提供），仅为不破坏接口
-  bool scanDir(const char* dirPath, std::vector<std::string>& fileNameVec,
+  bool scanDir(const char *dirPath, std::vector<std::string> &fileNameVec,
                unsigned char direntType = 0);
 
-  bool findLog(const std::vector<std::string>& vec,
-               std::vector<std::string>& logVec);
+  bool findLog(const std::vector<std::string> &vec,
+               std::vector<std::string> &logVec);
 
-  void showFileName(const std::vector<std::string>& vec);  // 可选：仅调试用
+  void showFileName(const std::vector<std::string> &vec); // 可选：仅调试用
 
-  bool resize(std::vector<std::string>& vec, int keepSize, bool isSaveHead);
+  bool resize(std::vector<std::string> &vec, int keepSize, bool isSaveHead);
 
-  void rm(const std::string& dirPath, const std::vector<std::string>& vec);
+  void rm(const std::string &dirPath, const std::vector<std::string> &vec);
 
- private:
-  FILE* mLogFile;
+private:
+  FILE *mLogFile;
   // @brief file name
   QString mFileName;
 
@@ -84,4 +84,4 @@ class Logger {
   const static std::string NOW_FILE_NAME;
 };
 
-#endif  // LOGGER_H
+#endif // LOGGER_H

@@ -1,20 +1,14 @@
 #include "SampTypePo.h"
-
 #include <QxOrm_Impl.h>
 
-#include "../base/precompiled.h"
-
-QX_REGISTER_CPP_PO(SampTypePo)
-QX_PERSISTABLE_CPP(SampTypePo)
+QX_REGISTER_CPP(SampTypePo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_CPP(SampTypePo)
 
 namespace qx {
-
-template <>
-void register_class(QxClass<SampTypePo> &t) {
+template <> void register_class(QxClass<SampTypePo> &t) {
   t.setName("t_samp_type");
-
-  t.data(&SampTypePo::m_sampType, "samp_type");
-
-  t.relationManyToOne(&SampTypePo::m_itemPtr, "item_id");
+  t.id(&SampTypePo::id, "id");
+  t.data(&SampTypePo::itemId, "item_id");
+  t.data(&SampTypePo::sampleType, "samp_type");
 }
-}  // namespace qx
+} // namespace qx

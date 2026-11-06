@@ -8,4 +8,4 @@ QString dataDirectory();
 QString prepareDataFile(const QString &fileName,
                         const QString &targetDirectory = {});
 
-}  // namespace app
+} // namespace app

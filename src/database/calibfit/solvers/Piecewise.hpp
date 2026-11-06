@@ -19,13 +19,13 @@ struct Data {
   std::array<double, MaxPoint> x{}, y{};
   double left = 0.0, span = 1.0;
   std::size_t n = 0, segments = 0;
-  std::array<double, MaxSegment + 1> knots{};  // normalized [0,1]
+  std::array<double, MaxSegment + 1> knots{}; // normalized [0,1]
 };
 
 // Rejects duplicate concentrations and unsorted breakpoints, then normalizes
 // the samples to [0,1]. Every sample stays in the regression.
-bool prepare(const double *x, const double *y, std::size_t n, const double *cuts,
-             std::size_t count, Data &d);
+bool prepare(const double *x, const double *y, std::size_t n,
+             const double *cuts, std::size_t count, Data &d);
 
 // Pivoted modified Gram-Schmidt QR, avoiding normal-equation conditioning.
 // The design matrix is overwritten so no second 16x16 buffer is needed.
@@ -44,7 +44,8 @@ double segment_polynomial(const Coefficients &c, double x);
 // Binomial coefficient for the supported polynomial degrees (<= 5).
 inline double binomial(std::size_t n, std::size_t k) {
   double v = 1;
-  for (std::size_t i = 1; i <= k; ++i) v = v * double(n - i + 1) / double(i);
+  for (std::size_t i = 1; i <= k; ++i)
+    v = v * double(n - i + 1) / double(i);
   return v;
 }
 
@@ -55,5 +56,5 @@ bool monotone_power_polynomial(const PowerCoefficients &coeff, unsigned degree,
 bool monotone_polynomial(double b, double c, double d, double width,
                          double &direction);
 
-}  // namespace solvers
-}  // namespace calibfit
+} // namespace solvers
+} // namespace calibfit

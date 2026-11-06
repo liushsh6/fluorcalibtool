@@ -7,7 +7,7 @@
 
 class DoubleSpinBoxDelegate : public QStyledItemDelegate {
   Q_OBJECT
- public:
+public:
   explicit DoubleSpinBoxDelegate(QObject *parent = nullptr);
   DoubleSpinBoxDelegate(int dec, QObject *parent = nullptr);
 
@@ -25,10 +25,10 @@ class DoubleSpinBoxDelegate : public QStyledItemDelegate {
   QString displayText(const QVariant &value,
                       const QLocale &locale) const override;
 
- private:
+private:
   int m_decimals;
   double m_min = 0;
   double m_max = 2550;
 };
 
-#endif  // DOUBLESPINBOXDELEGATE_H
+#endif // DOUBLESPINBOXDELEGATE_H

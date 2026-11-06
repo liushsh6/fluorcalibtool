@@ -25,7 +25,6 @@ void LoginDlg::on_pushButton_clicked() {
     emit loginlogout(true);
     accept();
   } else {
-    QMessageBox::warning(this, tr("登陆错误"),
-                         tr("用户名不存在或密码错误"));
+    QMessageBox::warning(this, tr("登陆错误"), tr("用户名不存在或密码错误"));
   }
 }

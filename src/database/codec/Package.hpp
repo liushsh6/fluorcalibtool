@@ -10,14 +10,6 @@
 #include <vector>
 #endif
 
-#ifdef QT_CORE_LIB
-#include "QxOrmAdapter.hpp"
-#include <QByteArray>
-#include <QVector>
-#include <string>
-#include <vector>
-#endif
-
 namespace item_io {
 
 class McuPackage {
@@ -27,10 +19,7 @@ public:
         m_raw_ext(nullptr), m_raw_ext_cap(0), m_cmp_ext(nullptr),
         m_cmp_ext_cap(0) {}
 
-  // ============ 新增：设置/查询/恢复外部静态空间 ============
-
-  // 一次性设置 RAW/CMP 两个工作区（放在 RAM_D1 等任意位置）
-  // raw/cmp 可以传 nullptr 表示对应方向继续用默认的内部 static 缓冲。
+  // 调用者提供 RAW/CMP 工作区；不设置时编解码返回缓冲不足。
   void setScratch(uint8_t *raw, size_t raw_cap, uint8_t *cmp, size_t cmp_cap) {
     m_raw_ext = raw;
     m_raw_ext_cap = raw_cap;
@@ -50,7 +39,7 @@ public:
     m_cmp_ext_cap = cmp_cap;
   }
 
-  // 恢复为默认（使用函数内 static 缓冲 + ITEM_IO_SCRATCH_* 宏）
+  // 清除调用者工作区。
   void clearScratch() {
     m_raw_ext = nullptr;
     m_raw_ext_cap = 0;
@@ -68,9 +57,7 @@ public:
     return ScratchView{m_raw_ext, m_raw_ext_cap, m_cmp_ext, m_cmp_ext_cap};
   }
 
-  // ===================== 编解码接口（保持不变） =====================
-
-  // QR (base45) with 3-byte header, fixed buffers only (no heap)
+  // QR 使用 Base45 和有界帧；压缩后端的资源消耗独立审计。
   bool protoToQr(const ProtoMessage &proto, Buffer &out) {
     Buffer raw = makeRawBuffer_();
     Buffer cmp = makeCmpBuffer_();
@@ -98,10 +85,8 @@ public:
   pkg::PkgCodec::Err lastError() const { return m_codec.lastError(); }
 
 private:
-  // 选择外部或内部默认 RAW 缓冲
   Buffer makeRawBuffer_() { return Buffer{m_raw_ext, 0u, m_raw_ext_cap}; }
 
-  // 选择外部或内部默认 CMP 缓冲
   Buffer makeCmpBuffer_() { return Buffer{m_cmp_ext, 0u, m_cmp_ext_cap}; }
 
 private:
@@ -157,78 +142,6 @@ public:
       return false;
     outProto = std::move(proto);
     return true;
-  }
-
-private:
-  PcBackend m_default;
-  IBackend &m_backend;
-  pkg::PkgCodec m_codec;
-};
-
-#endif
-
-#ifdef QT_CORE_LIB
-
-class QtPackage {
-public:
-  explicit QtPackage(IBackend *custom = nullptr)
-      : m_backend(custom ? *custom : m_default), m_codec(m_backend) {}
-
-  // Item/Fits <-> Proto
-  bool toProto(const ItemPtr &item, const QVector<FittingPtr> &fits,
-               ProtoMessage &proto) {
-    QxOrmAdapter a;
-    return a.itemWithFittingsToProto(item, fits, proto);
-  }
-  bool fromProto(const ProtoMessage &proto, ItemPtr &item,
-                 QVector<FittingPtr> &fits) {
-    QxOrmAdapter a;
-    return a.fromProto(proto, item, fits);
-  }
-
-  // QR bytes (base45)
-  bool toQrBytes(const ItemPtr &item, const QVector<FittingPtr> &fits,
-                 QByteArray &out) {
-    ProtoMessage proto;
-    if (!toProto(item, fits, proto))
-      return false;
-    const std::string payload = m_codec.protoToQr(proto);
-    if (m_codec.lastError() != pkg::PkgCodec::Err::Ok)
-      return false;
-    out = QByteArray(payload.data(), static_cast<int>(payload.size()));
-    return true;
-  }
-  bool fromQrBytes(const QByteArray &inBase45, ItemPtr &item,
-                   QVector<FittingPtr> &fits) {
-    ProtoMessage proto;
-    const std::string payload(inBase45.constData(),
-                              static_cast<size_t>(inBase45.size()));
-    if (!m_codec.qrToProto(payload, proto))
-      return false;
-    return fromProto(proto, item, fits);
-  }
-
-  // Card bytes (binary frame)
-  bool toCardBytes(const ItemPtr &item, const QVector<FittingPtr> &fits,
-                   QByteArray &out) {
-    ProtoMessage proto;
-    if (!toProto(item, fits, proto))
-      return false;
-    const std::vector<uint8_t> frame = m_codec.protoToCard(proto);
-    if (m_codec.lastError() != pkg::PkgCodec::Err::Ok)
-      return false;
-    out = QByteArray(reinterpret_cast<const char *>(frame.data()),
-                     static_cast<int>(frame.size()));
-    return true;
-  }
-  bool fromCardBytes(const QByteArray &in, ItemPtr &item,
-                     QVector<FittingPtr> &fits) {
-    ProtoMessage proto;
-    ConstBuffer buffer{reinterpret_cast<const uint8_t *>(in.constData()),
-                       static_cast<size_t>(in.size())};
-    if (!m_codec.cardToProto(buffer, proto))
-      return false;
-    return fromProto(proto, item, fits);
   }
 
 private:

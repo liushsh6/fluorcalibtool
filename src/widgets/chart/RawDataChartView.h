@@ -27,7 +27,7 @@ public:
   explicit RawDataChartView(QWidget *parent = nullptr);
 
   // 设置峰区间（C、T1～T4），底色、边界与试剂条区间同色。
-  void setPeakVect(PeakPtrVect peakVect);
+  void setPeakVect(const QVector<PeakPo> &peakVect);
 
   // 设置采样点数，并同步 X 轴显示范围
   void setPointCount(int pointCount);
@@ -65,7 +65,7 @@ private:
   QtCharts::QValueAxis *m_axisY = nullptr;
 
   QVector<QLineSeries *> m_rangeSeries; // 峰区间同色虚线
-  QMap<PeakType, PeakPtr> m_peakMap;
+  QMap<PeakType, PeakPo> m_peakMap;
   struct RangeOverlay {
     PeakType type;
     QGraphicsRectItem *background = nullptr;

@@ -9,8 +9,9 @@
 
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "database/calibfit/result/ResultEngine.hpp"
-#include "database/po/RawDataPo.h"
+#include "database/po/ItemPo.h"
 #include "widgets/widget/IPageWidget.h"
+#include <QHash>
 
 QT_BEGIN_NAMESPACE
 
@@ -27,6 +28,7 @@ public:
 
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel next) override;
+  void onLeaveCancelled() override;
 
   void save() override;
   void giveUp() override;
@@ -49,13 +51,12 @@ private slots:
 
   void on_btnExport_clicked();
 
-  void on_commandLinkButton_clicked();
-
 private:
   void initUi();
   void initModel();
 
-  void appendRawData(QByteArray rawData, int row);
+  void appendRawData(QByteArray rawData, EntityId recordId);
+  QByteArray waveform(const RawDataPo &record, QString *error = nullptr) const;
   struct ComputedSignalRow {
     SignalAnalysis analysis;
     QVector<FormulaCalculation> formulas;
@@ -64,7 +65,7 @@ private:
     QVector<double> resultCells;
   };
   ComputedSignalRow computeRawData(const QByteArray &rawData,
-                                    int sampleIndex = -1);
+                                   int sampleIndex = -1);
 
 private:
   Ui::MeasPageWgt *ui;
@@ -77,9 +78,6 @@ private:
   // 数据处理
   int m_runTimes = 0;
   SignalAnalyzer m_signalAnalyzer;
-
-  // 删除缓存
-  QVector<RawDataPtr> m_delRawDataVect;
 };
 
 #endif // MEASPAGEWGT_H

@@ -7,6 +7,8 @@ namespace codec {
 
 bool encode(const Coefficients &coefficients, std::uint8_t *buffer,
             std::size_t capacity, std::size_t *written) {
+  if (!coefficients_valid(coefficients))
+    return false;
   fluor::Coefficients message;
   for (int i = 0; i < coefficients.scalar_count; ++i)
     message.add_scalars(coefficients.scalars[i]);
@@ -22,14 +24,16 @@ bool encode(const Coefficients &coefficients, std::uint8_t *buffer,
   const std::size_t size = message.ByteSizeLong();
   if (size > capacity || !message.SerializeToArray(buffer, int(size)))
     return false;
-  if (written) *written = size;
+  if (written)
+    *written = size;
   return true;
 }
 
 bool decode(const std::uint8_t *data, std::size_t size,
             Coefficients &coefficients) {
   fluor::Coefficients message;
-  if (!message.ParseFromArray(data, int(size))) return false;
+  if (!message.ParseFromArray(data, int(size)))
+    return false;
   if (std::size_t(message.scalars_size()) > Limits::max_scalars ||
       std::size_t(message.segments_size()) > Limits::max_spline_segments ||
       message.degree() > Limits::max_segment_coefficients)
@@ -52,9 +56,11 @@ bool decode(const std::uint8_t *data, std::size_t size,
     for (int j = 0; j < source.coeffs_size(); ++j)
       decoded.segments[i].coeffs[j] = source.coeffs(j);
   }
+  if (!coefficients_valid(decoded))
+    return false;
   coefficients = decoded;
   return true;
 }
 
-}  // namespace codec
-}  // namespace calibfit
+} // namespace codec
+} // namespace calibfit

@@ -6,7 +6,7 @@
 
 class LineEditDelegate : public QStyledItemDelegate {
   Q_OBJECT
- public:
+public:
   explicit LineEditDelegate(QString reg = "^[A-Za-z0-9_-]+$",
                             QObject *parent = nullptr);
   LineEditDelegate(int len, QString reg = "^[A-Za-z0-9_-]+$",
@@ -19,9 +19,9 @@ class LineEditDelegate : public QStyledItemDelegate {
   void setModelData(QWidget *editor, QAbstractItemModel *model,
                     const QModelIndex &index) const override;
 
- private:
+private:
   int m_len;
   QRegularExpressionValidator *m_validator;
 };
 
-#endif  // LINEEDITDELEGATE_H
+#endif // LINEEDITDELEGATE_H

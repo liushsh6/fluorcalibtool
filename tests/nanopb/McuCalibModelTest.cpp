@@ -1,5 +1,6 @@
 // The firmware adapter over the real nanopb backend, built as strict C++11
 // without exceptions or RTTI. Run by tools/verify-calibfit.sh.
+#include "../portable/CoefficientCodecChecks.hpp"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -13,7 +14,8 @@ using namespace calibfit;
 int failures = 0;
 
 void check(bool condition, const char *what, int algo = 0) {
-  if (condition) return;
+  if (condition)
+    return;
   std::printf("FAILED: %s (algo %d)\n", what, algo);
   ++failures;
 }
@@ -24,7 +26,8 @@ const double kKnots[] = {8.0, 32.0};
 void samples(int id, double *y) {
   for (int i = 0; i < 8; ++i) {
     const double x = kX[i];
-    y[i] = id >= 11 ? 4.0 + x + 0.5 * (x > 8 ? x - 8 : 0) + 0.2 * (x > 32 ? x - 32 : 0)
+    y[i] = id >= 11 ? 4.0 + x + 0.5 * (x > 8 ? x - 8 : 0) +
+                          0.2 * (x > 32 ? x - 32 : 0)
                     : 1.0 + 100.0 * x / (20.0 + x);
   }
 }
@@ -55,22 +58,26 @@ void everyModelRoundTrips() {
     McuModelAdapter stored;
     check(stored.create(algo, bytes, size), "create", id);
     stored.setDomain(1.0, 128.0);
-    check(stored.forward(10.0) == fitted.forward(10.0), "forward after create", id);
-    check(stored.inverse(y[3]) == fitted.inverse(y[3]), "inverse after create", id);
+    check(stored.forward(10.0) == fitted.forward(10.0), "forward after create",
+          id);
+    check(stored.inverse(y[3]) == fitted.inverse(y[3]), "inverse after create",
+          id);
 
     static fluor_Fitting message;
     check(fitted.toProto(message), "toProto", id);
     check(message.method == id, "message method", id);
     McuModelAdapter decoded;
     check(decoded.createFromProto(message), "createFromProto", id);
-    check(decoded.inverse(y[3]) == fitted.inverse(y[3]), "inverse after message", id);
+    check(decoded.inverse(y[3]) == fitted.inverse(y[3]),
+          "inverse after message", id);
   }
 }
 
 void repeatedFitsDoNotGrow() {
   const double degree5Knot = 16.0;
   double y[8];
-  for (int i = 0; i < 8; ++i) y[i] = 2.0 + 3.0 * kX[i];
+  for (int i = 0; i < 8; ++i)
+    y[i] = 2.0 + 3.0 * kX[i];
   FitOptions options;
   options.degree = 5;
   options.knots = &degree5Knot;
@@ -80,13 +87,15 @@ void repeatedFitsDoNotGrow() {
   std::uint8_t first[Limits::max_proto_bytes], second[Limits::max_proto_bytes];
   std::size_t firstSize = 0, secondSize = 0;
   if (!model.fit(FittingAlgo::Poly, kX, y, 8, options)) {
-    // A linear response may fail the degree-5 monotonicity proof; degree 2 cannot.
+    // A linear response may fail the degree-5 monotonicity proof; degree 2
+    // cannot.
     options.degree = 2;
     check(model.fit(FittingAlgo::Poly, kX, y, 8, options), "poly fit");
   }
   check(model.serialize(first, sizeof(first), &firstSize), "first serialize");
   check(model.fit(FittingAlgo::Poly, kX, y, 8, options), "poly refit");
-  check(model.serialize(second, sizeof(second), &secondSize), "second serialize");
+  check(model.serialize(second, sizeof(second), &secondSize),
+        "second serialize");
   check(firstSize == secondSize && !std::memcmp(first, second, firstSize),
         "refit encodes the same bytes");
 }
@@ -101,10 +110,13 @@ void failuresKeepTheCalibration() {
 
   const std::uint8_t garbage[] = {0xff, 0xff, 0xff};
   // The previous format: two fixed32 fields.
-  const std::uint8_t oldFormat[] = {0x0d, 0, 0, 0x80, 0x3f, 0x15, 0, 0, 0x80, 0x3f};
+  const std::uint8_t oldFormat[] = {0x0d, 0, 0, 0x80, 0x3f,
+                                    0x15, 0, 0, 0x80, 0x3f};
   check(!model.create(FittingAlgo::Linear, nullptr, 0), "empty load");
-  check(!model.create(FittingAlgo::Linear, garbage, sizeof(garbage)), "garbage");
-  check(!model.create(FittingAlgo::Linear, oldFormat, sizeof(oldFormat)), "old format");
+  check(!model.create(FittingAlgo::Linear, garbage, sizeof(garbage)),
+        "garbage");
+  check(!model.create(FittingAlgo::Linear, oldFormat, sizeof(oldFormat)),
+        "old format");
   check(!model.fit(FittingAlgo::MMF, kX, y, 3), "too few points");
   check(model.forward(10.0) == before, "calibration survives");
   check(model.algo() == FittingAlgo::Linear, "algorithm survives");
@@ -117,14 +129,17 @@ void failuresKeepTheCalibration() {
   check(std::isnan(model.calculate_deviation_r()), "loading discards samples");
 }
 
-}  // namespace
+} // namespace
 
 int main() {
+  check(coefficientCodecChecks(), "coefficient codec metadata");
   everyModelRoundTrips();
   repeatedFitsDoNotGrow();
   failuresKeepTheCalibration();
   std::printf("sizeof(McuModelAdapter)=%u sizeof(fluor_Fitting)=%u\n",
-              unsigned(sizeof(McuModelAdapter)), unsigned(sizeof(fluor_Fitting)));
-  if (!failures) std::printf("PASS\n");
+              unsigned(sizeof(McuModelAdapter)),
+              unsigned(sizeof(fluor_Fitting)));
+  if (!failures)
+    std::printf("PASS\n");
   return failures ? 1 : 0;
 }

@@ -16,5 +16,5 @@ bool encode(const Coefficients &coefficients, std::uint8_t *buffer,
 bool decode(const std::uint8_t *data, std::size_t size,
             Coefficients &coefficients);
 
-}  // namespace codec
-}  // namespace calibfit
+} // namespace codec
+} // namespace calibfit

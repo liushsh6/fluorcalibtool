@@ -158,8 +158,10 @@ void CalibModelRangeTest::boundsFiniteConcentrations_data() {
     const char *name;
     double concentration;
     double expected;
-  } cases[] = {{"below", 5.0, 10.0}, {"lower", 10.0, 10.0},
-               {"inside", 50.0, 50.0}, {"upper", 100.0, 100.0},
+  } cases[] = {{"below", 5.0, 10.0},
+               {"lower", 10.0, 10.0},
+               {"inside", 50.0, 50.0},
+               {"upper", 100.0, 100.0},
                {"above", 120.0, 100.0}};
   for (int algo = 1; algo <= 13; ++algo) {
     for (const auto &entry : cases) {
@@ -185,7 +187,8 @@ void CalibModelRangeTest::boundsFiniteConcentrations() {
   // Existing iterative solvers retain their numerical precision.
   QVERIFY2(std::abs(actual - expected) < 1e-3,
            qPrintable(QString("Expected %1, got %2")
-                          .arg(expected).arg(actual, 0, 'g', 16)));
+                          .arg(expected)
+                          .arg(actual, 0, 'g', 16)));
 }
 
 void CalibModelRangeTest::preservesNonFiniteResults_data() {
@@ -241,14 +244,13 @@ void CalibModelRangeTest::leavesForwardCalculationUnchanged() {
   QCOMPARE(model.forward(120.0), 243.0);
 }
 
-
 void CalibModelRangeTest::enumAndModelFactoryOrder() {
   QCOMPARE(int(calibfit::FittingAlgo::SplineCubic), 11);
   QCOMPARE(int(calibfit::FittingAlgo::MultiLine), 12);
   QCOMPARE(int(calibfit::FittingAlgo::Poly), 13);
-  for (const auto algo : {calibfit::FittingAlgo::SplineCubic,
-                          calibfit::FittingAlgo::MultiLine,
-                          calibfit::FittingAlgo::Poly}) {
+  for (const auto algo :
+       {calibfit::FittingAlgo::SplineCubic, calibfit::FittingAlgo::MultiLine,
+        calibfit::FittingAlgo::Poly}) {
     QVERIFY(calibfit::model_for(algo) != nullptr);
   }
 }
@@ -353,14 +355,14 @@ void CalibModelRangeTest::mmfAcceptsABlankCalibrator() {
 void CalibModelRangeTest::mmfInverseFollowsTheResponseDirection() {
   auto fitting = fittingFor(int(calibfit::FittingAlgo::MMF));
   auto *c = fitting.mutable_coefficients();
-  c->set_scalars(0, 101.0f);  // Falls from a=101 towards c=1.
+  c->set_scalars(0, 101.0f); // Falls from a=101 towards c=1.
   c->set_scalars(2, 1.0f);
   calibfit::PcModelAdapter falling;
   QVERIFY(falling.createFromProto(fitting));
   QCOMPARE(falling.inverse(1000.0), 10.0);
   QCOMPARE(falling.inverse(-5.0), 100.0);
 
-  c->set_scalars(2, 101.0f);  // No response change, so no unique inverse.
+  c->set_scalars(2, 101.0f); // No response change, so no unique inverse.
   calibfit::PcModelAdapter flat;
   QVERIFY(flat.createFromProto(fitting));
   QVERIFY(std::isnan(flat.inverse(50.0)));
@@ -481,8 +483,8 @@ void CalibModelRangeTest::rowOrderDoesNotChangeLogisticFits() {
     y.push_back(4.0 + 146.0 / (1.0 + std::pow(value / 20.0, 1.5)));
   std::vector<double> reversedX(x.rbegin(), x.rend());
   std::vector<double> reversedY(y.rbegin(), y.rend());
-  for (const auto algo : {calibfit::FittingAlgo::Logist4P,
-                          calibfit::FittingAlgo::Logist5P}) {
+  for (const auto algo :
+       {calibfit::FittingAlgo::Logist4P, calibfit::FittingAlgo::Logist5P}) {
     calibfit::PcModelAdapter sorted, reversed;
     QVERIFY(sorted.fit(algo, x, y));
     QVERIFY(reversed.fit(algo, reversedX, reversedY));
@@ -492,8 +494,8 @@ void CalibModelRangeTest::rowOrderDoesNotChangeLogisticFits() {
 
 void CalibModelRangeTest::logistic4PReportsCoefficientsByFormula() {
   calibfit::PcModelAdapter model;
-  QVERIFY(model.createFromProto(
-      fittingFor(int(calibfit::FittingAlgo::Logist4P))));
+  QVERIFY(
+      model.createFromProto(fittingFor(int(calibfit::FittingAlgo::Logist4P))));
   QCOMPARE(QString::fromStdString(model.toString()),
            QString("Logistic4P [10 ~ 100]\na=101\nb=1\nc=50\nd=1"));
 }
@@ -526,12 +528,12 @@ void CalibModelRangeTest::segmentedRegressionRejectsInvalid() {
   const std::vector<double> x{0, 10, 25, 50, 100, 200};
   calibfit::PcModelAdapter model;
   model.setDomain(0.0, 200.0);
-  QVERIFY(!model.fit(calibfit::FittingAlgo::MultiLine, x,
-                     {0, 1, 2, 3, 4, 5}, {0.0}));
-  QVERIFY(!model.fit(calibfit::FittingAlgo::MultiLine, x,
-                     {0, 1, 2, 3, 4, 5}, {50.0, 25.0}));
-  QVERIFY(!model.fit(calibfit::FittingAlgo::MultiLine, x,
-                     {0, 1, 2, 3, 4, 5}, {30.0}));
+  QVERIFY(!model.fit(calibfit::FittingAlgo::MultiLine, x, {0, 1, 2, 3, 4, 5},
+                     {0.0}));
+  QVERIFY(!model.fit(calibfit::FittingAlgo::MultiLine, x, {0, 1, 2, 3, 4, 5},
+                     {50.0, 25.0}));
+  QVERIFY(!model.fit(calibfit::FittingAlgo::MultiLine, x, {0, 1, 2, 3, 4, 5},
+                     {30.0}));
   QVERIFY(!model.fit(calibfit::FittingAlgo::MultiLine, x,
                      {10, 20, 30, 20, 10, 0}, {50.0}));
   std::vector<double> manyX, manyY;
@@ -543,142 +545,143 @@ void CalibModelRangeTest::segmentedRegressionRejectsInvalid() {
   QVERIFY(std::abs(model.inverse(model.forward(110.0)) - 110.0) < 1e-3);
 }
 
-
 void CalibModelRangeTest::segmentedPolynomialRoundTrip() {
-  const std::vector<double> x{0,10,25,50,100,200};
+  const std::vector<double> x{0, 10, 25, 50, 100, 200};
   std::vector<double> y;
-  for(double xx:x)y.push_back(8.0+1.5*xx+0.01*xx*xx);
+  for (double xx : x)
+    y.push_back(8.0 + 1.5 * xx + 0.01 * xx * xx);
   calibfit::PcModelAdapter fit;
-  fit.setDomain(0.0,200.0);
-  QVERIFY(fit.fit(calibfit::FittingAlgo::Poly,x,y,{50.0}));
-  for(double xx:{0.0,10.0,25.0,50.0,75.0,200.0}) {
-    const double actual=fit.forward(xx);
-    const double expected=8.0+1.5*xx+0.01*xx*xx;
-    QVERIFY(std::abs(actual-expected)<0.02);
-    QVERIFY(std::abs(fit.inverse(actual)-xx)<0.01);
+  fit.setDomain(0.0, 200.0);
+  QVERIFY(fit.fit(calibfit::FittingAlgo::Poly, x, y, {50.0}));
+  for (double xx : {0.0, 10.0, 25.0, 50.0, 75.0, 200.0}) {
+    const double actual = fit.forward(xx);
+    const double expected = 8.0 + 1.5 * xx + 0.01 * xx * xx;
+    QVERIFY(std::abs(actual - expected) < 0.02);
+    QVERIFY(std::abs(fit.inverse(actual) - xx) < 0.01);
   }
   std::vector<uint8_t> bytes;
   QVERIFY(fit.serialize(bytes));
   fluor::Coefficients params;
-  QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-  QCOMPARE(params.segments_size(),2);
-  QCOMPARE(params.segments(1).x0(),50.0f);
+  QVERIFY(params.ParseFromArray(bytes.data(), int(bytes.size())));
+  QCOMPARE(params.segments_size(), 2);
+  QCOMPARE(params.segments(1).x0(), 50.0f);
   calibfit::PcModelAdapter decoded;
-  QVERIFY(decoded.create(calibfit::FittingAlgo::Poly,bytes));
-  decoded.setDomain(0.0,200.0);
-  QVERIFY(std::abs(decoded.forward(75.0)-fit.forward(75.0))<1e-4);
+  QVERIFY(decoded.create(calibfit::FittingAlgo::Poly, bytes));
+  decoded.setDomain(0.0, 200.0);
+  QVERIFY(std::abs(decoded.forward(75.0) - fit.forward(75.0)) < 1e-4);
 }
 
 void CalibModelRangeTest::configurablePolynomialDegrees() {
-  const std::vector<double> x{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15};
-  for (unsigned degree=2;degree<=5;++degree) {
-    for (int segments=1;segments<=2;++segments) {
+  const std::vector<double> x{0, 1, 2,  3,  4,  5,  6,  7,
+                              8, 9, 10, 11, 12, 13, 14, 15};
+  for (unsigned degree = 2; degree <= 5; ++degree) {
+    for (int segments = 1; segments <= 2; ++segments) {
       std::vector<double> y;
-      for (double value:x) {
-        const double h=std::max(0.0,value-7.0);
-        y.push_back(3+2*value+0.02*value*value+
-                    (segments==2 ? 0.0001*std::pow(h,int(degree)) : 0.0));
+      for (double value : x) {
+        const double h = std::max(0.0, value - 7.0);
+        y.push_back(3 + 2 * value + 0.02 * value * value +
+                    (segments == 2 ? 0.0001 * std::pow(h, int(degree)) : 0.0));
       }
       calibfit::PcModelAdapter fit;
-      fit.setDomain(0,15);
-      const std::vector<double> knots=segments==1
-                                        ? std::vector<double>{}
-                                        : std::vector<double>{7.0};
-      QVERIFY2(fit.fit(calibfit::FittingAlgo::Poly,x,y,knots,degree),
+      fit.setDomain(0, 15);
+      const std::vector<double> knots =
+          segments == 1 ? std::vector<double>{} : std::vector<double>{7.0};
+      QVERIFY2(fit.fit(calibfit::FittingAlgo::Poly, x, y, knots, degree),
                "polynomial order must fit monotonically with/without knots");
       std::vector<uint8_t> bytes;
       QVERIFY(fit.serialize(bytes));
       fluor::Coefficients params;
-      QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-      QCOMPARE(params.degree(),degree);
-      QCOMPARE(params.segments_size(),segments);
-      for (int i=0;i<segments;++i)
-        QCOMPARE(params.segments(i).coeffs_size(),int(degree+1));
+      QVERIFY(params.ParseFromArray(bytes.data(), int(bytes.size())));
+      QCOMPARE(params.degree(), degree);
+      QCOMPARE(params.segments_size(), segments);
+      for (int i = 0; i < segments; ++i)
+        QCOMPARE(params.segments(i).coeffs_size(), int(degree + 1));
       calibfit::PcModelAdapter copy;
-      QVERIFY(copy.create(calibfit::FittingAlgo::Poly,bytes));
-      copy.setDomain(0,15);
-      for (const double sample : {1.0,6.0,9.0,14.0}) {
-        QVERIFY(std::abs(copy.forward(sample)-fit.forward(sample))<0.02);
-        QVERIFY(std::abs(copy.inverse(copy.forward(sample))-sample)<0.02);
+      QVERIFY(copy.create(calibfit::FittingAlgo::Poly, bytes));
+      copy.setDomain(0, 15);
+      for (const double sample : {1.0, 6.0, 9.0, 14.0}) {
+        QVERIFY(std::abs(copy.forward(sample) - fit.forward(sample)) < 0.02);
+        QVERIFY(std::abs(copy.inverse(copy.forward(sample)) - sample) < 0.02);
       }
     }
   }
   calibfit::PcModelAdapter bad;
-  QVERIFY(!bad.fit(calibfit::FittingAlgo::Poly,x,x,{},1));
-  QVERIFY(!bad.fit(calibfit::FittingAlgo::Poly,x,x,{},6));
+  QVERIFY(!bad.fit(calibfit::FittingAlgo::Poly, x, x, {}, 1));
+  QVERIFY(!bad.fit(calibfit::FittingAlgo::Poly, x, x, {}, 6));
 }
 
 void CalibModelRangeTest::segmentedSplineRoundTrip() {
-  const std::vector<double> x{0,10,25,50,100,200};
+  const std::vector<double> x{0, 10, 25, 50, 100, 200};
   std::vector<double> y;
-  for(double xx:x)y.push_back(7.0+2.0*xx);
+  for (double xx : x)
+    y.push_back(7.0 + 2.0 * xx);
   calibfit::PcModelAdapter fit;
-  fit.setDomain(0.0,200.0);
-  QVERIFY(fit.fit(calibfit::FittingAlgo::SplineCubic,x,y,{25.0,100.0}));
-  for(double xx:{0.0,5.0,25.0,75.0,150.0,200.0}) {
-    QVERIFY(std::abs(fit.forward(xx)-(7.0+2*xx))<1e-3);
-    QVERIFY(std::abs(fit.inverse(fit.forward(xx))-xx)<1e-3);
+  fit.setDomain(0.0, 200.0);
+  QVERIFY(fit.fit(calibfit::FittingAlgo::SplineCubic, x, y, {25.0, 100.0}));
+  for (double xx : {0.0, 5.0, 25.0, 75.0, 150.0, 200.0}) {
+    QVERIFY(std::abs(fit.forward(xx) - (7.0 + 2 * xx)) < 1e-3);
+    QVERIFY(std::abs(fit.inverse(fit.forward(xx)) - xx) < 1e-3);
   }
   std::vector<uint8_t> bytes;
   QVERIFY(fit.serialize(bytes));
   fluor::Coefficients params;
-  QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-  QCOMPARE(params.segments_size(),3);
-  QCOMPARE(params.segments(1).x0(),25.0f);
-  QCOMPARE(params.segments(2).x0(),100.0f);
+  QVERIFY(params.ParseFromArray(bytes.data(), int(bytes.size())));
+  QCOMPARE(params.segments_size(), 3);
+  QCOMPARE(params.segments(1).x0(), 25.0f);
+  QCOMPARE(params.segments(2).x0(), 100.0f);
   calibfit::PcModelAdapter decoded;
-  QVERIFY(decoded.create(calibfit::FittingAlgo::SplineCubic,bytes));
-  decoded.setDomain(0.0,200.0);
-  QVERIFY(std::abs(decoded.forward(150)-307.0)<1e-3);
+  QVERIFY(decoded.create(calibfit::FittingAlgo::SplineCubic, bytes));
+  decoded.setDomain(0.0, 200.0);
+  QVERIFY(std::abs(decoded.forward(150) - 307.0) < 1e-3);
 }
 
 void CalibModelRangeTest::manualSplineRoundTrip() {
-  const std::vector<double> x{0,10,25,50,100,200};
+  const std::vector<double> x{0, 10, 25, 50, 100, 200};
   std::vector<double> y;
-  for (double value:x) y.push_back(7.0+2.0*value);
+  for (double value : x)
+    y.push_back(7.0 + 2.0 * value);
   for (const std::vector<double> cuts :
-       {std::vector<double>{25.0},std::vector<double>{25.0,100.0}}) {
+       {std::vector<double>{25.0}, std::vector<double>{25.0, 100.0}}) {
     calibfit::PcModelAdapter fit;
-    fit.setDomain(0.0,200.0);
-    QVERIFY(fit.fit(calibfit::FittingAlgo::SplineCubic,x,y,cuts));
-    for (double value : {0.0,15.0,75.0,150.0,200.0}) {
-      QVERIFY(std::abs(fit.forward(value)-(7.0+2*value))<1e-3);
-      QVERIFY(std::abs(fit.inverse(fit.forward(value))-value)<1e-3);
+    fit.setDomain(0.0, 200.0);
+    QVERIFY(fit.fit(calibfit::FittingAlgo::SplineCubic, x, y, cuts));
+    for (double value : {0.0, 15.0, 75.0, 150.0, 200.0}) {
+      QVERIFY(std::abs(fit.forward(value) - (7.0 + 2 * value)) < 1e-3);
+      QVERIFY(std::abs(fit.inverse(fit.forward(value)) - value) < 1e-3);
     }
     std::vector<uint8_t> bytes;
     QVERIFY(fit.serialize(bytes));
     fluor::Coefficients params;
-    QVERIFY(params.ParseFromArray(bytes.data(),int(bytes.size())));
-    QCOMPARE(params.segments_size(),int(cuts.size()+1));
-    for (int i=0;i<int(cuts.size());++i)
-      QCOMPARE(params.segments(i+1).x0(),float(cuts[size_t(i)]));
+    QVERIFY(params.ParseFromArray(bytes.data(), int(bytes.size())));
+    QCOMPARE(params.segments_size(), int(cuts.size() + 1));
+    for (int i = 0; i < int(cuts.size()); ++i)
+      QCOMPARE(params.segments(i + 1).x0(), float(cuts[size_t(i)]));
     calibfit::PcModelAdapter decoded;
-    QVERIFY(decoded.create(calibfit::FittingAlgo::SplineCubic,bytes));
-    decoded.setDomain(0.0,200.0);
-    QVERIFY(std::abs(decoded.forward(150.0)-307.0)<1e-3);
+    QVERIFY(decoded.create(calibfit::FittingAlgo::SplineCubic, bytes));
+    decoded.setDomain(0.0, 200.0);
+    QVERIFY(std::abs(decoded.forward(150.0) - 307.0) < 1e-3);
   }
 }
 
 void CalibModelRangeTest::segmentedModelValidation() {
-  const std::vector<double> x{0,10,25,50,100,200};
-  const std::vector<double> linear{0,10,25,50,100,200};
+  const std::vector<double> x{0, 10, 25, 50, 100, 200};
+  const std::vector<double> linear{0, 10, 25, 50, 100, 200};
   calibfit::PcModelAdapter fit;
-  fit.setDomain(0.0,200.0);
-  for(auto algo:{calibfit::FittingAlgo::MultiLine,
-                 calibfit::FittingAlgo::Poly,
-                 calibfit::FittingAlgo::SplineCubic}) {
-    QVERIFY(!fit.fit(algo,x,linear,{30.0})); // knot not at calibrator
-    QVERIFY(!fit.fit(algo,x,linear,{100.0,25.0})); // unordered
-    QVERIFY(!fit.fit(algo,{0,10,10,50,100,200},linear,{50.0}));
-    QVERIFY(fit.fit(algo,x,linear,{25.0}));
+  fit.setDomain(0.0, 200.0);
+  for (auto algo :
+       {calibfit::FittingAlgo::MultiLine, calibfit::FittingAlgo::Poly,
+        calibfit::FittingAlgo::SplineCubic}) {
+    QVERIFY(!fit.fit(algo, x, linear, {30.0}));        // knot not at calibrator
+    QVERIFY(!fit.fit(algo, x, linear, {100.0, 25.0})); // unordered
+    QVERIFY(!fit.fit(algo, {0, 10, 10, 50, 100, 200}, linear, {50.0}));
+    QVERIFY(fit.fit(algo, x, linear, {25.0}));
   }
-  QVERIFY(!fit.fit(calibfit::FittingAlgo::Poly,
-                   {0,1,2,3,4}, {0,2,4,2,0},{}));
-  QVERIFY(!fit.fit(calibfit::FittingAlgo::SplineCubic,x,linear,{}));
-  QVERIFY(!fit.fit(calibfit::FittingAlgo::SplineCubic,
-                   {0,1,2,3,4}, {0,2,4,2,0}, {1.0,3.0}));
+  QVERIFY(!fit.fit(calibfit::FittingAlgo::Poly, {0, 1, 2, 3, 4},
+                   {0, 2, 4, 2, 0}, {}));
+  QVERIFY(!fit.fit(calibfit::FittingAlgo::SplineCubic, x, linear, {}));
+  QVERIFY(!fit.fit(calibfit::FittingAlgo::SplineCubic, {0, 1, 2, 3, 4},
+                   {0, 2, 4, 2, 0}, {1.0, 3.0}));
 }
-
 
 void CalibModelRangeTest::twelveSegmentsRoundTrip() {
   QCOMPARE(calibfit::Limits::max_multiline_segments, size_t(12));
@@ -687,14 +690,15 @@ void CalibModelRangeTest::twelveSegmentsRoundTrip() {
   for (int i = 0; i < 16; ++i) {
     x.push_back(double(i * 10));
     y.push_back(double(i * 20 + 5));
-    if (i >= 1 && i <= 11) knots.push_back(double(i * 10));
+    if (i >= 1 && i <= 11)
+      knots.push_back(double(i * 10));
   }
-  for (auto algo : {calibfit::FittingAlgo::MultiLine,
-                    calibfit::FittingAlgo::Poly,
-                    calibfit::FittingAlgo::SplineCubic}) {
+  for (auto algo :
+       {calibfit::FittingAlgo::MultiLine, calibfit::FittingAlgo::Poly,
+        calibfit::FittingAlgo::SplineCubic}) {
     calibfit::PcModelAdapter fit;
     fit.setDomain(0.0, 150.0);
-    QVERIFY2(fit.fit(algo,x,y,knots),
+    QVERIFY2(fit.fit(algo, x, y, knots),
              "fit must accept up to 16 calibration points");
     std::vector<uint8_t> packed;
     QVERIFY(fit.serialize(packed));
@@ -703,8 +707,7 @@ void CalibModelRangeTest::twelveSegmentsRoundTrip() {
     QVERIFY(restored.create(algo, packed));
     restored.setDomain(0.0, 150.0);
     for (double probe : {0.0, 35.0, 90.0, 125.0, 150.0}) {
-      QVERIFY(std::abs(restored.forward(probe) - (probe * 2.0 + 5.0)) <
-              0.01);
+      QVERIFY(std::abs(restored.forward(probe) - (probe * 2.0 + 5.0)) < 0.01);
       QVERIFY(std::abs(restored.inverse(restored.forward(probe)) - probe) <
               0.01);
     }
@@ -713,53 +716,46 @@ void CalibModelRangeTest::twelveSegmentsRoundTrip() {
 
 void CalibModelRangeTest::stableLinearFitAndSingularity() {
   double coeff[2]{};
-  const double x[]{1000000.0,1000001.0,1000002.0,1000003.0};
-  const double y[]{2000003.0,2000005.0,2000007.0,2000009.0};
-  QVERIFY(calibfit::solvers::line_fit(coeff,x,y,4));
-  QVERIFY(std::abs(coeff[0]-2.0)<1e-10);
-  QVERIFY(std::abs(coeff[1]-3.0)<1e-4);
-  const double repeated[]{1.0,1.0,1.0};
-  const double responses[]{1.0,2.0,3.0};
-  QVERIFY(!calibfit::solvers::line_fit(coeff,repeated,responses,3));
+  const double x[]{1000000.0, 1000001.0, 1000002.0, 1000003.0};
+  const double y[]{2000003.0, 2000005.0, 2000007.0, 2000009.0};
+  QVERIFY(calibfit::solvers::line_fit(coeff, x, y, 4));
+  QVERIFY(std::abs(coeff[0] - 2.0) < 1e-10);
+  QVERIFY(std::abs(coeff[1] - 3.0) < 1e-4);
+  const double repeated[]{1.0, 1.0, 1.0};
+  const double responses[]{1.0, 2.0, 3.0};
+  QVERIFY(!calibfit::solvers::line_fit(coeff, repeated, responses, 3));
   calibfit::PcModelAdapter model;
-  QVERIFY(!model.fit(calibfit::FittingAlgo::Linear,
-                     {1,1,1},{1,2,3}));
-  QVERIFY(!model.fit(calibfit::FittingAlgo::Linear,
-                     {0,1,2},{5,5,5}));
+  QVERIFY(!model.fit(calibfit::FittingAlgo::Linear, {1, 1, 1}, {1, 2, 3}));
+  QVERIFY(!model.fit(calibfit::FittingAlgo::Linear, {0, 1, 2}, {5, 5, 5}));
 }
 
 void CalibModelRangeTest::invalidPointRejection() {
-  const double nan=std::numeric_limits<double>::quiet_NaN();
+  const double nan = std::numeric_limits<double>::quiet_NaN();
   calibfit::PcModelAdapter fit;
   // A forbidden input must never be silently omitted.
-  QVERIFY(!fit.fit(calibfit::FittingAlgo::Exp,
-                   {0,1,2,3},{0,2,3,4}));
-  QVERIFY(!fit.fit(calibfit::FittingAlgo::Power,
-                   {0,1,2,3},{0,2,3,4}));
-  QVERIFY(!fit.fit(calibfit::FittingAlgo::Linear,
-                   {0,1,2},{1,nan,3}));
+  QVERIFY(!fit.fit(calibfit::FittingAlgo::Exp, {0, 1, 2, 3}, {0, 2, 3, 4}));
+  QVERIFY(!fit.fit(calibfit::FittingAlgo::Power, {0, 1, 2, 3}, {0, 2, 3, 4}));
+  QVERIFY(!fit.fit(calibfit::FittingAlgo::Linear, {0, 1, 2}, {1, nan, 3}));
   // Four-parameter model cannot be identified from three observations.
-  QVERIFY(!fit.fit(calibfit::FittingAlgo::MMF,
-                   {1,2,3},{1,2,3}));
+  QVERIFY(!fit.fit(calibfit::FittingAlgo::MMF, {1, 2, 3}, {1, 2, 3}));
   // Zero concentration itself is not globally disallowed.
-  QVERIFY(fit.fit(calibfit::FittingAlgo::Linear,
-                  {0,1,2},{0,2,4}));
-  QVERIFY(std::abs(fit.forward(0))<1e-12);
+  QVERIFY(fit.fit(calibfit::FittingAlgo::Linear, {0, 1, 2}, {0, 2, 4}));
+  QVERIFY(std::abs(fit.forward(0)) < 1e-12);
 }
 
 void CalibModelRangeTest::legacyLmReportsFailureAndConverges() {
-  auto model=+[](const double *p,int n,double x)->double {
-    return n==2 ? p[0]+p[1]*x :
-           std::numeric_limits<double>::quiet_NaN();
+  auto model = +[](const double *p, int n, double x) -> double {
+    return n == 2 ? p[0] + p[1] * x : std::numeric_limits<double>::quiet_NaN();
   };
-  double xx[]{0,1,2,3,4,5};
-  double yy[]{3,5,7,9,11,13};
-  double params[]{1,1};
-  QVERIFY(calibfit::solvers::levenberg_marquardt(model,params,2,xx,yy,6));
-  QVERIFY(std::abs(params[0]-3.0)<1e-6);
-  QVERIFY(std::abs(params[1]-2.0)<1e-6);
-  double yyBad[]{3,5,7,9,11,std::numeric_limits<double>::infinity()};
-  QVERIFY(!calibfit::solvers::levenberg_marquardt(model,params,2,xx,yyBad,6));
+  double xx[]{0, 1, 2, 3, 4, 5};
+  double yy[]{3, 5, 7, 9, 11, 13};
+  double params[]{1, 1};
+  QVERIFY(calibfit::solvers::levenberg_marquardt(model, params, 2, xx, yy, 6));
+  QVERIFY(std::abs(params[0] - 3.0) < 1e-6);
+  QVERIFY(std::abs(params[1] - 2.0) < 1e-6);
+  double yyBad[]{3, 5, 7, 9, 11, std::numeric_limits<double>::infinity()};
+  QVERIFY(
+      !calibfit::solvers::levenberg_marquardt(model, params, 2, xx, yyBad, 6));
 }
 
 QTEST_GUILESS_MAIN(CalibModelRangeTest)

@@ -1,0 +1,7 @@
+foreach(test ItemPoTest ItemValidationTest)
+    add_executable(${test} ${test}.cpp)
+    set_target_properties(${test} PROPERTIES AUTOMOC ON)
+    target_compile_features(${test} PRIVATE cxx_std_17)
+    target_link_libraries(${test} PRIVATE ItemData Qt5::Test)
+    add_test(NAME ${test} COMMAND ${test})
+endforeach()

@@ -29,7 +29,8 @@ FormulaCfgWgt::FormulaCfgWgt(QWidget *parent)
                               static_cast<int>(FormulaType::P1OverP2OverP3));
 
   for (int i = 0; i < static_cast<int>(kMaxPeaks); ++i) {
-    const QString name = i == 0 ? QStringLiteral("C") : QStringLiteral("T%1").arg(i);
+    const QString name =
+        i == 0 ? QStringLiteral("C") : QStringLiteral("T%1").arg(i);
     ui->cbbP1->addItem(name, i);
     ui->cbbP2->addItem(name, i);
     ui->cbbP3->addItem(name, i);

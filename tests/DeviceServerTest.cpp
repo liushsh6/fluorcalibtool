@@ -51,7 +51,8 @@ class DeviceServerTest : public QObject {
     const auto datagram = device.receiveDatagram().data();
     CmdFrame frame;
     int size = datagram.size();
-    if (!frame.setCobsStream(datagram.constData(), &size) || size != datagram.size())
+    if (!frame.setCobsStream(datagram.constData(), &size) ||
+        size != datagram.size())
       return false;
     char bytes[CmdFrame::MAX_PAYLOAD_LEN];
     size = sizeof(bytes);
@@ -68,11 +69,14 @@ class DeviceServerTest : public QObject {
     if (!device.bind(address, 0))
       return false;
     device.connectToHost(QHostAddress::LocalHost, m_tcp->serverPort());
-    return QTest::qWaitFor([&]() {
-      const auto clients = m_server.clients();
-      return device.state() == QAbstractSocket::ConnectedState &&
-             clients.size() == 1 && clients.first().sendPort == device.localPort();
-    }, 1000);
+    return QTest::qWaitFor(
+        [&]() {
+          const auto clients = m_server.clients();
+          return device.state() == QAbstractSocket::ConnectedState &&
+                 clients.size() == 1 &&
+                 clients.first().sendPort == device.localPort();
+        },
+        1000);
   }
 
 private slots:
@@ -80,10 +84,10 @@ private slots:
     m_udp = m_server.findChild<QUdpSocket *>();
     m_tcp = m_server.findChild<QTcpServer *>();
     QVERIFY(m_udp && m_tcp);
-    connect(&m_server, &DeviceServer::deviceError, this,
-            [this](DeviceServer::DeviceError error) { m_errors.append(error); });
-    connect(m_udp, &QUdpSocket::readyRead, this,
-            [this]() { ++m_probesRead; });
+    connect(
+        &m_server, &DeviceServer::deviceError, this,
+        [this](DeviceServer::DeviceError error) { m_errors.append(error); });
+    connect(m_udp, &QUdpSocket::readyRead, this, [this]() { ++m_probesRead; });
   }
 
   void init() {
@@ -124,7 +128,8 @@ private slots:
     QVERIFY(stale.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
     stale.connectToHost(QHostAddress::LocalHost, m_tcp->serverPort());
     QTRY_COMPARE_WITH_TIMEOUT(accepted.count(), 1, 1000);
-    QTRY_COMPARE_WITH_TIMEOUT(stale.state(), QAbstractSocket::UnconnectedState, 1000);
+    QTRY_COMPARE_WITH_TIMEOUT(stale.state(), QAbstractSocket::UnconnectedState,
+                              1000);
     QVERIFY(m_server.clients().isEmpty());
 
     QTcpSocket current;
@@ -207,8 +212,9 @@ private slots:
     QVERIFY(oldSocket);
     QVERIFY(connectDevice(second, QHostAddress::LocalHost));
     first.abort();
-    QTRY_VERIFY_WITH_TIMEOUT(!oldSocket ||
-        oldSocket->state() == QAbstractSocket::UnconnectedState, 1000);
+    QTRY_VERIFY_WITH_TIMEOUT(
+        !oldSocket || oldSocket->state() == QAbstractSocket::UnconnectedState,
+        1000);
     QCOMPARE(m_server.clients().size(), 1);
     QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 10));
     QTRY_VERIFY(second.bytesAvailable() > 0);
@@ -219,7 +225,8 @@ private slots:
     QSignalSpy accepted(m_tcp, &QTcpServer::newConnection);
     device.connectToHost(QHostAddress::LocalHost, m_tcp->serverPort());
     QTRY_COMPARE_WITH_TIMEOUT(accepted.count(), 1, 1000);
-    QTRY_COMPARE_WITH_TIMEOUT(device.state(), QAbstractSocket::UnconnectedState, 1000);
+    QTRY_COMPARE_WITH_TIMEOUT(device.state(), QAbstractSocket::UnconnectedState,
+                              1000);
     QVERIFY(m_server.clients().isEmpty());
   }
 
@@ -252,14 +259,16 @@ private slots:
     QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 10));
     m_server.stop();
     QVERIFY(m_server.clients().isEmpty());
-    QTRY_COMPARE_WITH_TIMEOUT(first.state(), QAbstractSocket::UnconnectedState, 1000);
+    QTRY_COMPARE_WITH_TIMEOUT(first.state(), QAbstractSocket::UnconnectedState,
+                              1000);
     QVERIFY(m_udp->bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
     QVERIFY(m_tcp->listen(QHostAddress::LocalHost, 0));
     QVERIFY(discover(device, "new-online-session"));
     QVERIFY(verifyReply(device, "new-online-session"));
     QTcpSocket second;
     QVERIFY(connectDevice(second, QHostAddress::LocalHost));
-    QCOMPARE(m_server.clients().first().serialNumber, QString("new-online-session"));
+    QCOMPARE(m_server.clients().first().serialNumber,
+             QString("new-online-session"));
     QVERIFY(m_errors.isEmpty());
   }
 

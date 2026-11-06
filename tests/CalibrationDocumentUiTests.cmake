@@ -1,0 +1,6 @@
+add_executable(CalibrationDocumentUiTest CalibrationDocumentUiTest.cpp)
+set_target_properties(CalibrationDocumentUiTest PROPERTIES AUTOMOC ON)
+target_compile_features(CalibrationDocumentUiTest PRIVATE cxx_std_17)
+target_link_libraries(CalibrationDocumentUiTest PRIVATE ${PROJECT_NAME}Core Qt5::Test)
+add_test(NAME CalibrationDocumentUiTest COMMAND CalibrationDocumentUiTest)
+set_tests_properties(CalibrationDocumentUiTest PROPERTIES TIMEOUT 45 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

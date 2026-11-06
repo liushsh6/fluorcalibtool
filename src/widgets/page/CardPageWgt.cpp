@@ -16,16 +16,10 @@
 #include <exception>
 #include <string>
 
-#include "database/codec/Package.hpp"
-#include "database/codec/QxOrmAdapter.hpp"
-#include "database/po/PeakPo.h"
-#include "database/po/PoCleanup.h"
-#include "database/po/RangePo.h"
-#include "database/po/SubItemPo.h"
+#include "database/codec/ItemPackageCodec.h"
 #include "database/show/ItemInfoHtmlRenderer.h"
-
-#include "middle/service/DataSrv.h"
-#include "qrcode/QrCodeItem.h"
+#include "database/store/ItemRepository.h"
+#include "middle/service/ItemEditSession.h"
 #include "qrcode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
 
@@ -52,16 +46,6 @@ ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
   }
   return opt;
 }
-
-item_io::QtPackage &qtCodec() {
-  static item_io::QtPackage codec;
-  return codec;
-}
-
-// item_io::PcPackage &pcCodec() {
-//   static item_io::PcPackage codec;
-//   return codec;
-// }
 
 } // namespace
 
@@ -138,18 +122,17 @@ void CardPageWgt::refreshPreviewHtml() {
   const auto options = htmlOptionsForTheme(m_themeMode);
   switch (m_previewSource) {
   case PreviewSource::CurrentItem: {
-    ItemPtr ptr = DataSrv::instance().itemPtr();
-    if (!ptr.isNull()) {
-      ui->textBrowser_2->setHtml(ItemInfoHtmlRenderer::buildHtml(ptr, options));
-    } else {
+    if (ItemEditSession::instance().hasItem())
+      ui->textBrowser_2->setHtml(ItemInfoHtmlRenderer::buildHtml(
+          ItemEditSession::instance().current(), options));
+    else
       ui->textBrowser_2->clear();
-    }
     break;
   }
   case PreviewSource::LastRead:
-    if (!m_tempItemPtr.isNull()) {
+    if (m_imported.has_value()) {
       ui->textBrowser_2->setHtml(
-          ItemInfoHtmlRenderer::buildHtml(m_tempItemPtr, options));
+          ItemInfoHtmlRenderer::buildHtml(*m_imported, options));
     } else {
       ui->textBrowser_2->clear();
     }
@@ -163,31 +146,15 @@ void CardPageWgt::refreshPreviewHtml() {
   applyPreviewPalette();
 }
 
-void CardPageWgt::applyLoadedItem(const ItemPtr &item,
-                                  const QVector<FittingPtr> &fittings) {
-  if (item.isNull())
-    return;
-
-  ui->letName->setText(item->m_name);
-  ui->letBatch->setText(item->m_batchNumber);
-  ui->letCode->setText(item->m_code);
-  ui->sbxSerial->setValue(item->m_serialNumber);
-  ui->detExpire->setDate(item->m_expiration);
-
-  PoCleanup::detachAndFree(m_tempItemPtr);
-  for (auto &fit : m_tempFittings) {
-    PoCleanup::detachAndFree(fit);
-  }
-  m_tempFittings.clear();
-
-  m_tempItemPtr = item;
-  m_tempFittings = fittings;
-
-  DataSrv::instance().loadFittings(fittings, item);
-
+void CardPageWgt::applyLoadedItem(ItemPo item) {
+  ui->letName->setText(item.name);
+  ui->letBatch->setText(item.batchNumber);
+  ui->letCode->setText(item.code);
+  ui->sbxSerial->setValue(int(item.serialNumber));
+  ui->detExpire->setDate(item.expiration);
+  m_imported = std::move(item);
   m_previewSource = PreviewSource::LastRead;
   refreshPreviewHtml();
-
   ui->btnReview_2->setEnabled(true);
   ui->btnSaveReagent->setEnabled(true);
 }
@@ -197,14 +164,21 @@ void CardPageWgt::onEnter(EPageModel) {
     on_tbtnRefreshPort_clicked();
   }
 
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  this->initDevice(ptr->m_deviceType);
+  const auto *ptr = ItemEditSession::instance().hasItem()
+                        ? &ItemEditSession::instance().current()
+                        : nullptr;
+  if (!ptr) {
+    setEnabled(false);
+    return;
+  }
+  setEnabled(true);
+  this->initDevice(static_cast<DeviceType>(ptr->deviceType));
 
-  ui->letName->setText(ptr->m_name);
-  ui->letBatch->setText(ptr->m_batchNumber);
-  ui->letCode->setText(ptr->m_code);
-  ui->sbxSerial->setValue(ptr->m_serialNumber);
-  ui->detExpire->setDate(ptr->m_expiration);
+  ui->letName->setText(ptr->name);
+  ui->letBatch->setText(ptr->batchNumber);
+  ui->letCode->setText(ptr->code);
+  ui->sbxSerial->setValue(ptr->serialNumber);
+  ui->detExpire->setDate(ptr->expiration);
 
   // ui->cbbDevice->setCurrentIndex(0);
   // this->on_btnGenerateQRcode_clicked();
@@ -259,11 +233,11 @@ void CardPageWgt::testCard() { CardReader::instance().readUid(); }
 void CardPageWgt::readData(QByteArray buf) {
   m_dataBuffer = buf;
 
-  ItemPtr ptr;
-  QVector<FittingPtr> fittings;
+  ItemPo imported;
   try {
-    if (!qtCodec().fromCardBytes(m_dataBuffer, ptr, fittings))
-      throw std::runtime_error("fromCardBytes failed");
+    QString error;
+    if (!ItemPackageCodec::decodeCard(m_dataBuffer, imported, &error))
+      throw std::runtime_error(error.toStdString());
   } catch (const std::exception &ex) {
     const QString err =
         tr("解析卡数据失败: %1").arg(QString::fromUtf8(ex.what()));
@@ -274,12 +248,13 @@ void CardPageWgt::readData(QByteArray buf) {
     return;
   }
 
-  QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+  QString strBuf =
+      QString("%1 %2").arg(imported.code).arg(imported.batchNumber);
   this->appendMsg(QString(tr("读到卡项目数据：%1byte | %2"))
                       .arg(m_dataBuffer.size())
                       .arg(strBuf));
 
-  applyLoadedItem(ptr, fittings);
+  applyLoadedItem(std::move(imported));
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -294,8 +269,10 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         m_cardTimer->stop();
         m_dataBuffer.clear();
 
-        ItemPtr ptr = DataSrv::instance().itemPtr();
-        if (ptr.isNull()) {
+        const auto *ptr = ItemEditSession::instance().hasItem()
+                              ? &ItemEditSession::instance().current()
+                              : nullptr;
+        if (!ptr) {
           const QString err = tr("序列化卡数据失败: 空指针");
           this->appendMsg(err);
           QMessageBox::warning(this, tr("提示"), err);
@@ -305,20 +282,14 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
         }
 
         try {
-          QVector<FittingPtr> fits = DataSrv::fetchCalibrations(ptr);
-          const QString reason = item_io::QxOrmAdapter::validationError(ptr, fits);
-          if (!reason.isEmpty()) {
-            const QString err = tr("写卡失败：%1").arg(reason);
-            this->appendMsg(err);
-            QMessageBox::warning(this, tr("提示"), err);
-            m_curSta = WriteReady;
-            m_cardTimer->start(1000);
-            return;
-          }
           QByteArray cardBytes;
-          if (!qtCodec().toCardBytes(ptr, fits, cardBytes))
-            throw std::runtime_error("toCardBytes failed");
-
+          QString error;
+          // Layout uses data blocks plus seven writable bytes in every trailer.
+          const bool s70 = CardReader::cardType(m_cardUid) == 0x01;
+          const qsizetype capacity =
+              s70 ? (215 * 16 + 40 * 7) : (47 * 16 + 16 * 7);
+          if (!ItemPackageCodec::encodeCard(*ptr, capacity, cardBytes, &error))
+            throw std::runtime_error(error.toStdString());
           m_dataBuffer = cardBytes;
         } catch (const std::exception &ex) {
           const QString err =
@@ -332,19 +303,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
 
         LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
 
-        // 判断卡型号
-        // if (CardReader::cardType(m_cardUid) == 0x00) {
-        //   // S50
-        //   this->appendMsg("S50");
-        // } else if (CardReader::cardType(m_cardUid) == 0x01) {
-        //   // S70
-        //   this->appendMsg("S70");
-        // } else {
-        //   this->appendMsg("--");
-        // }
-
-        QString strBuf =
-            QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+        QString strBuf = QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
         this->appendMsg(QString(tr("生成写卡项目数据：%1byte | %2"))
                             .arg(m_dataBuffer.size())
                             .arg(strBuf));
@@ -360,8 +319,17 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
     m_curSta = WriteReady;
     if (HXW523::ECS_Success == sta) {
       ui->sbxSerial->setValue(ui->sbxSerial->value() + 1);
-      ItemPtr ptr = DataSrv::instance().itemPtr();
-      ptr->m_serialNumber++;
+      const auto *ptr = ItemEditSession::instance().hasItem()
+                            ? &ItemEditSession::instance().current()
+                            : nullptr;
+      if (ptr) {
+        auto next = *ptr;
+        ++next.serialNumber;
+        QString error;
+        if (!ItemEditSession::instance().replaceWorking(std::move(next),
+                                                        &error))
+          QMessageBox::warning(this, tr("提示"), error);
+      }
 
       this->appendMsg(tr("写卡成功"));
       // emit readyMessage(tr("写卡成功"));
@@ -571,18 +539,16 @@ void CardPageWgt::on_btnReadCard_clicked() {
 void CardPageWgt::on_btnClear_clicked() { ui->textBrowser->clear(); }
 
 void CardPageWgt::on_btnGenerateQRcode_clicked() {
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  const auto profiles = DataSrv::fetchCalibrations(ptr);
-  const QString validation = item_io::QxOrmAdapter::validationError(ptr, profiles);
-  if (!validation.isEmpty()) {
-    QMessageBox::warning(this, tr("无法生成二维码"), validation);
+  const auto *ptr = ItemEditSession::instance().hasItem()
+                        ? &ItemEditSession::instance().current()
+                        : nullptr;
+  if (!ptr)
     return;
-  }
 
   std::string stdStrBuf;
   // 项目信息
   if (ui->cbbDevice->currentData().toInt() == 0) {
-    QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+    QString strBuf = QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
     stdStrBuf = strBuf.toStdString();
     this->appendMsg(QString(tr("生成信息二维码：%1byte | %2"))
                         .arg(stdStrBuf.size())
@@ -592,8 +558,9 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
   else if (ui->cbbDevice->currentData().toInt() == 1) {
     try {
       QByteArray payloadBytes;
-      if (!qtCodec().toQrBytes(ptr, profiles, payloadBytes))
-        throw std::runtime_error("toQrBytes failed");
+      QString error;
+      if (!ItemPackageCodec::encodeQr(*ptr, payloadBytes, &error))
+        throw std::runtime_error(error.toStdString());
       stdStrBuf = payloadBytes.toStdString();
 
     } catch (const std::exception &ex) {
@@ -610,7 +577,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
       return;
     }
 
-    QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+    QString strBuf = QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
     this->appendMsg(QString(tr("生成项目二维码：%1byte | %2"))
                         .arg(stdStrBuf.size())
                         .arg(strBuf));
@@ -658,13 +625,13 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
   }
   const std::string &payload = *payloadOpt;
 
-  ItemPtr ptr;
-  QVector<FittingPtr> fittings;
+  ItemPo imported;
   QByteArray payloadBytes;
   try {
     payloadBytes = QByteArray::fromStdString(payload);
-    if (!qtCodec().fromQrBytes(payloadBytes, ptr, fittings))
-      throw std::runtime_error("fromQrBytes failed");
+    QString error;
+    if (!ItemPackageCodec::decodeQr(payloadBytes, imported, &error))
+      throw std::runtime_error(error.toStdString());
   } catch (const std::exception &ex) {
     const QString err =
         tr("解析二维码失败: %1").arg(QString::fromUtf8(ex.what()));
@@ -678,26 +645,29 @@ void CardPageWgt::on_btnLoadQRcode_clicked() {
   setQrCodePixmap(QPixmap::fromImage(decodedImage));
   // appendMsg(tr("读到二维码(%1): %2").arg(payloadBytes.size()).arg(fileName));
 
-  QString strBuf = QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+  QString strBuf =
+      QString("%1 %2").arg(imported.code).arg(imported.batchNumber);
   this->appendMsg(QString(tr("读到二维码数据：%1byte | %2"))
                       .arg(payloadBytes.size())
                       .arg(strBuf));
 
-  applyLoadedItem(ptr, fittings);
+  applyLoadedItem(std::move(imported));
 }
 
 void CardPageWgt::on_btnExportReagent_clicked() {
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (ptr.isNull()) {
+  const auto *ptr = ItemEditSession::instance().hasItem()
+                        ? &ItemEditSession::instance().current()
+                        : nullptr;
+  if (!ptr) {
     QMessageBox::warning(this, tr("提示"), tr("当前没有可生成的试剂数据！"));
     return;
   }
 
   QByteArray payloadBytes;
   try {
-    const QVector<FittingPtr> fittings = DataSrv::fetchCalibrations(ptr);
-    if (!qtCodec().toQrBytes(ptr, fittings, payloadBytes))
-      throw std::runtime_error("toQrBytes failed");
+    QString error;
+    if (!ItemPackageCodec::encodeQr(*ptr, payloadBytes, &error))
+      throw std::runtime_error(error.toStdString());
   } catch (const std::exception &ex) {
     const QString error =
         tr("试剂文件打包失败：%1").arg(QString::fromUtf8(ex.what()));
@@ -731,16 +701,16 @@ void CardPageWgt::on_btnExportReagent_clicked() {
 
   ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
   const QString itemName =
-      QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+      QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
   appendMsg(tr("生成试剂文件成功：%1byte | %2 | %3")
                 .arg(payloadBytes.size())
                 .arg(itemName, QDir::toNativeSeparators(filePath)));
 }
 
 void CardPageWgt::on_btnImportReagent_clicked() {
-  const QString fileName = QFileDialog::getOpenFileName(
-      this, tr("选择试剂文件"), QDir::homePath(),
-      tr("试剂文件 (FluorReagent);;所有文件 (*)"));
+  const QString fileName =
+      QFileDialog::getOpenFileName(this, tr("选择试剂文件"), QDir::homePath(),
+                                   tr("试剂文件 (FluorReagent);;所有文件 (*)"));
   if (fileName.isEmpty())
     return;
 
@@ -766,11 +736,11 @@ void CardPageWgt::on_btnImportReagent_clicked() {
     return;
   }
 
-  ItemPtr ptr;
-  QVector<FittingPtr> fittings;
+  ItemPo imported;
   try {
-    if (!qtCodec().fromQrBytes(payloadBytes, ptr, fittings))
-      throw std::runtime_error("fromQrBytes failed");
+    QString error;
+    if (!ItemPackageCodec::decodeQr(payloadBytes, imported, &error))
+      throw std::runtime_error(error.toStdString());
   } catch (const std::exception &ex) {
     const QString error =
         tr("解析试剂文件失败：%1").arg(QString::fromUtf8(ex.what()));
@@ -781,16 +751,18 @@ void CardPageWgt::on_btnImportReagent_clicked() {
 
   ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
   const QString itemName =
-      QString("%1 %2").arg(ptr->m_code).arg(ptr->m_batchNumber);
+      QString("%1 %2").arg(imported.code).arg(imported.batchNumber);
   appendMsg(tr("导入试剂文件成功：%1byte | %2 | %3")
                 .arg(payloadBytes.size())
                 .arg(itemName, QDir::toNativeSeparators(fileName)));
-  applyLoadedItem(ptr, fittings);
+  applyLoadedItem(std::move(imported));
 }
 
 void CardPageWgt::on_btnReview_clicked() {
-  ItemPtr ptr = DataSrv::instance().itemPtr();
-  if (ptr.isNull())
+  const auto *ptr = ItemEditSession::instance().hasItem()
+                        ? &ItemEditSession::instance().current()
+                        : nullptr;
+  if (!ptr)
     m_previewSource = PreviewSource::None;
   else
     m_previewSource = PreviewSource::CurrentItem;
@@ -798,63 +770,36 @@ void CardPageWgt::on_btnReview_clicked() {
 }
 
 void CardPageWgt::on_btnSaveReagent_clicked() {
-  if (m_tempItemPtr.isNull() && m_tempFittings.isEmpty()) {
-    this->appendMsg(tr("当前没有读入任何数据！"));
+  if (!m_imported) {
+    appendMsg(tr("当前没有读入任何数据！"));
     return;
   }
-
-  qx_query query;
-  query.where("t_item.batch_number")
-      .isEqualTo(m_tempItemPtr->m_batchNumber)
-      .and_OpenParenthesis("t_item.code")
-      .isEqualTo(m_tempItemPtr->m_code)
-      .or_("t_item.name")
-      .isEqualTo(m_tempItemPtr->m_name)
-      .closeParenthesis();
-  auto num = qx::dao::count<ItemPo>(query);
-  if (num > 0) {
-    QString text = tr("试剂已存在！无法写入数据库...");
-    QMessageBox::warning(this, tr("提示"), text);
-    this->appendMsg(text);
-  } else {
-    // TODO：数据合法性验证，继续加强并封装好，在其他页面也需要添加同等验证
-    if (m_tempItemPtr->m_subItemPtrVect.size() == 0 ||
-        m_tempItemPtr->m_sampTypePtrVect.size() == 0) {
-      QMessageBox::warning(this, tr("提示"),
-                           QString(tr("数据存在问题，样本或检测项目不存在！")));
-      return;
-    } else {
-      auto rst = QMessageBox::question(
-          this, tr("提示"),
-          QString(tr("是否将项目 %1, [%2, %3] 写入数据库"))
-              .arg(m_tempItemPtr->m_batchNumber)
-              .arg(m_tempItemPtr->m_name)
-              .arg(m_tempItemPtr->m_code));
-      if (rst == QMessageBox::Yes) {
-        QString saveError;
-        if (!DataSrv::instance().model()->pushBack(
-                m_tempItemPtr, m_tempFittings, &saveError)) {
-          QMessageBox::warning(this, tr("保存失败"),
-                               tr("导入试剂保存失败：%1").arg(saveError));
-          return;
-        }
-        DataSrv::instance().setSelectRow(0);
-
-        this->appendMsg(tr("已经写入数据库"));
-
-        PoCleanup::detachAndFree(m_tempItemPtr);
-        for (auto &fit : m_tempFittings) {
-          PoCleanup::detachAndFree(fit);
-        }
-        m_tempFittings.clear();
-        ui->btnReview_2->setEnabled(false);
-      }
-    }
+  auto &repository = ItemRepository::instance();
+  QString error;
+  if (repository.exists(m_imported->code, m_imported->name,
+                        m_imported->batchNumber, 0, &error)) {
+    QMessageBox::warning(this, tr("提示"), tr("试剂已存在！"));
+    return;
   }
+  if (!error.isEmpty()) {
+    QMessageBox::warning(this, tr("保存失败"), error);
+    return;
+  }
+  SaveResult saved;
+  if (!repository.save({}, *m_imported, saved, &error)) {
+    QMessageBox::warning(this, tr("保存失败"), error);
+    return;
+  }
+  appendMsg(tr("已经写入数据库"));
+  m_imported.reset();
+  ui->btnReview_2->setEnabled(false);
+  ui->btnSaveReagent->setEnabled(false);
+  m_previewSource = PreviewSource::CurrentItem;
+  refreshPreviewHtml();
 }
 
 void CardPageWgt::on_btnReview_2_clicked() {
-  if (m_tempItemPtr.isNull()) {
+  if (!m_imported) {
     this->appendMsg(tr("当前没有读入任何数据！"));
     return;
   }

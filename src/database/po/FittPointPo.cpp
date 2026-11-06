@@ -1,21 +1,15 @@
 #include "FittPointPo.h"
-
 #include <QxOrm_Impl.h>
 
-#include "../base/precompiled.h"
-
-QX_REGISTER_CPP_PO(FittPointPo)
-QX_PERSISTABLE_CPP(FittPointPo)
+QX_REGISTER_CPP(FittPointPo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_CPP(FittPointPo)
 
 namespace qx {
-
 template <> void register_class(QxClass<FittPointPo> &t) {
   t.setName("d_fitt_point");
-
-  t.data(&FittPointPo::m_solubility, "solubility");
-  t.data(&FittPointPo::m_reactivity, "reactivity");
-
-  t.relationManyToOne(&FittPointPo::m_fittingPtr, "fitting_id");
+  t.id(&FittPointPo::id, "id");
+  t.data(&FittPointPo::curveId, "fitting_id");
+  t.data(&FittPointPo::concentration, "solubility");
+  t.data(&FittPointPo::response, "reactivity");
 }
-
 } // namespace qx

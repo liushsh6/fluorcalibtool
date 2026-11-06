@@ -1,0 +1,5 @@
+add_executable(ItemPackageTest "${CMAKE_CURRENT_LIST_DIR}/ItemPackageTest.cpp")
+set_target_properties(ItemPackageTest PROPERTIES AUTOMOC ON)
+target_compile_features(ItemPackageTest PRIVATE cxx_std_17)
+target_link_libraries(ItemPackageTest PRIVATE ItemData Qt5::Test)
+add_test(NAME ItemPackageTest COMMAND ItemPackageTest)

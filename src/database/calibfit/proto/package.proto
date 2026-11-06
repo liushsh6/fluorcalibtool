@@ -4,9 +4,7 @@ import "item.proto";
 import "fitting.proto";
 
 // Reusable reference ranges. Names are PC-only and are not transmitted.
-message RangeProfile {
-  repeated Range ranges = 1;
-}
+message RangeProfile { repeated Range ranges = 1; }
 
 // One row per sub-item x sample-type combination.
 // All indices are 0-based and reference arrays in ItemPackage.

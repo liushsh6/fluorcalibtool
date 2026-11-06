@@ -1,17 +1,15 @@
 #include "RangeProfilePo.h"
-#include "RangePo.h"
 #include <QxOrm_Impl.h>
-#include "../base/precompiled.h"
 
-QX_REGISTER_CPP_PO(RangeProfilePo)
-QX_PERSISTABLE_CPP(RangeProfilePo)
+QX_REGISTER_CPP(RangeProfilePo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_CPP(RangeProfilePo)
 
 namespace qx {
 template <> void register_class(QxClass<RangeProfilePo> &t) {
   t.setName("d_range_profile");
-  t.data(&RangeProfilePo::m_name, "name");
-  t.relationManyToOne(&RangeProfilePo::m_itemPtr, "item_id");
-  t.relationOneToMany(&RangeProfilePo::m_rangePtrVect,
-                      "list_profile_ranges", "range_profile_id");
+  t.id(&RangeProfilePo::id, "id");
+  t.data(&RangeProfilePo::itemId, "item_id");
+  t.data(&RangeProfilePo::name, "name");
+  t.relationOneToMany(&RangeProfilePo::ranges, "ranges", "range_profile_id");
 }
 } // namespace qx

@@ -47,7 +47,8 @@ public:
       }
     }
     std::array<double, solvers::MaxDimension> coeff{};
-    if (!solvers::least_squares_inplace(design, data.y, n, dim, coeff)) return false;
+    if (!solvers::least_squares_inplace(design, data.y, n, dim, coeff))
+      return false;
 
     out.degree = std::uint8_t(degree);
     out.coeff_count = std::uint8_t(degree + 1);
@@ -58,9 +59,11 @@ public:
       solvers::PowerCoefficients local{};
       for (std::size_t j = 0; j <= degree; ++j) {
         for (std::size_t k = j; k <= degree; ++k)
-          local[j] += coeff[k] * solvers::binomial(k, j) * std::pow(t, int(k - j));
+          local[j] +=
+              coeff[k] * solvers::binomial(k, j) * std::pow(t, int(k - j));
         for (std::size_t k = 0; k < knotCount; ++k) {
-          if (i <= k) continue;
+          if (i <= k)
+            continue;
           const double h = t - data.knots[k + 1];
           local[j] += coeff[degree + 1 + k] * solvers::binomial(degree, j) *
                       std::pow(h, int(degree - j));
@@ -82,7 +85,8 @@ public:
     return solvers::segment_polynomial(c, x);
   }
 
-  double inverse(const Coefficients &c, double y, const Domain &d) const override {
+  double inverse(const Coefficients &c, double y,
+                 const Domain &d) const override {
     return solvers::invert(
         [&c](double x) { return solvers::segment_polynomial(c, x); }, y, d.low,
         d.high);
@@ -90,8 +94,9 @@ public:
 
   bool valid(const Coefficients &c) const override {
     return c.degree >= 2 && c.degree <= 5 &&
-           segments_valid(c, Limits::max_multiline_segments, c.degree + 1);
+           segments_valid(c, Limits::max_multiline_segments, c.degree + 1,
+                          c.degree);
   }
 };
 
-}  // namespace calibfit
+} // namespace calibfit

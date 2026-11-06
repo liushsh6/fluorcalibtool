@@ -5,7 +5,7 @@
 
 class SpinBoxDelegate : public QStyledItemDelegate {
   Q_OBJECT
- public:
+public:
   explicit SpinBoxDelegate(QObject *parent = nullptr);
 
   void setMaximum(int maximum);
@@ -18,8 +18,8 @@ class SpinBoxDelegate : public QStyledItemDelegate {
   void setModelData(QWidget *editor, QAbstractItemModel *model,
                     const QModelIndex &index) const override;
 
- private:
+private:
   int m_maximum = 600;
 };
 
-#endif  // SPINBOXDELEGATE_H
+#endif // SPINBOXDELEGATE_H

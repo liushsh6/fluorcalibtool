@@ -1,0 +1,393 @@
+#include "database/codec/ItemPackageCodec.h"
+#include "database/show/ItemInfoHtmlRenderer.h"
+#include "database/store/DatabaseInitializer.hpp"
+#include "database/store/ItemRepository.h"
+#include "middle/service/ItemEditSession.h"
+#include "public/network/DeviceServer.h"
+#include "public/qrcode/QrCodeSrv.h"
+#include "widgets/page/CardPageWgt.h"
+#include "widgets/page/MeasPageWgt.h"
+#include <QAbstractButton>
+#include <QFile>
+#include <QChartView>
+#include <QLineSeries>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTableView>
+#include <QTemporaryDir>
+#include <QTextBrowser>
+#include <QTimer>
+#include <QtEndian>
+#include <QtTest>
+#include <algorithm>
+
+class MeasDocumentUiTest : public QObject {
+  Q_OBJECT
+  QTemporaryDir directory;
+  static QByteArray signal() {
+    QByteArray bytes(600 * 2, 0);
+    for (int i = 0; i < 6; ++i)
+      qToLittleEndian<quint16>(50 + i * 10,
+                               reinterpret_cast<uchar *>(bytes.data()) +
+                                   (i * 100 + 40) * 2);
+    return bytes;
+  }
+  static ItemPo fixture() {
+    auto doc = makeDefaultItemPo();
+    TemporaryIdAllocator ids(doc);
+    doc.name = "Measure";
+    doc.code = "M";
+    doc.batchNumber = "B";
+    doc.collectingPoints = 600;
+    doc.peakAlgor = qint64(PeakAlgor::PCM_Peak);
+    doc.isRemoveBase = false;
+    doc.subItems.clear();
+    doc.sampleTypes.clear();
+    doc.peaks.clear();
+    doc.curves.clear();
+    doc.rangeProfiles.clear();
+    doc.bindings.clear();
+    for (int i = 0; i < 6; ++i)
+      doc.peaks.append({static_cast<PeakType>(i), i * 100, i * 100 + 90, 1});
+    for (int i = 0; i < 2; ++i)
+      doc.sampleTypes.append({ids.next(), static_cast<SampType>(i)});
+    RangeProfilePo range;
+    range.id = ids.next();
+    range.name = "Gap";
+    range.ranges = {{0, 25, "low", true}, {75, 100, "high", false}};
+    doc.rangeProfiles.append(range);
+    for (int i = 0; i < 5; ++i) {
+      SubItemPo sub;
+      sub.id = ids.next();
+      sub.name = i == 0 ? QStringLiteral("a,\"b") : QString("S%1").arg(i);
+      sub.formulaType = qint64(FormulaType::P1Only);
+      sub.p1 = qint64(PeakType::PT_C);
+      doc.subItems.append(sub);
+      FittingPo curve;
+      curve.id = ids.next();
+      curve.name = QString("C%1").arg(i);
+      curve.lineMin = i == 2 ? 60 : 0;
+      curve.lineMax = i == 1 ? 40 : 100;
+      curve.coefficients = calibfit::Coefficients{};
+      curve.coefficients->scalar_count = 2;
+      curve.coefficients->scalars[0] = 1;
+      doc.curves.append(curve);
+      for (const auto &sample : doc.sampleTypes)
+        doc.bindings.append({sub.id, sample.id, curve.id, range.id});
+    }
+    for (int i = 0; i < 2; ++i)
+      doc.measurements.append(
+          {ids.next(), doc.sampleTypes[i].id, i, QByteArray(4, 0) + signal()});
+    return doc;
+  }
+private slots:
+  void savedRowsKeepIdentitySelectionAndCanBeDeleted_data() {
+    QTest::addColumn<bool>("pageSave");
+    QTest::newRow("session-commit") << false;
+    QTest::newRow("page-save") << true;
+  }
+  void savedRowsKeepIdentitySelectionAndCanBeDeleted() {
+    QFETCH(bool, pageSave);
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.name = doc.code = pageSave ? "MP" : "MC";
+    doc.measurements.clear();
+    QVERIFY(session.replaceWorking(doc));
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *samples = page.findChild<QListWidget *>("listSampType");
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    auto *data = page.findChild<QTableView *>("tableViewData");
+    auto *result = page.findChild<QTableView *>("tableViewResult");
+    auto *chart = page.findChild<QtCharts::QChartView *>();
+    QVERIFY(samples && solutions && data && result && chart);
+    samples->setCurrentRow(1);
+    solutions->setCurrentRow(3);
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    QCOMPARE(session.current().measurements.size(), 1);
+    const auto temporary = session.current().measurements[0].id;
+    QVERIFY(temporary < 0);
+    data->setCurrentIndex(data->model()->index(0, 0));
+    data->selectRow(0);
+    QPointer<QtCharts::QLineSeries> wave;
+    for (auto *series : chart->chart()->series())
+      if (auto *line = qobject_cast<QtCharts::QLineSeries *>(series))
+        if (line->count() == 600)
+          wave = line;
+    QVERIFY(wave);
+    const auto selectedPen = wave->pen();
+    QString error;
+    if (pageSave)
+      page.save();
+    else
+      QVERIFY2(session.commit(&error), qPrintable(error));
+    QVERIFY(!session.isDirty());
+    const auto saved = session.current().measurements[0].id;
+    QVERIFY(saved > 0);
+    for (auto *table : {data, result}) {
+      for (int col = 0; col < table->model()->columnCount(); ++col)
+        QCOMPARE(table->model()->index(0, col).data(Qt::UserRole).toLongLong(),
+                 saved);
+      QCOMPARE(table->selectionModel()->selectedRows().size(), 1);
+    }
+    QCOMPARE(data->currentIndex().row(), 0);
+    QCOMPARE(samples->currentRow(), 1);
+    QCOMPARE(solutions->currentRow(), 3);
+    QVERIFY(wave); // Saving must retain the existing chart and its selection.
+    QCOMPARE(wave->pen(), selectedPen);
+    QCOMPARE(wave->at(40), QPointF(40, 50));
+    // Recompute from the stored waveform with a changed calibration.
+    doc = session.current();
+    doc.curves[0].coefficients->scalars[0] = 2;
+    QVERIFY(session.replaceWorking(doc));
+    QVERIFY(QMetaObject::invokeMethod(&page, "onSwitchRawData"));
+    QCOMPARE(result->model()->index(0, 11).data().toDouble(), 25.0);
+    QCOMPARE(data->model()->index(0, 0).data(Qt::UserRole).toLongLong(), saved);
+    data->selectRow(0);
+    QCOMPARE(data->selectionModel()->selectedRows().size(), 1);
+    QTimer::singleShot(0, [] {
+      for (auto *widget : QApplication::topLevelWidgets())
+        if (auto *box = qobject_cast<QMessageBox *>(widget))
+          if (auto *yes = box->button(QMessageBox::Yes))
+            yes->click();
+    });
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnDelRows_clicked"));
+    QVERIFY(session.current().measurements.isEmpty());
+    QCOMPARE(data->model()->rowCount(), 0);
+    QCOMPARE(result->model()->rowCount(), 0);
+    for (auto *series : chart->chart()->series())
+      if (auto *line = qobject_cast<QtCharts::QLineSeries *>(series))
+        QVERIFY(line->count() != 600);
+    QVERIFY2(session.commit(&error), qPrintable(error));
+    ItemPo loaded;
+    QVERIFY(
+        ItemRepository::instance().load(session.current().id, loaded, &error));
+    QVERIFY(loaded.measurements.isEmpty());
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    QCOMPARE(session.current().measurements.size(), 1);
+    QCOMPARE(session.current().measurements[0].sampleTypeId,
+             session.current().sampleTypes[1].id);
+    QCOMPARE(session.current().measurements[0].solutionIndex, 2);
+    page.onLeave(EHome);
+  }
+  void initTestCase() {
+    QString error;
+    QVERIFY2(DatabaseInitializer::createTables(directory.filePath("measure.db"),
+                                               &error),
+             qPrintable(error));
+  }
+  void init() { ItemEditSession::instance().create(fixture()); }
+  void cleanup() { ItemEditSession::instance().clear(); }
+  void allItemsPeaksAndClassificationAreVisible() {
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *result = page.findChild<QTableView *>("tableViewResult");
+    QVERIFY(result);
+    QCOMPARE(result->model()->columnCount(), 21);
+    QCOMPARE(result->model()->rowCount(), 1);
+    for (int col = 0; col < 21; ++col)
+      QVERIFY(!result->isColumnHidden(col));
+    QCOMPARE(result->model()->index(0, 0).data().toDouble(), 50.0);
+    QCOMPARE(result->model()->index(0, 11).data().toDouble(), 50.0);
+    QCOMPARE(result->model()->index(0, 16).data().toString(),
+             QString::fromUtf8("未命中参考范围"));
+    QCOMPARE(result->model()->index(0, 12).data().toString(), QString(">40"));
+    QCOMPARE(result->model()->index(0, 13).data().toString(), QString("<60"));
+    for (int i = 0; i < 6; ++i)
+      QCOMPARE(result->model()->index(0, 5 + i).data().toDouble(),
+               50.0 + i * 10);
+    page.onLeave(EHome);
+  }
+  void csvIncludesEverySampleSolutionAndEscapedNames() {
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    QString error;
+    const auto path = directory.filePath("measure.csv");
+    QVERIFY2(page.exportData(path, &error), qPrintable(error));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const auto csv = QString::fromUtf8(file.readAll());
+    QVERIFY(csv.contains(QString::fromUtf8("全血 (溶液1)")));
+    QVERIFY(csv.contains(QString::fromUtf8("血清 (溶液2)")));
+    QVERIFY(csv.contains("a,\"\"b"));
+    QVERIFY(csv.contains(QString::fromUtf8("未命中参考范围")));
+    QVERIFY(csv.contains("\">40\""));
+    QVERIFY(csv.contains("\"<60\""));
+    QVERIFY(csv.contains(QString::fromUtf8("T5 原始峰高")));
+    QVERIFY(csv.contains(QString::fromUtf8("统计结果")));
+    page.onLeave(EHome);
+  }
+  void sampleRecordBelongsToSampleAndDiscardKeepsStoredWaveform() {
+    auto &session = ItemEditSession::instance();
+    QString error;
+    QVERIFY2(session.commit(&error), qPrintable(error));
+    const auto saved = session.current();
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    QVERIFY(solutions);
+    solutions->setCurrentRow(1);
+    QVERIFY(QMetaObject::invokeMethod(
+        &page, "onSignalAcqReceived", Qt::DirectConnection,
+        Q_ARG(QByteArray, signal()), Q_ARG(uint32_t, uint32_t(600)),
+        Q_ARG(bool, false), Q_ARG(QString, QString())));
+    QCOMPARE(session.current().measurements.size(),
+             saved.measurements.size() + 1);
+    const auto fresh = session.current().measurements.last();
+    QVERIFY(fresh.id < 0);
+    QCOMPARE(fresh.sampleTypeId, saved.sampleTypes.first().id);
+    QCOMPARE(fresh.solutionIndex, 0);
+    QCOMPARE(fresh.newPayload, QByteArray(4, 0) + signal());
+    page.giveUp();
+    QVERIFY(session.current() == saved);
+    QByteArray payload;
+    QVERIFY(ItemRepository::instance().readWaveform(saved.measurements[0].id,
+                                                    payload, &error));
+    QCOMPARE(payload, QByteArray(4, 0) + signal());
+    solutions->setCurrentRow(1);
+    // A subsequent sample saves and reloads using repository metadata plus lazy
+    // BLOB.
+    QVERIFY(QMetaObject::invokeMethod(
+        &page, "onSignalAcqReceived", Qt::DirectConnection,
+        Q_ARG(QByteArray, signal()), Q_ARG(uint32_t, uint32_t(600)),
+        Q_ARG(bool, false), Q_ARG(QString, QString())));
+    QVERIFY2(session.commit(&error), qPrintable(error));
+    ItemPo reloaded;
+    QVERIFY(ItemRepository::instance().load(saved.id, reloaded, &error));
+    QCOMPARE(reloaded.measurements.size(), saved.measurements.size() + 1);
+    QVERIFY(ItemRepository::instance().readWaveform(
+        reloaded.measurements.last().id, payload, &error));
+    QCOMPARE(payload, QByteArray(4, 0) + signal());
+    page.onLeave(EHome);
+  }
+  void cancelledLeaveRestoresSamplingWithoutResettingSelection() {
+    auto &session = ItemEditSession::instance();
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *samples = page.findChild<QListWidget *>("listSampType");
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    QVERIFY(samples);
+    QVERIFY(solutions);
+    samples->setCurrentRow(1);
+    solutions->setCurrentRow(3);
+    const auto count = session.current().measurements.size();
+    page.onLeave(EHome);
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    QCOMPARE(session.current().measurements.size(), count);
+    page.onLeaveCancelled();
+    QCOMPARE(samples->currentRow(), 1);
+    QCOMPARE(solutions->currentRow(), 3);
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    QCOMPARE(session.current().measurements.size(), count + 1);
+    QCOMPARE(session.current().measurements.last().sampleTypeId,
+             session.current().sampleTypes[1].id);
+    QCOMPARE(session.current().measurements.last().solutionIndex, 2);
+    page.onLeave(EHome);
+  }
+  void noDetectionItemRejectsSampleWithoutAllocatingRecord() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.subItems.clear();
+    doc.bindings.clear();
+    doc.measurements.clear();
+    QVERIFY(session.replaceWorking(doc));
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    QVERIFY(solutions);
+    solutions->setCurrentRow(1);
+    QTimer::singleShot(0, [] {
+      for (auto *widget : QApplication::topLevelWidgets())
+        if (auto *box = qobject_cast<QMessageBox *>(widget))
+          box->accept();
+    });
+    QSignalSpy enabled(&page, &MeasPageWgt::changeEnable);
+    QVERIFY(QMetaObject::invokeMethod(
+        &page, "onSignalAcqReceived", Qt::DirectConnection,
+        Q_ARG(QByteArray, signal()), Q_ARG(uint32_t, uint32_t(600)),
+        Q_ARG(bool, false), Q_ARG(QString, QString())));
+    QVERIFY(session.current().measurements.isEmpty());
+    QVERIFY(enabled.count() > 0);
+    QVERIFY(enabled.last()[0].toBool());
+    page.onLeave(EHome);
+  }
+  void qrImageRoundTripPreservesV2Payload() {
+    QByteArray encoded;
+    QString error;
+    QVERIFY2(ItemPackageCodec::encodeQr(fixture(), encoded, &error),
+             qPrintable(error));
+    std::string imageError;
+    const auto path = directory.filePath("reagent.png");
+    QCOMPARE(QrCodeSrv::writeQrCode(encoded.toStdString(), path.toStdString(),
+                                    imageError),
+             0);
+    bool sawImage = false;
+    const auto decoded = QrCodeSrv::decodeQrImageFile(
+        path, &error, [&](const QImage &image) { sawImage = !image.isNull(); });
+    QVERIFY2(decoded.has_value(), qPrintable(error));
+    QVERIFY(sawImage);
+    QCOMPARE(QByteArray::fromStdString(*decoded), encoded);
+    ItemPo imported;
+    QVERIFY(ItemPackageCodec::decodeQr(QByteArray::fromStdString(*decoded),
+                                       imported, &error));
+    QCOMPARE(imported.bindings.size(), 10);
+  }
+  void cardImportPreviewAndRepositorySaveKeepCurrentSession() {
+    auto imported = fixture();
+    imported.code = "CARD";
+    imported.name = "Card";
+    imported.batchNumber = "CB";
+    QByteArray bytes;
+    QString error;
+    QVERIFY2(ItemPackageCodec::encodeCard(imported, 3720, bytes, &error),
+             qPrintable(error));
+    const auto working = ItemEditSession::instance().current();
+    const auto count = ItemRepository::instance().count();
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    QVERIFY(QMetaObject::invokeMethod(&page, "readData", Qt::DirectConnection,
+                                      Q_ARG(QByteArray, bytes)));
+    auto *preview = page.findChild<QTextBrowser *>("textBrowser_2");
+    QVERIFY(preview);
+    QVERIFY(preview->toPlainText().contains("CARD"));
+    auto *save = page.findChild<QPushButton *>("btnSaveReagent");
+    QVERIFY(save);
+    QVERIFY(save->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnSaveReagent_clicked",
+                                      Qt::DirectConnection));
+    QCOMPARE(ItemRepository::instance().count(), count + 1);
+    QVERIFY(!save->isEnabled());
+    QVERIFY(ItemEditSession::instance().current() == working);
+    const auto summaries = ItemRepository::instance().summaries(0, 100, &error);
+    const auto found = std::find_if(
+        summaries.cbegin(), summaries.cend(),
+        [](const ItemSummary &item) { return item.code == "CARD"; });
+    QVERIFY(found != summaries.cend());
+    ItemPo saved;
+    QVERIFY(ItemRepository::instance().load(found->id, saved, &error));
+    QCOMPARE(saved.bindings.size(), 10);
+    QCOMPARE(saved.curves.size(), 5);
+    QVERIFY(saved.measurements.isEmpty());
+    page.onLeave(EHome);
+  }
+  void htmlUsesOnlyProvidedDocumentAndEscapesText() {
+    auto doc = fixture();
+    doc.name = "<script>x</script>";
+    doc.curves[0].name = "<curve>";
+    doc.rangeProfiles[0].name = "<range>";
+    const auto html = ItemInfoHtmlRenderer::buildHtml(doc);
+    QVERIFY(html.contains("&lt;script&gt;x&lt;/script&gt;"));
+    QVERIFY(html.contains("&lt;curve&gt;"));
+    QVERIFY(html.contains("&lt;range&gt;"));
+    QVERIFY(!html.contains("<script>"));
+    QVERIFY(html.contains(QString::fromUtf8("未选择")) == false);
+    QVERIFY(html.contains(QString::fromUtf8("参数")));
+  }
+};
+QTEST_MAIN(MeasDocumentUiTest)
+#include "MeasDocumentUiTest.moc"

@@ -1,0 +1,6 @@
+.tools/**
+.worktrees/**
+.recovery-v2/**
+build/**
+vcpkg_installed/**
+src/public/utils/magic_enum/**

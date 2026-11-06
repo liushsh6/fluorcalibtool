@@ -18,8 +18,7 @@ QT_CHARTS_USE_NAMESPACE
 // Interactive preview promoted in SegmentConfigDlg.ui.
 class SegmentedChartView final : public QChartView {
 public:
-  explicit SegmentedChartView(QWidget *parent = nullptr)
-      : QChartView(parent) {
+  explicit SegmentedChartView(QWidget *parent = nullptr) : QChartView(parent) {
     setMouseTracking(true);
     viewport()->setMouseTracking(true);
   }
@@ -108,10 +107,9 @@ private:
       if (index >= 0 && currentKnots) {
         const auto knots = currentKnots();
         if (index < int(knots.size()))
-          viewport()->setToolTip(
-              tr("拖动调整分段点 %1（浓度：%2）")
-                  .arg(index + 1)
-                  .arg(knots[size_t(index)], 0, 'g', 8));
+          viewport()->setToolTip(tr("拖动调整分段点 %1（浓度：%2）")
+                                     .arg(index + 1)
+                                     .arg(knots[size_t(index)], 0, 'g', 8));
       } else {
         viewport()->setToolTip(QString());
       }

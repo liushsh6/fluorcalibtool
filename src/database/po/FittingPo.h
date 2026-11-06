@@ -1,47 +1,30 @@
-#ifndef FITTINGPO_H
-#define FITTINGPO_H
-
-#include "../base/APo.h"
-#include "../calibfit/iface/FittingEnumDef.hpp"
-#include "../calibfit/iface/PcModelAdapter.hpp"
-#include "ItemPo.h"
-
-#include <memory>
-#include <vector>
-
-class FittPointPo;
-typedef QSharedPointer<FittPointPo> FittPointPtr;
-typedef QVector<FittPointPtr> FittPointPtrVect;
-
-class APP_DLL_EXPORT FittingPo : public APo {
-  QX_PERSISTABLE_HPP(FittingPo)
-
-public:
-  ~FittingPo() { LOG_DEBUG << "~FittingPo()"; }
-
-public:
-  calibfit::FittingAlgo m_calibMethod = calibfit::FittingAlgo::Linear; /** 定标方法 **/
-
-  float m_lineMin = 0;   /** 线性最小值 **/
-  float m_lineMax = 100; /** 线性最大值 **/
-
-  QByteArray m_calibPara;              /** 定标参数 **/
-  FittPointPtrVect m_fittingPointVect; /** {浓度,反应度}列表 **/
-
-  QString m_name;            /** 独立曲线名称 **/
-  ItemPtr m_itemPtr;        /** 所属试剂条 **/
-
-public:
-  void setCalibData(const std::vector<double> &xVect,
-                    const std::vector<double> &yVect);
-  void getCalibData(std::vector<double> &xVect, std::vector<double> &yVect);
-
-  bool fromCalibModel(const calibfit::PcModelAdapter &adapter);
-  std::shared_ptr<calibfit::PcModelAdapter> toCalibModel() const;
+#pragma once
+#include "FittPointPo.h"
+#include "database/calibfit/core/Coefficients.hpp"
+#include "database/calibfit/core/Domain.hpp"
+#include "database/calibfit/iface/FittingEnumDef.hpp"
+#include <QByteArray>
+#include <QString>
+#include <QVector>
+#include <QxOrm.h>
+#include <optional>
+// 拟合曲线
+struct FittingPo {
+  qint64 id = 0;                                         /** 主键 **/
+  qint64 itemId = 0;                                     /** 所属试剂 **/
+  QString name;                                          /** 独立曲线名称 **/
+  qint64 method = qint64(calibfit::FittingAlgo::Linear); /** 定标方法 **/
+  double lineMin = 0;                                    /** 线性最小值 **/
+  double lineMax = 100;                                  /** 线性最大值 **/
+  std::optional<calibfit::Coefficients> coefficients;    /** 拟合系数 **/
+  QVector<double> breakpoints;                           /** 分段断点 **/
+  int degree = 2;                                        /** 多项式次数 **/
+  QVector<FittPointPo> points;                           /** 定标点列表 **/
+  QByteArray coefficientBlob; /** 拟合系数存储数据 **/
+  QByteArray breakpointsBlob; /** 分段断点存储数据 **/
+  calibfit::Domain domain() const { return {lineMin, lineMax}; }
 };
-
-QX_REGISTER_HPP_PO(FittingPo, APo, 0)
-
-typedef QSharedPointer<FittingPo> FittingPtr;
-
-#endif // FITTINGPO_H
+QX_REGISTER_PRIMARY_KEY(FittingPo, qint64)
+QX_REGISTER_HPP(FittingPo, qx::trait::no_base_class_defined, 0)
+QX_REGISTER_CLASS_MAPPING_FCT_HPP(, FittingPo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_HPP(, FittingPo)

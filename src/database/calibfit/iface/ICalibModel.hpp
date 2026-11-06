@@ -37,4 +37,4 @@ protected:
   ~ICalibModel() = default;
 };
 
-}  // namespace calibfit
+} // namespace calibfit

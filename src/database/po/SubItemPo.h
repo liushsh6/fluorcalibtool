@@ -1,33 +1,31 @@
-#ifndef SUBITEMPO_H
-#define SUBITEMPO_H
+#pragma once
+#include "database/calibfit/fluor/PoDef.h"
+#include <QString>
+#include <QxOrm.h>
+#include <utility>
 
-#include <QObject>
-
-#include "../base/APo.h"
-#include "ItemPo.h"
-
-class APP_DLL_EXPORT SubItemPo : public APo {
-  QX_PERSISTABLE_HPP(SubItemPo)
-
-public:
-  ~SubItemPo() { LOG_DEBUG << "~SubItemPo()"; }
-
-public:
-  QString m_name = "Item"; /** 项目名称 **/
-  QString m_unit;          /** 单位 **/
-  quint32 m_decimal = 2;   /** 小数位数 **/
-  bool m_hideConcentration = false; /** 隐藏溶度数值 **/
-
-  PeakType m_p1 = PeakType::PT_C; /** P1映射关系 **/
-  PeakType m_p2 = PeakType::PT_T1; /** P2映射关系 **/
-  PeakType m_p3 = PeakType::PT_T2; /** P3映射关系 **/
-  FormulaType m_formulaType = FormulaType::P1OverP2; /** 幅值计算公式 **/
-
-  ItemPtr m_itemPtr;           /** 所属项目组 **/
+// 检测子项目
+struct SubItemPo {
+  qint64 id = 0;                                      /** 主键 **/
+  qint64 itemId = 0;                                  /** 所属试剂 **/
+  QString name = QStringLiteral("Item");              /** 项目名称 **/
+  QString unit;                                       /** 单位 **/
+  int decimal = 2;                                    /** 小数位数 **/
+  bool hideConcentration = false;                     /** 隐藏浓度数值 **/
+  qint64 p1 = qint64(PeakType::PT_C);                 /** P1 映射关系 **/
+  qint64 p2 = qint64(PeakType::PT_T1);                /** P2 映射关系 **/
+  qint64 p3 = qint64(PeakType::PT_T2);                /** P3 映射关系 **/
+  qint64 formulaType = qint64(FormulaType::P1OverP2); /** 幅值计算公式 **/
+  SubItemPo() = default;
+  SubItemPo(qint64 identity, QString n = QStringLiteral("Item"), QString u = {},
+            int decimals = 2, bool hide = false, PeakType a = PeakType::PT_C,
+            PeakType b = PeakType::PT_T1, PeakType c = PeakType::PT_T2,
+            FormulaType f = FormulaType::P1OverP2)
+      : id(identity), name(std::move(n)), unit(std::move(u)), decimal(decimals),
+        hideConcentration(hide), p1(qint64(a)), p2(qint64(b)), p3(qint64(c)),
+        formulaType(qint64(f)) {}
 };
-
-QX_REGISTER_HPP_PO(SubItemPo, APo, 0)
-
-typedef QSharedPointer<SubItemPo> SubItemPoPtr;
-
-#endif // SUBITEMPO_H
+QX_REGISTER_PRIMARY_KEY(SubItemPo, qint64)
+QX_REGISTER_HPP(SubItemPo, qx::trait::no_base_class_defined, 0)
+QX_REGISTER_CLASS_MAPPING_FCT_HPP(, SubItemPo)
+QX_REGISTER_SERIALIZE_QDATASTREAM_HPP(, SubItemPo)

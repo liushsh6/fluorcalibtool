@@ -20,8 +20,8 @@
 #include <limits>
 #include <vector>
 
-#include "database/po/FittingPo.h"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
+#include "database/po/ItemPo.h"
 #include "ui_CurveChartView.h"
 
 QT_CHARTS_USE_NAMESPACE
@@ -54,7 +54,6 @@ ChartPalette paletteForTheme(ThemeMode theme) {
 
 } // namespace
 
-
 CurveChartView::CurveChartView(QWidget *parent)
     : QWidget(parent), ui(new Ui::CurveChartView) {
   ui->setupUi(this);
@@ -71,7 +70,8 @@ CurveChartView::CurveChartView(QWidget *parent)
       syncRangeControls();
       return;
     }
-    if (lo == m_viewMin && hi == m_viewMax) return;
+    if (lo == m_viewMin && hi == m_viewMax)
+      return;
     m_viewMin = lo;
     m_viewMax = hi;
     m_customRange = true;
@@ -82,7 +82,8 @@ CurveChartView::CurveChartView(QWidget *parent)
   connect(ui->spinXMin, &QDoubleSpinBox::editingFinished, this, acceptInput);
   connect(ui->spinXMax, &QDoubleSpinBox::editingFinished, this, acceptInput);
   connect(ui->btnResetRange, &QPushButton::clicked, this, [this] {
-    if (!m_model) return;
+    if (!m_model)
+      return;
     m_viewMin = m_sampleMin;
     m_viewMax = m_sampleMax;
     m_customRange = false;
@@ -92,29 +93,38 @@ CurveChartView::CurveChartView(QWidget *parent)
   });
 
   ui->rangeSlider->onChanged = [this] {
-    if (!m_model || !(m_rangeMax > m_rangeMin)) return;
+    if (!m_model || !(m_rangeMax > m_rangeMin))
+      return;
     const auto value = [this](int p) {
       return m_rangeMin + (m_rangeMax - m_rangeMin) * p / 1000.0;
     };
     if (ui->rangeSlider->lastMovedLeft()) {
       const double x = value(ui->rangeSlider->leftValue());
-      if (x >= m_viewMax) { syncRangeControls(); return; }
+      if (x >= m_viewMax) {
+        syncRangeControls();
+        return;
+      }
       m_viewMin = x;
     } else {
       const double x = value(ui->rangeSlider->rightValue());
-      if (x <= m_viewMin) { syncRangeControls(); return; }
+      if (x <= m_viewMin) {
+        syncRangeControls();
+        return;
+      }
       m_viewMax = x;
     }
     m_customRange = true;
     syncRangeControls();
-    if (!m_dragTimer->isActive()) m_dragTimer->start();
+    if (!m_dragTimer->isActive())
+      m_dragTimer->start();
   };
 
   ui->chartView->setRenderHint(QPainter::Antialiasing);
   ui->chartView->setMouseTracking(true);
   ui->chartView->viewport()->setMouseTracking(true);
   ui->chartView->viewport()->installEventFilter(this);
-  ui->chartView->setViewportUpdateMode(QGraphicsView::BoundingRectViewportUpdate);
+  ui->chartView->setViewportUpdateMode(
+      QGraphicsView::BoundingRectViewportUpdate);
 
   auto *chart = new QChart();
   chart->setAnimationOptions(QChart::NoAnimation);
@@ -173,7 +183,8 @@ CurveChartView::CurveChartView(QWidget *parent)
   shadow->setColor(QColor(0, 0, 0, 60));
   m_tipLabel->setGraphicsEffect(shadow);
 
-  m_noDataLabel = new QLabel(tr("当前区间无有效曲线"), ui->chartView->viewport());
+  m_noDataLabel =
+      new QLabel(tr("当前区间无有效曲线"), ui->chartView->viewport());
   m_noDataLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
   m_noDataLabel->setAlignment(Qt::AlignCenter);
   m_noDataLabel->adjustSize();
@@ -186,7 +197,8 @@ CurveChartView::CurveChartView(QWidget *parent)
 CurveChartView::~CurveChartView() { delete ui; }
 
 void CurveChartView::applyTheme(ThemeMode theme) {
-  if (theme == m_themeMode) return;
+  if (theme == m_themeMode)
+    return;
   m_themeMode = theme;
   applyChartPalette();
   updateTooltipStyle();
@@ -194,7 +206,8 @@ void CurveChartView::applyTheme(ThemeMode theme) {
 
 void CurveChartView::applyChartPalette() {
   QChart *chart = ui->chartView->chart();
-  if (!chart) return;
+  if (!chart)
+    return;
   const ChartPalette palette = paletteForTheme(m_themeMode);
   ui->chartView->setBackgroundBrush(palette.viewBg);
   chart->setBackgroundBrush(palette.viewBg);
@@ -217,7 +230,7 @@ void CurveChartView::applyChartPalette() {
   const QColor outsideColor = dark ? QColor("#e9a04c") : QColor("#b86c21");
   const QColor pointColor = dark ? QColor("#51c98c") : QColor("#1b9a64");
   for (QLineSeries *line : {m_linearSeries.data(), m_extraLeftSeries.data(),
-                             m_extraRightSeries.data()}) {
+                            m_extraRightSeries.data()}) {
     QPen pen(line == m_linearSeries ? solidColor : outsideColor, 2.5);
     pen.setStyle(line == m_linearSeries ? Qt::SolidLine : Qt::DashLine);
     pen.setCapStyle(Qt::RoundCap);
@@ -228,30 +241,32 @@ void CurveChartView::applyChartPalette() {
   m_hoverSeries->setColor(dark ? QColor("#254a40") : QColor("#e2f8ee"));
   m_hoverSeries->setBorderColor(pointColor);
   const QLineSeries *bases[] = {m_linearSeries, m_extraLeftSeries,
-                               m_extraRightSeries};
+                                m_extraRightSeries};
   for (int k = 0; k < 3; ++k)
     for (const auto &fragment : m_curveFragments[k])
-      if (fragment) fragment->setPen(bases[k]->pen());
-
+      if (fragment)
+        fragment->setPen(bases[k]->pen());
 }
 
 void CurveChartView::updateTooltipStyle() {
-  if (!m_tipLabel) return;
+  if (!m_tipLabel)
+    return;
   const bool dark = m_themeMode == ThemeMode::VsDark;
-  m_tipLabel->setStyleSheet(dark
-      ? QStringLiteral("QLabel { background: #303137; color: #f1f4f6;"
-                       " border: 1px solid #52545a; border-radius: 5px;"
-                       " font-size: 12px; }")
-      : QStringLiteral("QLabel { background: #ffffff; color: #20252b;"
-                       " border: 1px solid #d2d7dd; border-radius: 5px;"
-                       " font-size: 12px; }"));
-  m_noDataLabel->setStyleSheet(dark
-      ? QStringLiteral("color: #b9bbc0; background: transparent;")
-      : QStringLiteral("color: #6b7280; background: transparent;"));
+  m_tipLabel->setStyleSheet(
+      dark ? QStringLiteral("QLabel { background: #303137; color: #f1f4f6;"
+                            " border: 1px solid #52545a; border-radius: 5px;"
+                            " font-size: 12px; }")
+           : QStringLiteral("QLabel { background: #ffffff; color: #20252b;"
+                            " border: 1px solid #d2d7dd; border-radius: 5px;"
+                            " font-size: 12px; }"));
+  m_noDataLabel->setStyleSheet(
+      dark ? QStringLiteral("color: #b9bbc0; background: transparent;")
+           : QStringLiteral("color: #6b7280; background: transparent;"));
 }
 
 void CurveChartView::hideHover() {
-  if (!m_hasHover) return;
+  if (!m_hasHover)
+    return;
   m_hasHover = false;
   m_hoverSeries->clear();
   m_tipLabel->hide();
@@ -267,7 +282,8 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
           (ui->chartView->viewport()->width() - m_noDataLabel->width()) / 2,
           (ui->chartView->viewport()->height() - m_noDataLabel->height()) / 2);
     } else if (ev->type() == QEvent::MouseMove) {
-      if (m_pointsData.isEmpty()) return QWidget::eventFilter(obj, ev);
+      if (m_pointsData.isEmpty())
+        return QWidget::eventFilter(obj, ev);
       auto *mouse = static_cast<QMouseEvent *>(ev);
       QPointF picked;
       if (pickNearestPoint(mouse->pos(), picked) <= m_pickRadiusPx) {
@@ -300,35 +316,53 @@ void CurveChartView::syncRangeControls() {
   }
 }
 
-void CurveChartView::setFitting(FittingPtr ptr) {
+void CurveChartView::setCurve(const FittingPo &curve) {
   m_dragTimer->stop();
-  if (!ptr) { clearAll(); return; }
-  auto model = ptr->toCalibModel();
-  if (!model) { clearAll(); return; }
+  auto model = std::make_shared<calibfit::PcModelAdapter>();
+  if (!curve.coefficients || !model->create(calibfit::FittingAlgo(curve.method),
+                                            *curve.coefficients)) {
+    clearAll();
+    return;
+  }
+  model->setDomain(curve.lineMin, curve.lineMax);
   std::vector<double> xs, ys;
-  ptr->getCalibData(xs, ys);
-  if (xs.empty() || xs.size() != ys.size()) { clearAll(); return; }
+  for (const auto &point : curve.points) {
+    xs.push_back(point.concentration);
+    ys.push_back(point.response);
+  }
+  model->setPoint(xs, ys);
+  if (xs.empty() || xs.size() != ys.size()) {
+    clearAll();
+    return;
+  }
 
   QVector<QPointF> points;
   points.reserve(static_cast<int>(xs.size()));
   for (std::size_t i = 0; i < xs.size(); ++i)
     if (std::isfinite(xs[i]) && std::isfinite(ys[i]))
       points.append(QPointF(xs[i], ys[i]));
-  if (points.isEmpty()) { clearAll(); return; }
+  if (points.isEmpty()) {
+    clearAll();
+    return;
+  }
 
-  const auto minX = std::min_element(points.cbegin(), points.cend(),
-          [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
-  const auto maxX = std::max_element(points.cbegin(), points.cend(),
-          [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
-  const auto minY = std::min_element(points.cbegin(), points.cend(),
-          [](const QPointF &a, const QPointF &b) { return a.y() < b.y(); });
-  const auto maxY = std::max_element(points.cbegin(), points.cend(),
-          [](const QPointF &a, const QPointF &b) { return a.y() < b.y(); });
+  const auto minX = std::min_element(
+      points.cbegin(), points.cend(),
+      [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
+  const auto maxX = std::max_element(
+      points.cbegin(), points.cend(),
+      [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
+  const auto minY = std::min_element(
+      points.cbegin(), points.cend(),
+      [](const QPointF &a, const QPointF &b) { return a.y() < b.y(); });
+  const auto maxY = std::max_element(
+      points.cbegin(), points.cend(),
+      [](const QPointF &a, const QPointF &b) { return a.y() < b.y(); });
 
   const double newXMin = minX->x(), newXMax = maxX->x();
-  const bool reset = ptr != m_lastFitting || !m_rangeReady ||
-      m_pointsData != points;
-  m_lastFitting = ptr;
+  const bool reset =
+      curve.id != m_lastCurveId || !m_rangeReady || m_pointsData != points;
+  m_lastCurveId = curve.id;
   m_model = std::move(model);
   if (reset) {
     m_viewMin = newXMin;
@@ -341,11 +375,11 @@ void CurveChartView::setFitting(FittingPtr ptr) {
   m_sampleYMax = maxY->y();
   m_pointsData = std::move(points);
   m_pointsSeries->replace(m_pointsData);
-  m_rangeMin = ptr->m_lineMin;
-  m_rangeMax = ptr->m_lineMax;
+  m_rangeMin = curve.lineMin;
+  m_rangeMax = curve.lineMax;
   m_rangeReady = true;
   const bool valid = std::isfinite(m_rangeMin) && std::isfinite(m_rangeMax) &&
-                      m_rangeMax > m_rangeMin;
+                     m_rangeMax > m_rangeMin;
   ui->rangeSlider->setEnabled(valid);
   ui->spinXMin->setEnabled(true);
   ui->spinXMax->setEnabled(true);
@@ -356,12 +390,14 @@ void CurveChartView::setFitting(FittingPtr ptr) {
 }
 
 void CurveChartView::updatePlot() {
-  if (!m_model || !m_rangeReady) return;
+  if (!m_model || !m_rangeReady)
+    return;
   const double viewMin = m_viewMin;
   const double viewMax = m_viewMax;
-  if (!(viewMax > viewMin)) return;
+  if (!(viewMax > viewMin))
+    return;
   const bool linearValid = std::isfinite(m_rangeMin) &&
-      std::isfinite(m_rangeMax) && m_rangeMax > m_rangeMin;
+                           std::isfinite(m_rangeMax) && m_rangeMax > m_rangeMin;
   const int samples = m_customRange ? 240 : 50;
   double plotYMin = std::numeric_limits<double>::infinity();
   double plotYMax = -std::numeric_limits<double>::infinity();
@@ -369,19 +405,22 @@ void CurveChartView::updatePlot() {
   // Preserve discontinuities: a non-finite sample ends the current
   // polyline instead of joining two otherwise unrelated valid points.
   auto *chart = ui->chartView->chart();
-  const auto updatePart = [&](QLineSeries *series, int group,
-                              double lo, double hi) {
+  const auto updatePart = [&](QLineSeries *series, int group, double lo,
+                              double hi) {
     QVector<QVector<QPointF>> runs;
     QVector<QPointF> run;
     if (hi > lo) {
-      const int count = qBound(2, static_cast<int>(std::ceil(
-          samples * (hi - lo) / (viewMax - viewMin))), samples);
+      const int count = qBound(2,
+                               static_cast<int>(std::ceil(samples * (hi - lo) /
+                                                          (viewMax - viewMin))),
+                               samples);
       run.reserve(count + 1);
       for (int i = 0; i <= count; ++i) {
         const double x = lo + (hi - lo) * i / count;
         const double y = m_model->forward(x);
         if (!std::isfinite(y)) {
-          if (!run.isEmpty()) runs.append(run);
+          if (!run.isEmpty())
+            runs.append(run);
           run.clear();
           continue;
         }
@@ -390,9 +429,12 @@ void CurveChartView::updatePlot() {
         plotYMax = std::max(plotYMax, y);
       }
     }
-    if (!run.isEmpty()) runs.append(run);
-    if (runs.isEmpty()) series->clear();
-    else series->replace(runs.first());
+    if (!run.isEmpty())
+      runs.append(run);
+    if (runs.isEmpty())
+      series->clear();
+    else
+      series->replace(runs.first());
 
     auto &fragments = m_curveFragments[group];
     for (int i = 1; i < runs.size(); ++i) {
@@ -409,8 +451,8 @@ void CurveChartView::updatePlot() {
     for (int i = std::max(0, runs.size() - 1); i < fragments.size(); ++i)
       fragments[i]->clear();
   };
-  const QString label = linearValid ? tr("线性范围")
-                                    : tr("拟合曲线（线性范围无效）");
+  const QString label =
+      linearValid ? tr("线性范围") : tr("拟合曲线（线性范围无效）");
   if (m_linearSeries->name() != label)
     m_linearSeries->setName(label);
   if (linearValid) {
@@ -424,7 +466,8 @@ void CurveChartView::updatePlot() {
     m_extraRightSeries->clear();
     for (int k : {1, 2})
       for (const auto &fragment : m_curveFragments[k])
-        if (fragment) fragment->clear();
+        if (fragment)
+          fragment->clear();
   }
 
   const double width = viewMax - viewMin;
@@ -434,8 +477,10 @@ void CurveChartView::updatePlot() {
 
   if (!m_customRange) {
     const double dy = (m_sampleYMax - m_sampleYMin) / 50.0;
-    if (dy > 0) axisY->setRange(m_sampleYMin - 5 * dy, m_sampleYMax + 5 * dy);
-    else axisY->setRange(m_sampleYMin - 1, m_sampleYMax + 1);
+    if (dy > 0)
+      axisY->setRange(m_sampleYMin - 5 * dy, m_sampleYMax + 5 * dy);
+    else
+      axisY->setRange(m_sampleYMin - 1, m_sampleYMax + 1);
   } else {
     // Keep calibration points visible in Y even if outside the chosen X view.
     for (const QPointF &p : m_pointsData) {
@@ -450,12 +495,11 @@ void CurveChartView::updatePlot() {
     } else {
       // Do not leave the previous preview's Y scale behind.
       const double span = std::max(1.0, m_sampleYMax - m_sampleYMin);
-      axisY->setRange(m_sampleYMin - 0.1 * span,
-                      m_sampleYMax + 0.1 * span);
+      axisY->setRange(m_sampleYMin - 0.1 * span, m_sampleYMax + 0.1 * span);
     }
   }
-  const bool emptyRange = m_customRange &&
-      !std::isfinite(plotYMin) && !std::isfinite(plotYMax);
+  const bool emptyRange =
+      m_customRange && !std::isfinite(plotYMin) && !std::isfinite(plotYMax);
   m_noDataLabel->setVisible(emptyRange);
   if (emptyRange)
     m_noDataLabel->move(
@@ -467,7 +511,7 @@ void CurveChartView::updatePlot() {
 
 void CurveChartView::clearAll() {
   m_dragTimer->stop();
-  m_lastFitting.clear();
+  m_lastCurveId = 0;
   m_model.reset();
   m_rangeReady = false;
   m_customRange = false;
@@ -478,7 +522,8 @@ void CurveChartView::clearAll() {
   m_pointsSeries->clear();
   for (auto &group : m_curveFragments)
     for (const auto &fragment : group)
-      if (fragment) fragment->clear();
+      if (fragment)
+        fragment->clear();
   m_noDataLabel->hide();
   hideHover();
   ui->rangeSlider->setEnabled(false);
@@ -526,9 +571,10 @@ int CurveChartView::pickNearestPoint(const QPoint &viewPos,
   double nearest = std::numeric_limits<double>::infinity();
   for (const QPointF &p : m_pointsData) {
     const QPointF pos = chart->mapToPosition(p);
-    if (!chart->plotArea().contains(pos)) continue;
-    const double distance = std::hypot(pos.x() - chartPos.x(),
-                                       pos.y() - chartPos.y());
+    if (!chart->plotArea().contains(pos))
+      continue;
+    const double distance =
+        std::hypot(pos.x() - chartPos.x(), pos.y() - chartPos.y());
     if (distance < nearest) {
       nearest = distance;
       bestPt = p;
@@ -542,26 +588,31 @@ int CurveChartView::pickNearestPoint(const QPoint &viewPos,
   return bestDist;
 }
 
-
 void CurveChartView::showTipAt(const QPointF &dataPt) {
-  if (!m_tipLabel) return;
+  if (!m_tipLabel)
+    return;
   const QPoint anchor = dataToView(dataPt).toPoint();
   const QRect bounds = ui->chartView->viewport()->rect();
-  if (!bounds.contains(anchor)) { hideHover(); return; }
+  if (!bounds.contains(anchor)) {
+    hideHover();
+    return;
+  }
   m_tipLabel->setText(tr("浓度 X    %1\n反应度 Y  %2")
-      .arg(dataPt.x(), 0, 'g', 9).arg(dataPt.y(), 0, 'g', 9));
+                          .arg(dataPt.x(), 0, 'g', 9)
+                          .arg(dataPt.y(), 0, 'g', 9));
   m_tipLabel->adjustSize();
   // Prefer right/above; flip at the edges like a normal chart tooltip.
   QPoint pos(anchor.x() + 14, anchor.y() - m_tipLabel->height() - 12);
   if (pos.x() + m_tipLabel->width() > bounds.right() - 6)
     pos.setX(anchor.x() - m_tipLabel->width() - 14);
-  if (pos.y() < bounds.top() + 6) pos.setY(anchor.y() + 14);
-  pos.setX(qBound(bounds.left() + 4, pos.x(),
-                  std::max(bounds.left() + 4,
-                           bounds.right() - m_tipLabel->width() - 4)));
-  pos.setY(qBound(bounds.top() + 4, pos.y(),
-                  std::max(bounds.top() + 4,
-                           bounds.bottom() - m_tipLabel->height() - 4)));
+  if (pos.y() < bounds.top() + 6)
+    pos.setY(anchor.y() + 14);
+  pos.setX(qBound(
+      bounds.left() + 4, pos.x(),
+      std::max(bounds.left() + 4, bounds.right() - m_tipLabel->width() - 4)));
+  pos.setY(qBound(
+      bounds.top() + 4, pos.y(),
+      std::max(bounds.top() + 4, bounds.bottom() - m_tipLabel->height() - 4)));
   m_tipLabel->move(pos);
   m_tipLabel->show();
 }

@@ -18,15 +18,19 @@ inline std::size_t upper_index(std::size_t row, std::size_t col) {
 }
 
 double positive_power(double x, unsigned degree) {
-  if (x <= 0.0) return 0.0;
-  if (degree == 1) return x;
-  if (degree == 2) return x * x;
+  if (x <= 0.0)
+    return 0.0;
+  if (degree == 1)
+    return x;
+  if (degree == 2)
+    return x * x;
   return x * x * x;
 }
 
 double power_value(const PowerCoefficients &a, int degree, double x) {
   double y = a[std::size_t(degree)];
-  for (int i = degree - 1; i >= 0; --i) y = y * x + a[std::size_t(i)];
+  for (int i = degree - 1; i >= 0; --i)
+    y = y * x + a[std::size_t(i)];
   return y;
 }
 
@@ -34,11 +38,14 @@ double power_value(const PowerCoefficients &a, int degree, double x) {
 // using derivative roots so even tangencies are checked.
 std::size_t polynomial_roots(const PowerCoefficients &a, int degree, double lo,
                              double hi, PowerCoefficients &roots) {
-  if (degree <= 0) return 0;
+  if (degree <= 0)
+    return 0;
   if (degree == 1) {
-    if (a[1] == 0) return 0;
+    if (a[1] == 0)
+      return 0;
     const double r = -a[0] / a[1];
-    if (r < lo || r > hi || !std::isfinite(r)) return 0;
+    if (r < lo || r > hi || !std::isfinite(r))
+      return 0;
     roots[0] = r;
     return 1;
   }
@@ -46,10 +53,12 @@ std::size_t polynomial_roots(const PowerCoefficients &a, int degree, double lo,
   for (int j = 1; j <= degree; ++j)
     derivative[std::size_t(j - 1)] = j * a[std::size_t(j)];
   PowerCoefficients turning{};
-  const std::size_t num = polynomial_roots(derivative, degree - 1, lo, hi, turning);
+  const std::size_t num =
+      polynomial_roots(derivative, degree - 1, lo, hi, turning);
   std::array<double, 8> boundaries{};
   boundaries[0] = lo;
-  for (std::size_t j = 0; j < num; ++j) boundaries[j + 1] = turning[j];
+  for (std::size_t j = 0; j < num; ++j)
+    boundaries[j + 1] = turning[j];
   boundaries[num + 1] = hi;
   std::size_t found = 0;
   for (std::size_t j = 0; j <= num; ++j) {
@@ -87,28 +96,33 @@ bool same_direction(double lower, double upper, double &direction) {
       (lower <= 0 && upper >= 0))
     return false;
   const double sign = lower > 0 ? 1.0 : -1.0;
-  if (direction && direction != sign) return false;
+  if (direction && direction != sign)
+    return false;
   direction = sign;
   return true;
 }
 
-}  // namespace
+} // namespace
 
-bool prepare(const double *x, const double *y, std::size_t n, const double *cuts,
-             std::size_t count, Data &d) {
-  if (!x || !y || n < 3 || n > MaxPoint || count >= MaxSegment || (count && !cuts))
+bool prepare(const double *x, const double *y, std::size_t n,
+             const double *cuts, std::size_t count, Data &d) {
+  if (!x || !y || n < 3 || n > MaxPoint || count >= MaxSegment ||
+      (count && !cuts))
     return false;
   std::array<std::pair<double, double>, MaxPoint> sorted{};
   for (std::size_t i = 0; i < n; ++i) {
-    if (!std::isfinite(x[i]) || !std::isfinite(y[i])) return false;
+    if (!std::isfinite(x[i]) || !std::isfinite(y[i]))
+      return false;
     sorted[i] = std::make_pair(x[i], y[i]);
   }
   std::sort(sorted.begin(), sorted.begin() + n);
   d.left = sorted[0].first;
   d.span = sorted[n - 1].first - d.left;
-  if (!(d.span > 0.0) || !std::isfinite(d.span)) return false;
+  if (!(d.span > 0.0) || !std::isfinite(d.span))
+    return false;
   for (std::size_t i = 0; i < n; ++i) {
-    if (i && !(sorted[i].first > sorted[i - 1].first)) return false;
+    if (i && !(sorted[i].first > sorted[i - 1].first))
+      return false;
     d.x[i] = (sorted[i].first - d.left) / d.span;
     d.y[i] = sorted[i].second;
   }
@@ -126,7 +140,8 @@ bool prepare(const double *x, const double *y, std::size_t n, const double *cuts
       if (std::abs(sorted[i].first - cuts[j]) <=
           1e-10 * std::max(1.0, std::abs(cuts[j])))
         found = true;
-    if (!found) return false;
+    if (!found)
+      return false;
     d.knots[j + 1] = (cuts[j] - d.left) / d.span;
   }
   return true;
@@ -135,61 +150,81 @@ bool prepare(const double *x, const double *y, std::size_t n, const double *cuts
 bool least_squares_inplace(Design &q, const std::array<double, MaxPoint> &y,
                            std::size_t n, std::size_t dim,
                            std::array<double, MaxDimension> &coeff) {
-  if (!dim || dim > n || n > MaxPoint) return false;
+  if (!dim || dim > n || n > MaxPoint)
+    return false;
   std::array<double, UpperSize> r{};
   std::array<double, MaxDimension> norms{}, rhs{};
   std::array<std::size_t, MaxDimension> permutation{};
   for (std::size_t j = 0; j < dim; ++j) {
     permutation[j] = j;
-    for (std::size_t i = 0; i < n; ++i) norms[j] += q[i][j] * q[i][j];
+    for (std::size_t i = 0; i < n; ++i)
+      norms[j] += q[i][j] * q[i][j];
   }
   const double scale = *std::max_element(norms.begin(), norms.begin() + dim);
-  if (!(scale > 0) || !std::isfinite(scale)) return false;
+  if (!(scale > 0) || !std::isfinite(scale))
+    return false;
   for (std::size_t k = 0; k < dim; ++k) {
     std::size_t best = k;
     for (std::size_t j = k + 1; j < dim; ++j)
-      if (norms[j] > norms[best]) best = j;
+      if (norms[j] > norms[best])
+        best = j;
     if (best != k) {
-      for (std::size_t i = 0; i < n; ++i) std::swap(q[i][k], q[i][best]);
+      for (std::size_t i = 0; i < n; ++i)
+        std::swap(q[i][k], q[i][best]);
       for (std::size_t i = 0; i < k; ++i)
         std::swap(r[upper_index(i, k)], r[upper_index(i, best)]);
       std::swap(norms[k], norms[best]);
       std::swap(permutation[k], permutation[best]);
     }
     double sq = 0.0;
-    for (std::size_t i = 0; i < n; ++i) sq += q[i][k] * q[i][k];
-    if (!(sq > scale * 1e-13) || !std::isfinite(sq)) return false;
+    for (std::size_t i = 0; i < n; ++i)
+      sq += q[i][k] * q[i][k];
+    if (!(sq > scale * 1e-13) || !std::isfinite(sq))
+      return false;
     r[upper_index(k, k)] = std::sqrt(sq);
-    for (std::size_t i = 0; i < n; ++i) q[i][k] /= r[upper_index(k, k)];
-    for (std::size_t i = 0; i < n; ++i) rhs[k] += q[i][k] * y[i];
+    for (std::size_t i = 0; i < n; ++i)
+      q[i][k] /= r[upper_index(k, k)];
+    for (std::size_t i = 0; i < n; ++i)
+      rhs[k] += q[i][k] * y[i];
     for (std::size_t j = k + 1; j < dim; ++j) {
       double dot = 0.0;
-      for (std::size_t i = 0; i < n; ++i) dot += q[i][k] * q[i][j];
-      for (std::size_t i = 0; i < n; ++i) q[i][j] -= dot * q[i][k];
+      for (std::size_t i = 0; i < n; ++i)
+        dot += q[i][k] * q[i][j];
+      for (std::size_t i = 0; i < n; ++i)
+        q[i][j] -= dot * q[i][k];
       // One re-orthogonalization step helps when knots are close.
       double correction = 0.0;
-      for (std::size_t i = 0; i < n; ++i) correction += q[i][k] * q[i][j];
-      for (std::size_t i = 0; i < n; ++i) q[i][j] -= correction * q[i][k];
+      for (std::size_t i = 0; i < n; ++i)
+        correction += q[i][k] * q[i][j];
+      for (std::size_t i = 0; i < n; ++i)
+        q[i][j] -= correction * q[i][k];
       r[upper_index(k, j)] = dot + correction;
       norms[j] = 0.0;
-      for (std::size_t i = 0; i < n; ++i) norms[j] += q[i][j] * q[i][j];
+      for (std::size_t i = 0; i < n; ++i)
+        norms[j] += q[i][j] * q[i][j];
     }
   }
   std::array<double, MaxDimension> temp{};
   for (std::size_t k = dim; k-- > 0;) {
     double v = rhs[k];
-    for (std::size_t j = k + 1; j < dim; ++j) v -= r[upper_index(k, j)] * temp[j];
+    for (std::size_t j = k + 1; j < dim; ++j)
+      v -= r[upper_index(k, j)] * temp[j];
     temp[k] = v / r[upper_index(k, k)];
-    if (!std::isfinite(temp[k])) return false;
+    if (!std::isfinite(temp[k]))
+      return false;
   }
   coeff.fill(0.0);
-  for (std::size_t j = 0; j < dim; ++j) coeff[permutation[j]] = temp[j];
+  for (std::size_t j = 0; j < dim; ++j)
+    coeff[permutation[j]] = temp[j];
   return true;
 }
 
-double natural_basis(const Data &d, std::size_t idx, double t, unsigned derivative) {
-  if (idx == 0) return derivative ? 0.0 : 1.0;
-  if (idx == 1) return derivative == 0 ? t : (derivative == 1 ? 1.0 : 0.0);
+double natural_basis(const Data &d, std::size_t idx, double t,
+                     unsigned derivative) {
+  if (idx == 0)
+    return derivative ? 0.0 : 1.0;
+  if (idx == 1)
+    return derivative == 0 ? t : (derivative == 1 ? 1.0 : 0.0);
   // K nodes, K-2 basis functions: D_j - D_(K-2), j=0..K-3.
   const std::size_t K = d.segments + 1;
   const std::size_t j = idx - 2;
@@ -199,9 +234,12 @@ double natural_basis(const Data &d, std::size_t idx, double t, unsigned derivati
     const double p = positive_power(t - knot, 3 - derivative);
     const double q = positive_power(t - end, 3 - derivative);
     const double scale =
-        derivative == 0 ? 1.0 : (derivative == 1 ? 3.0 : (derivative == 2 ? 6.0 : 6.0));
+        derivative == 0
+            ? 1.0
+            : (derivative == 1 ? 3.0 : (derivative == 2 ? 6.0 : 6.0));
     if (derivative == 3)
-      return 6.0 * (t > knot ? 1.0 : 0.0) / den - 6.0 * (t > end ? 1.0 : 0.0) / den;
+      return 6.0 * (t > knot ? 1.0 : 0.0) / den -
+             6.0 * (t > end ? 1.0 : 0.0) / den;
     return scale * (p - q) / den;
   };
   return D(j) - D(K - 2);
@@ -220,14 +258,19 @@ double segment_polynomial(const Coefficients &c, double x) {
 
 bool monotone_power_polynomial(const PowerCoefficients &coeff, unsigned degree,
                                double width, double &direction) {
-  if (!(width > 0) || degree < 1 || degree > 5) return false;
+  if (!(width > 0) || degree < 1 || degree > 5)
+    return false;
   PowerCoefficients slope{};
-  for (unsigned j = 1; j <= degree; ++j) slope[j - 1] = double(j) * coeff[j];
+  for (unsigned j = 1; j <= degree; ++j)
+    slope[j - 1] = double(j) * coeff[j];
   PowerCoefficients curvature{};
-  for (unsigned j = 1; j < degree; ++j) curvature[j - 1] = double(j) * slope[j];
+  for (unsigned j = 1; j < degree; ++j)
+    curvature[j - 1] = double(j) * slope[j];
   PowerCoefficients extrema{};
   const std::size_t n =
-      degree > 2 ? polynomial_roots(curvature, int(degree) - 2, 0.0, width, extrema) : 0;
+      degree > 2
+          ? polynomial_roots(curvature, int(degree) - 2, 0.0, width, extrema)
+          : 0;
   double lower = std::min(power_value(slope, int(degree) - 1, 0),
                           power_value(slope, int(degree) - 1, width));
   double upper = std::max(power_value(slope, int(degree) - 1, 0),
@@ -242,7 +285,8 @@ bool monotone_power_polynomial(const PowerCoefficients &coeff, unsigned degree,
 
 bool monotone_polynomial(double b, double c, double d, double width,
                          double &direction) {
-  if (!(width > 0.0)) return false;
+  if (!(width > 0.0))
+    return false;
   const double slope0 = b, slope1 = b + 2 * c * width + 3 * d * width * width;
   double lower = std::min(slope0, slope1), upper = std::max(slope0, slope1);
   if (d != 0.0) {
@@ -256,5 +300,5 @@ bool monotone_polynomial(double b, double c, double d, double width,
   return same_direction(lower, upper, direction);
 }
 
-}  // namespace solvers
-}  // namespace calibfit
+} // namespace solvers
+} // namespace calibfit

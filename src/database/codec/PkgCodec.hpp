@@ -1,19 +1,23 @@
 #pragma once
+#include "../calibfit/core/ItemLimits.hpp"
 #include "Backends.hpp" // 需要：IBackend, ProtoMessage, Buffer{data,size,capacity}, ConstBuffer
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace item_io {
 namespace pkg {
 
+static constexpr uint8_t kItemPackageVersion = 2;
+
 // -------------------------------
 // 统一帧格式
 // [ 1B HEAD | varint(rawSize) | compressed_payload ]
 // HEAD: VER(3b)|L(1b)|CMP(2b)|ENC(2b)
-//   VER: 版本，默认 4 （0~7）
+//   VER: 版本，固定 2 （0~7）
 //   L  : 是否带 rawSize，这里固定 1
 //   CMP: 压缩算法（0 = deflate/zlib/miniz）
 //   ENC: 外层编码（0 = 无；1 = base45）
@@ -43,22 +47,15 @@ public:
   };
 
   struct Header {
-    uint8_t ver = 4;     // 0..7
-    bool withLen = true; // 固定 true
-    uint8_t cmp = 0;     // 0..3，当前仅 0 = deflate/zlib/miniz
-    uint8_t enc = 0;     // 0=无；1=base45
+    uint8_t ver = kItemPackageVersion; // 0..7
+    bool withLen = true;               // 固定 true
+    uint8_t cmp = 0;                   // 0..3，当前仅 0 = deflate/zlib/miniz
+    uint8_t enc = 0;                   // 0=无；1=base45
   };
 
   explicit PkgCodec(IBackend &backend) : m_backend(backend) {}
 
-  // 版本号控制（3 bit）
-  void setVersion(uint8_t v) {
-    if (v <= 7)
-      m_ver = v;
-    else
-      m_last = Err::UnsupportedVersion;
-  }
-  uint8_t version() const { return m_ver; }
+  uint8_t version() const { return kItemPackageVersion; }
 
   // 最近一次错误
   Err lastError() const { return m_last; }
@@ -199,7 +196,6 @@ public:
 private:
   IBackend &m_backend;
   Err m_last = Err::Ok;
-  uint8_t m_ver = 4;
 
   // ---- 辅助：LEB128 varint32 ----
   static bool writeVarint32(uint32_t v, Buffer &out) {
@@ -227,6 +223,8 @@ private:
       if (off >= size)
         return false;
       uint8_t b = data[off++];
+      if (i == 4 && (b & 0xF0u))
+        return false;
       val |= (uint32_t)(b & 0x7Fu) << shift;
       if ((b & 0x80u) == 0)
         return true;
@@ -238,7 +236,7 @@ private:
   // ---- 帧头 pack/unpack ----
   uint8_t makeHeader(uint8_t enc) const {
     // VER(7..5) | L(4) | CMP(3..2) | ENC(1..0)
-    uint8_t head = uint8_t((m_ver & 0x7u) << 5);
+    uint8_t head = uint8_t((kItemPackageVersion & 0x7u) << 5);
     head |= 0x10u;                     // L = 1
     head |= uint8_t((0u & 0x3u) << 2); // CMP=0（当前固定 deflate）
     head |= uint8_t(enc & 0x3u);
@@ -315,7 +313,7 @@ private:
       m_last = Err::InvalidHeader;
       return false;
     }
-    if (h.ver != m_ver) {
+    if (h.ver != kItemPackageVersion) {
       m_last = Err::UnsupportedVersion;
       return false;
     }
@@ -330,7 +328,11 @@ private:
     size_t off = 1;
     uint32_t rawSize = 0;
     if (!readVarint32(in, n, off, rawSize)) {
-      m_last = Err::MissingRawSize;
+      m_last = Err::VarintOverflow;
+      return false;
+    }
+    if (rawSize > calibfit::ItemLimits::max_package_proto_bytes) {
+      m_last = Err::BufferTooSmall;
       return false;
     }
     if (off > n) {
@@ -354,11 +356,13 @@ private:
     }
 
     // 反序列化
+    ProtoMessage candidate{};
     if (!m_backend.deserializeProto(ConstBuffer{outRaw.data, outRaw.size},
-                                    outProto)) {
+                                    candidate)) {
       m_last = Err::DeserializeProtoFail;
       return false;
     }
+    outProto = std::move(candidate);
     return true;
   }
 
@@ -385,12 +389,18 @@ private:
   bool serializeGrow(const ProtoMessage &proto, std::vector<uint8_t> &out) {
     size_t cap = 512;
     for (int i = 0; i < 8; ++i) {
+      if (cap > calibfit::ItemLimits::max_package_proto_bytes)
+        cap = calibfit::ItemLimits::max_package_proto_bytes;
       out.resize(cap);
       Buffer b{out.data(), 0u, out.size()};
       if (m_backend.serializeProto(proto, b)) {
+        if (b.size > cap)
+          return false;
         out.resize(b.size);
         return true;
       }
+      if (cap == calibfit::ItemLimits::max_package_proto_bytes)
+        return false;
       cap *= 2;
     }
     return false;
@@ -437,6 +447,10 @@ private:
     }
     if (!m_backend.serializeProto(proto, raw)) {
       m_last = Err::SerializeProtoFail;
+      return false;
+    }
+    if (raw.size > calibfit::ItemLimits::max_package_proto_bytes) {
+      m_last = Err::BufferTooSmall;
       return false;
     }
     const uint32_t rawSize = static_cast<uint32_t>(raw.size);
@@ -506,7 +520,7 @@ private:
       m_last = Err::InvalidHeader;
       return false;
     }
-    if (h.ver != m_ver) {
+    if (h.ver != kItemPackageVersion) {
       m_last = Err::UnsupportedVersion;
       return false;
     }
@@ -522,7 +536,11 @@ private:
     size_t off = 1;
     uint32_t rawSize = 0;
     if (!readVarint32(inFrameOrCard.data, inFrameOrCard.size, off, rawSize)) {
-      m_last = Err::MissingRawSize;
+      m_last = Err::VarintOverflow;
+      return false;
+    }
+    if (rawSize > calibfit::ItemLimits::max_package_proto_bytes) {
+      m_last = Err::BufferTooSmall;
       return false;
     }
     if (off > inFrameOrCard.size) {
@@ -536,22 +554,26 @@ private:
       m_last = Err::BufferTooSmall;
       return false;
     }
-    raw.size = rawSize;
-    if (!m_backend.decompress(comp, raw)) {
+    raw.size = 0;
+    Buffer decoded(raw.data, 0, rawSize);
+    if (!m_backend.decompress(comp, decoded)) {
       m_last = Err::DecompressFail;
       return false;
     }
+    raw.size = decoded.size;
     if (raw.size != rawSize) {
       m_last = Err::RawSizeMismatch;
       return false;
     }
 
     // 反序列化
+    ProtoMessage candidate{};
     if (!m_backend.deserializeProto(ConstBuffer{raw.data, raw.size},
-                                    outProto)) {
+                                    candidate)) {
       m_last = Err::DeserializeProtoFail;
       return false;
     }
+    outProto = std::move(candidate);
     return true;
   }
 };

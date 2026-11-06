@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "database/calibfit/fluor/SignalAnalyzer.h"
-#include "database/po/PeakPo.h"
+#include "database/po/ItemPo.h"
 #include "public/network/DeviceServer.h"
 #include "widgets/widget/IPageWidget.h"
 
@@ -33,18 +33,19 @@ public:
 
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel) override;
+  void onLeaveCancelled() override;
 
   void save() override;
   void applyTheme(ThemeMode theme) override;
   bool confirmCloseWithCachedData();
   bool exportData(const QString &directory, QString *errorMessage = nullptr);
   int pointCount() const { return m_pointCount; }
-  const PeakPtrVect &peakRanges() const { return m_peakVect; }
+  const QVector<PeakPo> &peakRanges() const { return m_peakVect; }
   bool setPeakRange(int index, int start, int end);
 
 signals:
   void peakRangesChanged();
-  void reagentCreated(int row);
+  void reagentCreated(EntityId id);
 
 private:
   // —— 生命周期内私有流程 ——
@@ -83,7 +84,7 @@ private:
 
   void ensureFormulaRowConstraints(); // 公式表：1~16行
   void updateFormulaRowActions();
-  void syncModelsToFormula();         // 结果/统计与公式联动
+  void syncModelsToFormula(); // 结果/统计与公式联动
 
   // Analyzer <-> UI 峰参数
   void setAnalyzerPeakInfo(); // 用 UI 峰参数刷新 analyzer
@@ -134,8 +135,7 @@ private:
   Ui::DebugPageWgt *ui = nullptr;
 
   // 峰值
-  PeakPtrVect m_peakVect;
-  PeakPtrVect m_delPeakVect;
+  QVector<PeakPo> m_peakVect;
   QStandardItemModel *m_peakModel = nullptr;
   bool m_syncingPeakModel = false;
   QStandardItemModel *m_formulaModel = nullptr;

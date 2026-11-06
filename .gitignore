@@ -8,3 +8,6 @@ FluorCalibTool.pro.user*
 CMakeLists.txt.user
 *d.a
 .vscode/launch.json
+
+# Also ignore the dependency-toolchain symlink used by isolated worktrees.
+.tools

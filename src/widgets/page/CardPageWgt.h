@@ -5,7 +5,6 @@
 #include <QVector>
 
 #include "cardreader/CardReader.h"
-#include "database/po/FittingPo.h"
 #include "database/po/ItemPo.h"
 #include "widgets/widget/IPageWidget.h"
 
@@ -69,8 +68,7 @@ private:
   void updateQrDisplay();
   void applyPreviewPalette();
   void refreshPreviewHtml();
-  void applyLoadedItem(const ItemPtr &item,
-                       const QVector<FittingPtr> &fittings);
+  void applyLoadedItem(ItemPo item);
 
 private:
   Ui::CardPageWgt *ui;
@@ -89,8 +87,7 @@ private:
   quint16 m_cardTime;
   QPixmap m_qrCode;
 
-  ItemPtr m_tempItemPtr;
-  QVector<FittingPtr> m_tempFittings;
+  std::optional<ItemPo> m_imported;
 
   enum class PreviewSource { None, CurrentItem, LastRead };
   PreviewSource m_previewSource{PreviewSource::None};

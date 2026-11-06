@@ -2,20 +2,22 @@
 #define CURVECHARTVIEW_H
 
 #include <QChartGlobal>
-#include <array>
-#include <QLineSeries>
 #include <QLabel>
+#include <QLineSeries>
 #include <QPointer>
 #include <QScatterSeries>
 #include <QValueAxis>
 #include <QWidget>
+#include <array>
 #include <memory>
 
-#include "database/po/SubItemPo.h"  // FittingPtr
+#include "database/po/ItemPo.h"
 #include "settings/SysCfg.h"
 
 class QTimer;
-namespace calibfit { class PcModelAdapter; }
+namespace calibfit {
+class PcModelAdapter;
+}
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -26,32 +28,32 @@ QT_END_NAMESPACE
 
 class CurveChartView : public QWidget {
   Q_OBJECT
- public:
-  explicit CurveChartView(QWidget* parent = nullptr);
+public:
+  explicit CurveChartView(QWidget *parent = nullptr);
   ~CurveChartView() override;
 
-  void setFitting(FittingPtr ptr);
+  void setCurve(const FittingPo &curve);
   void clearAll();
   void applyTheme(ThemeMode theme);
 
- protected:
-  bool eventFilter(QObject* obj, QEvent* ev) override;
+protected:
+  bool eventFilter(QObject *obj, QEvent *ev) override;
 
- private:
+private:
   // helpers
   void updatePlot();
   void syncRangeControls();
   void hideHover();
-  void showTipAt(const QPointF& dataPt);  // 数据→显示标签
-  int pickNearestPoint(const QPoint& viewPos,
-                       QPointF& pickedDataPt);       // 选择最近点
-  QPointF dataToView(const QPointF& data) const;     // 数据→view 坐标
-  QPointF viewToChart(const QPoint& viewPos) const;  // view→chart 坐标
+  void showTipAt(const QPointF &dataPt); // 数据→显示标签
+  int pickNearestPoint(const QPoint &viewPos,
+                       QPointF &pickedDataPt);      // 选择最近点
+  QPointF dataToView(const QPointF &data) const;    // 数据→view 坐标
+  QPointF viewToChart(const QPoint &viewPos) const; // view→chart 坐标
   void applyChartPalette();
   void updateTooltipStyle();
 
- private:
-  Ui::CurveChartView* ui{nullptr};
+private:
+  Ui::CurveChartView *ui{nullptr};
 
   // 数据与图元
   QPointer<QLineSeries> m_linearSeries;
@@ -66,12 +68,12 @@ class CurveChartView : public QWidget {
   std::shared_ptr<calibfit::PcModelAdapter> m_model;
 
   // 覆盖层标签（不在 scene）
-  QLabel* m_tipLabel{nullptr};
-  QLabel* m_noDataLabel{nullptr};
+  QLabel *m_tipLabel{nullptr};
+  QLabel *m_noDataLabel{nullptr};
 
   // 绘图 X 范围仅用于预览，不写入定标参数。
-  QTimer* m_dragTimer{nullptr};
-  FittingPtr m_lastFitting;
+  QTimer *m_dragTimer{nullptr};
+  EntityId m_lastCurveId = 0;
   bool m_rangeReady{false};
   bool m_customRange{false};
   double m_rangeMin{0.0};
@@ -84,10 +86,10 @@ class CurveChartView : public QWidget {
   double m_sampleYMax{0.0};
 
   // 参数
-  int m_pickRadiusPx{12};  // 拾取半径
+  int m_pickRadiusPx{12}; // 拾取半径
   int m_labelPadding{6};
   int m_labelRadius{6};
   ThemeMode m_themeMode{ThemeMode::VsDark};
 };
 
-#endif  // CURVECHARTVIEW_H
+#endif // CURVECHARTVIEW_H
