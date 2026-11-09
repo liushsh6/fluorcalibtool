@@ -1,10 +1,21 @@
 name: Build and package
 
-# Pull requests are reviewed without automatic CI; run this workflow manually when needed.
+# The default branch owns reusable vcpkg caches; release tags restore them.
+# Keep caches alive without rebuilding application binaries on scheduled runs.
 on:
   push:
+    branches: [ main ]
     tags: [ "v*" ]
+    paths:
+      - .github/workflows/build-package.yml
+      - vcpkg.json
+      - vcpkg/ports/**
+      - vcpkg/triplets/**
+      - cmake/PrepareVcpkg.cmake
+      - CMakePresets.json
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1,4'
 
 permissions:
   contents: write
@@ -74,12 +85,33 @@ jobs:
         with:
           version: "v0.16.0"
 
+      # The application release version is not a vcpkg dependency. Ignore
+      # only the top-level manifest version when calculating the cache key.
+      # Any dependency, baseline, port or triplet changes still change it.
+      - name: Compute vcpkg dependency cache key
+        id: vcpkg-deps
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const manifest = JSON.parse(fs.readFileSync('vcpkg.json', 'utf8'));
+          for (const field of ['version', 'version-semver', 'version-date',
+                               'version-string', 'port-version']) {
+            delete manifest[field];
+          }
+          const hash = crypto.createHash('sha256')
+            .update(JSON.stringify(manifest)).digest('hex');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash}\n`);
+          console.log(`vcpkg dependency hash: ${hash}`);
+          NODE
+
       - name: Restore vcpkg binaries
         id: vcpkg-cache
         uses: actions/cache/restore@v4
         with:
           path: .vcpkg-cache
-          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ steps.vcpkg-deps.outputs.hash }}-${{ hashFiles('vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake', 'CMakePresets.json') }}
           restore-keys: |
             vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-
 
@@ -224,12 +256,13 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .vcpkg-cache
-          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ hashFiles('vcpkg.json', 'vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake') }}
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ steps.vcpkg-deps.outputs.hash }}-${{ hashFiles('vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake', 'CMakePresets.json') }}
 
       # ----------------------------------------------------------------------
       # Build
       # ----------------------------------------------------------------------
       - name: Build
+        if: github.event_name != 'schedule'
         run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Show sccache statistics
@@ -241,13 +274,14 @@ jobs:
       # Test
       # ----------------------------------------------------------------------
       - name: Test
+        if: github.event_name != 'schedule'
         run: ctest --preset ${{ matrix.preset }}
 
       # ----------------------------------------------------------------------
       # Windows application signing
       # ----------------------------------------------------------------------
       - name: Sign Windows application when credentials are present
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && github.event_name != 'schedule'
         shell: pwsh
         env:
           WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
@@ -289,7 +323,7 @@ jobs:
       # install/update it silently before FluorCalibTool is launched.
       # ----------------------------------------------------------------------
       - name: Prepare Microsoft VC++ Redistributable (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && github.event_name != 'schedule'
         shell: pwsh
         run: |
           ./cmake/PrepareWindowsRedist.ps1 `
@@ -299,6 +333,7 @@ jobs:
       # Package
       # ----------------------------------------------------------------------
       - name: Package
+        if: github.event_name != 'schedule'
         shell: bash
         run: |
           if [ "${RUNNER_OS}" = "Windows" ]; then
@@ -320,7 +355,7 @@ jobs:
       # Windows installer signing
       # ----------------------------------------------------------------------
       - name: Sign Windows installer when credentials are present
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && github.event_name != 'schedule'
         shell: pwsh
         env:
           WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
@@ -361,7 +396,7 @@ jobs:
       # macOS signing + notarization
       # ----------------------------------------------------------------------
       - name: Sign and notarize macOS DMG when credentials are present
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && github.event_name != 'schedule'
         env:
           APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -453,26 +488,19 @@ jobs:
 
           xcrun stapler staple "$SIGNED_DMG"
 
-      # ----------------------------------------------------------------------
-      # Upload artifacts
-      # ----------------------------------------------------------------------
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: FluorCalibTool-${{ matrix.artifact }}
-          path: |
-            build/${{ matrix.preset }}/*.exe
-            build/${{ matrix.preset }}/*.dmg
-            build/${{ matrix.preset }}/*.deb
-          if-no-files-found: error
+      # GitHub Actions artifacts are not needed for a tagged release.
+      # Upload release assets directly to a draft GitHub Release instead;
+      # this avoids failing when the repository's Actions artifact quota is full.
 
       # ----------------------------------------------------------------------
       # GitHub Release
       # ----------------------------------------------------------------------
-      - name: Publish tagged release assets
+      - name: Upload tagged assets to draft release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          draft: true
+          fail_on_unmatched_files: true
           files: |
             build/${{ matrix.preset }}/*.exe
             build/${{ matrix.preset }}/*.dmg

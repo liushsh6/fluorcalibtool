@@ -1,5 +1,6 @@
 """The exported MCU DDL must recreate the actual QxOrm V2 structure."""
 import pathlib
+from contextlib import closing
 import re
 import sqlite3
 import subprocess
@@ -23,10 +24,10 @@ with tempfile.TemporaryDirectory() as temporary:
     source, ddl = root / "source.db", root / "schema.sql"
     subprocess.run([sys.argv[1], "--create", str(source)], check=True)
     subprocess.run([sys.executable, sys.argv[2], str(source), str(ddl)], check=True)
-    with sqlite3.connect(source) as original, sqlite3.connect(":memory:") as recreated:
+    # sqlite3.Connection's context manager commits; it does not close the DB.
         recreated.executescript(ddl.read_text())
         assert shape(original) == shape(recreated), "exported schema differs from QxOrm"
-        with sqlite3.connect(":memory:") as committed_v2:
+        with closing(sqlite3.connect(":memory:")) as committed_v2:
             committed_v2.executescript(pathlib.Path(sys.argv[3]).read_text())
             assert shape(original) == shape(committed_v2), \
                 "QxOrm schema differs from committed V2 DDL (including column order and constraints)"
