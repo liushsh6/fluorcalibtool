@@ -71,6 +71,7 @@ add_test(NAME CalibModelRangeTest COMMAND CalibModelRangeTest)
 
 add_core_test(PeakFormulaTest PeakFormulaTest.cpp)
 add_core_test(SegmentConfigDlgTest SegmentConfigDlgTest.cpp)
+add_core_test(QrCodeSrvTest QrCodeSrvTest.cpp)
 foreach(test ItemRepositoryTest ItemEditSessionTest PoRelationsTest)
     add_executable(${test} ${test}.cpp)
     set_target_properties(${test} PROPERTIES AUTOMOC ON)

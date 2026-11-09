@@ -11,8 +11,9 @@
 #include <ZXing/ReadBarcode.h>
 using namespace ZXing;
 
-int QrCodeSrv::writeQrCode(std::string input, std::string filePath,
-                           std::string &errStr) {
+QImage QrCodeSrv::generateQrCode(const std::string &input,
+                                 std::string &errStr) {
+  errStr.clear();
   // 最大为2952
   int width = 2000, height = 2000;
   int margin = 50;
@@ -32,17 +33,29 @@ int QrCodeSrv::writeQrCode(std::string input, std::string filePath,
 
     QImage image(bitmap.data(), bitmap.width(), bitmap.height(), bitmap.width(),
                  QImage::Format_Grayscale8);
-    if (!image.save(QString::fromStdString(filePath), "PNG")) {
-      errStr = "Failed to write image:" + filePath;
+    QImage ownedImage = image.copy();
+    if (ownedImage.isNull()) {
+      errStr = "Failed to generate QR image";
       LOG_WARN << QString::fromStdString(errStr);
-      return -1;
     }
+    return ownedImage;
   } catch (const std::exception &e) {
     errStr = "Exception:" + std::string(e.what());
     LOG_WARN << QString::fromStdString(errStr);
+    return {};
+  }
+}
+
+int QrCodeSrv::writeQrCode(std::string input, std::string filePath,
+                           std::string &errStr) {
+  const QImage image = generateQrCode(input, errStr);
+  if (image.isNull())
+    return -1;
+  if (!image.save(QString::fromStdString(filePath), "PNG")) {
+    errStr = "Failed to write image:" + filePath;
+    LOG_WARN << QString::fromStdString(errStr);
     return -1;
   }
-
   return 0;
 }
 

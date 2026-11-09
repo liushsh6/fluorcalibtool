@@ -588,22 +588,33 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
   ui->lblByteShow->setText(QString::number(stdStrBuf.size()) + " byte");
 
-  std::string filePath = "out.png";
   std::string errStr;
-  if (QrCodeSrv::writeQrCode(stdStrBuf, filePath, errStr)) {
+  const QImage image = QrCodeSrv::generateQrCode(stdStrBuf, errStr);
+  if (image.isNull()) {
     QString msg = errStr.empty() ? tr("无法生成二维码！")
                                  : QString::fromStdString(errStr);
     QMessageBox::warning(this, tr("警告"), msg);
     return;
   }
 
-  setQrCodePixmap(QPixmap(QString::fromStdString(filePath)));
+  setQrCodePixmap(QPixmap::fromImage(image));
 }
 
 void CardPageWgt::on_btnSaveQRcode_clicked() {
-  auto fileName = QFileDialog::getSaveFileName(this, tr(""), tr(""), "*.png");
-  // auto qrCode = ui->lblCode->pixmap(Qt::ReturnByValue);
-  m_qrCode.save(fileName);
+  const QString fileName = QFileDialog::getSaveFileName(
+      this, tr("另存二维码"), QDir::homePath(), tr("PNG 图片 (*.png)"));
+  if (fileName.isEmpty())
+    return;
+
+  QSaveFile file(fileName);
+  if (!file.open(QIODevice::WriteOnly) || !m_qrCode.save(&file, "PNG") ||
+      !file.commit()) {
+    const QString error =
+        tr("保存二维码失败：%1\n%2")
+            .arg(QDir::toNativeSeparators(fileName), file.errorString());
+    QMessageBox::warning(this, tr("警告"), error);
+    appendMsg(error);
+  }
 }
 
 void CardPageWgt::on_btnLoadQRcode_clicked() {

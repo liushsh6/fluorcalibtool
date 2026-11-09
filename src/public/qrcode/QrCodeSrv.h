@@ -7,6 +7,7 @@
 
 class QrCodeSrv {
 public:
+  static QImage generateQrCode(const std::string &input, std::string &error);
   static int writeQrCode(std::string input, std::string filePath,
                          std::string &error);
   static std::optional<std::string>

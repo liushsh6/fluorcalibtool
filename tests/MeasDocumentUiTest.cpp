@@ -8,12 +8,18 @@
 #include "widgets/page/CardPageWgt.h"
 #include "widgets/page/MeasPageWgt.h"
 #include <QAbstractButton>
+#include <QComboBox>
+#include <QDir>
 #include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QChartView>
+#include <QLabel>
 #include <QLineSeries>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QTextBrowser>
@@ -314,6 +320,141 @@ private slots:
     QVERIFY(session.current().measurements.isEmpty());
     QVERIFY(enabled.count() > 0);
     QVERIFY(enabled.last()[0].toBool());
+    page.onLeave(EHome);
+  }
+  void qrPreviewDoesNotWriteToWorkingDirectory_data() {
+    QTest::addColumn<int>("mode");
+    QTest::addColumn<int>("existingOutput");
+    for (int mode : {0, 1}) {
+      const QByteArray prefix = mode == 0 ? "info-" : "item-";
+      QTest::newRow((prefix + "no-file").constData()) << mode << 0;
+      QTest::newRow((prefix + "directory").constData()) << mode << 1;
+      QTest::newRow((prefix + "existing-file").constData()) << mode << 2;
+    }
+  }
+  void qrPreviewDoesNotWriteToWorkingDirectory() {
+    QFETCH(int, mode);
+    QFETCH(int, existingOutput);
+    QTemporaryDir working;
+    QVERIFY(working.isValid());
+    const auto path = working.filePath("out.png");
+    if (existingOutput == 1)
+      QVERIFY(QDir().mkdir(path));
+    else if (existingOutput == 2) {
+      QFile existing(path);
+      QVERIFY(existing.open(QIODevice::WriteOnly));
+      QCOMPARE(existing.write("keep-existing-file"), qint64(18));
+    }
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    auto *device = page.findChild<QComboBox *>("cbbDevice");
+    auto *preview = page.findChild<QLabel *>("lblCode");
+    QVERIFY(device && preview);
+    device->setCurrentIndex(device->findData(mode));
+    const auto oldPreview = preview->pixmap(Qt::ReturnByValue).cacheKey();
+    const auto original = QDir::currentPath();
+    const auto restoreDirectory =
+        qScopeGuard([original] { QDir::setCurrent(original); });
+    QVERIFY(QDir::setCurrent(working.path()));
+    QStringList warnings;
+    QTimer dialogs;
+    connect(&dialogs, &QTimer::timeout, &page, [&] {
+      if (auto *box =
+              qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+        warnings.append(box->text());
+        box->accept();
+      }
+    });
+    dialogs.start(0);
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnGenerateQRcode_clicked",
+                                      Qt::DirectConnection));
+    QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
+    QVERIFY(!preview->pixmap(Qt::ReturnByValue).isNull());
+    QVERIFY(preview->pixmap(Qt::ReturnByValue).cacheKey() != oldPreview);
+    if (existingOutput == 0)
+      QVERIFY(!QFileInfo::exists(path));
+    else if (existingOutput == 1)
+      QVERIFY(QFileInfo(path).isDir());
+    else {
+      QFile existing(path);
+      QVERIFY(existing.open(QIODevice::ReadOnly));
+      QCOMPARE(existing.readAll(), QByteArray("keep-existing-file"));
+    }
+    page.onLeave(EHome);
+  }
+  void qrSaveHandlesSuccessCancellationAndWriteFailure_data() {
+    QTest::addColumn<int>("action");
+    QTest::newRow("save-png") << 0;
+    QTest::newRow("cancel") << 1;
+    QTest::newRow("write-failure") << 2;
+  }
+  void qrSaveHandlesSuccessCancellationAndWriteFailure() {
+    QFETCH(int, action);
+    QTemporaryDir output;
+    QVERIFY(output.isValid());
+    const auto path = output.filePath(QStringLiteral("二维码.png"));
+    const bool usedNative =
+        !QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
+    const auto restoreDialogs = qScopeGuard([usedNative] {
+      QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !usedNative);
+    });
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    // Generate a real QR code; the saved image must retain the full payload.
+    auto *device = page.findChild<QComboBox *>("cbbDevice");
+    QVERIFY(device);
+    device->setCurrentIndex(device->findData(0));
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnGenerateQRcode_clicked",
+                                      Qt::DirectConnection));
+    bool selected = false;
+    bool blocked = false;
+    QStringList warnings;
+    QTimer dialogs;
+    connect(&dialogs, &QTimer::timeout, &page, [&] {
+      if (auto *box =
+              qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+        warnings.append(box->text());
+        box->accept();
+      } else if (auto *picker = qobject_cast<QFileDialog *>(
+                     QApplication::activeModalWidget())) {
+        if (selected)
+          return;
+        selected = true;
+        if (action == 1) {
+          picker->reject();
+          return;
+        }
+        if (action == 2) {
+          // Make the accepted destination unwritable after the picker checks it.
+          // A directory at the target simulates a failed write on every OS.
+          connect(picker, &QDialog::accepted, &page,
+                  [&] { blocked = QDir().mkdir(path); });
+        }
+        picker->selectFile(path);
+        QMetaObject::invokeMethod(picker, "accept", Qt::DirectConnection);
+      }
+    });
+    dialogs.start(0);
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnSaveQRcode_clicked",
+                                      Qt::DirectConnection));
+    QVERIFY(selected);
+    if (action == 2) {
+      QVERIFY(blocked);
+      QCOMPARE(warnings.size(), 1);
+      QVERIFY(!warnings.front().isEmpty());
+      QVERIFY(QFileInfo(path).isDir());
+    } else {
+      QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
+      if (action == 1)
+        QVERIFY(!QFileInfo::exists(path));
+      else {
+        QString error;
+        const auto decoded = QrCodeSrv::decodeQrImageFile(path, &error);
+        QVERIFY2(decoded.has_value(), qPrintable(error));
+        QCOMPARE(*decoded, std::string("M B"));
+      }
+    }
     page.onLeave(EHome);
   }
   void qrImageRoundTripPreservesV2Payload() {
