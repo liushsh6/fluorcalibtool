@@ -71,7 +71,7 @@ class ProjectDocumentUiTest : public QObject {
                 auto *message = qobject_cast<QMessageBox *>(widget);
                 if (!message || !message->isVisible())
                   continue;
-                observed.append(message->windowTitle());
+                observed.append(message->text());
                 const auto choice = answers.takeFirst();
                 if (auto *button = message->button(choice))
                   button->click();
@@ -595,7 +595,7 @@ private slots:
     }
     QCOMPARE(observed.size(), 1);
     QCOMPARE(stack->currentIndex(), int(EItem));
-    QCOMPARE(observed[0], QString::fromUtf8("项目参数无效"));
+    QCOMPARE(observed[0], QString::fromUtf8("试剂批号、项目名称和项目代号不能为空。"));
   }
   void paginationDoesNotMutateCurrentDocument() {
     QString error;

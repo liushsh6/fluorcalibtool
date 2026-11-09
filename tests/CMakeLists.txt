@@ -98,9 +98,11 @@ foreach(fragment ItemPoTests ItemContractTests ItemPackageTests
     include("${fragment}.cmake")
 endforeach()
 
-# Native Cocoa message boxes in unattended runners can stall modal-dialog
-# automation or hide their window titles; use Qt's offscreen platform instead.
-if(WIN32)
+# vcpkg's macOS Qt build provides Cocoa, not the offscreen QPA plugin.
+# UI tests use Qt non-native dialogs for reliable unattended automation.
+if(APPLE)
+    set(_test_platform cocoa)
+elseif(WIN32)
     set(_test_platform windows)
 else()
     set(_test_platform offscreen)

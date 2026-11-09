@@ -8,6 +8,7 @@
 #include "widgets/page/CardPageWgt.h"
 #include "widgets/page/MeasPageWgt.h"
 #include <QAbstractButton>
+#include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
@@ -412,12 +413,24 @@ private slots:
     QStringList warnings;
     QTimer dialogs;
     connect(&dialogs, &QTimer::timeout, &page, [&] {
-      if (auto *box =
-              qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+      // Cocoa can report no active modal widget in unattended GUI runs.
+      // Fall back to the visible Qt dialog, not a native macOS save panel.
+      QWidget *modal = QApplication::activeModalWidget();
+      if (!qobject_cast<QMessageBox *>(modal) &&
+          !qobject_cast<QFileDialog *>(modal)) {
+        for (QWidget *widget : QApplication::topLevelWidgets()) {
+          if (widget->isVisible() && widget->isModal() &&
+              (qobject_cast<QMessageBox *>(widget) ||
+               qobject_cast<QFileDialog *>(widget))) {
+            modal = widget;
+            break;
+          }
+        }
+      }
+      if (auto *box = qobject_cast<QMessageBox *>(modal)) {
         warnings.append(box->text());
         box->accept();
-      } else if (auto *picker = qobject_cast<QFileDialog *>(
-                     QApplication::activeModalWidget())) {
+      } else if (auto *picker = qobject_cast<QFileDialog *>(modal)) {
         if (selected)
           return;
         selected = true;
@@ -530,5 +543,12 @@ private slots:
     QVERIFY(html.contains(QString::fromUtf8("参数")));
   }
 };
-QTEST_MAIN(MeasDocumentUiTest)
+int main(int argc, char **argv) {
+  // Set before QApplication exists: macOS native panels do not expose a
+  // reliable QFileDialog widget to the automated test.
+  QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
+  QApplication application(argc, argv);
+  MeasDocumentUiTest test;
+  return QTest::qExec(&test, argc, argv);
+}
 #include "MeasDocumentUiTest.moc"
