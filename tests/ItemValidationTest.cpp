@@ -1,4 +1,5 @@
 #include "database/item/ItemValidation.h"
+#include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "database/codec/ItemPackageCodec.h"
 #include "database/codec/ItemProtoMapper.h"
 #include "database/po/ItemPo.h"
@@ -6,6 +7,7 @@
 #include "database/store/ItemRepository.h"
 #include <QTemporaryDir>
 #include <QtTest>
+#include <cmath>
 #include <limits>
 
 namespace {
@@ -115,6 +117,60 @@ bool hasPath(const ItemValidationResult &result, const QString &path) {
 class ItemValidationTest : public QObject {
   Q_OBJECT
 private slots:
+  void subItemNamesAreRequiredOnlyForExport_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<bool>("accepted");
+    QTest::newRow("empty") << QString("") << false;
+    QTest::newRow("whitespace") << QString(" \t\r\n ") << false;
+    QTest::newRow("named") << QString("Test") << true;
+  }
+  void subItemNamesAreRequiredOnlyForExport() {
+    QFETCH(QString, name);
+    QFETCH(bool, accepted);
+    auto d = completeFixture();
+    d.subItems[0].name = name;
+    QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
+    const auto result = validateItem(d, ValidationMode::Export);
+    QCOMPARE(result.isValid(), accepted);
+    if (!accepted)
+      QVERIFY(hasPath(result, "subItems[0].name"));
+  }
+  void subItemNamePackaging_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<bool>("card");
+    QTest::addColumn<bool>("accepted");
+    for (bool card : {false, true}) {
+      const QString format = card ? "card" : "qr";
+      QTest::newRow(qPrintable(format + "/empty"))
+          << QString("") << card << false;
+      QTest::newRow(qPrintable(format + "/whitespace"))
+          << QString(" \t\r\n ") << card << false;
+      QTest::newRow(qPrintable(format + "/named"))
+          << QString("Test") << card << true;
+    }
+  }
+  void subItemNamePackaging() {
+    QFETCH(QString, name);
+    QFETCH(bool, card);
+    QFETCH(bool, accepted);
+    auto d = completeFixture();
+    d.subItems[0].name = name;
+    QByteArray bytes = "unchanged";
+    QString error;
+    QCOMPARE(card ? ItemPackageCodec::encodeCard(d, 4000, bytes, &error)
+                  : ItemPackageCodec::encodeQr(d, bytes, &error),
+             accepted);
+    if (!accepted) {
+      QVERIFY2(error.contains("subItems[0].name"), qPrintable(error));
+      QCOMPARE(bytes, QByteArray("unchanged"));
+    } else {
+      ItemPo decoded;
+      QVERIFY2(card ? ItemPackageCodec::decodeCard(bytes, decoded, &error)
+                    : ItemPackageCodec::decodeQr(bytes, decoded, &error),
+               qPrintable(error));
+      QCOMPARE(decoded.subItems[0].name, name);
+    }
+  }
   void invalidEnumValuesAreRejectedBeforeNarrowing_data() { invalidEnumData(); }
   void invalidEnumValuesAreRejectedBeforeNarrowing() {
     QFETCH(int, field);
@@ -211,6 +267,253 @@ private slots:
     QVERIFY(!validateItem(d, ValidationMode::Export));
     d.curves[0].lineMax = 1;
     QVERIFY(validateItem(d, ValidationMode::Export));
+  }
+  void fittedPolynomialUsesDeclaredDomain_data() {
+    QTest::addColumn<double>("low");
+    QTest::addColumn<double>("high");
+    QTest::addColumn<bool>("decreasing");
+    QTest::addColumn<bool>("accepted");
+    QTest::newRow("increasing-reverses-before-first-point")
+        << 0.0 << 100.0 << false << false;
+    QTest::newRow("decreasing-reverses-before-first-point")
+        << 0.0 << 100.0 << true << false;
+    QTest::newRow("increasing-within-calibration-points")
+        << 2.0 << 4.0 << false << true;
+    QTest::newRow("decreasing-within-calibration-points")
+        << 2.0 << 4.0 << true << true;
+  }
+  void fittedPolynomialUsesDeclaredDomain() {
+    QFETCH(double, low);
+    QFETCH(double, high);
+    QFETCH(bool, decreasing);
+    QFETCH(bool, accepted);
+    calibfit::PcModelAdapter model;
+    model.setDomain(low, high);
+    const std::vector<double> responses = decreasing
+                                              ? std::vector<double>{-1, -4, -9}
+                                              : std::vector<double>{1, 4, 9};
+    QVERIFY(
+        model.fit(calibfit::FittingAlgo::Poly, {2, 3, 4}, responses, {}, 2));
+    auto d = completeFixture();
+    auto &curve = d.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::Poly);
+    curve.lineMin = low;
+    curve.lineMax = high;
+    curve.coefficients = model.coefficients();
+    // Keep existing fitted drafts editable so their declared domain can be fixed.
+    QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
+    const auto result = validateItem(d, ValidationMode::Export);
+    QCOMPARE(result.isValid(), accepted);
+    if (!accepted)
+      QVERIFY(hasPath(result, "curves[0].lineMin"));
+    QString error;
+    QByteArray qr = "unchanged", card = "unchanged";
+    QCOMPARE(ItemPackageCodec::encodeQr(d, qr, &error), accepted);
+    QCOMPARE(ItemPackageCodec::encodeCard(d, 4000, card, &error), accepted);
+    if (accepted) {
+      ItemPo decoded;
+      QVERIFY2(ItemPackageCodec::decodeQr(qr, decoded, &error),
+               qPrintable(error));
+      QVERIFY2(ItemPackageCodec::decodeCard(card, decoded, &error),
+               qPrintable(error));
+    } else {
+      QCOMPARE(qr, QByteArray("unchanged"));
+      QCOMPARE(card, QByteArray("unchanged"));
+    }
+  }
+  void reversingCurveDraftCanBeReopenedForRepair() {
+    qx::QxSqlDatabase::clearAllDatabases();
+    QTemporaryDir dir;
+    QString error;
+    QVERIFY2(
+        DatabaseInitializer::createTables(dir.filePath("repair.db"), &error),
+        qPrintable(error));
+    auto d = completeFixture();
+    auto &curve = d.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::Poly);
+    calibfit::Coefficients c{};
+    c.degree = 2;
+    c.segment_count = 1;
+    c.coeff_count = 3;
+    c.segments[0].x0 = 2;
+    c.segments[0].coeffs[0] = 1;
+    c.segments[0].coeffs[1] = 2;
+    c.segments[0].coeffs[2] = 1; // y = (x - 1)^2
+    curve.coefficients = c;
+    ItemRepository repo;
+    SaveResult saved;
+    QVERIFY2(repo.save({}, d, saved, &error), qPrintable(error));
+    ItemPo reopened;
+    QVERIFY2(repo.load(saved.document.id, reopened, &error), qPrintable(error));
+    QVERIFY(!validateItem(reopened, ValidationMode::Export).isValid());
+    reopened.curves[0].lineMin = 2;
+    reopened.curves[0].lineMax = 4;
+    QVERIFY(validateItem(reopened, ValidationMode::Export).isValid());
+  }
+  void continuousSegmentsCanExport_data() {
+    QTest::addColumn<int>("method");
+    QTest::addColumn<int>("direction");
+    for (auto method :
+         {calibfit::FittingAlgo::MultiLine, calibfit::FittingAlgo::SplineCubic,
+          calibfit::FittingAlgo::Poly})
+      for (int direction : {-1, 1})
+        QTest::newRow(
+            qPrintable(QString("%1/%2").arg(int(method)).arg(direction)))
+            << int(method) << direction;
+  }
+  void continuousSegmentsCanExport() {
+    QFETCH(int, method);
+    QFETCH(int, direction);
+    auto d = completeFixture();
+    auto &curve = d.curves[0];
+    curve.method = method;
+    calibfit::Coefficients c{};
+    c.degree = method == int(calibfit::FittingAlgo::Poly) ? 2 : 0;
+    c.coeff_count = method == int(calibfit::FittingAlgo::MultiLine)     ? 2
+                    : method == int(calibfit::FittingAlgo::SplineCubic) ? 4
+                                                                        : 3;
+    c.segment_count = 2;
+    for (int i = 0; i < 2; ++i) {
+      auto &segment = c.segments[i];
+      segment.x0 = float(i + 2);
+      if (method == int(calibfit::FittingAlgo::MultiLine))
+        segment.coeffs[0] = float(direction);
+      else {
+        segment.coeffs[0] = float(direction * (i + 2));
+        segment.coeffs[1] = float(direction);
+      }
+    }
+    curve.coefficients = c;
+    const auto result = validateItem(d, ValidationMode::Export);
+    QVERIFY2(result.isValid(), qPrintable(result.message()));
+    QString error;
+    QByteArray qr, card;
+    QVERIFY2(ItemPackageCodec::encodeQr(d, qr, &error), qPrintable(error));
+    QVERIFY2(ItemPackageCodec::encodeCard(d, 4000, card, &error),
+             qPrintable(error));
+  }
+  void discontinuousSegmentsAreRejected_data() {
+    QTest::addColumn<int>("method");
+    QTest::newRow("multiline") << int(calibfit::FittingAlgo::MultiLine);
+    QTest::newRow("spline") << int(calibfit::FittingAlgo::SplineCubic);
+    QTest::newRow("polynomial") << int(calibfit::FittingAlgo::Poly);
+  }
+  void discontinuousSegmentsAreRejected() {
+    QFETCH(int, method);
+    auto d = completeFixture();
+    auto &curve = d.curves[0];
+    curve.method = method;
+    calibfit::Coefficients c{};
+    c.degree = method == int(calibfit::FittingAlgo::Poly) ? 2 : 0;
+    c.coeff_count = method == int(calibfit::FittingAlgo::MultiLine)     ? 2
+                    : method == int(calibfit::FittingAlgo::SplineCubic) ? 4
+                                                                        : 3;
+    c.segment_count = 2;
+    c.segments[1].x0 = 50;
+    if (method == int(calibfit::FittingAlgo::MultiLine)) {
+      c.segments[0].coeffs[0] = c.segments[1].coeffs[0] = 1;
+      c.segments[1].coeffs[1] = 1;
+    } else {
+      c.segments[0].coeffs[1] = c.segments[1].coeffs[1] = 1;
+      c.segments[1].coeffs[0] = 51;
+    }
+    curve.coefficients = c;
+    QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
+    QVERIFY(
+        hasPath(validateItem(d, ValidationMode::Export), "curves[0].lineMin"));
+  }
+  void segmentJoinsAtDomainBoundary_data() {
+    QTest::addColumn<int>("method");
+    QTest::addColumn<double>("low");
+    QTest::addColumn<double>("high");
+    QTest::addColumn<bool>("continuous");
+    QTest::addColumn<bool>("accepted");
+    for (auto method :
+         {calibfit::FittingAlgo::MultiLine, calibfit::FittingAlgo::SplineCubic,
+          calibfit::FittingAlgo::Poly}) {
+      for (bool continuous : {false, true}) {
+        const QString prefix = QString("%1/%2/")
+                                   .arg(int(method))
+                                   .arg(continuous ? "continuous" : "jump");
+        QTest::newRow(qPrintable(prefix + "upper-join"))
+            << int(method) << 0.0 << 50.0 << continuous << continuous;
+        QTest::newRow(qPrintable(prefix + "below-join"))
+            << int(method) << 0.0 << 49.0 << continuous << true;
+        QTest::newRow(qPrintable(prefix + "lower-join"))
+            << int(method) << 50.0 << 100.0 << continuous << true;
+        QTest::newRow(qPrintable(prefix + "above-join"))
+            << int(method) << 51.0 << 100.0 << continuous << true;
+      }
+    }
+  }
+  void segmentJoinsAtDomainBoundary() {
+    QFETCH(int, method);
+    QFETCH(double, low);
+    QFETCH(double, high);
+    QFETCH(bool, continuous);
+    QFETCH(bool, accepted);
+    auto d = completeFixture();
+    auto &curve = d.curves[0];
+    curve.method = method;
+    curve.lineMin = low;
+    curve.lineMax = high;
+    calibfit::Coefficients c{};
+    c.degree = method == int(calibfit::FittingAlgo::Poly) ? 2 : 0;
+    c.coeff_count = method == int(calibfit::FittingAlgo::MultiLine)     ? 2
+                    : method == int(calibfit::FittingAlgo::SplineCubic) ? 4
+                                                                        : 3;
+    c.segment_count = 2;
+    c.segments[1].x0 = 50;
+    if (method == int(calibfit::FittingAlgo::MultiLine)) {
+      c.segments[0].coeffs[0] = c.segments[1].coeffs[0] = 1;
+      c.segments[1].coeffs[1] = continuous ? 0 : -100;
+    } else {
+      c.segments[0].coeffs[1] = c.segments[1].coeffs[1] = 1;
+      c.segments[1].coeffs[0] = continuous ? 50 : -50;
+    }
+    curve.coefficients = c;
+    calibfit::PcModelAdapter model;
+    QVERIFY(model.create(calibfit::FittingAlgo(method), c));
+    model.setDomain(low, high);
+    // All three models select the following segment at the join itself.
+    QCOMPARE(model.forward(49), 49.0);
+    QCOMPARE(model.forward(50), continuous ? 50.0 : -50.0);
+    QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
+    const auto result = validateItem(d, ValidationMode::Export);
+    QCOMPARE(result.isValid(), accepted);
+    QString error;
+    QByteArray qr = "unchanged", card = "unchanged";
+    QCOMPARE(ItemPackageCodec::encodeQr(d, qr, &error), accepted);
+    QCOMPARE(ItemPackageCodec::encodeCard(d, 4000, card, &error), accepted);
+    if (accepted) {
+      const double middle = (low + high) / 2;
+      QVERIFY(std::abs(model.inverse(model.forward(middle)) - middle) < 1e-6);
+      ItemPo decoded;
+      QVERIFY2(ItemPackageCodec::decodeQr(qr, decoded, &error),
+               qPrintable(error));
+      QVERIFY2(ItemPackageCodec::decodeCard(card, decoded, &error),
+               qPrintable(error));
+    } else {
+      QVERIFY(hasPath(result, "curves[0].lineMin"));
+      QCOMPARE(qr, QByteArray("unchanged"));
+      QCOMPARE(card, QByteArray("unchanged"));
+    }
+  }
+  void splineDerivativeReversalInsideDomainIsRejected() {
+    auto d = completeFixture();
+    auto &curve = d.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::SplineCubic);
+    curve.lineMax = 1;
+    calibfit::Coefficients c{};
+    c.segment_count = 1;
+    c.coeff_count = 4;
+    // y' = (x - 0.5)^2 - 0.01: positive endpoints, negative interior.
+    c.segments[0].coeffs[1] = 0.24f;
+    c.segments[0].coeffs[2] = -0.5f;
+    c.segments[0].coeffs[3] = 1.0f / 3.0f;
+    curve.coefficients = c;
+    QVERIFY(
+        hasPath(validateItem(d, ValidationMode::Export), "curves[0].lineMin"));
   }
   void unusedCoefficientMetadataIsRejected() {
     auto d = fixture();
@@ -453,6 +756,7 @@ private slots:
     c.coeff_count = 3;
     for (int i = 0; i < 12; ++i) {
       c.segments[i].x0 = float(i);
+      c.segments[i].coeffs[0] = float(i); // y = x across every join
       c.segments[i].coeffs[1] = 1;
     }
     curve.coefficients = c;

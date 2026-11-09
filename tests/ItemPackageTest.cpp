@@ -283,6 +283,13 @@ private slots:
         coeff.segments[j].x0 = float(j) * 1.25f;
         for (int k = 0; k < 6; ++k)
           coeff.segments[j].coeffs[k] = float(i + j + k) * 0.125f;
+        if (j) {
+          // Keep the dense payload continuous at each segment join.
+          double atJoin = 0;
+          for (int k = 5; k >= 0; --k)
+            atJoin = atJoin * 1.25 + coeff.segments[j - 1].coeffs[k];
+          coeff.segments[j].coeffs[0] = float(atJoin);
+        }
       }
       d.curves.append(c);
       RangeProfilePo r;

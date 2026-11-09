@@ -2,12 +2,14 @@
 
 #include <QSet>
 #include <QStringList>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <type_traits>
 
 #include "database/calibfit/core/ItemLimits.hpp"
 #include "database/calibfit/iface/ModelFactory.hpp"
+#include "database/calibfit/solvers/Piecewise.hpp"
 
 namespace {
 using Limits = calibfit::ItemLimits;
@@ -21,6 +23,77 @@ bool validSample(qint64 value) {
   return (value >= qint64(SampType::WholeBlood) &&
           value <= qint64(SampType::ConjunctivalSecretions)) ||
          value == qint64(SampType::Other);
+}
+// Validate the entire declared interval, including extrapolation beyond the
+// outer knots. The shared Piecewise routines check derivative extrema exactly.
+bool monotoneOnDomain(const FittingPo &curve) {
+  using namespace calibfit;
+  const Coefficients &c = *curve.coefficients;
+  if (!c.segment_count)
+    return true;
+  if (!(curve.lineMin < curve.lineMax))
+    return false;
+  const bool linear = curve.method == qint64(FittingAlgo::MultiLine);
+  const bool cubic = curve.method == qint64(FittingAlgo::SplineCubic);
+  if (!linear && !cubic && curve.method != qint64(FittingAlgo::Poly))
+    return false;
+  double direction = 0;
+  for (int i = 0; i < c.segment_count; ++i) {
+    const double left = i == 0
+                            ? curve.lineMin
+                            : std::max(curve.lineMin, double(c.segments[i].x0));
+    const double right =
+        i + 1 == c.segment_count
+            ? curve.lineMax
+            : std::min(curve.lineMax, double(c.segments[i + 1].x0));
+    const Segment &segment = c.segments[i];
+    // Segment boundaries must describe one continuous calibration curve.
+    // At the upper endpoint, forward() still selects the following segment.
+    if (i && left == double(segment.x0) && left > curve.lineMin &&
+        left <= curve.lineMax) {
+      const Segment &previous = c.segments[i - 1];
+      double before = 0, after = 0;
+      if (linear) {
+        before = previous.coeffs[0] * left + previous.coeffs[1];
+        after = segment.coeffs[0] * left + segment.coeffs[1];
+      } else {
+        const unsigned degree = cubic ? 3 : c.degree;
+        for (int power = int(degree); power >= 0; --power)
+          before = before * (left - previous.x0) + previous.coeffs[power];
+        after = segment.coeffs[0];
+      }
+      if (!std::isfinite(before) || !std::isfinite(after) ||
+          std::abs(before - after) >
+              1e-4 * std::max(1.0, std::max(std::abs(before), std::abs(after))))
+        return false;
+    }
+    if (left >= right)
+      continue;
+    if (linear) {
+      solvers::PowerCoefficients local{};
+      local[0] = segment.coeffs[1] + segment.coeffs[0] * left;
+      local[1] = segment.coeffs[0];
+      if (!solvers::monotone_power_polynomial(local, 1, right - left,
+                                              direction))
+        return false;
+    } else {
+      const unsigned degree = cubic ? 3 : c.degree;
+      solvers::PowerCoefficients shifted{};
+      const double offset = left - segment.x0;
+      for (unsigned power = 0; power <= degree; ++power)
+        for (unsigned j = power; j <= degree; ++j)
+          shifted[power] += segment.coeffs[j] * solvers::binomial(j, power) *
+                            std::pow(offset, int(j - power));
+      if (cubic) {
+        if (!solvers::monotone_polynomial(shifted[1], shifted[2], shifted[3],
+                                          right - left, direction))
+          return false;
+      } else if (!solvers::monotone_power_polynomial(shifted, degree,
+                                                     right - left, direction))
+        return false;
+    }
+  }
+  return direction != 0;
 }
 } // namespace
 
@@ -145,6 +218,9 @@ ItemValidationResult validateItem(const ItemPo &d, ValidationMode mode) {
   for (int i = 0; i < d.subItems.size(); ++i) {
     const auto &sub = d.subItems[i];
     const auto path = indexed("subItems", i);
+    if (exporting)
+      require(!sub.name.trimmed().isEmpty(), path + ".name",
+              "导出检测项目名称不能为空。");
     require(sub.decimal >= 0, path + ".decimal", "小数位数不能为负数。");
     require(validPeak(sub.p1), path + ".p1", "峰值类型无效。");
     require(validPeak(sub.p2), path + ".p2", "峰值类型无效。");
@@ -204,9 +280,13 @@ ItemValidationResult validateItem(const ItemPo &d, ValidationMode mode) {
       require(static_cast<float>(curve.lineMin) <
                   static_cast<float>(curve.lineMax),
               path + ".lineMax", "线性范围转为协议float后必须保持递增。");
-    if (curve.coefficients)
-      require(model && model->valid(*curve.coefficients),
-              path + ".coefficients", "拟合系数无效。");
+    if (curve.coefficients) {
+      const bool validCoefficients = model && model->valid(*curve.coefficients);
+      require(validCoefficients, path + ".coefficients", "拟合系数无效。");
+      if (exporting && validCoefficients)
+        require(monotoneOnDomain(curve), path + ".lineMin",
+                "分段曲线在声明范围内必须连续且严格单调。");
+    }
     require(curve.degree >= 2 && curve.degree <= 5, path + ".degree",
             "多项式次数必须为2至5。");
     for (int j = 0; j < curve.points.size(); ++j) {
