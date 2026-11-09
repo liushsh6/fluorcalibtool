@@ -3,6 +3,7 @@
 #include <QChart>
 #include <QChartView>
 #include <QColor>
+#include <QCoreApplication>
 #include <QEvent>
 #include <QLineSeries>
 #include <QMouseEvent>
@@ -17,6 +18,7 @@ QT_CHARTS_USE_NAMESPACE
 
 // Interactive preview promoted in SegmentConfigDlg.ui.
 class SegmentedChartView final : public QChartView {
+  Q_DECLARE_TR_FUNCTIONS(SegmentedChartView)
 public:
   explicit SegmentedChartView(QWidget *parent = nullptr) : QChartView(parent) {
     setMouseTracking(true);
