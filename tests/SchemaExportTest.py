@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory() as temporary:
     subprocess.run([sys.argv[1], "--create", str(source)], check=True)
     subprocess.run([sys.executable, sys.argv[2], str(source), str(ddl)], check=True)
     # sqlite3.Connection's context manager commits; it does not close the DB.
+    # Explicitly close before TemporaryDirectory removes source.db on Windows.
+    with closing(sqlite3.connect(source)) as original, closing(sqlite3.connect(":memory:")) as recreated:
         recreated.executescript(ddl.read_text())
         assert shape(original) == shape(recreated), "exported schema differs from QxOrm"
         with closing(sqlite3.connect(":memory:")) as committed_v2:

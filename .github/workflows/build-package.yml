@@ -8,11 +8,13 @@ on:
     tags: [ "v*" ]
     paths:
       - .github/workflows/build-package.yml
+      - CMakeLists.txt
+      - CMakePresets.json
+      - cmake/**
+      - tests/**
       - vcpkg.json
       - vcpkg/ports/**
       - vcpkg/triplets/**
-      - cmake/PrepareVcpkg.cmake
-      - CMakePresets.json
   workflow_dispatch:
   schedule:
     - cron: '17 3 * * 1,4'
