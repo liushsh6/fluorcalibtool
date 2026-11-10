@@ -1870,8 +1870,8 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="227"/>
-        <source>六、拟合曲线库（共 %1 条）</source>
-        <translation>6. Fit curve library (%1 total)</translation>
+        <source>七、曲线库（共 %1 个）</source>
+        <translation>VII. Curve library (%1 total)</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="233"/>
@@ -1880,29 +1880,19 @@ Resp. Y    %2</translation>
         <translation>Curve %1</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="251"/>
-        <source>曲线%1：%2</source>
-        <translation>Curve %1: %2</translation>
-    </message>
-    <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="306"/>
-        <source>七、参考范围配置库</source>
-        <translation>7. Reference range profile library</translation>
+        <source>八、参考范围组库（共 %1 个）</source>
+        <translation>VIII. Reference range groups (%1 total)</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="309"/>
-        <source>标签 / 正常范围</source>
-        <translation>Label / Normal range</translation>
-    </message>
-    <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="315"/>
-        <source>（正常）</source>
-        <translation> (Normal)</translation>
+        <source>标签</source>
+        <translation>Label</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="329"/>
-        <source>八、项目 × 样本类型绑定矩阵</source>
-        <translation>8. Test item × sample type binding matrix</translation>
+        <source>五、项目 × 样本类型绑定</source>
+        <translation>V. Test item × sample type bindings</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="330"/>
@@ -1936,14 +1926,9 @@ Resp. Y    %2</translation>
         <translation>None</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="201"/>
-        <source>名称</source>
-        <translation>Name</translation>
-    </message>
-    <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="162"/>
-        <source>五、检测项目（共 %1 个）</source>
-        <translation>5. Test projects (%1 total)</translation>
+        <source>六、检测项目（共 %1 个）</source>
+        <translation>VI. Test items (%1 total)</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="170"/>
@@ -1958,7 +1943,7 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="205"/>
-        <source>小数位</source>
+        <source>小数位数</source>
         <translation>Decimals</translation>
     </message>
     <message>
@@ -1970,11 +1955,6 @@ Resp. Y    %2</translation>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="307"/>
         <source>最小值</source>
         <translation>Min</translation>
-    </message>
-    <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="307"/>
-        <source>配置名称</source>
-        <translation>Profile Name</translation>
     </message>
     <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="308"/>
@@ -2030,6 +2010,21 @@ Resp. Y    %2</translation>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="202"/>
         <source>隐藏</source>
         <translation>Hide</translation>
+    </message>
+    <message>
+        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="198"/>
+        <source>参考范围组%1</source>
+        <translation>Reference group %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="360"/>
+        <source>正常范围</source>
+        <translation>Normal range</translation>
+    </message>
+    <message>
+        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="363"/>
+        <source>无参考范围</source>
+        <translation>No reference ranges</translation>
     </message>
 </context>
 <context>

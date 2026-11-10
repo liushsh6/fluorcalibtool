@@ -80,6 +80,7 @@ target_link_libraries(CalibModelRangeTest PRIVATE ItemData Qt5::Test)
 add_test(NAME CalibModelRangeTest COMMAND CalibModelRangeTest)
 
 add_core_test(PeakFormulaTest PeakFormulaTest.cpp)
+add_core_test(ItemInfoHtmlRendererTest ItemInfoHtmlRendererTest.cpp)
 add_core_test(SegmentConfigDlgTest SegmentConfigDlgTest.cpp)
 add_core_test(QrCodeSrvTest QrCodeSrvTest.cpp)
 foreach(test ItemRepositoryTest ItemEditSessionTest PoRelationsTest)

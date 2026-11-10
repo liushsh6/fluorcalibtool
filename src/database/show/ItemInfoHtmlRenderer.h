@@ -23,7 +23,6 @@ public:
     QString bodyTextColor;
     QString tableBorderColor;
     QString linkColor;
-    int maxColsSubitemDir;
 
     HtmlOptions();
   };
