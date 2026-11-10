@@ -145,12 +145,13 @@ private slots:
     QVERIFY(wave); // Saving must retain the existing chart and its selection.
     QCOMPARE(wave->pen(), selectedPen);
     QCOMPARE(wave->at(40), QPointF(40, 50));
-    // Recompute from the stored waveform with a changed calibration.
+    // The formula signal must not depend on inverse calibration coefficients.
     doc = session.current();
     doc.curves[0].coefficients->scalars[0] = 2;
     QVERIFY(session.replaceWorking(doc));
     QVERIFY(QMetaObject::invokeMethod(&page, "onSwitchRawData"));
-    QCOMPARE(result->model()->index(0, 11).data().toDouble(), 25.0);
+    QCOMPARE(result->model()->columnCount(), 11);
+    QCOMPARE(result->model()->index(0, 0).data().toDouble(), 50.0);
     QCOMPARE(data->model()->index(0, 0).data(Qt::UserRole).toLongLong(), saved);
     data->selectRow(0);
     QCOMPARE(data->selectionModel()->selectedRows().size(), 1);
@@ -188,27 +189,81 @@ private slots:
   }
   void init() { ItemEditSession::instance().create(fixture()); }
   void cleanup() { ItemEditSession::instance().clear(); }
-  void allItemsPeaksAndClassificationAreVisible() {
+  void allProjectFormulasAndPeakSignalsAreVisible() {
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *result = page.findChild<QTableView *>("tableViewResult");
+    auto *stats = page.findChild<QTableView *>("tableViewStatis");
+    QVERIFY(result && stats);
+    QCOMPARE(result->model()->columnCount(), 11); // 5 projects + 6 peaks
+    QCOMPARE(result->model()->rowCount(), 1);
+    QCOMPARE(stats->model()->rowCount(), 11);
+    for (int col = 0; col < 11; ++col)
+      QVERIFY(!result->isColumnHidden(col));
+    QCOMPARE(result->model()->headerData(0, Qt::Horizontal).toString(),
+             QStringLiteral("C"));
+    QCOMPARE(result->model()->headerData(1, Qt::Horizontal).toString(),
+             QStringLiteral("C"));
+    for (int i = 0; i < 5; ++i)
+      QCOMPARE(result->model()->index(0, i).data().toDouble(), 50.0);
+    for (int i = 0; i < 6; ++i) {
+      const QString peak = i == 0 ? QStringLiteral("C")
+                                   : QString("T%1").arg(i);
+      const QString header = peak + QStringLiteral("信号");
+      QCOMPARE(result->model()->headerData(i + 5, Qt::Horizontal).toString(),
+               header);
+      QCOMPARE(stats->model()->headerData(i + 5, Qt::Vertical).toString(),
+               header);
+      QCOMPARE(result->model()->index(0, i + 5).data().toDouble(),
+               50.0 + i * 10);
+    }
+    page.onLeave(EHome);
+  }
+  void resultColumnsFollowConfiguredProjectsAndPeaks() {
+    auto &session = ItemEditSession::instance();
     MeasPageWgt page;
     page.onEnter(ETest);
     auto *result = page.findChild<QTableView *>("tableViewResult");
     QVERIFY(result);
-    QCOMPARE(result->model()->columnCount(), 21);
+    QCOMPARE(result->model()->columnCount(), 11);
+
+    auto doc = session.current();
+    doc.subItems.resize(2);
+    doc.peaks.resize(3);
+    doc.subItems[0].formulaType = qint64(FormulaType::P1OverP2);
+    doc.subItems[0].p1 = qint64(PeakType::PT_T1);
+    doc.subItems[0].p2 = qint64(PeakType::PT_C);
+    doc.subItems[1].formulaType = qint64(FormulaType::P1OverP2);
+    doc.subItems[1].p1 = qint64(PeakType::PT_T2);
+    doc.subItems[1].p2 = qint64(PeakType::PT_C);
+    doc.bindings.clear();
+    QVERIFY(session.replaceWorking(doc));
+    page.onEnter(ETest);
+
+    const QStringList expected{"T1/C", "T2/C", "C信号", "T1信号", "T2信号"};
+    QCOMPARE(result->model()->columnCount(), expected.size());
     QCOMPARE(result->model()->rowCount(), 1);
-    for (int col = 0; col < 21; ++col)
-      QVERIFY(!result->isColumnHidden(col));
-    QCOMPARE(result->model()->index(0, 0).data().toDouble(), 50.0);
-    QCOMPARE(result->model()->index(0, 11).data().toDouble(), 50.0);
-    QCOMPARE(result->model()->index(0, 16).data().toString(),
-             QString::fromUtf8("未命中参考范围"));
-    QCOMPARE(result->model()->index(0, 12).data().toString(), QString(">40"));
-    QCOMPARE(result->model()->index(0, 13).data().toString(), QString("<60"));
-    for (int i = 0; i < 6; ++i)
-      QCOMPARE(result->model()->index(0, 5 + i).data().toDouble(),
-               50.0 + i * 10);
+    for (int column = 0; column < expected.size(); ++column) {
+      QCOMPARE(result->model()->headerData(column, Qt::Horizontal).toString(),
+               expected[column]);
+      QVERIFY(!result->isColumnHidden(column));
+    }
+    QCOMPARE(result->model()->index(0, 0).data().toDouble(), 60.0 / 50.0);
+    QCOMPARE(result->model()->index(0, 1).data().toDouble(), 70.0 / 50.0);
+    QCOMPARE(result->model()->index(0, 2).data().toDouble(), 50.0);
+    QCOMPARE(result->model()->index(0, 4).data().toDouble(), 70.0);
     page.onLeave(EHome);
   }
-  void csvIncludesEverySampleSolutionAndEscapedNames() {
+  void csvUsesSameColumnsAndOmitsConcentrationsAndConclusions() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.subItems[0].formulaType = qint64(FormulaType::P1OverP2);
+    doc.subItems[0].p1 = qint64(PeakType::PT_T1);
+    doc.subItems[0].p2 = qint64(PeakType::PT_C);
+    doc.subItems[1].formulaType = qint64(FormulaType::P1OverP2);
+    doc.subItems[1].p1 = qint64(PeakType::PT_T2);
+    doc.subItems[1].p2 = qint64(PeakType::PT_C);
+    QVERIFY(session.replaceWorking(doc));
     MeasPageWgt page;
     page.onEnter(ETest);
     QString error;
@@ -219,14 +274,35 @@ private slots:
     const auto csv = QString::fromUtf8(file.readAll());
     QVERIFY(csv.contains(QString::fromUtf8("全血 (溶液1)")));
     QVERIFY(csv.contains(QString::fromUtf8("血清 (溶液2)")));
-    QVERIFY(csv.contains("a,\"\"b"));
-    QVERIFY(csv.contains(QString::fromUtf8("未命中参考范围")));
-    QVERIFY(csv.contains("\">40\""));
-    QVERIFY(csv.contains("\"<60\""));
-    QVERIFY(csv.contains(QString::fromUtf8("T5 原始峰高")));
+    QVERIFY(csv.contains(QStringLiteral("\"T1/C\"")));
+    QVERIFY(csv.contains(QStringLiteral("\"T2/C\"")));
+    QVERIFY(!csv.contains(QStringLiteral("a,\"b")));
+    QVERIFY(csv.contains(QStringLiteral("\"C信号\"")));
+    QVERIFY(csv.contains(QStringLiteral("\"T5信号\"")));
     QVERIFY(csv.contains(QString::fromUtf8("统计结果")));
+    QVERIFY(!csv.contains(QString::fromUtf8("结论")));
+    QVERIFY(!csv.contains(QString::fromUtf8("浓度")));
+    QVERIFY(!csv.contains(QString::fromUtf8("原始峰高")));
     page.onLeave(EHome);
   }
+  void signalResultsDoNotRequireCurveBindings() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.bindings.clear();
+    doc.curves.clear();
+    doc.rangeProfiles.clear();
+    QVERIFY(session.replaceWorking(doc));
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *result = page.findChild<QTableView *>("tableViewResult");
+    QVERIFY(result);
+    QCOMPARE(result->model()->rowCount(), 1);
+    QCOMPARE(result->model()->columnCount(), 11);
+    QCOMPARE(result->model()->index(0, 0).data().toDouble(), 50.0);
+    QCOMPARE(result->model()->index(0, 5).data().toDouble(), 50.0);
+    page.onLeave(EHome);
+  }
+
   void sampleRecordBelongsToSampleAndDiscardKeepsStoredWaveform() {
     auto &session = ItemEditSession::instance();
     QString error;

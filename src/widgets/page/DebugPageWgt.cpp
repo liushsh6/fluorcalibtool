@@ -530,7 +530,7 @@ void DebugPageWgt::appendComputedRowToView(const ComputedSignalRow &row) {
     it->setData(std::isfinite(cell) ? QVariant(cell)
                                     : QVariant(QStringLiteral("N/A")),
                 Qt::EditRole);
-    const int formulaIndex = resultItems.size() - kMaxUiPeaks;
+    const int formulaIndex = resultItems.size();
     it->setToolTip(SignalExport::number(cell));
     if (formulaIndex >= 0 && formulaIndex < row.formulas.size() &&
         !row.formulas[formulaIndex].error.empty())

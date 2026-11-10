@@ -3,15 +3,13 @@
 
 #include <QItemSelection>
 #include <QStandardItemModel>
-#include <QStringList>
+#include <QVector>
 #include <QWidget>
 #include <cstdint>
 
 #include "database/calibfit/fluor/SignalAnalyzer.h"
-#include "database/calibfit/result/ResultEngine.hpp"
 #include "database/po/ItemPo.h"
 #include "widgets/widget/IPageWidget.h"
-#include <QHash>
 
 QT_BEGIN_NAMESPACE
 
@@ -60,12 +58,9 @@ private:
   struct ComputedSignalRow {
     SignalAnalysis analysis;
     QVector<FormulaCalculation> formulas;
-    QVector<calibfit::result::Result> concentrations;
-    QStringList conclusions;
     QVector<double> resultCells;
   };
-  ComputedSignalRow computeRawData(const QByteArray &rawData,
-                                   int sampleIndex = -1);
+  ComputedSignalRow computeRawData(const QByteArray &rawData);
 
 private:
   Ui::MeasPageWgt *ui;

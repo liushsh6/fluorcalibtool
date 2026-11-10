@@ -98,7 +98,7 @@
         <item>
          <widget class="QPushButton" name="btnClearAll">
           <property name="text">
-           <string>删除全部行</string>
+           <string>清除全部</string>
           </property>
          </widget>
         </item>
@@ -196,7 +196,7 @@
       </size>
      </property>
      <property name="title">
-      <string>数据采集</string>
+      <string>采集设置</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_2">
       <item row="2" column="0" colspan="4">
