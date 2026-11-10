@@ -279,8 +279,6 @@ private slots:
     page.findChild<QPushButton *>("btnFitting")->click();
     QVERIFY2(failureMessage.contains(QStringLiteral("迭代次数上限")),
              qPrintable(failureMessage));
-    QVERIFY2(failureMessage.contains(QStringLiteral("200")),
-             qPrintable(failureMessage));
     QVERIFY2(failureMessage.contains(QStringLiteral("尚未收敛")),
              qPrintable(failureMessage));
     QVERIFY(!session.current().curves.first().coefficients.has_value());

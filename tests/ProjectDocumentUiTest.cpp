@@ -626,5 +626,14 @@ private slots:
     QCOMPARE(model.columnCount(), 6);
   }
 };
-QTEST_MAIN(ProjectDocumentUiTest)
+int main(int argc, char **argv) {
+  // Prompt automation needs QWidget dialogs rather than macOS native panels.
+  QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
+  QApplication application(argc, argv);
+  // Finish Cocoa's first event-loop initialization before prompt timers can
+  // close a modal dialog while the platform is still creating its session.
+  QCoreApplication::processEvents();
+  ProjectDocumentUiTest test;
+  return QTest::qExec(&test, argc, argv);
+}
 #include "ProjectDocumentUiTest.moc"

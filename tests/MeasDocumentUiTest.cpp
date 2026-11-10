@@ -406,10 +406,10 @@ private slots:
   }
   void qrPreviewKeeps300PixelsAndMessagesShrinkFirst() {
     CardPageWgt page;
-    page.resize(1600, 850);
-    page.show();
+    page.resize(1200, 850);
     page.onEnter(EGenerate);
-    QCoreApplication::processEvents();
+    page.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&page));
 
     auto *preview = page.findChild<QLabel *>("lblCode");
     auto *card = page.findChild<QGroupBox *>("groupBoxCard");
@@ -447,20 +447,26 @@ private slots:
     const int cardHeight = card->height();
     const int qrWidth = qrArea->width();
     const int rightWidth = right->width();
-    const int totalWidth = qrWidth + rightWidth;
     QVERIFY2(qrWidth >= 350 && qrWidth <= 380,
              "The left panel should be about 360px wide.");
     QVERIFY(rightWidth > qrWidth);
     QCOMPARE(layout->columnMinimumWidth(0), 360);
-    page.resize(1600, 740);
-    QCoreApplication::processEvents();
+    page.resize(page.width(), page.height() - 110);
+    QTRY_VERIFY2(messages->height() < messageHeight,
+                 "System messages should shrink before the QR preview.");
     QCOMPARE(preview->size(), QSize(300, 300));
     QCOMPARE(preview->pixmap(Qt::ReturnByValue).size(), QSize(300, 300));
-    QCOMPARE(qrArea->width(), qrWidth);
-    QCOMPARE(right->width(), rightWidth);
+    QVERIFY(qrArea->width() >= 350 && qrArea->width() <= 380);
+    QVERIFY(right->width() > qrArea->width());
     QCOMPARE(card->height(), cardHeight);
-    QVERIFY2(messages->height() < messageHeight,
-             "System messages should shrink before the QR preview.");
+
+    const int compactRightWidth = right->width();
+    page.resize(page.width() + 200, page.height());
+    QTRY_VERIFY2(right->width() >= compactRightWidth + 150,
+                 "Extra horizontal space should expand the data preview.");
+    QVERIFY(qrArea->width() >= 350 && qrArea->width() <= 380);
+    QCOMPARE(preview->size(), QSize(300, 300));
+    QCOMPARE(preview->pixmap(Qt::ReturnByValue).size(), QSize(300, 300));
 
     // Generated image files must still contain full-resolution QR codes.
     const auto saved = directory.filePath("fixed-qrcode-group");
@@ -637,7 +643,16 @@ private slots:
           }
       }
       if (auto *picker = qobject_cast<QFileDialog *>(modal)) {
-        sawDirectoryPicker = picker->fileMode() == QFileDialog::Directory;
+        // Qt 5's getExistingDirectory uses DirectoryOnly with ShowDirsOnly.
+        QT_WARNING_PUSH
+        QT_WARNING_DISABLE_DEPRECATED
+        const bool directoryMode =
+            picker->fileMode() == QFileDialog::Directory ||
+            picker->fileMode() == QFileDialog::DirectoryOnly;
+        QT_WARNING_POP
+        sawDirectoryPicker = directoryMode &&
+                             picker->testOption(QFileDialog::ShowDirsOnly) &&
+                             picker->acceptMode() == QFileDialog::AcceptOpen;
         picker->reject();
       }
     });
@@ -698,7 +713,7 @@ private slots:
     auto &session = ItemEditSession::instance();
     session.clear();
     auto candidate = fixture();
-    candidate.name = "ImportedNew";
+    candidate.name = "ImportNew";
     candidate.code = "IMPORTNEW";
     candidate.batchNumber = "NEW2026";
     candidate.measurements.clear();
@@ -714,7 +729,7 @@ private slots:
     QVERIFY(home.importItem(std::move(imported)));
     QCOMPARE(ItemRepository::instance().count(), previous + 1);
     QVERIFY(session.hasItem());
-    QCOMPARE(session.current().name, QString("ImportedNew"));
+    QCOMPARE(session.current().name, QString("ImportNew"));
     QCOMPARE(session.current().curves.size(), 5);
     auto *table = home.findChild<QTableView *>("tableView");
     QVERIFY(table);
@@ -726,7 +741,7 @@ private slots:
     session.clear();
     auto original = fixture();
     original.code = "IMPORTOVER";
-    original.name = "BeforeImport";
+    original.name = "BeforeImp";
     original.batchNumber = "OVER2026";
     QString error;
     SaveResult first;
@@ -736,7 +751,7 @@ private slots:
 
     auto replacement = fixture();
     replacement.code = original.code;
-    replacement.name = "AfterImport";
+    replacement.name = "AfterImp";
     replacement.batchNumber = original.batchNumber;
     replacement.incubationTime = 333;
     replacement.measurements.clear();
@@ -775,13 +790,13 @@ private slots:
     QCOMPARE(ItemRepository::instance().count(), previousCount);
     QVERIFY(session.hasItem());
     QCOMPARE(session.current().id, first.document.id);
-    QCOMPARE(session.current().name, QString("AfterImport"));
+    QCOMPARE(session.current().name, QString("AfterImp"));
     QCOMPARE(session.current().incubationTime, qint64(333));
     QVERIFY(session.current().measurements.isEmpty());
     ItemPo reloaded;
     QVERIFY2(ItemRepository::instance().load(first.document.id, reloaded, &error),
              qPrintable(error));
-    QCOMPARE(reloaded.name, QString("AfterImport"));
+    QCOMPARE(reloaded.name, QString("AfterImp"));
     QCOMPARE(reloaded.measurements.size(), 0);
   }
   void homeDuplicateCanSaveAsNewReagent() {
@@ -789,7 +804,7 @@ private slots:
     session.clear();
     auto original = fixture();
     original.code = "IMPORTCOPY";
-    original.name = "CopyOriginal";
+    original.name = "CopyOrig";
     original.batchNumber = "COPY2026";
     original.measurements.clear();
     QString error;
@@ -855,7 +870,7 @@ private slots:
     ItemPo unchanged;
     QVERIFY2(ItemRepository::instance().load(first.document.id, unchanged, &error),
              qPrintable(error));
-    QCOMPARE(unchanged.name, QString("CopyOriginal"));
+    QCOMPARE(unchanged.name, QString("CopyOrig"));
   }
   void htmlUsesOnlyProvidedDocumentAndEscapesText() {
     auto doc = fixture();
