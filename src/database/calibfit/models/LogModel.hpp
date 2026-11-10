@@ -6,6 +6,7 @@
 
 #include "../iface/ICalibModel.hpp"
 #include "../solvers/LineFit.hpp"
+#include "../solvers/Inverse.hpp"
 
 namespace calibfit {
 
@@ -40,21 +41,32 @@ public:
 
   double inverse(const Coefficients &c, double y,
                  const Domain &d) const override {
+    if (!std::isfinite(y))
+      return std::numeric_limits<double>::quiet_NaN();
+    if (d.valid()) {
+      if (!valid_on_domain(c, d))
+        return std::numeric_limits<double>::quiet_NaN();
+      double endpoint;
+      if (solvers::inverse_endpoint(
+              [this, &c](double x) { return forward(c, x); }, y, d, endpoint))
+        return endpoint;
+    }
     const double a = c.scalars[0], b = c.scalars[1];
     if (std::fabs(b) < 1e-18)
       return std::numeric_limits<double>::quiet_NaN();
 
-    const double yLow = a + b * std::log(d.low);
-    const double yHigh = a + b * std::log(d.high);
-    const double bounded =
-        clamp_value(y, std::min(yLow, yHigh), std::max(yLow, yHigh));
-    const double t = (bounded - a) / b;
+    const double t = (y - a) / b;
     return std::isfinite(t) ? std::exp(t)
                             : std::numeric_limits<double>::quiet_NaN();
   }
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 2);
+  }
+
+  bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
+    return ICalibModel::valid_on_domain(c, d) && d.low > 0.0 &&
+           std::fabs(double(c.scalars[1])) >= 1e-18;
   }
 };
 

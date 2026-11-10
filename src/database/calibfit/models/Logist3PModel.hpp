@@ -6,6 +6,7 @@
 #include <limits>
 
 #include "../iface/ICalibModel.hpp"
+#include "../core/StableMath.hpp"
 #include "../solvers/LineFit.hpp"
 
 namespace calibfit {
@@ -52,13 +53,14 @@ public:
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2];
     if (!(a > 0.0 && b > 0.0 && c > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
-    const double u = clamp_value(std::log(b) - c * x, -50.0, 50.0);
-    return a / (1.0 + std::exp(u));
+    return a * logistic_fraction(std::log(b) - c * x);
   }
 
   // x = (ln b - ln(a/y - 1)) / c, for 0 < y < a.
   double inverse(const Coefficients &p, double y,
                  const Domain &d) const override {
+    if (!std::isfinite(y))
+      return std::numeric_limits<double>::quiet_NaN();
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2];
     if (!(a > 0.0 && b > 0.0 && c > 0.0))
       return std::numeric_limits<double>::quiet_NaN();
@@ -67,15 +69,18 @@ public:
     if (y >= a)
       return d.high;
 
-    const double eps = std::max(1e-12, 1e-12 * a);
-    const double yb = clamp_value(y, eps, a - eps);
-    const double v = std::log(a - yb) - std::log(yb);
+    const double v = std::log(a - y) - std::log(y);
     const double x = (v - std::log(b)) / (-c);
     return std::isfinite(x) ? x : std::numeric_limits<double>::quiet_NaN();
   }
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 3);
+  }
+
+  bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
+    return ICalibModel::valid_on_domain(c, d) && c.scalars[0] > 0.0f &&
+           c.scalars[1] > 0.0f && c.scalars[2] > 0.0f;
   }
 
 private:
@@ -107,7 +112,7 @@ private:
   // v = ln(a/y - 1) = ln b - c*x for a fixed a.
   static bool linearize(const double *x, const double *y, std::size_t n,
                         double a, double &b, double &c) {
-    const double eps = std::max(1e-12, 1e-12 * a);
+    const double eps = 1e-12 * a;
     double X[Limits::max_points], V[Limits::max_points];
     std::size_t m = 0;
     for (std::size_t i = 0; i < n; ++i) {

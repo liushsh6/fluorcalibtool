@@ -18,8 +18,15 @@ public:
 
   std::size_t min_points(const FitOptions &) const override { return 4; }
 
-  bool fit(const double *x, const double *y, std::size_t n, const FitOptions &,
-           Coefficients &out) const override {
+  bool fit(const double *x, const double *y, std::size_t n,
+           const FitOptions &options, Coefficients &out) const override {
+    FitDiagnostics diagnostics;
+    return fit_with_diagnostics(x, y, n, options, out, diagnostics);
+  }
+
+  bool fit_with_diagnostics(const double *x, const double *y, std::size_t n,
+                            const FitOptions &, Coefficients &out,
+                            FitDiagnostics &diagnostics) const override {
     double X[Limits::max_points], Y[Limits::max_points];
     solvers::sort_samples(x, y, n, X, Y);
 
@@ -29,7 +36,8 @@ public:
     para[1] = X[n - 1];
     para[2] = 1.0;
     para[3] = 2 * Y[n - 1] - para[0];
-    if (!solvers::levenberg_marquardt(curve, para, 4, X, Y, int(n)))
+    if (!solvers::levenberg_marquardt(curve, para, 4, X, Y, int(n),
+                                      &diagnostics))
       return false;
     const double scalars[] = {para[0], para[2], para[1], para[3]};
     set_scalars(out, scalars, 4);
@@ -49,7 +57,21 @@ public:
                  const Domain &domain) const override {
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2],
                  d = p.scalars[3];
-    if (std::fabs(d) < 1e-18) {
+    if (!std::isfinite(y) || (domain.valid() && !valid_on_domain(p, domain)))
+      return std::numeric_limits<double>::quiet_NaN();
+    const bool increasing = (d > a) == (b > 0.0);
+    if (domain.valid()) {
+      if (domain.low == domain.high)
+        return domain.low;
+      const double lowResponse = forward(p, domain.low);
+      const double highResponse = forward(p, domain.high);
+      if ((increasing && y <= lowResponse) || (!increasing && y >= lowResponse))
+        return domain.low;
+      if ((increasing && y >= highResponse) ||
+          (!increasing && y <= highResponse))
+        return domain.high;
+    }
+    if (std::fabs(d) < 1e-18 && (a > 0.0 || !domain.valid())) {
       if (!(b != 0.0 && c > 0.0 && a > 0.0) || !(y > 0.0 && y < a))
         return std::numeric_limits<double>::quiet_NaN();
       const double t = a / y - 1.0;
@@ -62,13 +84,21 @@ public:
     }
 
     const double para[4] = {a, c, b, d};
+    if (!domain.valid())
+      return std::numeric_limits<double>::quiet_NaN();
     return solvers::bisect(
         [&para](double value) { return curve(para, 4, value); }, y, domain.low,
-        domain.high, a < d ? 1 : -1);
+        domain.high, increasing ? 1 : -1);
   }
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 4);
+  }
+
+  bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
+    return ICalibModel::valid_on_domain(c, d) && d.low >= 0.0 &&
+           c.scalars[2] > 0.0f && c.scalars[1] != 0.0f &&
+           c.scalars[0] != c.scalars[3] && (d.low > 0.0 || c.scalars[1] > 0.0f);
   }
 
 private:

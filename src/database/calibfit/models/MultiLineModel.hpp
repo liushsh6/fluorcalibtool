@@ -92,11 +92,40 @@ public:
   }
 
   double inverse(const Coefficients &c, double y,
-                 const Domain &) const override {
+                 const Domain &domain) const override {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const int n = c.segment_count;
     if (!std::isfinite(y))
       return nan;
+    if (domain.valid()) {
+      if (!valid_on_domain(c, domain))
+        return nan;
+      double endpoint;
+      if (solvers::inverse_endpoint(
+              [this, &c](double x) { return forward(c, x); }, y, domain,
+              endpoint))
+        return endpoint;
+      const bool increasing = forward(c, domain.high) > forward(c, domain.low);
+      for (int i = 0; i < n; ++i) {
+        const Segment &segment = c.segments[i];
+        const double left =
+            i == 0 ? domain.low : std::max(domain.low, double(segment.x0));
+        const double right =
+            i + 1 == n ? domain.high
+                       : std::min(domain.high, double(c.segments[i + 1].x0));
+        if (left >= right)
+          continue;
+        const double k = segment.coeffs[0], b = segment.coeffs[1];
+        const double yRight = k * right + b;
+        if (right == domain.high || (increasing ? y <= yRight : y >= yRight)) {
+          // Keep the analytical inverse so bisection rounding cannot move a
+          // reference boundary to its neighbouring range. Clamp to this piece
+          // to absorb accepted float rounding at a segment join.
+          return clamp_value((y - b) / k, left, right);
+        }
+      }
+      return nan;
+    }
     const double firstSlope = c.segments[0].coeffs[0];
     if (firstSlope == 0.0)
       return nan;
@@ -125,6 +154,11 @@ public:
 
   bool valid(const Coefficients &c) const override {
     return segments_valid(c, Limits::max_multiline_segments, 2);
+  }
+
+  bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
+    return ICalibModel::valid_on_domain(c, d) &&
+           solvers::valid_segment_domain(c, d);
   }
 };
 

@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <limits>
 
+#include "../core/Domain.hpp"
+
 // Portable, allocation-free result calculation used by Qt and STM32H7.
 // The fitting model is provided by the existing shared CalibEngine adapters.
 namespace calibfit {
@@ -32,6 +34,19 @@ struct Result {
   int matchedRange = -1;
 };
 
+namespace detail {
+// Shared adapters expose the full model contract. Plain application-specific
+// models that only provide forward/inverse retain their existing interface.
+template <class Model>
+auto usable_domain(const Model &model, const Domain &domain, int)
+    -> decltype(model.valid_on_domain(domain), bool()) {
+  return model.valid_on_domain(domain);
+}
+template <class Model> bool usable_domain(const Model &, const Domain &, long) {
+  return true;
+}
+} // namespace detail
+
 // Boundaries refer to *concentration* even on decreasing response curves.
 // Outside the calibrated domain, expose an explicit status instead of
 // presenting the endpoint as a valid concentration.
@@ -44,6 +59,10 @@ Result evaluate(const Model &model, double response, double lineMin,
     return out;
   if (!std::isfinite(lineMin) || !std::isfinite(lineMax) ||
       !(lineMin < lineMax)) {
+    out.status = Status::InvalidCurve;
+    return out;
+  }
+  if (!detail::usable_domain(model, Domain(lineMin, lineMax), 0)) {
     out.status = Status::InvalidCurve;
     return out;
   }

@@ -6,6 +6,7 @@
 #include <limits>
 
 #include "../iface/ICalibModel.hpp"
+#include "../core/StableMath.hpp"
 #include "../solvers/TrustRegionLM.hpp"
 
 namespace calibfit {
@@ -17,8 +18,17 @@ public:
 
   std::size_t min_points(const FitOptions &) const override { return 3; }
 
-  bool fit(const double *x, const double *y, std::size_t n, const FitOptions &,
-           Coefficients &out) const override {
+  bool fit(const double *x, const double *y, std::size_t n,
+           const FitOptions &options, Coefficients &out) const override {
+    FitDiagnostics diagnostics;
+    return fit_with_diagnostics(x, y, n, options, out, diagnostics);
+  }
+
+  bool fit_with_diagnostics(const double *x, const double *y, std::size_t n,
+                            const FitOptions &, Coefficients &out,
+                            FitDiagnostics &diagnostics) const override {
+    diagnostics = FitDiagnostics();
+    diagnostics.status = FitStatus::InvalidInput;
     if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
     double xmin = DBL_MAX, xmax = 0.0, ymax = 0.0;
@@ -33,6 +43,7 @@ public:
     }
     if (!(xmin < xmax) || !(ymax > 0.0))
       return false;
+    diagnostics.status = FitStatus::NumericalFailure;
     const double logXscale = 0.5 * (std::log(xmin) + std::log(xmax));
     const HillResidual function = {x, y, n, ymax, logXscale};
     // Multi-start minimizes dependence on the initial asymptote estimate.
@@ -49,6 +60,14 @@ public:
                               seeds[start][2]};
       const solvers::Lm3Result result =
           solvers::levenberg_marquardt_qr3(function, parameters, n);
+      diagnostics.iterations += static_cast<unsigned>(result.iterations);
+      // An unusable start must not hide another start that reached a stopping
+      // condition after making progress.
+      if (result.status == solvers::Lm3Status::MaxIterations)
+        diagnostics.status = FitStatus::IterationLimit;
+      else if (result.status == solvers::Lm3Status::NoProgress &&
+               diagnostics.status != FitStatus::IterationLimit)
+        diagnostics.status = FitStatus::Stalled;
       if (result.status != solvers::Lm3Status::Converged ||
           !std::isfinite(result.cost))
         continue;
@@ -85,6 +104,7 @@ public:
     if (!solved)
       return false;
     set_scalars(out, best, 3);
+    diagnostics.status = FitStatus::Success;
     return true;
   }
 
@@ -94,16 +114,27 @@ public:
       return std::numeric_limits<double>::quiet_NaN();
     if (!(x > 0.0))
       return 0.0;
-    const double t = clamp_value(b * (std::log(c) - std::log(x)), -50.0, 50.0);
-    return a * (1.0 / (1.0 + std::exp(t)));
+    return a * logistic_fraction(b * (std::log(c) - std::log(x)));
   }
 
-  // x = c*(y/(a-y))^(1/b), with y kept just inside (0,a).
+  // x = c*(y/(a-y))^(1/b). A configured range takes priority over
+  // asymptote regularization, including for steep curves near saturation.
   double inverse(const Coefficients &p, double y,
-                 const Domain &) const override {
+                 const Domain &domain) const override {
+    if (!std::isfinite(y))
+      return std::numeric_limits<double>::quiet_NaN();
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2];
     if (!(a > 0 && b > 0 && c > 0))
       return std::numeric_limits<double>::quiet_NaN();
+
+    if (domain.valid()) {
+      if (!valid_on_domain(p, domain))
+        return std::numeric_limits<double>::quiet_NaN();
+      if (y <= forward(p, domain.low))
+        return domain.low;
+      if (y >= forward(p, domain.high))
+        return domain.high;
+    }
 
     const double eps = std::max(1e-12, 1e-12 * a);
     double yb = y;
@@ -114,12 +145,18 @@ public:
 
     const double lnratio = std::log(yb) - std::log(a - yb);
     const double x = c * std::exp(lnratio / b);
-    return std::isfinite(x) ? x : std::numeric_limits<double>::quiet_NaN();
+    return std::isfinite(x) ? domain.clamp(x)
+                            : std::numeric_limits<double>::quiet_NaN();
   }
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 3) && c.scalars[0] > 0.0f && c.scalars[1] > 0.0f &&
            c.scalars[2] > 0.0f;
+  }
+
+  bool valid_on_domain(const Coefficients &c,
+                       const Domain &domain) const override {
+    return ICalibModel::valid_on_domain(c, domain) && domain.low >= 0.0;
   }
 
 private:

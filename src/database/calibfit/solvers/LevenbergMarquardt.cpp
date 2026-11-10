@@ -101,13 +101,21 @@ bool jacobian(const Problem &p, const double *current, const double *residual,
 } // namespace
 
 bool levenberg_marquardt(Curve curve, double *parameters, int count,
-                         const double *x, const double *y, int n) {
+                         const double *x, const double *y, int n,
+                         FitDiagnostics *diagnostics) {
+  if (diagnostics)
+    *diagnostics = FitDiagnostics();
+  const auto finish = [diagnostics](FitStatus status) -> bool {
+    if (diagnostics)
+      diagnostics->status = status;
+    return status == FitStatus::Success;
+  };
   if (!curve || !parameters || !x || !y || count < 1 || n < count ||
       count > MaxParameters || n > MaxSamples)
-    return false;
+    return finish(FitStatus::InvalidInput);
   for (int i = 0; i < n; ++i)
     if (!std::isfinite(x[i]) || !std::isfinite(y[i]))
-      return false;
+      return finish(FitStatus::InvalidInput);
 
   const int m = count;
   const Problem problem = {curve, m, x, y, n};
@@ -116,20 +124,23 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
   std::copy(parameters, parameters + m, current);
   for (int i = 0; i < m; ++i)
     if (!std::isfinite(current[i]))
-      return false;
+      return finish(FitStatus::InvalidInput);
 
   double cost = evaluate(problem, current, residual);
   if (!std::isfinite(cost))
-    return false;
+    return finish(FitStatus::NumericalFailure);
   if (cost <= 1e-24)
-    return true;
+    return finish(FitStatus::Success);
   double lambda = 1e-3;
   bool converged = false;
+  FitStatus stopReason = FitStatus::IterationLimit;
 
   for (int iter = 0; iter < 200; ++iter) {
+    if (diagnostics)
+      diagnostics->iterations = unsigned(iter + 1);
     double jac[MaxSamples * MaxParameters];
     if (!jacobian(problem, current, residual, jac))
-      return false;
+      return finish(FitStatus::NumericalFailure);
 
     double normal[MaxParameters * MaxParameters] = {0.0};
     double gradient[MaxParameters] = {0.0};
@@ -145,7 +156,7 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
       normP = std::max(normP, std::abs(current[i]));
     }
     if (!std::isfinite(gInfinity))
-      return false;
+      return finish(FitStatus::NumericalFailure);
     if (gInfinity <= 1e-10 * (1.0 + std::sqrt(cost))) {
       converged = true;
       break;
@@ -160,7 +171,7 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
       for (int i = 0; i < m; ++i)
         damped[i * m + i] += lambda * std::max(1.0, normal[i * m + i]);
       if (!solve(damped, rhs, m, delta))
-        return false;
+        return finish(FitStatus::NumericalFailure);
 
       double stepNorm = 0.0;
       for (int i = 0; i < m; ++i) {
@@ -182,13 +193,19 @@ bool levenberg_marquardt(Curve curve, double *parameters, int count,
       if (lambda > 1e16)
         break;
     }
-    if (converged || !accepted)
+    if (converged)
       break;
+    if (!accepted) {
+      stopReason = FitStatus::Stalled;
+      break;
+    }
   }
-  if (!converged || !std::isfinite(cost))
-    return false;
+  if (!std::isfinite(cost))
+    return finish(FitStatus::NumericalFailure);
+  if (!converged)
+    return finish(stopReason);
   std::copy(current, current + m, parameters);
-  return true;
+  return finish(FitStatus::Success);
 }
 
 } // namespace solvers

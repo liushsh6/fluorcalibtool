@@ -79,6 +79,11 @@ public:
   bool valid(const Coefficients &c) const override {
     return segments_valid(c, Limits::max_spline_segments, 4);
   }
+
+  bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
+    return ICalibModel::valid_on_domain(c, d) &&
+           solvers::valid_segment_domain(c, d);
+  }
 };
 
 } // namespace calibfit

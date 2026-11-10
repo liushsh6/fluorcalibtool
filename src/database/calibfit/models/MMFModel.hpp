@@ -6,6 +6,7 @@
 #include <limits>
 
 #include "../iface/ICalibModel.hpp"
+#include "../core/StableMath.hpp"
 #include "../solvers/Dense.hpp"
 
 namespace calibfit {
@@ -18,10 +19,21 @@ public:
   std::size_t min_points(const FitOptions &) const override { return 4; }
 
   // Gauss-Newton with Levenberg-Marquardt damping.
-  bool fit(const double *x, const double *y, std::size_t n, const FitOptions &,
-           Coefficients &out) const override {
+  bool fit(const double *x, const double *y, std::size_t n,
+           const FitOptions &options, Coefficients &out) const override {
+    FitDiagnostics diagnostics;
+    return fit_with_diagnostics(x, y, n, options, out, diagnostics);
+  }
+
+  bool fit_with_diagnostics(const double *x, const double *y, std::size_t n,
+                            const FitOptions &, Coefficients &out,
+                            FitDiagnostics &diagnostics) const override {
+    diagnostics = FitDiagnostics();
+    diagnostics.status = FitStatus::InvalidInput;
+    if (!x || !y || n < 4 || n > Limits::max_points)
+      return false;
     for (std::size_t i = 0; i < n; ++i)
-      if (!(x[i] >= 0.0))
+      if (!std::isfinite(x[i]) || !std::isfinite(y[i]) || !(x[i] >= 0.0))
         return false;
 
     // Blank calibrators join the regression but not the starting point.
@@ -54,8 +66,10 @@ public:
       return false;
     double a = ylo / double(cntlo);
     double c = yhi / double(cnthi);
-    if (!std::isfinite(a) || !std::isfinite(c))
+    if (!std::isfinite(a) || !std::isfinite(c)) {
+      diagnostics.status = FitStatus::NumericalFailure;
       return false;
+    }
 
     double sortedX[Limits::max_points];
     std::size_t positive = 0;
@@ -64,6 +78,7 @@ public:
         sortedX[positive++] = x[i];
     if (positive < 3)
       return false;
+    diagnostics.status = FitStatus::NumericalFailure;
     std::sort(sortedX, sortedX + positive);
     const double xmed = sortedX[positive / 2];
 
@@ -92,7 +107,9 @@ public:
     if (!std::isfinite(sse))
       return false;
     bool converged = sse < 1e-24;
+    diagnostics.status = FitStatus::IterationLimit;
     for (int it = 0; it < kMaxIter && !converged; ++it) {
+      diagnostics.iterations = static_cast<unsigned>(it + 1);
       double H[4][4] = {{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
       double g[4] = {0, 0, 0, 0};
 
@@ -132,12 +149,18 @@ public:
       H[3][3] += lambda;
 
       double dp[4];
-      if (!solvers::gauss_jordan<4>(H, g, dp))
+      if (!solvers::gauss_jordan<4>(H, g, dp)) {
+        diagnostics.status = FitStatus::NumericalFailure;
         break;
+      }
 
       // Backtrack under b > 0 and d > 0; a and c may rise or fall.
       double step = 1.0;
       bool accepted = false;
+      bool finiteTrial = false;
+      bool numericalTrial = false;
+      for (int j = 0; j < 4; ++j)
+        numericalTrial = numericalTrial || !std::isfinite(dp[j]);
       double a_new = a, b_new = b, c_new = c, d_new = d, sse_new = sse;
       for (int ls = 0; ls < 12; ++ls) {
         a_new = a + step * dp[0];
@@ -153,6 +176,8 @@ public:
           d_new = 10.0;
 
         sse_new = sse_of(a_new, b_new, c_new, d_new);
+        finiteTrial = finiteTrial || std::isfinite(sse_new);
+        numericalTrial = numericalTrial || !std::isfinite(sse_new);
         if (std::isfinite(sse_new) && sse_new < sse) {
           accepted = true;
           break;
@@ -162,8 +187,12 @@ public:
 
       if (!accepted) {
         lambda *= 10.0;
-        if (lambda > 1e12)
+        if (lambda > 1e12) {
+          diagnostics.status = !finiteTrial && numericalTrial
+                                   ? FitStatus::NumericalFailure
+                                   : FitStatus::Stalled;
           break;
+        }
         continue;
       }
 
@@ -194,16 +223,25 @@ public:
       return false;
     const double scalars[] = {a, b, c, d};
     set_scalars(out, scalars, 4);
+    diagnostics.status = FitStatus::Success;
     return true;
   }
 
   double forward(const Coefficients &p, double x) const override {
-    return curve(p.scalars[0], p.scalars[1], p.scalars[2], p.scalars[3], x);
+    const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2],
+                 d = p.scalars[3];
+    if (!(x >= 0.0) || !(b > 0.0) || !(d > 0.0))
+      return std::numeric_limits<double>::quiet_NaN();
+    if (x == 0.0)
+      return a;
+    return logistic_blend(a, c, std::log(b) - d * std::log(x));
   }
 
   // x = (b*(y-a)/(c-y))^(1/d), for y between the two asymptotes.
   double inverse(const Coefficients &p, double y,
                  const Domain &domain) const override {
+    if (!std::isfinite(y))
+      return std::numeric_limits<double>::quiet_NaN();
     const double a = p.scalars[0], b = p.scalars[1], c = p.scalars[2],
                  d = p.scalars[3];
     if (!(b > 0.0) || !(d > 0.0) || a == c)
@@ -211,6 +249,16 @@ public:
 
     // The curve runs from a at x=0 to c at large x.
     const bool increasing = c > a;
+    if (domain.valid()) {
+      if (!valid_on_domain(p, domain))
+        return std::numeric_limits<double>::quiet_NaN();
+      const double low = forward(p, domain.low);
+      const double high = forward(p, domain.high);
+      if (increasing ? y <= low : y >= low)
+        return domain.low;
+      if (increasing ? y >= high : y <= high)
+        return domain.high;
+    }
     if (y <= std::min(a, c))
       return increasing ? domain.low : domain.high;
     if (y >= std::max(a, c))
@@ -221,12 +269,19 @@ public:
       return std::numeric_limits<double>::quiet_NaN();
     const double x = std::exp(std::log(q) / d);
     return std::isfinite(x) && x > 0.0
-               ? x
+               ? domain.clamp(x)
                : std::numeric_limits<double>::quiet_NaN();
   }
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 4);
+  }
+
+  bool valid_on_domain(const Coefficients &c,
+                       const Domain &domain) const override {
+    return ICalibModel::valid_on_domain(c, domain) && domain.low >= 0.0 &&
+           c.scalars[1] > 0.0f && c.scalars[3] > 0.0f &&
+           c.scalars[0] != c.scalars[2];
   }
 
 private:

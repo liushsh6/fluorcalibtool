@@ -1,0 +1,191 @@
+// Real nonlinear fits and bounded inverses, without Qt or a wire codec.
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <limits>
+
+#include "database/calibfit/codec/ModelCodec.hpp"
+#include "database/calibfit/models/HillModel.hpp"
+#include "database/calibfit/models/MMFModel.hpp"
+
+// The portable target deliberately links no stored coefficient format.
+namespace calibfit {
+namespace codec {
+bool encode(const Coefficients &, std::uint8_t *, std::size_t, std::size_t *) {
+  return false;
+}
+bool decode(const std::uint8_t *, std::size_t, Coefficients &) { return false; }
+} // namespace codec
+} // namespace calibfit
+
+namespace {
+using namespace calibfit;
+int failures = 0;
+void check(bool value, const char *description) {
+  if (!value) {
+    std::printf("FAILED: %s\n", description);
+    ++failures;
+  }
+}
+
+void hillReportsActualWork() {
+  const HillModel model;
+  const double x[] = {1, 2, 3, 4, 5};
+  const double y[] = {22, 33, 55, 88, 111};
+  Coefficients c = {};
+  FitDiagnostics report;
+  check(model.fit_with_diagnostics(x, y, 5, FitOptions(), c, report),
+        "Hill finite field samples fit");
+  check(report.status == FitStatus::Success && report.iterations > 0,
+        "Hill success reports optimizer work");
+  check(report.iterations != 200,
+        "Hill successful multi-start does not invent an iteration limit");
+  check(std::isfinite(model.forward(c, 3)),
+        "Hill successful coefficients remain usable");
+
+  const double invalidX[] = {-1, 1, 2, 3, 4};
+  check(!model.fit_with_diagnostics(invalidX, y, 5, FitOptions(), c, report),
+        "Hill negative concentration fails");
+  check(report.status == FitStatus::InvalidInput && report.iterations == 0,
+        "Hill input rejection clears previous diagnostics");
+
+  const double extremeY[] = {-std::numeric_limits<double>::max(), 1e-300,
+                             1e-300, 1e-300, 1e-300};
+  check(!model.fit_with_diagnostics(x, extremeY, 5, FitOptions(), c, report),
+        "Hill overflowing residuals fail");
+  check(report.status == FitStatus::NumericalFailure && report.iterations == 0,
+        "Hill undefined initial residual is a numerical failure");
+}
+
+void mmfReportsTheStoppingCondition() {
+  const MMFModel model;
+  const double x[] = {0, 1, 2, 4, 8, 16};
+  const double exhausted[] = {218, -139, -272, 597, -255, -891};
+  const double stalled[] = {509, -445, 697, 948, 891, -50};
+  Coefficients c = {};
+  FitDiagnostics report;
+  check(!model.fit_with_diagnostics(x, exhausted, 6, FitOptions(), c, report),
+        "MMF exhausted sample set fails");
+  check(report.status == FitStatus::IterationLimit && report.iterations == 100,
+        "MMF exhausted sample set reports all completed iterations");
+  check(!model.fit_with_diagnostics(x, stalled, 6, FitOptions(), c, report),
+        "MMF stalled sample set fails");
+  check(report.status == FitStatus::Stalled && report.iterations > 0 &&
+            report.iterations < 100,
+        "MMF damping exhaustion is distinct from iteration exhaustion");
+
+  const double invalidX[] = {-1, 1, 2, 4, 8, 16};
+  check(!model.fit_with_diagnostics(invalidX, stalled, 6, FitOptions(), c,
+                                    report),
+        "MMF negative concentration fails");
+  check(report.status == FitStatus::InvalidInput && report.iterations == 0,
+        "MMF input rejection resets diagnostics");
+
+  const double huge[] = {1e300, -1e300, 1e300, -1e300, 1e300, -1e300};
+  check(!model.fit_with_diagnostics(x, huge, 6, FitOptions(), c, report),
+        "MMF overflowing objective fails");
+  check(report.status == FitStatus::NumericalFailure && report.iterations == 0,
+        "MMF overflowing initial objective is a numerical failure");
+
+  const double flat[] = {5, 5, 5, 5, 5, 5};
+  check(model.fit_with_diagnostics(x, flat, 6, FitOptions(), c, report),
+        "MMF exact initial curve needs no optimization");
+  check(report.status == FitStatus::Success && report.iterations == 0,
+        "MMF immediate success clears an earlier numerical failure");
+}
+
+void hillClampsResponsesAtTheConfiguredEndpoints() {
+  const HillModel model;
+  Coefficients c = {};
+  const double scalars[] = {100, 1000, 1};
+  set_scalars(c, scalars, 3);
+  const Domain domain(0, 100);
+  check(model.inverse(c, 101, domain) == 100,
+        "Hill above-asymptote response returns the exact upper endpoint");
+  check(model.inverse(c, -1, domain) == 0,
+        "Hill below-blank response returns the exact lower endpoint");
+
+  const double smooth[] = {100, 2, 10};
+  set_scalars(c, smooth, 3);
+  const Domain narrow(2, 20);
+  check(model.inverse(c, 90, narrow) == 20,
+        "Hill response above configured range clamps before inversion");
+  check(std::fabs(model.inverse(c, 50, narrow) - 10) < 1e-12,
+        "Hill response inside configured range uses the analytic inverse");
+  check(std::fabs(model.inverse(c, 90, Domain()) - 30) < 1e-12,
+        "Hill unspecified range preserves the unbounded analytic inverse");
+}
+
+void mmfClampsBeforeAnUnboundedInverseCanOverflow() {
+  const MMFModel model;
+  Coefficients c = {};
+  const double scalars[] = {0, 100, 100, 1};
+  set_scalars(c, scalars, 4);
+  check(model.inverse(c, 75, Domain(0, 100)) == 100,
+        "MMF response above configured range returns the upper endpoint");
+  check(model.inverse(c, 50, Domain(0, 100)) == 100,
+        "MMF endpoint response returns the endpoint exactly");
+  check(std::fabs(model.inverse(c, 75, Domain()) - 300) < 1e-10,
+        "MMF unspecified range preserves the unbounded analytic inverse");
+
+  const double steeplyScaled[] = {0, 1e30, 100, .01};
+  set_scalars(c, steeplyScaled, 4);
+  check(model.inverse(c, 50, Domain(0, 100)) == 100,
+        "MMF configured endpoint prevents analytic inverse overflow");
+
+  const double falling[] = {100, 100, 0, 1};
+  set_scalars(c, falling, 4);
+  check(model.inverse(c, 25, Domain(0, 100)) == 100,
+        "MMF decreasing response below range returns the upper endpoint");
+}
+
+void mathematicalDomainsRemainDistinctFromStoredShape() {
+  const HillModel hill;
+  const MMFModel mmf;
+  Coefficients h = {}, m = {};
+  const double hillScalars[] = {100, 2, 10};
+  const double mmfScalars[] = {0, 100, 100, 1};
+  set_scalars(h, hillScalars, 3);
+  set_scalars(m, mmfScalars, 4);
+  check(hill.valid_on_domain(h, Domain(0, 20)) &&
+            mmf.valid_on_domain(m, Domain(0, 20)),
+        "nonlinear domains include a blank concentration");
+  check(!hill.valid_on_domain(h, Domain(-1, 20)) &&
+            !mmf.valid_on_domain(m, Domain(-1, 20)),
+        "nonlinear inverse domains reject negative concentrations");
+  check(hill.valid_on_domain(h, Domain(10, 10)) &&
+            mmf.valid_on_domain(m, Domain(10, 10)),
+        "nonlinear models retain a finite singleton domain");
+  check(hill.inverse(h, 50, Domain(10, 10)) == 10 &&
+            mmf.inverse(m, 50, Domain(10, 10)) == 10,
+        "nonlinear singleton inverse returns its only concentration");
+  check(!hill.valid_on_domain(h, Domain()) &&
+            !mmf.valid_on_domain(m, Domain(20, 10)),
+        "a mathematical domain must be configured and ordered");
+
+  m.scalars[2] = m.scalars[0];
+  check(mmf.valid(m), "flat MMF remains structurally loadable");
+  check(!mmf.valid_on_domain(m, Domain(0, 20)) &&
+            std::isnan(mmf.inverse(m, 50, Domain(0, 20))),
+        "flat MMF has no unique inverse");
+  m.scalars[2] = 100;
+  m.scalars[1] = -1;
+  check(mmf.valid(m) && !mmf.valid_on_domain(m, Domain(0, 20)),
+        "MMF stored shape does not imply a positive denominator");
+  m.scalars[1] = 100;
+  m.scalars[3] = 0;
+  check(mmf.valid(m) && !mmf.valid_on_domain(m, Domain(0, 20)),
+        "MMF stored shape does not imply a positive exponent");
+}
+} // namespace
+
+int main() {
+  hillReportsActualWork();
+  mmfReportsTheStoppingCondition();
+  hillClampsResponsesAtTheConfiguredEndpoints();
+  mmfClampsBeforeAnUnboundedInverseCanOverflow();
+  mathematicalDomainsRemainDistinctFromStoredShape();
+  if (!failures)
+    std::puts("PASS");
+  return failures ? 1 : 0;
+}

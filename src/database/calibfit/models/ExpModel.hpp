@@ -5,6 +5,7 @@
 
 #include "../iface/ICalibModel.hpp"
 #include "../solvers/LineFit.hpp"
+#include "../solvers/Inverse.hpp"
 
 namespace calibfit {
 
@@ -42,6 +43,16 @@ public:
 
   double inverse(const Coefficients &c, double y,
                  const Domain &d) const override {
+    if (!std::isfinite(y))
+      return std::numeric_limits<double>::quiet_NaN();
+    if (d.valid()) {
+      if (!valid_on_domain(c, d))
+        return std::numeric_limits<double>::quiet_NaN();
+      double endpoint;
+      if (solvers::inverse_endpoint(
+              [this, &c](double x) { return forward(c, x); }, y, d, endpoint))
+        return endpoint;
+    }
     const double a = c.scalars[0], b = c.scalars[1];
     if (a <= 0.0 || std::fabs(b) < 1e-18)
       return std::numeric_limits<double>::quiet_NaN();
@@ -54,6 +65,11 @@ public:
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 2);
+  }
+
+  bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
+    return ICalibModel::valid_on_domain(c, d) && c.scalars[0] > 0.0f &&
+           std::fabs(double(c.scalars[1])) >= 1e-18;
   }
 };
 

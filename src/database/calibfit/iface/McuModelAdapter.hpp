@@ -20,10 +20,14 @@ public:
 
   double forward(double x) const { return m_engine.forward(x); }
   double inverse(double y) const { return m_engine.inverse(y); }
+  bool valid_on_domain(const Domain &domain) const {
+    return m_engine.valid_on_domain(domain);
+  }
   double calculate_deviation_r() const;
 
   bool fit(FittingAlgo algo, const double *x, const double *y, std::size_t n,
-           const FitOptions &options = FitOptions());
+           const FitOptions &options = FitOptions(),
+           FitDiagnostics *diagnostics = nullptr);
   bool create(FittingAlgo algo, const std::uint8_t *bytes, std::size_t size);
   bool serialize(std::uint8_t *buffer, std::size_t capacity,
                  std::size_t *written) const;

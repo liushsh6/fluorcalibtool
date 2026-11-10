@@ -21,8 +21,9 @@ double McuModelAdapter::calculate_deviation_r() const {
 }
 
 bool McuModelAdapter::fit(FittingAlgo algo, const double *x, const double *y,
-                          std::size_t n, const FitOptions &options) {
-  if (!m_engine.fit(algo, x, y, n, options))
+                          std::size_t n, const FitOptions &options,
+                          FitDiagnostics *diagnostics) {
+  if (!m_engine.fit(algo, x, y, n, options, diagnostics))
     return false;
   setPoint(x, y, n);
   return true;

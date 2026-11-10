@@ -207,24 +207,23 @@
         <translation>This curve is linked to test items and sample types. Remove the bindings first.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="872"/>
-        <source>已有拟合结果</source>
-        <translation>Fit available</translation>
-    </message>
-    <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="874"/>
         <source>已配置</source>
         <translation>Configured</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="876"/>
-        <source>%1 · %2 段 · %3 次</source>
-        <translation>%1 · %2 segments · degree %3</translation>
+        <source>%1 段 · %2 次</source>
+        <translation>%1 segments · degree %2</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="880"/>
-        <source>%1 · %2 段</source>
-        <translation>%1 · %2 segments</translation>
+        <source>%1 段</source>
+        <translation>%1 segments</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="935"/>
@@ -279,6 +278,26 @@
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="633"/>
         <source>拟合失败！</source>
         <translation>Fit failed!</translation>
+    </message>
+    <message>
+        <source>达到迭代次数上限（%1 次），拟合尚未收敛。请检查校准数据或尝试其他拟合方法。</source>
+        <translation>The iteration limit (%1 iterations) was reached and the fit has not converged. Check the calibration data or try another fitting method.</translation>
+    </message>
+    <message>
+        <source>拟合过程停滞，尚未收敛。请检查校准数据或尝试其他拟合方法。</source>
+        <translation>The fit has stalled without converging. Check the calibration data or try another fitting method.</translation>
+    </message>
+    <message>
+        <source>拟合计算出现数值异常。请检查校准数据或尝试其他拟合方法。</source>
+        <translation>A numerical error occurred during fitting. Check the calibration data or try another fitting method.</translation>
+    </message>
+    <message>
+        <source>校准数据或拟合设置无效，请检查后重试。</source>
+        <translation>The calibration data or fitting settings are invalid. Check them and try again.</translation>
+    </message>
+    <message>
+        <source>拟合曲线在校准区间内不能唯一反算。请检查校准数据或尝试其他拟合方法。</source>
+        <translation>The fitted curve does not have a unique inverse over the calibration interval. Check the calibration data or try another fitting method.</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="150"/>

@@ -44,14 +44,20 @@ unsigned PcModelAdapter::polynomialDegree() const {
 bool PcModelAdapter::fit(FittingAlgo algo, const std::vector<double> &x,
                          const std::vector<double> &y,
                          const std::vector<double> &breakpoints,
-                         unsigned polynomialDegree) {
-  if (x.size() != y.size() || x.empty())
+                         unsigned polynomialDegree,
+                         FitDiagnostics *diagnostics) {
+  if (x.size() != y.size() || x.empty()) {
+    if (diagnostics) {
+      *diagnostics = FitDiagnostics();
+      diagnostics->status = FitStatus::InvalidInput;
+    }
     return false;
+  }
   FitOptions options;
   options.knots = breakpoints.data();
   options.knot_count = breakpoints.size();
   options.degree = polynomialDegree;
-  if (!m_engine.fit(algo, x.data(), y.data(), x.size(), options))
+  if (!m_engine.fit(algo, x.data(), y.data(), x.size(), options, diagnostics))
     return false;
   m_x = x;
   m_y = y;

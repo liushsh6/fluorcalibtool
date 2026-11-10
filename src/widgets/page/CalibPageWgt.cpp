@@ -625,12 +625,38 @@ void CalibPageWgt::on_btnFitting_clicked() {
     return;
   }
   calibfit::PcModelAdapter model;
+  calibfit::FitDiagnostics diagnostics;
   model.setDomain(ui->sbxLineMin->value(), ui->sbxLineMax->value());
   if (!model.fit(algo, x, y, knots,
                  algo == calibfit::FittingAlgo::Poly
                      ? unsigned(currentCurve()->degree)
-                     : 2)) {
-    QMessageBox::warning(this, tr("提示"), tr("拟合失败！"));
+                     : 2,
+                 &diagnostics)) {
+    QString message;
+    switch (diagnostics.status) {
+    case calibfit::FitStatus::IterationLimit:
+      message = tr(
+          "达到迭代次数上限，拟合尚未收敛。请检查校准数据或尝试其他拟合方法。");
+      break;
+    case calibfit::FitStatus::Stalled:
+      message =
+          tr("拟合过程停滞，尚未收敛。请检查校准数据或尝试其他拟合方法。");
+      break;
+    case calibfit::FitStatus::NumericalFailure:
+      message = tr("拟合计算出现数值异常。请检查校准数据或尝试其他拟合方法。");
+      break;
+    case calibfit::FitStatus::InvalidInput:
+      message = tr("校准数据或拟合设置无效，请检查后重试。");
+      break;
+    case calibfit::FitStatus::NonInvertible:
+      message = tr("拟合曲线在校准区间内不能唯一反算。请检查校准数据或尝试其他"
+                   "拟合方法。");
+      break;
+    default:
+      message = tr("拟合失败！");
+      break;
+    }
+    QMessageBox::warning(this, tr("提示"), message);
     return;
   }
   ItemPo next = ItemEditSession::instance().current();
@@ -867,17 +893,16 @@ void CalibPageWgt::updateSegmentControls() {
     ui->lblSegmentSummary->setText(tr("未配置"));
     return;
   }
-  const QString state =
-      curve->coefficients
-          ? tr("已有拟合结果")
-          : (curve->breakpoints.isEmpty() && !poly ? tr("未配置")
-                                                   : tr("已配置"));
-  ui->lblSegmentSummary->setText(
-      poly ? tr("%1 · %2 段 · %3 次")
-                 .arg(state)
-                 .arg(curve->breakpoints.size() + 1)
-                 .arg(curve->degree)
-           : tr("%1 · %2 段").arg(state).arg(curve->breakpoints.size() + 1));
+  QString summary = poly ? tr("%1 段 · %2 次")
+                               .arg(curve->breakpoints.size() + 1)
+                               .arg(curve->degree)
+                         : tr("%1 段").arg(curve->breakpoints.size() + 1);
+  if (!curve->coefficients) {
+    const QString state =
+        curve->breakpoints.isEmpty() && !poly ? tr("未配置") : tr("已配置");
+    summary = tr("%1 · %2").arg(state, summary);
+  }
+  ui->lblSegmentSummary->setText(summary);
 }
 
 void CalibPageWgt::on_btnSegmentConfig_clicked() {

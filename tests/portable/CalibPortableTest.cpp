@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 
 #include "database/calibfit/codec/ModelCodec.hpp"
 #include "database/calibfit/iface/CalibEngine.hpp"
@@ -107,6 +108,48 @@ void solversWork() {
   const double halfway =
       solvers::invert([](double value) { return 2 * value; }, 5.0, 0.0, 10.0);
   check(std::fabs(halfway - 2.5) < 1e-9, "invert on a line");
+}
+
+void fittingFailuresExplainWhyTheyStopped() {
+  const double x[] = {1, 2, 3, 4, 5};
+  const double y[] = {2, 3, 4, 6, 9};
+  CalibEngine engine;
+  FitDiagnostics diagnostics;
+  check(engine.fit(FittingAlgo::Linear, x, y, 5, FitOptions(), &diagnostics),
+        "initial calibration succeeds");
+  const double before = engine.forward(3.0);
+  const std::size_t allocations = g_allocations;
+  check(!engine.fit(FittingAlgo::Logist5P, x, y, 5, FitOptions(), &diagnostics),
+        "five-point logistic has not converged");
+  check(diagnostics.status == FitStatus::IterationLimit &&
+            diagnostics.iterations == 200,
+        "five-point logistic reports iteration exhaustion");
+  check(engine.forward(3.0) == before && engine.algo() == FittingAlgo::Linear,
+        "unconverged fit preserves the previous calibration");
+  check(g_allocations == allocations, "fit diagnostics allocate no heap");
+
+  check(!engine.fit(FittingAlgo::Logist5P, x, y, 4, FitOptions(), &diagnostics),
+        "too few observations fail before optimization");
+  check(diagnostics.status == FitStatus::InvalidInput &&
+            diagnostics.iterations == 0,
+        "invalid input clears a previous iteration-limit diagnosis");
+  check(engine.fit(FittingAlgo::Linear, x, y, 5, FitOptions(), &diagnostics),
+        "a later calibration can succeed");
+  check(diagnostics.status == FitStatus::Success && diagnostics.iterations == 0,
+        "success clears the previous failure diagnosis");
+
+  double parameters[] = {16, 0, 0, 0, 2};
+  auto invalidCurve = +[](const double *, int, double) -> double {
+    return std::numeric_limits<double>::quiet_NaN();
+  };
+  check(!solvers::levenberg_marquardt(invalidCurve, parameters, 5, x, y, 5,
+                                      &diagnostics),
+        "an undefined initial curve fails");
+  check(diagnostics.status == FitStatus::NumericalFailure &&
+            diagnostics.iterations == 0,
+        "an undefined curve is not reported as iteration exhaustion");
+  check(parameters[0] == 16 && parameters[1] == 0 && parameters[4] == 2,
+        "failed solver keeps caller parameters");
 }
 
 double reference(FittingAlgo algo, double x) {
@@ -295,6 +338,7 @@ int main() {
   lineFitOrderIsSlopeThenIntercept();
   logist3PUsesTheLineContract();
   solversWork();
+  fittingFailuresExplainWhyTheyStopped();
   everyModelFitsWithoutHeap();
   hillNativeRegression();
   invalidMetadataKeepsTheCalibration();

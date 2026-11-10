@@ -97,6 +97,11 @@ public:
            segments_valid(c, Limits::max_multiline_segments, c.degree + 1,
                           c.degree);
   }
+
+  bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
+    return ICalibModel::valid_on_domain(c, d) &&
+           solvers::valid_segment_domain(c, d);
+  }
 };
 
 } // namespace calibfit

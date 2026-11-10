@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -48,14 +49,68 @@ public:
 
   double inverse(const Coefficients &p, double y,
                  const Domain &d) const override {
-    const double rising = forward(p, d.high / 2) - forward(p, d.high / 4);
+    if (!std::isfinite(y) || !valid_on_domain(p, d))
+      return std::numeric_limits<double>::quiet_NaN();
+    if (d.low == d.high)
+      return d.low;
+    const double lowResponse = forward(p, d.low);
+    const double highResponse = forward(p, d.high);
+    const bool increasing = highResponse > lowResponse;
+    if ((increasing && y <= lowResponse) || (!increasing && y >= lowResponse))
+      return d.low;
+    if ((increasing && y >= highResponse) || (!increasing && y <= highResponse))
+      return d.high;
     return solvers::bisect(
         [this, &p](double value) { return forward(p, value); }, y, d.low,
-        d.high, rising > 0 ? 1 : -1);
+        d.high, increasing ? 1 : -1);
   }
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 5);
+  }
+
+  bool valid_on_domain(const Coefficients &p,
+                       const Domain &domain) const override {
+    if (!ICalibModel::valid_on_domain(p, domain) || domain.low < 0.0 ||
+        p.scalars[0] == 0.0f)
+      return false;
+    if (domain.low == domain.high)
+      return true;
+    const double b = p.scalars[1], c = p.scalars[2], d = p.scalars[3];
+    const double high = std::log(domain.high);
+    const auto slope = [b, c, d](double L) {
+      return b + L * (2.0 * c + 3.0 * d * L);
+    };
+    if (domain.low == 0.0) {
+      // The explicit blank e is continuous exactly when the log polynomial
+      // tends to minus infinity as L tends to minus infinity.
+      if (!(d > 0.0 || (d == 0.0 && c < 0.0) ||
+            (d == 0.0 && c == 0.0 && b > 0.0)))
+        return false;
+      double minimum = slope(high);
+      // On the half-line the derivative is positive near minus infinity.
+      // Its only possible interior minimum is the quadratic's vertex.
+      if (d > 0.0) {
+        const double vertex = -c / (3.0 * d);
+        if (vertex < high)
+          minimum = std::min(minimum, slope(vertex));
+      }
+      return std::isfinite(minimum) && minimum >= 0.0;
+    }
+    const double low = std::log(domain.low);
+    const double left = slope(low), right = slope(high);
+    double minimum = std::min(left, right), maximum = std::max(left, right);
+    if (d != 0.0) {
+      const double vertex = -c / (3.0 * d);
+      if (vertex > low && vertex < high) {
+        const double value = slope(vertex);
+        minimum = std::min(minimum, value);
+        maximum = std::max(maximum, value);
+      }
+    }
+    return std::isfinite(minimum) && std::isfinite(maximum) &&
+           ((minimum >= 0.0 && maximum > 0.0) ||
+            (maximum <= 0.0 && minimum < 0.0));
   }
 
 private:

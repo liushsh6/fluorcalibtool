@@ -255,6 +255,36 @@ private slots:
     QCOMPARE(result.coefficients->scalars[1],
              original.coefficients().scalars[1]);
   }
+  void logisticIterationLimitExplainsFailure() {
+    auto input = fixture();
+    input.curves[0].points = {{1, 2}, {2, 3}, {3, 4}, {4, 6}, {5, 9}};
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(EItem);
+    auto *algorithms = page.findChild<QComboBox *>("cbbFittingAlgo");
+    QVERIFY(algorithms);
+    const int logistic5P =
+        algorithms->findText(QStringLiteral("8.逻辑斯蒂5参数"));
+    QVERIFY(logistic5P >= 0);
+    algorithms->setCurrentIndex(logistic5P);
+    QString failureMessage;
+    QTimer::singleShot(0, [&failureMessage] {
+      if (auto *box =
+              qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+        failureMessage = box->text();
+        box->accept();
+      }
+    });
+    page.findChild<QPushButton *>("btnFitting")->click();
+    QVERIFY2(failureMessage.contains(QStringLiteral("迭代次数上限")),
+             qPrintable(failureMessage));
+    QVERIFY2(failureMessage.contains(QStringLiteral("200")),
+             qPrintable(failureMessage));
+    QVERIFY2(failureMessage.contains(QStringLiteral("尚未收敛")),
+             qPrintable(failureMessage));
+    QVERIFY(!session.current().curves.first().coefficients.has_value());
+  }
   void detectionItemEditsDoNotMutateInput() {
     SubItemPo input;
     input.id = -7;

@@ -4,6 +4,7 @@
 #include <cstddef>
 
 #include "../core/Coefficients.hpp"
+#include "../core/Domain.hpp"
 
 namespace calibfit {
 namespace solvers {
@@ -50,11 +51,18 @@ inline double binomial(std::size_t n, std::size_t k) {
 }
 
 // Checks exact derivative extrema on [0,width]. A zero derivative is rejected
-// conservatively. `direction` carries the slope sign between segments.
+// conservatively unless allowStationary is set. `direction` carries the slope
+// sign between segments; an isolated zero slope can still be uniquely inverted.
 bool monotone_power_polynomial(const PowerCoefficients &coeff, unsigned degree,
-                               double width, double &direction);
+                               double width, double &direction,
+                               bool allowStationary = false);
 bool monotone_polynomial(double b, double c, double d, double width,
-                         double &direction);
+                         double &direction, bool allowStationary = false);
+
+// Checks continuity and derivative extrema on the entire requested interval,
+// including extrapolation beyond the outer knots. For MultiLine, coeffs are
+// global [slope,intercept]; other segments use powers of (x-x0).
+bool valid_segment_domain(const Coefficients &c, const Domain &domain);
 
 } // namespace solvers
 } // namespace calibfit

@@ -33,6 +33,8 @@ public:
 
   double inverse(const Coefficients &c, double y,
                  const Domain &) const override {
+    if (!std::isfinite(y))
+      return std::numeric_limits<double>::quiet_NaN();
     const double k = c.scalars[0], b = c.scalars[1];
     if (std::fabs(k) < 1e-18)
       return std::numeric_limits<double>::quiet_NaN();
@@ -41,6 +43,11 @@ public:
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 2);
+  }
+
+  bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
+    return ICalibModel::valid_on_domain(c, d) &&
+           std::fabs(double(c.scalars[0])) >= 1e-18;
   }
 };
 

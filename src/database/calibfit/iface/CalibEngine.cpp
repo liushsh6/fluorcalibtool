@@ -22,7 +22,12 @@ void CalibEngine::adopt(const ICalibModel *model, FittingAlgo algo) {
 }
 
 bool CalibEngine::fit(FittingAlgo algo, const double *x, const double *y,
-                      std::size_t n, const FitOptions &options) {
+                      std::size_t n, const FitOptions &options,
+                      FitDiagnostics *diagnostics) {
+  FitDiagnostics unused;
+  FitDiagnostics &report = diagnostics ? *diagnostics : unused;
+  report = FitDiagnostics();
+  report.status = FitStatus::InvalidInput;
   const ICalibModel *model = model_for(algo);
   if (!model || !x || !y || !model->accepts(options) ||
       n < model->min_points(options) || n > Limits::max_points)
@@ -35,15 +40,25 @@ bool CalibEngine::fit(FittingAlgo algo, const double *x, const double *y,
 
   Coefficients &next = spare();
   next = Coefficients();
-  if (!model->fit(x, y, n, options, next) || !model->valid(next))
+  if (!model->fit_with_diagnostics(x, y, n, options, next, report))
+    return false;
+  report.status = FitStatus::NumericalFailure;
+  if (!model->valid(next))
     return false;
   // Optimizers can report success while the curve is undefined at a sample.
   for (std::size_t i = 0; i < n; ++i)
     if (!std::isfinite(model->forward(next, x[i])))
       return false;
+  const Domain samples(*std::min_element(x, x + n),
+                       *std::max_element(x, x + n));
+  if (!model->valid_on_domain(next, samples)) {
+    report.status = FitStatus::NonInvertible;
+    return false;
+  }
   adopt(model, algo);
   if (!m_domainConfigured)
-    m_domain = Domain(*std::min_element(x, x + n), *std::max_element(x, x + n));
+    m_domain = samples;
+  report.status = FitStatus::Success;
   return true;
 }
 
@@ -78,8 +93,12 @@ double CalibEngine::forward(double x) const {
 }
 
 double CalibEngine::inverse(double y) const {
-  if (!ready())
+  if (!ready() || !std::isfinite(y))
     return kNaN;
+  if (m_domain.valid() && !m_model->valid_on_domain(coefficients(), m_domain))
+    return kNaN;
+  if (m_domain.valid() && m_domain.low == m_domain.high)
+    return std::isfinite(y) ? m_domain.low : kNaN;
   return m_domain.clamp(m_model->inverse(coefficients(), y, m_domain));
 }
 

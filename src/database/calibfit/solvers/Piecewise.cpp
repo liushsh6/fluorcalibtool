@@ -91,11 +91,23 @@ std::size_t polynomial_roots(const PowerCoefficients &a, int degree, double lo,
   return found;
 }
 
-bool same_direction(double lower, double upper, double &direction) {
-  if (!std::isfinite(lower) || !std::isfinite(upper) ||
-      (lower <= 0 && upper >= 0))
+bool same_direction(double lower, double upper, double &direction,
+                    bool allowStationary) {
+  if (!std::isfinite(lower) || !std::isfinite(upper))
     return false;
-  const double sign = lower > 0 ? 1.0 : -1.0;
+  double sign;
+  if (allowStationary) {
+    if (lower >= 0 && upper > 0)
+      sign = 1.0;
+    else if (upper <= 0 && lower < 0)
+      sign = -1.0;
+    else
+      return false;
+  } else {
+    if (lower <= 0 && upper >= 0)
+      return false;
+    sign = lower > 0 ? 1.0 : -1.0;
+  }
   if (direction && direction != sign)
     return false;
   direction = sign;
@@ -257,7 +269,8 @@ double segment_polynomial(const Coefficients &c, double x) {
 }
 
 bool monotone_power_polynomial(const PowerCoefficients &coeff, unsigned degree,
-                               double width, double &direction) {
+                               double width, double &direction,
+                               bool allowStationary) {
   if (!(width > 0) || degree < 1 || degree > 5)
     return false;
   PowerCoefficients slope{};
@@ -280,11 +293,11 @@ bool monotone_power_polynomial(const PowerCoefficients &coeff, unsigned degree,
     lower = std::min(lower, v);
     upper = std::max(upper, v);
   }
-  return same_direction(lower, upper, direction);
+  return same_direction(lower, upper, direction, allowStationary);
 }
 
 bool monotone_polynomial(double b, double c, double d, double width,
-                         double &direction) {
+                         double &direction, bool allowStationary) {
   if (!(width > 0.0))
     return false;
   const double slope0 = b, slope1 = b + 2 * c * width + 3 * d * width * width;
@@ -297,7 +310,81 @@ bool monotone_polynomial(double b, double c, double d, double width,
       upper = std::max(upper, slope);
     }
   }
-  return same_direction(lower, upper, direction);
+  return same_direction(lower, upper, direction, allowStationary);
+}
+
+// Validate the entire declared interval, including extrapolation beyond the
+// outer knots. The shared Piecewise routines check derivative extrema exactly.
+bool valid_segment_domain(const Coefficients &c, const Domain &domain) {
+  if (!coefficients_valid(c) || !c.segment_count || !domain.valid())
+    return false;
+  const bool linear = c.coeff_count == 2 && c.degree == 0;
+  const bool cubic = c.coeff_count == 4 && c.degree == 0;
+  if (!linear && !cubic &&
+      !(c.degree >= 2 && c.degree <= 5 && c.coeff_count == c.degree + 1))
+    return false;
+  if (domain.low == domain.high) {
+    const Segment &segment = segment_at(c, domain.low);
+    const double y =
+        linear ? double(segment.coeffs[0]) * domain.low + segment.coeffs[1]
+               : segment_polynomial(c, domain.low);
+    return std::isfinite(y);
+  }
+  double direction = 0;
+  for (int i = 0; i < c.segment_count; ++i) {
+    const double left =
+        i == 0 ? domain.low : std::max(domain.low, double(c.segments[i].x0));
+    const double right =
+        i + 1 == c.segment_count
+            ? domain.high
+            : std::min(domain.high, double(c.segments[i + 1].x0));
+    const Segment &segment = c.segments[i];
+    // Segment boundaries must describe one continuous calibration curve.
+    // At the upper endpoint, forward() still selects the following segment.
+    if (i && left == double(segment.x0) && left > domain.low &&
+        left <= domain.high) {
+      const Segment &previous = c.segments[i - 1];
+      double before = 0, after = 0;
+      if (linear) {
+        before = previous.coeffs[0] * left + previous.coeffs[1];
+        after = segment.coeffs[0] * left + segment.coeffs[1];
+      } else {
+        const unsigned degree = cubic ? 3 : c.degree;
+        for (int power = int(degree); power >= 0; --power)
+          before = before * (left - previous.x0) + previous.coeffs[power];
+        after = segment.coeffs[0];
+      }
+      if (!std::isfinite(before) || !std::isfinite(after) ||
+          std::abs(before - after) >
+              1e-4 * std::max(1.0, std::max(std::abs(before), std::abs(after))))
+        return false;
+    }
+    if (left >= right)
+      continue;
+    if (linear) {
+      PowerCoefficients local{};
+      local[0] = segment.coeffs[1] + segment.coeffs[0] * left;
+      local[1] = segment.coeffs[0];
+      if (!monotone_power_polynomial(local, 1, right - left, direction, true))
+        return false;
+    } else {
+      const unsigned degree = cubic ? 3 : c.degree;
+      PowerCoefficients shifted{};
+      const double offset = left - segment.x0;
+      for (unsigned power = 0; power <= degree; ++power)
+        for (unsigned j = power; j <= degree; ++j)
+          shifted[power] += segment.coeffs[j] * binomial(j, power) *
+                            std::pow(offset, int(j - power));
+      if (cubic) {
+        if (!monotone_polynomial(shifted[1], shifted[2], shifted[3],
+                                 right - left, direction, true))
+          return false;
+      } else if (!monotone_power_polynomial(shifted, degree, right - left,
+                                            direction, true))
+        return false;
+    }
+  }
+  return direction != 0;
 }
 
 } // namespace solvers

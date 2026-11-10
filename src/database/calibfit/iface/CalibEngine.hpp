@@ -26,8 +26,12 @@ public:
   }
   const Domain &domain() const { return m_domain; }
 
+  bool valid_on_domain(const Domain &domain) const {
+    return ready() && m_model->valid_on_domain(coefficients(), domain);
+  }
+
   bool fit(FittingAlgo algo, const double *x, const double *y, std::size_t n,
-           const FitOptions &options);
+           const FitOptions &options, FitDiagnostics *diagnostics = nullptr);
   bool load(FittingAlgo algo, const std::uint8_t *bytes, std::size_t size);
   bool load(FittingAlgo algo, const Coefficients &coefficients);
   bool save(std::uint8_t *buffer, std::size_t capacity,

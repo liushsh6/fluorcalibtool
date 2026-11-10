@@ -321,6 +321,36 @@ private slots:
       QCOMPARE(card, QByteArray("unchanged"));
     }
   }
+  void scalarExportValidatesTheTransmittedDomain_data() {
+    QTest::addColumn<double>("low");
+    QTest::addColumn<bool>("accepted");
+    QTest::newRow("turning-interval") << .01 << false;
+    QTest::newRow("float-crosses-turning-point") << .0400000001 << false;
+    QTest::newRow("monotone-branch") << .041 << true;
+  }
+  void scalarExportValidatesTheTransmittedDomain() {
+    QFETCH(double, low);
+    QFETCH(bool, accepted);
+    auto d = completeFixture();
+    auto &curve = d.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::Logist5P);
+    curve.lineMin = low;
+    curve.lineMax = .1;
+    calibfit::Coefficients c{};
+    const double values[] = {100, 0, 1, -25, 1};
+    calibfit::set_scalars(c, values, 5);
+    curve.coefficients = c;
+    QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
+    const auto result = validateItem(d, ValidationMode::Export);
+    QCOMPARE(result.isValid(), accepted);
+    if (!accepted)
+      QVERIFY(hasPath(result, "curves[0].lineMin"));
+    QByteArray qr = "unchanged";
+    QString error;
+    QCOMPARE(ItemPackageCodec::encodeQr(d, qr, &error), accepted);
+    if (!accepted)
+      QCOMPARE(qr, QByteArray("unchanged"));
+  }
   void reversingCurveDraftCanBeReopenedForRepair() {
     qx::QxSqlDatabase::clearAllDatabases();
     QTemporaryDir dir;

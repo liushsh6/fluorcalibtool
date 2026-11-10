@@ -4,6 +4,7 @@
 
 #include "../core/Coefficients.hpp"
 #include "../core/Domain.hpp"
+#include "../core/FitDiagnostics.hpp"
 #include "../core/FitOptions.hpp"
 
 namespace calibfit {
@@ -25,6 +26,17 @@ public:
   virtual bool fit(const double *x, const double *y, std::size_t n,
                    const FitOptions &options, Coefficients &out) const = 0;
 
+  // Models without detailed solver diagnostics retain a generic failure.
+  virtual bool fit_with_diagnostics(const double *x, const double *y,
+                                    std::size_t n, const FitOptions &options,
+                                    Coefficients &out,
+                                    FitDiagnostics &diagnostics) const {
+    diagnostics = FitDiagnostics();
+    const bool success = fit(x, y, n, options, out);
+    diagnostics.status = success ? FitStatus::Success : FitStatus::Failure;
+    return success;
+  }
+
   // Failures return NaN.
   virtual double forward(const Coefficients &c, double x) const = 0;
   virtual double inverse(const Coefficients &c, double y,
@@ -32,6 +44,16 @@ public:
 
   // Whether loaded coefficients describe this model.
   virtual bool valid(const Coefficients &c) const = 0;
+
+  // Whether this curve can be uniquely inverted throughout an ordered range.
+  // Structural validity remains separate so an editable draft can still load.
+  virtual bool valid_on_domain(const Coefficients &c, const Domain &d) const {
+    if (!valid(c) || !d.valid())
+      return false;
+    const double low = forward(c, d.low), high = forward(c, d.high);
+    return std::isfinite(low) && std::isfinite(high) &&
+           (d.low == d.high || low != high);
+  }
 
 protected:
   ~ICalibModel() = default;
