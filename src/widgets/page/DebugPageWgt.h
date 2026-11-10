@@ -60,8 +60,8 @@ private:
   // —— 计算/模型同步 ——
   struct FormulaCfg {
     FormulaType type = FormulaType::P1OverP2;
-    PeakType p1 = PeakType::PT_C;
-    PeakType p2 = PeakType::PT_T1;
+    PeakType p1 = PeakType::PT_T1;
+    PeakType p2 = PeakType::PT_C;
     PeakType p3 = PeakType::PT_T2;
   };
 

@@ -11,8 +11,8 @@ template <> void register_config(CfgClass<DbgCfg> &t) {
   t.bindItem(&DbgCfg::m_numberVect, "numberVect", {20, 20, 20, 20});
 
   t.bindItem(&DbgCfg::m_formulaTypeVect, "formulaTypeVect", {0});
-  t.bindItem(&DbgCfg::m_formulaP1Vect, "formulaP1Vect", {0});
-  t.bindItem(&DbgCfg::m_formulaP2Vect, "formulaP2Vect", {1});
+  t.bindItem(&DbgCfg::m_formulaP1Vect, "formulaP1Vect", {1});
+  t.bindItem(&DbgCfg::m_formulaP2Vect, "formulaP2Vect", {0});
   t.bindItem(&DbgCfg::m_formulaP3Vect, "formulaP3Vect", {2});
 
   //

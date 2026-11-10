@@ -42,8 +42,8 @@ QList<QStandardItem *> formulaRow(int type, int p1, int p2, int p3) {
 }
 
 QList<QStandardItem *> defaultFormulaRow() {
-  return formulaRow(int(FormulaType::P1OverP2), int(PeakType::PT_C),
-                    int(PeakType::PT_T1), int(PeakType::PT_T2));
+  return formulaRow(int(FormulaType::P1OverP2), int(PeakType::PT_T1),
+                    int(PeakType::PT_C), int(PeakType::PT_T2));
 }
 
 } // namespace
@@ -144,9 +144,6 @@ void DebugPageWgt::loadConfig() {
   ui->cbbPeak->setCurrentIndex(peakCount - 2);
   for (int i = 0; i < kMaxUiPeaks; ++i)
     ui->tableViewPeak->setRowHidden(i, i >= peakCount);
-  for (int i = 0; i < kMaxUiPeaks; ++i)
-    ui->tableViewResult->setColumnHidden(i, i >= peakCount);
-
   // 4) 回灌表格（EditRole）
   for (int i = 0; i < peakCount; ++i) {
     m_peakModel->setData(m_peakModel->index(i, 0), m_peakVect[i].startPos,
@@ -473,22 +470,35 @@ bool DebugPageWgt::computeSignalRow(const std::vector<uint16_t> &raw,
         static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
     row.analysis.removeBaseline = ui->cbxIsRemove->isChecked();
   }
-  for (int i = 0; i < kMaxUiPeaks; ++i) {
-    const auto type = static_cast<PeakType>(i);
-    const auto peak =
-        std::find_if(row.analysis.peaks.begin(), row.analysis.peaks.end(),
-                     [type](const PeakAnalysis &p) {
-                       return p.config.type == type && p.calculated;
-                     });
-    row.resultCells << (peak == row.analysis.peaks.end() ? kInvalidSignalResult
-                                                         : peak->baseline);
-  }
+  // User formulas come first, followed by the configured peaks' calculated
+  // signals and then their baseline levels.
   for (const auto &fc : currentFormulaList()) {
     const auto calculation =
         m_analyzer.evaluateFormula(fc.p1, fc.p2, fc.p3, fc.type);
     row.formulas.append(calculation);
     row.resultCells << calculation.result;
   }
+  // Display each configured peak's algorithm result, followed by its baseline.
+  QVector<double> baselineValues;
+  baselineValues.reserve(m_peakVect.size());
+  for (const auto &configuredPeak : m_peakVect) {
+    const PeakType type = static_cast<PeakType>(configuredPeak.peakType);
+    const auto peak = std::find_if(
+        row.analysis.peaks.cbegin(), row.analysis.peaks.cend(),
+        [type](const PeakAnalysis &value) {
+          return value.config.type == type && value.calculated;
+        });
+    if (peak == row.analysis.peaks.cend()) {
+      row.resultCells << kInvalidSignalResult;
+      baselineValues << 0.0;
+      continue;
+    }
+    const auto &signal =
+        row.analysis.removeBaseline ? peak->corrected : peak->raw;
+    row.resultCells << (signal.executed ? signal.result : kInvalidSignalResult);
+    baselineValues << static_cast<double>(peak->baseline);
+  }
+  row.resultCells += baselineValues;
   if (errorMessage)
     *errorMessage = QString::fromStdString(row.analysis.error);
   return !raw.empty();
@@ -586,28 +596,17 @@ bool DebugPageWgt::writeDeviceCsv(const QString &filePath,
       *errorMessage = tr("当前没有数据可以导出！");
     return false;
   }
+  // CSV uses the same column order as the result table.
   QStringList labels;
-  QVector<int> columns;
-  for (const auto &peak : m_peakVect) {
-    const int column = static_cast<int>(peak.peakType);
+  for (int column = 0; column < m_resultModel->columnCount(); ++column)
     labels << m_resultModel->headerData(column, Qt::Horizontal).toString();
-    columns << column;
-  }
-  const int baselineColumns = columns.size();
-  const auto formulas = currentFormulaList();
-  for (int i = 0; i < formulas.size(); ++i) {
-    labels << formulaExprMapped(formulas[i]);
-    columns << kMaxUiPeaks + i;
-  }
+  const int formulaCount = currentFormulaList().size();
   QVector<SignalAnalysis> analyses;
   SignalExport::Rows results;
   for (const auto &raw : deviceData.rawSignals) {
     ComputedSignalRow computed;
     computeSignalRow(raw, computed);
-    QVector<double> values;
-    for (int column : columns)
-      values << computed.resultCells.value(column, kInvalidSignalResult);
-    results.append(std::move(values));
+    results.append(std::move(computed.resultCells));
     analyses.append(std::move(computed.analysis));
   }
   return SignalExport::save(
@@ -615,27 +614,24 @@ bool DebugPageWgt::writeDeviceCsv(const QString &filePath,
       [&](QTextStream &stream) {
         SignalExport::signalTable(stream, tr("原始数据"), analyses);
         SignalExport::results(stream, tr("结果"), labels, results);
-        SignalExport::statisticsTable(stream, labels.mid(baselineColumns),
-                                      results, baselineColumns);
+        SignalExport::statisticsTable(stream, labels.mid(0, formulaCount),
+                                      results);
       },
       errorMessage);
 }
 
 void DebugPageWgt::initModel() {
   m_dataModel = new QStandardItemModel(0, kDefaultPoint, this);
-  m_resultModel = new QStandardItemModel(0, kMaxUiPeaks, this);
+  m_resultModel = new QStandardItemModel(0, 0, this);
   m_statisModel = new QStandardItemModel(0, 3, this);
 
   m_statisModel->setHorizontalHeaderLabels(
       {tr("平均值"), tr("标准差"), tr("变异系数")});
 
-  QStringList baselineLabels;
-  for (int i = 0; i < kMaxUiPeaks; ++i)
-    baselineLabels << QStringLiteral("B_") +
-                          EnumMappings::toText(static_cast<PeakType>(i));
-  m_resultModel->setHorizontalHeaderLabels(baselineLabels);
-  ui->tableViewData->setToolTip(
-      tr("未处理的原始采样信号；本底列为本次计算值，未去本底时为0。"));
+  ui->tableViewData->setToolTip(tr("未处理的原始采样信号。"));
+  ui->tableViewResult->setToolTip(
+      tr("信号列为所选峰值算法的结果；勾选去本底后显示扣除本底的信号，"
+         "未去本底时本底列显示0。"));
 
   for (int i = 0; i < m_dataModel->columnCount(); ++i)
     m_dataModel->setHeaderData(i, Qt::Horizontal, QString::number(i));
@@ -685,7 +681,6 @@ void DebugPageWgt::initModel() {
       sbData->setValue(v);
   });
 
-  // updateResultHeaderLabel(QStringLiteral("B"), true);
 }
 
 void DebugPageWgt::initFormula() {
@@ -813,8 +808,6 @@ void DebugPageWgt::on_cbbDevice_currentIndexChanged(int index) {
 void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
   const int newCount = qBound(2, index + 2, kMaxUiPeaks);
   const int oldCount = m_peakVect.size();
-  for (int i = 0; i < kMaxUiPeaks; ++i)
-    ui->tableViewResult->setColumnHidden(i, i >= newCount);
 
   if (newCount > oldCount) {
     for (int i = oldCount; i < newCount; ++i) {
@@ -836,6 +829,7 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
 
   setAnalyzerPeakInfo();
   ui->chartWgt->setPeakVect(m_peakVect);
+  syncModelsToFormula();
   rebuildCurrentDeviceView();
   emit peakRangesChanged();
 }
@@ -937,7 +931,7 @@ void DebugPageWgt::recomputeStatistics() {
     std::vector<double> values;
     for (int row = 0; row < m_resultModel->rowCount(); ++row) {
       bool ok = false;
-      const double value = m_resultModel->index(row, i + kMaxUiPeaks)
+      const double value = m_resultModel->index(row, i)
                                .data(Qt::EditRole)
                                .toDouble(&ok);
       values.push_back(ok ? value : kInvalidSignalResult);
@@ -1162,15 +1156,18 @@ void DebugPageWgt::syncModelsToFormula() {
   const auto flist = currentFormulaList();
   const int n = flist.size();
 
-  m_resultModel->setColumnCount(n + kMaxUiPeaks);
-  for (int c = 0; c < n; ++c) {
-    if (flist[c].type == FormulaType::P1OverP1PlusP2PlusP3) {
-      updateResultHeaderLabel(c + kMaxUiPeaks, formulaExprMapped(flist[c]),
-                              true);
-    } else {
-      m_resultModel->setHeaderData(c + kMaxUiPeaks, Qt::Horizontal,
-                                   formulaExprMapped(flist[c]));
-    }
+  const int peakCount = m_peakVect.size();
+  m_resultModel->setColumnCount(n + peakCount * 2);
+  for (int c = 0; c < n; ++c)
+    updateResultHeaderLabel(c, formulaExprMapped(flist[c]),
+                            flist[c].type == FormulaType::P1OverP1PlusP2PlusP3);
+  for (int i = 0; i < peakCount; ++i) {
+    const QString peak = EnumMappings::toText(
+        static_cast<PeakType>(m_peakVect[i].peakType));
+    m_resultModel->setHeaderData(n + i, Qt::Horizontal,
+                                 tr("%1信号").arg(peak));
+    m_resultModel->setHeaderData(n + peakCount + i, Qt::Horizontal,
+                                 tr("%1本底").arg(peak));
   }
 
   m_statisModel->setRowCount(n);

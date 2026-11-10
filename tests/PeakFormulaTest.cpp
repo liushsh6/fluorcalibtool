@@ -1,15 +1,80 @@
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "database/codec/PkgCodec.hpp"
+#include "widgets/page/DebugPageWgt.h"
 #include "widgets/widget/FormulaCfgWgt.h"
 #include <QComboBox>
 #include <QDir>
 #include <QLabel>
 #include <QLineEdit>
+#include <QTableView>
 #include <QtTest>
 
 class PeakFormulaTest : public QObject {
   Q_OBJECT
 private slots:
+  void debugResultColumnsAndDefaultFormula() {
+    DebugPageWgt page;
+    auto *peakCount = page.findChild<QComboBox *>("cbbPeak");
+    auto *resultTable = page.findChild<QTableView *>("tableViewResult");
+    auto *formulaTable = page.findChild<QTableView *>("tableViewFormula");
+    QVERIFY(peakCount);
+    QVERIFY(resultTable);
+    QVERIFY(formulaTable);
+    peakCount->setCurrentIndex(1); // C, T1, T2
+    const QStringList threePeaks{
+        "T1/C", "C信号", "T1信号", "T2信号",
+        "C本底", "T1本底", "T2本底"};
+    QCOMPARE(resultTable->model()->columnCount(), threePeaks.size());
+    for (int i = 0; i < threePeaks.size(); ++i)
+      QCOMPARE(resultTable->model()->headerData(i, Qt::Horizontal).toString(),
+               threePeaks.at(i));
+
+    // Changing the user formula updates the first column without shifting peaks.
+    QVERIFY(formulaTable->model()->setData(formulaTable->model()->index(0, 1),
+                                           int(PeakType::PT_T2), Qt::EditRole));
+    QCOMPARE(resultTable->model()->headerData(0, Qt::Horizontal).toString(),
+             QString("T2/C"));
+    QCOMPARE(resultTable->model()->headerData(1, Qt::Horizontal).toString(),
+             QString("C信号"));
+
+    peakCount->setCurrentIndex(2); // Adds T3 signal and baseline.
+    QCOMPARE(resultTable->model()->columnCount(), 9);
+    QCOMPARE(resultTable->model()->headerData(4, Qt::Horizontal).toString(),
+             QString("T3信号"));
+    QCOMPARE(resultTable->model()->headerData(8, Qt::Horizontal).toString(),
+             QString("T3本底"));
+    peakCount->setCurrentIndex(0); // Remove unconfigured peak columns.
+    QCOMPARE(resultTable->model()->columnCount(), 5);
+  }
+
+  void debugPeakSignalsAndBaselines() {
+    const PeakInfo windows[] = {{PeakType::PT_C, 0, 2, 1},
+                                {PeakType::PT_T1, 3, 5, 1},
+                                {PeakType::PT_T2, 6, 8, 1}};
+    const uint16_t samples[] = {10, 100, 10, 20, 220, 20, 30, 330, 30};
+    SignalAnalyzer analyzer;
+    analyzer.setPeakInfo(windows, 3);
+    for (bool removeBaseline : {false, true}) {
+      QVERIFY(analyzer.findPeaksPos(samples, 9));
+      QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_Peak, removeBaseline));
+      QCOMPARE(analyzer.peakResultBy(PeakType::PT_C),
+               removeBaseline ? 90.0 : 100.0);
+      QCOMPARE(analyzer.peakResultBy(PeakType::PT_T1),
+               removeBaseline ? 200.0 : 220.0);
+      QCOMPARE(analyzer.peakResultBy(PeakType::PT_T2),
+               removeBaseline ? 300.0 : 330.0);
+      const auto &peaks = analyzer.analysis().peaks;
+      QCOMPARE(peaks.size(), size_t(3));
+      QCOMPARE(peaks[0].baseline, uint16_t(removeBaseline ? 10 : 0));
+      QCOMPARE(peaks[1].baseline, uint16_t(removeBaseline ? 20 : 0));
+      QCOMPARE(peaks[2].baseline, uint16_t(removeBaseline ? 30 : 0));
+      QCOMPARE(analyzer.calcFinalResult(PeakType::PT_T1, PeakType::PT_C,
+                                        PeakType::PT_T2, FormulaType::P1OverP2),
+               analyzer.peakResultBy(PeakType::PT_T1) /
+                   analyzer.peakResultBy(PeakType::PT_C));
+    }
+  }
+
   void originalPFormulaInteraction() {
     FormulaCfgWgt widget;
     auto *method = widget.findChild<QComboBox *>("cbbFormulaType");
