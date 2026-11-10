@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QMessageBox>
+#include <QAbstractButton>
 #include <QPalette>
 #include <QSaveFile>
 #include <QStringList>
@@ -655,12 +656,17 @@ void CardPageWgt::on_btnSaveQRGroup_clicked() {
   const bool overwrite =
       QFileInfo::exists(folder.filePath(fileNames[0])) ||
       QFileInfo::exists(folder.filePath(fileNames[1]));
-  if (overwrite &&
-      QMessageBox::question(this, tr("文件已存在"),
-                            tr("文件夹内已有同名二维码，是否覆盖？"),
-                            QMessageBox::Yes | QMessageBox::No,
-                            QMessageBox::No) != QMessageBox::Yes)
-    return;
+  if (overwrite) {
+    QMessageBox confirmation(QMessageBox::Question, tr("文件已存在"),
+                             tr("文件夹内已有同名二维码，是否覆盖？"),
+                             QMessageBox::Yes | QMessageBox::No, this);
+    confirmation.button(QMessageBox::Yes)->setText(tr("覆盖"));
+    confirmation.button(QMessageBox::No)->setText(tr("不覆盖"));
+    confirmation.setDefaultButton(QMessageBox::No);
+    confirmation.setEscapeButton(QMessageBox::No);
+    if (confirmation.exec() != QMessageBox::Yes)
+      return;
+  }
   QString error;
   if (!exportQrGroup(directory, overwrite, &error)) {
     QMessageBox::warning(this, tr("保存失败"), error);
@@ -697,12 +703,16 @@ void CardPageWgt::on_btnExportReagent_clicked() {
     return;
 
   const QString filePath = QDir(dirPath).filePath(kReagentFileName);
-  if (QFileInfo::exists(filePath) &&
-      QMessageBox::question(
-          this, tr("提示"),
-          tr("%1 已存在，是否覆盖？").arg(kReagentFileName)) !=
-          QMessageBox::Yes) {
-    return;
+  if (QFileInfo::exists(filePath)) {
+    QMessageBox confirmation(QMessageBox::Question, tr("提示"),
+                             tr("%1 已存在，是否覆盖？").arg(kReagentFileName),
+                             QMessageBox::Yes | QMessageBox::No, this);
+    confirmation.button(QMessageBox::Yes)->setText(tr("覆盖"));
+    confirmation.button(QMessageBox::No)->setText(tr("不覆盖"));
+    confirmation.setDefaultButton(QMessageBox::No);
+    confirmation.setEscapeButton(QMessageBox::No);
+    if (confirmation.exec() != QMessageBox::Yes)
+      return;
   }
 
   QSaveFile file(filePath);

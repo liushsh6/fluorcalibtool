@@ -1,6 +1,7 @@
-﻿#include <QApplication>
+#include <QApplication>
 #include <QFontDatabase>
 #include <QFile>
+#include <QLocale>
 #include <QSqlDatabase>
 #include <QStandardPaths>
 #include <QStyleFactory>
@@ -17,6 +18,7 @@
 #include "version.hpp"
 
 int main(int argc, char *argv[]) {
+  QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
   QApplication app(argc, argv);
   const bool smokeTest = app.arguments().contains("--smoke-test");
   if (smokeTest) {
@@ -24,7 +26,9 @@ int main(int argc, char *argv[]) {
     // Fail the existing three-platform smoke test if bundled help is missing.
     if (!QFile::exists(QStringLiteral(":/Res/help/zh_CN/index.html")) ||
         !QFile::exists(QStringLiteral(":/Res/help/en_US/index.html")) ||
-        !QFile::exists(QStringLiteral(":/Res/app_icon.png")))
+        !QFile::exists(QStringLiteral(":/Res/app_icon.png")) ||
+        !QFile::exists(QStringLiteral(":/Res/lan/en_US.qm")) ||
+        !QFile::exists(QStringLiteral(":/Res/lan/qtbase_zh_CN.qm")))
       return 2;
   }
   QCoreApplication::setOrganizationName("Fluor");
@@ -62,6 +66,18 @@ int main(int argc, char *argv[]) {
   cfg::App::instance().createSettings<SysCfg>("System");
   cfg::App::instance().createSettings<DbgCfg>("Debug");
   cfg::App::instance().createSettings<LogCfg>("Logger");
+
+  // Translators must outlive every window and be installed before setupUi.
+  const bool english =
+      cfg::App::instance().read<SysCfg>().m_language == Language::English;
+  QLocale::setDefault(QLocale(english ? "en_US" : "zh_CN"));
+  QTranslator translation;
+  const QString catalog = english ? QStringLiteral(":/Res/lan/en_US.qm")
+                                  : QStringLiteral(":/Res/lan/qtbase_zh_CN.qm");
+  if (!translation.load(catalog) || !app.installTranslator(&translation)) {
+    qCritical("Failed to install required application translation");
+    return 3;
+  }
 
   int result = 0;
   {

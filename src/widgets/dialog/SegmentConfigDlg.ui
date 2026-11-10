@@ -7,13 +7,13 @@
     <x>0</x>
     <y>0</y>
     <width>1074</width>
-    <height>623</height>
+    <height>650</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
-    <width>880</width>
-    <height>590</height>
+    <width>950</width>
+    <height>650</height>
    </size>
   </property>
   <property name="windowTitle">
@@ -48,11 +48,15 @@
     <widget class="SegmentedChartView" name="chartPreview">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-       <horstretch>1</horstretch><verstretch>1</verstretch>
+       <horstretch>1</horstretch>
+       <verstretch>1</verstretch>
       </sizepolicy>
      </property>
      <property name="minimumSize">
-      <size><width>460</width><height>330</height></size>
+      <size>
+       <width>460</width>
+       <height>330</height>
+      </size>
      </property>
      <property name="frameShape">
       <enum>QFrame::NoFrame</enum>

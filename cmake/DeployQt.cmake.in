@@ -108,6 +108,7 @@ elseif(WIN32)
             "${_windeployqt}"
 
             --release
+            # Required catalogs are embedded by src/CMakeLists.txt on all platforms.
             --no-translations
             --no-system-d3d-compiler
             --no-angle

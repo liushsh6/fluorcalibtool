@@ -200,7 +200,7 @@
            <enum>Qt::ClickFocus</enum>
           </property>
           <property name="text">
-           <string notr="true">(IdOnly)</string>
+           <string>仅标识码</string>
           </property>
           <property name="maxLength">
            <number>30</number>
@@ -229,7 +229,7 @@
            <enum>Qt::ClickFocus</enum>
           </property>
           <property name="text">
-           <string notr="true">(code)</string>
+           <string>代号</string>
           </property>
           <property name="maxLength">
            <number>10</number>

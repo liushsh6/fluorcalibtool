@@ -8,7 +8,6 @@
 #include <QPixmap>
 #include <QSize>
 #include <QString>
-#include <QTranslator>
 #include <vector>
 
 #include "utils/Logger.h"
@@ -81,8 +80,6 @@ private:
   /** @brief:   项目日志 **/
   static Logger *g_log;
 
-  /** @brief:   翻译多语言 **/
-  QTranslator m_translator;
   QActionGroup *m_langGroup = nullptr;
   QActionGroup *m_themeGroup = nullptr;
   ThemeMode m_currentTheme = ThemeMode::VsDark;

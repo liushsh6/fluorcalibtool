@@ -6,6 +6,7 @@
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMessageBox>
+#include <QAbstractButton>
 #include <QScopedValueRollback>
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -94,10 +95,14 @@ bool DebugPageWgt::confirmCloseWithCachedData() {
   if (m_deviceDataBySerial.isEmpty())
     return true;
 
-  return QMessageBox::question(this, tr("提示"),
-                               tr("退出后数据不再保留，是否确定退出？"),
-                               QMessageBox::Yes | QMessageBox::No,
-                               QMessageBox::No) == QMessageBox::Yes;
+  QMessageBox confirmation(QMessageBox::Question, tr("提示"),
+                           tr("退出后数据不再保留，是否确定退出？"),
+                           QMessageBox::Yes | QMessageBox::No, this);
+  confirmation.button(QMessageBox::Yes)->setText(tr("退出"));
+  confirmation.button(QMessageBox::No)->setText(tr("继续使用"));
+  confirmation.setDefaultButton(QMessageBox::No);
+  confirmation.setEscapeButton(QMessageBox::No);
+  return confirmation.exec() == QMessageBox::Yes;
 }
 
 void DebugPageWgt::loadConfig() {
@@ -957,8 +962,14 @@ void DebugPageWgt::on_btnDelRows_clicked() {
   auto deviceIt = m_deviceDataBySerial.find(serial);
   if (deviceIt == m_deviceDataBySerial.end())
     return;
-  if (QMessageBox::question(this, tr("删除数据"),
-                            tr("确定删除选中行的数据吗？")) != QMessageBox::Yes)
+  QMessageBox confirmation(QMessageBox::Question, tr("删除数据"),
+                           tr("确定删除选中行的数据吗？"),
+                           QMessageBox::Yes | QMessageBox::No, this);
+  confirmation.button(QMessageBox::Yes)->setText(tr("删除"));
+  confirmation.button(QMessageBox::No)->setText(tr("取消"));
+  confirmation.setDefaultButton(QMessageBox::No);
+  confirmation.setEscapeButton(QMessageBox::No);
+  if (confirmation.exec() != QMessageBox::Yes)
     return;
 
   for (const auto &selected : rows) {
@@ -982,9 +993,14 @@ void DebugPageWgt::on_btnClearAll_clicked() {
   if (serial.isEmpty())
     return;
 
-  if (QMessageBox::question(this, tr(""),
-                            tr("你真的要删除当前表格的全部数据吗?")) ==
-      QMessageBox::No)
+  QMessageBox confirmation(QMessageBox::Question, tr(""),
+                           tr("你真的要删除当前表格的全部数据吗?"),
+                           QMessageBox::Yes | QMessageBox::No, this);
+  confirmation.button(QMessageBox::Yes)->setText(tr("清空数据"));
+  confirmation.button(QMessageBox::No)->setText(tr("取消"));
+  confirmation.setDefaultButton(QMessageBox::No);
+  confirmation.setEscapeButton(QMessageBox::No);
+  if (confirmation.exec() != QMessageBox::Yes)
     return;
 
   m_deviceDataBySerial.remove(serial);

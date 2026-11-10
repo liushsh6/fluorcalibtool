@@ -2,360 +2,409 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_US">
 <context>
+    <name>AboutDlg</name>
+    <message>
+        <location filename="../../../src/widgets/dialog/AboutDlg.cpp" line="+14"/>
+        <source>版本 %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/dialog/AboutDlg.ui" line="+5"/>
+        <source>关于 FluorCalibTool</source>
+        <translation>About FluorCalibTool</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>FluorCalibTool</source>
+        <translation>FluorCalibTool</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>荧光试剂开发与定标系统</source>
+        <translation>Fluorescence reagent development and calibration</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>版本</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>软件版本信息以发布安装包为准</source>
+        <translation>Version information corresponds to the released installer.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>复制版本号</source>
+        <translation>Copy version</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+</context>
+<context>
     <name>CalibPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="49"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="+49"/>
         <source>新增</source>
         <translation>Add</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="63"/>
-        <source>删除选中行</source>
-        <translation>Delete selected row</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="28"/>
+        <location line="-21"/>
         <source>曲线管理</source>
         <translation>Curve management</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="56"/>
+        <location line="+28"/>
         <source>重命名</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="72"/>
+        <location line="+7"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>绑定与参考范围...</source>
         <translation>Bindings and reference ranges...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="82"/>
+        <location line="+10"/>
         <source>拟合点</source>
         <translation>Fit points</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="88"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="260"/>
+        <location line="+6"/>
+        <location line="+172"/>
         <source>拟合曲线</source>
         <translation>Fit curve</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="95"/>
+        <location line="-165"/>
         <source>自动排序</source>
         <translation>Auto sort</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="104"/>
+        <location line="+9"/>
         <source>拟合算法：</source>
         <translation>Fit method:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="188"/>
+        <location line="+84"/>
         <source>线性范围：</source>
         <translation>Linear range:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="217"/>
+        <location line="+29"/>
         <source>~</source>
         <translation>~</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="242"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="295"/>
+        <location line="+25"/>
+        <location line="+53"/>
         <source>清空</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="272"/>
+        <location line="-23"/>
         <source>计算验证</source>
         <translation>Calc. &amp; verify</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="281"/>
-        <source>浓度-&gt;反应度</source>
-        <translation>Conc.→Resp.</translation>
+        <location line="+6"/>
+        <source>求反应度</source>
+        <translation>Calculate response</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="288"/>
-        <source>反应度-&gt;浓度</source>
-        <translation>Resp.→Conc.</translation>
+        <location line="+10"/>
+        <source>求浓度</source>
+        <translation>Calculate concentration</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="305"/>
+        <location line="+17"/>
         <source>拟合结果</source>
         <translation>Fit result</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="311"/>
+        <location line="+6"/>
         <source>0.998887</source>
         <translation>0.998887</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="318"/>
+        <location line="+7"/>
         <source>R =</source>
         <translation>R =</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="342"/>
+        <location line="+24"/>
         <source>系数</source>
         <translation>Coefficient</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="369"/>
+        <location line="+27"/>
         <source>偏差</source>
         <translation>Deviation</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="381"/>
+        <location line="+12"/>
         <source>反应度偏差</source>
         <translation>Resp. deviation</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="388"/>
+        <location line="+7"/>
         <source>浓度偏差</source>
         <translation>Conc. deviation</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="67"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="+67"/>
         <source>1.直线拟合</source>
         <translation>1. Linear fit</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="69"/>
+        <location line="+2"/>
         <source>2.对数拟合</source>
         <translation>2. Logarithmic fit</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="71"/>
+        <location line="+2"/>
         <source>3.指数拟合</source>
         <translation>3. Exponential fit</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="73"/>
+        <location line="+2"/>
         <source>4.幂函数拟合</source>
         <translation>4. Power function fit</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="75"/>
+        <location line="+2"/>
         <source>5.希尔曲线拟合</source>
         <translation>5. Hill curve fit</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="77"/>
+        <location line="+2"/>
         <source>6.逻辑斯蒂3参数</source>
         <translation>6. Logistic 3-parameter</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="79"/>
+        <location line="+2"/>
         <source>7.逻辑斯蒂4参数</source>
         <translation>7. Logistic 4-parameter</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="81"/>
+        <location line="+2"/>
         <source>8.逻辑斯蒂5参数</source>
         <translation>8. Logistic 5-parameter</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="83"/>
+        <location line="+2"/>
         <source>9.指数5参数</source>
         <translation>9. Exponential 5-parameter</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="85"/>
+        <location line="+2"/>
         <source>10.四参数增长模型</source>
         <translation>10. Four-parameter growth</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="87"/>
+        <location line="+2"/>
         <source>11.三次样条</source>
         <translation>11. Cubic spline</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="89"/>
+        <location line="+2"/>
         <source>12.分段线性</source>
         <translation>12. Piecewise linear</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="91"/>
+        <location line="+2"/>
         <source>13.分段多项式</source>
         <translation>13. Piecewise polynomial</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="750"/>
+        <location line="+547"/>
+        <source>达到迭代次数上限，拟合尚未收敛。请检查校准数据或尝试其他拟合方法。</source>
+        <translation>The iteration limit was reached before convergence. Check the calibration data or try another fitting method.</translation>
+    </message>
+    <message>
+        <location line="+138"/>
         <source>新增曲线</source>
         <translation>Add curve</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="750"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="772"/>
+        <location line="+0"/>
+        <location line="+22"/>
         <source>曲线名称</source>
         <translation>Curve name</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="751"/>
+        <location line="-21"/>
         <source>曲线 %1</source>
         <translation>Curve %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="772"/>
+        <location line="+21"/>
         <source>重命名曲线</source>
         <translation>Rename curve</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="790"/>
+        <location line="+18"/>
         <source>该曲线已被项目和样本类型引用，请先解除绑定。</source>
         <translation>This curve is linked to test items and sample types. Remove the bindings first.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="874"/>
+        <location line="+86"/>
         <source>已配置</source>
         <translation>Configured</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="876"/>
+        <location line="-6"/>
         <source>%1 段 · %2 次</source>
         <translation>%1 segments · degree %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="880"/>
+        <location line="+3"/>
         <source>%1 段</source>
         <translation>%1 segments</translation>
     </message>
     <message>
+        <location line="+4"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="935"/>
+        <location line="+57"/>
         <source>配置无效</source>
         <translation>Invalid configuration</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="539"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="633"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="789"/>
+        <location line="-421"/>
+        <location line="+120"/>
+        <location line="+156"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="288"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="304"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="320"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="338"/>
+        <location line="-527"/>
+        <location line="+16"/>
+        <location line="+16"/>
+        <location line="+18"/>
         <source>浓度</source>
         <translation>Concentration</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="289"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="303"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="319"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="339"/>
+        <location line="-49"/>
+        <location line="+14"/>
+        <location line="+16"/>
+        <location line="+20"/>
         <source>反应度</source>
         <translation>Response</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="321"/>
+        <location line="-18"/>
         <source>计算浓度</source>
         <translation>Calc. conc.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="322"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="341"/>
+        <location line="+1"/>
+        <location line="+19"/>
         <source>偏差%</source>
         <translation>Deviation %</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="340"/>
+        <location line="-1"/>
         <source>计算反应度</source>
         <translation>Calc. response</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="539"/>
+        <location line="+199"/>
         <source>请先对数据进行拟合！</source>
         <translation>Please fit the data first!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="633"/>
+        <location line="+117"/>
         <source>拟合失败！</source>
         <translation>Fit failed!</translation>
     </message>
     <message>
-        <source>达到迭代次数上限（%1 次），拟合尚未收敛。请检查校准数据或尝试其他拟合方法。</source>
-        <translation>The iteration limit (%1 iterations) was reached and the fit has not converged. Check the calibration data or try another fitting method.</translation>
-    </message>
-    <message>
+        <location line="-13"/>
         <source>拟合过程停滞，尚未收敛。请检查校准数据或尝试其他拟合方法。</source>
         <translation>The fit has stalled without converging. Check the calibration data or try another fitting method.</translation>
     </message>
     <message>
+        <location line="+3"/>
         <source>拟合计算出现数值异常。请检查校准数据或尝试其他拟合方法。</source>
         <translation>A numerical error occurred during fitting. Check the calibration data or try another fitting method.</translation>
     </message>
     <message>
+        <location line="+3"/>
         <source>校准数据或拟合设置无效，请检查后重试。</source>
         <translation>The calibration data or fitting settings are invalid. Check them and try again.</translation>
     </message>
     <message>
+        <location line="+3"/>
         <source>拟合曲线在校准区间内不能唯一反算。请检查校准数据或尝试其他拟合方法。</source>
         <translation>The fitted curve does not have a unique inverse over the calibration interval. Check the calibration data or try another fitting method.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="150"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="-238"/>
         <source>分段设置：</source>
         <translation>Segments:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="623"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="899"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="906"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-29"/>
+        <location line="+301"/>
+        <location line="+7"/>
         <source>分段设置</source>
         <translation>Segment settings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="900"/>
+        <location line="-6"/>
         <source>请至少输入 %1 个有效校准点（最多 16 个）。</source>
         <translation>Enter at least %1 valid calibrators (maximum 16).</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="906"/>
+        <location line="+6"/>
         <source>校准浓度不能重复。</source>
         <translation>Calibration concentrations must be unique.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="163"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="867"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="873"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="+13"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-38"/>
+        <location line="+9"/>
         <source>未配置</source>
         <translation>Not configured</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="176"/>
+        <location line="+13"/>
         <source>设置...</source>
         <translation>Configure...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="624"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-278"/>
         <source>至少需要 2 段及足够的校准点，请先配置分段。</source>
         <translation>At least 2 segments and sufficient calibration points are required. Configure the segments first.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="566"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="684"/>
+        <location line="-58"/>
+        <location line="+144"/>
         <source>校准数据</source>
         <translation>Calibration data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="228"/>
+        <location line="-482"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="567"/>
+        <location line="+339"/>
         <source>请完整填写每个校准点的浓度与反应度，且必须为有限数值。</source>
         <translation>Enter both concentration and response for every calibration point; values must be finite.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="685"/>
+        <location line="+144"/>
         <source>校准点不完整或包含无效数值，无法排序。</source>
         <translation>Incomplete or invalid calibration points cannot be sorted.</translation>
     </message>
@@ -363,120 +412,120 @@
 <context>
     <name>CalibrationConfigDlg</name>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="100"/>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="185"/>
+        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="+100"/>
+        <location line="+85"/>
         <source>新增</source>
         <translation>Add</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="113"/>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="198"/>
-        <source>删除选中行</source>
-        <translation>Delete selected row</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="36"/>
+        <location line="-149"/>
         <source>每个组合可分别配置拟合曲线与参考范围，允许先保存部分配置；生成二维码前需补齐。</source>
         <translation>Configure the fitting curve and reference ranges independently. Incomplete configurations can be saved; complete them before generating a QR code.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="20"/>
+        <location line="-16"/>
         <source>参考范围库与拟合绑定</source>
         <translation>Reference Ranges and Curve Bindings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="30"/>
+        <location line="+10"/>
         <source>组合绑定</source>
         <translation>Combination Bindings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="71"/>
+        <location line="+41"/>
         <source>参考范围库</source>
         <translation>Reference Range Library</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="47"/>
+        <location line="-24"/>
         <source>检测项目</source>
         <translation>Test Item</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="52"/>
+        <location line="+5"/>
         <source>样本类型</source>
-        <translation>Sample Type</translation>
+        <translation>Sample type</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="57"/>
+        <location line="+5"/>
         <source>拟合曲线</source>
-        <translation>Fitting Curve</translation>
+        <translation>Fit curve</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="62"/>
+        <location line="+5"/>
         <source>参考范围配置</source>
         <translation>Reference Range Profile</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="77"/>
+        <location line="+15"/>
         <source>同一份参考范围配置可供多个检测项目和样本类型组合使用。</source>
         <translation>One reference range profile may be shared by multiple test-item and sample-type combinations.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="128"/>
+        <location line="+36"/>
+        <location line="+85"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location line="-70"/>
         <source>配置名称</source>
         <translation>Profile Name</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="141"/>
+        <location line="+13"/>
         <source>最小值</source>
         <translation>Minimum</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="146"/>
+        <location line="+5"/>
         <source>最大值</source>
         <translation>Maximum</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="151"/>
+        <location line="+5"/>
         <source>标签</source>
         <translation>Label</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="156"/>
+        <location line="+5"/>
         <source>正常范围</source>
-        <translation>Normal Range</translation>
+        <translation>Normal range</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="94"/>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="168"/>
+        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="+94"/>
+        <location line="+74"/>
         <source>未选择</source>
         <translation>None</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="61"/>
+        <location line="-107"/>
         <source>参考范围组1</source>
         <translation>Reference Range Group 1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="232"/>
+        <location line="+171"/>
         <source>参考范围组%1</source>
-        <translation>Reference Range Group %1</translation>
+        <translation>Reference range group %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="247"/>
+        <location line="+15"/>
         <source>配置仍被引用</source>
         <translation>Profile In Use</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="248"/>
+        <location line="+1"/>
         <source>请先将使用该配置的组合切换到其他参考范围。</source>
         <translation>Reassign combinations using this profile before deleting it.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="300"/>
+        <location line="+52"/>
         <source>参考范围须填写有限数值。</source>
         <translation>Reference range values must be finite numbers.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="327"/>
+        <location line="+27"/>
         <source>配置无效</source>
         <translation>Invalid configuration</translation>
     </message>
@@ -484,506 +533,442 @@
 <context>
     <name>CardPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="85"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="+109"/>
         <source>二维码</source>
         <translation>QR code</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="131"/>
-        <source>设备类别：</source>
-        <translation>Device type:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="155"/>
-        <source>导入二维码</source>
-        <translation>Import QR</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="169"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="605"/>
-        <source>另存二维码</source>
-        <translation>Save QR as</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="605"/>
-        <source>PNG 图片 (*.png)</source>
-        <translation>PNG images (*.png)</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="613"/>
-        <source>保存二维码失败：%1
-%2</source>
-        <translation>Failed to save QR code: %1
-%2</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="162"/>
+        <location line="+39"/>
         <source>生成二维码</source>
         <translation>Generate QR</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="119"/>
-        <source>0 byte</source>
-        <translation>0 byte</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="20"/>
+        <location line="-116"/>
         <source>刷卡版</source>
         <translation>Card version</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="28"/>
+        <location line="+8"/>
         <source>刷卡版端口：</source>
         <translation>Card port:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="47"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="163"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="439"/>
+        <location line="+19"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="+145"/>
+        <location line="+277"/>
         <source>打开</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="63"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="478"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="512"/>
+        <location line="+16"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="+39"/>
+        <location line="+25"/>
         <source>开始连续写卡</source>
         <translation>Start cont. write</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="73"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="458"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="525"/>
+        <location line="+10"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="-45"/>
+        <location line="+58"/>
         <source>开始连续验卡</source>
         <translation>Start cont. verify</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="148"/>
-        <source>生成试剂文件</source>
-        <translation>Generate reagent file</translation>
+        <location line="+38"/>
+        <source>二维码类别：</source>
+        <translation>QR code type:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="179"/>
-        <source>导入试剂文件</source>
-        <translation>Import reagent file</translation>
+        <location line="+8"/>
+        <source>标识码</source>
+        <translation>Identification code</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="191"/>
+        <location line="+5"/>
+        <source>标曲码</source>
+        <translation>Calibration curve code</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>生成文件</source>
+        <translation>Generate files</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>二维码组另存为</source>
+        <translation>Save QR code set as</translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>系统消息</source>
         <translation>System message</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="207"/>
+        <location line="+16"/>
         <source>清除</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="217"/>
+        <location line="+10"/>
         <source>数据预览</source>
         <translation>Data preview</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="233"/>
+        <location line="+16"/>
         <source>代号名称：</source>
         <translation>Code name:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="240"/>
+        <location line="+7"/>
         <source>项目名称：</source>
         <translation>Item name:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="247"/>
+        <location line="+7"/>
         <source>试剂序号：</source>
         <translation>Reagent No.:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="280"/>
+        <location line="+33"/>
         <source>试剂批号：</source>
         <translation>Reagent lot:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="287"/>
+        <location line="+7"/>
         <source>过期时间：</source>
         <translation>Expiry date:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="337"/>
-        <source>预览当前试剂</source>
-        <translation>Preview current reagent</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="347"/>
-        <source>预览上次试剂</source>
-        <translation>Preview last reagent</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.ui" line="370"/>
-        <source>写入数据库</source>
-        <translation>Write to DB</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="193"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="468"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="-322"/>
+        <location line="+274"/>
         <source>结束连续写卡</source>
         <translation>Stop cont. write</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="195"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="448"/>
+        <location line="-272"/>
+        <location line="+252"/>
         <source>结束连续验卡</source>
         <translation>Stop cont. verify</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="211"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="428"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="504"/>
+        <location line="-236"/>
+        <location line="+216"/>
+        <location line="+67"/>
         <source>关闭</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="213"/>
+        <location line="-281"/>
         <source>结束写卡</source>
         <translation>Stop write</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="215"/>
+        <location line="+2"/>
         <source>结束验卡</source>
         <translation>Stop verify</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="218"/>
+        <location line="+3"/>
         <source>串口已经断开...</source>
         <translation>Serial port disconnected...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="223"/>
+        <location line="+5"/>
         <source>卡无效！请更换卡片后重试...</source>
         <translation>Card invalid! Please change card and retry...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="243"/>
+        <location line="+19"/>
         <source>解析卡数据失败: %1</source>
         <translation>Parse card data failed: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="245"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="278"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="298"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="331"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="338"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="363"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="633"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="649"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="673"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="685"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="698"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="708"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="731"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="739"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="745"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="758"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="792"/>
+        <location line="+2"/>
+        <location line="+33"/>
+        <location line="+20"/>
+        <location line="+33"/>
+        <location line="+7"/>
+        <location line="+25"/>
+        <location line="+300"/>
+        <location line="+37"/>
+        <location line="+12"/>
+        <location line="+12"/>
+        <location line="+15"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="253"/>
+        <location line="-486"/>
         <source>读到卡项目数据：%1byte | %2</source>
         <translation>Read card item data: %1 bytes | %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="267"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="344"/>
+        <location line="+14"/>
+        <location line="+77"/>
         <source>卡ID：</source>
         <translation>Card ID:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="276"/>
+        <location line="-68"/>
         <source>序列化卡数据失败: 空指针</source>
         <translation>Serialize card data failed: null pointer</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="296"/>
+        <location line="+20"/>
         <source>序列化卡数据失败: %1</source>
         <translation>Serialize card data failed: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="307"/>
+        <location line="+11"/>
         <source>生成写卡项目数据：%1byte | %2</source>
         <translation>Gen. write card data: %1 bytes | %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="315"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="352"/>
+        <location line="+8"/>
+        <location line="+37"/>
         <source>卡重复</source>
         <translation>Card duplicate</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="334"/>
+        <location line="-18"/>
         <source>写卡成功</source>
         <translation>Write card OK</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="358"/>
+        <location line="+24"/>
         <source>读卡成功</source>
         <translation>Read card OK</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="377"/>
+        <location line="+19"/>
         <source>卡片不存在！</source>
         <translation>Card not found!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="383"/>
+        <location line="+6"/>
         <source>命令参数错误！</source>
         <translation>Command parameter error!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="386"/>
+        <location line="+3"/>
         <source>读扇区失败！</source>
         <translation>Read sector failed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="389"/>
+        <location line="+3"/>
         <source>写扇区失败！</source>
         <translation>Write sector failed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="392"/>
+        <location line="+3"/>
         <source>验证密码失败，请检查卡大小！</source>
         <translation>Key auth failed, check card size!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="395"/>
+        <location line="+3"/>
         <source>卡片未注册！</source>
         <translation>Card not registered!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="398"/>
+        <location line="+3"/>
         <source>钱包初始化地址错误！</source>
         <translation>Wallet init address error!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="401"/>
+        <location line="+3"/>
         <source>充值超过上限！</source>
         <translation>Recharge exceeds max!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="404"/>
+        <location line="+3"/>
         <source>卡片余额不足！</source>
         <translation>Insufficient card balance!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="407"/>
+        <location line="+3"/>
         <source>充值失败！</source>
         <translation>Recharge failed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="410"/>
+        <location line="+3"/>
         <source>扣费失败！</source>
         <translation>Debit failed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="422"/>
+        <location line="+12"/>
         <source>串口打开成功...</source>
         <translation>Serial port opened...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="447"/>
+        <location line="+25"/>
         <source>开始连续验卡...</source>
         <translation>Start cont. verify...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="457"/>
+        <location line="+10"/>
         <source>结束连续验卡...</source>
         <translation>Stop cont. verify...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="467"/>
+        <location line="+10"/>
         <source>开始连续写卡...</source>
         <translation>Start cont. write...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="477"/>
+        <location line="+10"/>
         <source>结束连续写卡...</source>
         <translation>Stop cont. write...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="486"/>
-        <source>荧光信息</source>
-        <translation>Fluorescence info</translation>
+        <location line="+64"/>
+        <location line="+52"/>
+        <location line="+70"/>
+        <source>请先选择试剂。</source>
+        <translation>Select a reagent first.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="487"/>
-        <source>荧光项目</source>
-        <translation>Fluorescence item</translation>
+        <location line="-111"/>
+        <source>当前试剂无法生成标曲码，请检查试剂内容。</source>
+        <translation>Cannot generate a calibration curve code for this reagent. Check the reagent data.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="553"/>
-        <source>生成信息二维码：%1byte | %2</source>
-        <translation>Info QR code: %1 byte | %2</translation>
+        <location line="+4"/>
+        <source>请选择二维码类别。</source>
+        <translation>Select a QR code type.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="569"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="575"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="596"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="615"/>
-        <source>警告</source>
-        <translation>Warning</translation>
+        <location line="+4"/>
+        <source>二维码内容为空。</source>
+        <translation>The QR code content is empty.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="570"/>
-        <source>二维码打包失败：%1</source>
-        <translation>QR pack failed: %1</translation>
+        <location line="+8"/>
+        <source>二维码生成失败，请检查试剂内容。</source>
+        <translation>Failed to generate the QR code. Check the reagent data.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="576"/>
-        <source>生成二维码不允许超过2048个字符！</source>
-        <translation>QR length cannot exceed 2048 chars!</translation>
+        <location line="+12"/>
+        <source>生成失败</source>
+        <translation>Generation failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="581"/>
-        <source>生成项目二维码：%1byte | %2</source>
-        <translation>Gen. item QR: %1 bytes | %2</translation>
+        <location line="+19"/>
+        <source>试剂批号或项目名称不能用于文件名，请修改后重试。</source>
+        <translation>The reagent batch number or item name cannot be used in a file name. Edit it and try again.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="594"/>
-        <source>无法生成二维码！</source>
-        <translation>Cannot generate QR!</translation>
+        <location line="+6"/>
+        <source>所选文件夹不存在。</source>
+        <translation>The selected folder does not exist.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="622"/>
-        <source>选择二维码</source>
-        <translation>Select QR</translation>
+        <location line="+9"/>
+        <source>文件夹内有同名目录，无法保存二维码。</source>
+        <translation>Cannot save the QR code: a directory with the same name already exists.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="623"/>
-        <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
-        <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
+        <location line="+5"/>
+        <source>二维码文件已存在，请选择其他文件夹。</source>
+        <translation>The QR code file already exists. Select another folder.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="634"/>
-        <source>二维码识别失败</source>
-        <translation>QR recognition failed</translation>
+        <location line="+24"/>
+        <location line="+6"/>
+        <source>无法保存二维码，请检查文件夹权限和剩余空间。</source>
+        <translation>Cannot save the QR code. Check folder permissions and available disk space.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="792"/>
-        <source>试剂已存在！</source>
-        <translation>Reagent already exists!</translation>
+        <location line="+5"/>
+        <source>标识码已保存，但标曲码保存失败，请检查文件夹。</source>
+        <translation>The identification code was saved, but the calibration curve code could not be saved. Check the folder.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="796"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="801"/>
+        <location line="+13"/>
+        <source>选择二维码保存文件夹</source>
+        <translation>Select a folder for QR codes</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>文件已存在</source>
+        <translation>File already exists</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>文件夹内已有同名二维码，是否覆盖？</source>
+        <translation>A QR code with the same name already exists in this folder. Overwrite it?</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+47"/>
+        <source>覆盖</source>
+        <translation>Overwrite</translation>
+    </message>
+    <message>
+        <location line="-46"/>
+        <location line="+47"/>
+        <source>不覆盖</source>
+        <translation>Do not overwrite</translation>
+    </message>
+    <message>
+        <location line="-36"/>
+        <source>二维码已保存到：%1</source>
+        <translation>QR codes saved to: %1</translation>
+    </message>
+    <message>
+        <location line="-3"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="648"/>
-        <source>解析二维码失败: %1</source>
-        <translation>Parse QR failed: %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="661"/>
-        <source>读到二维码数据：%1byte | %2</source>
-        <translation>Read QR data: %1 bytes | %2</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="673"/>
+        <location line="+11"/>
         <source>当前没有可生成的试剂数据！</source>
         <translation>No reagent data is available to generate!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="684"/>
+        <location line="+11"/>
         <source>试剂文件打包失败：%1</source>
         <translation>Failed to package reagent file: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="691"/>
+        <location line="+7"/>
         <source>选择试剂文件保存目录</source>
         <translation>Select reagent file destination</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="699"/>
+        <location line="+7"/>
         <source>%1 已存在，是否覆盖？</source>
         <translation>%1 already exists. Overwrite it?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="707"/>
+        <location line="+13"/>
         <source>生成试剂文件失败：%1</source>
         <translation>Failed to generate reagent file: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="716"/>
+        <location line="+8"/>
         <source>生成试剂文件成功：%1byte | %2 | %3</source>
         <translation>Reagent file generated: %1 bytes | %2 | %3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="723"/>
-        <source>选择试剂文件</source>
-        <translation>Select reagent file</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="724"/>
-        <source>试剂文件 (FluorReagent);;所有文件 (*)</source>
-        <translation>Reagent file (FluorReagent);;All files (*)</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="730"/>
-        <source>无法读取试剂文件：%1</source>
-        <translation>Unable to open reagent file: %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="738"/>
-        <source>读取试剂文件失败：%1</source>
-        <translation>Failed to read reagent file: %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="744"/>
-        <source>试剂文件内容为空！</source>
-        <translation>Reagent file is empty!</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="757"/>
-        <source>解析试剂文件失败：%1</source>
-        <translation>Failed to parse reagent file: %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="766"/>
-        <source>导入试剂文件成功：%1byte | %2 | %3</source>
-        <translation>Reagent file imported: %1 bytes | %2 | %3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="785"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="814"/>
-        <source>当前没有读入任何数据！</source>
-        <translation>No data loaded!</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="804"/>
-        <source>已经写入数据库</source>
-        <translation>Written to DB</translation>
     </message>
 </context>
 <context>
     <name>ClientOnlineDlg</name>
     <message>
-        <location filename="../../../src/widgets/dialog/ClientOnlineDlg.ui" line="14"/>
+        <location filename="../../../src/widgets/dialog/ClientOnlineDlg.ui" line="+14"/>
         <source>仪器连接</source>
         <translation>Instrument connection</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/ClientOnlineDlg.ui" line="20"/>
+        <location line="+6"/>
         <source>附近设备</source>
         <translation>Nearby devices</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/ClientOnlineDlg.ui" line="39"/>
+        <location line="+19"/>
         <source>选中设备：</source>
         <translation>Selected device:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/ClientOnlineDlg.ui" line="56"/>
+        <location line="+17"/>
         <source>刷新</source>
         <translation>Refresh</translation>
     </message>
@@ -991,77 +976,77 @@
 <context>
     <name>CurveChartView</name>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="133"/>
+        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="+133"/>
         <source>浓度(X)</source>
         <translation>Conc. (X)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="134"/>
+        <location line="+1"/>
         <source>反应度(Y)</source>
         <translation>Resp. (Y)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="151"/>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="455"/>
+        <location line="+17"/>
+        <location line="+304"/>
         <source>线性范围</source>
         <translation>Linear range</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="152"/>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="153"/>
+        <location line="-303"/>
+        <location line="+1"/>
         <source>外推计算</source>
         <translation>Extrapolation</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="156"/>
+        <location line="+3"/>
         <source>定标点</source>
         <translation>Calibration points</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="164"/>
+        <location line="+8"/>
         <source>选中点</source>
         <translation>Selected point</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="187"/>
+        <location line="+23"/>
         <source>当前区间无有效曲线</source>
         <translation>No valid curve in the current range</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="455"/>
+        <location line="+268"/>
         <source>拟合曲线（线性范围无效）</source>
         <translation>Fit curve (invalid linear range)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="600"/>
+        <location line="+145"/>
         <source>浓度 X    %1
 反应度 Y  %2</source>
         <translation>Conc. X    %1
 Resp. Y    %2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.ui" line="44"/>
+        <location filename="../../../src/widgets/chart/CurveChartView.ui" line="+44"/>
         <source>X 范围</source>
         <translation>X range</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.ui" line="52"/>
-        <location filename="../../../src/widgets/chart/CurveChartView.ui" line="77"/>
+        <location line="+8"/>
+        <location line="+25"/>
         <source>允许输入线性范围之外的预览 X 值</source>
         <translation>Allow preview X values outside the linear range</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.ui" line="69"/>
+        <location line="-8"/>
         <source>两个滑块只能在线性范围内拖动</source>
         <translation>Both sliders can only be dragged within the linear range</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.ui" line="88"/>
+        <location line="+19"/>
         <source>恢复定标点的默认显示范围</source>
         <translation>Restore the default display range for calibration points</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.ui" line="89"/>
+        <location line="+1"/>
         <source>重置</source>
         <translation>Reset</translation>
     </message>
@@ -1069,323 +1054,363 @@ Resp. Y    %2</translation>
 <context>
     <name>DebugPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="204"/>
-        <source>新增</source>
-        <translation>Add</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="211"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="378"/>
-        <source>删除选中行</source>
-        <translation>Delete selected row</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="966"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+965"/>
         <source>删除数据</source>
         <translation>Delete data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="967"/>
+        <location line="+1"/>
         <source>确定删除选中行的数据吗？</source>
         <translation>Delete the selected rows?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="26"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="616"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="+26"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-346"/>
         <source>原始数据</source>
         <translation>Raw data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="52"/>
+        <location line="+26"/>
         <source>采集设置</source>
         <translation>Acq. settings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="82"/>
+        <location line="+30"/>
         <source>测试</source>
         <translation>Test</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="93"/>
+        <location line="+11"/>
         <source>峰参数</source>
         <translation>Peak params</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="150"/>
+        <location line="+57"/>
         <source>峰值算法：</source>
         <translation>Peak algo:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="132"/>
+        <location line="-18"/>
         <source>0. 峰值法</source>
         <translation>0. Peak height</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="137"/>
+        <location line="+5"/>
         <source>1. 全面积法</source>
         <translation>1. Full area</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="142"/>
+        <location line="+5"/>
         <source>2. 半高面积法</source>
         <translation>2. Half-height area</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="167"/>
+        <location line="+25"/>
         <source>去本底</source>
         <translation>Remove baseline</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="174"/>
+        <location line="+7"/>
         <source>采样个数：</source>
         <translation>Sample count:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="195"/>
+        <location line="+21"/>
         <source>公式设置</source>
         <translation>Formula settings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="218"/>
-        <source>编辑公式</source>
-        <translation>Edit formula</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="235"/>
+        <location line="+33"/>
         <source> s</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="58"/>
+        <location line="-170"/>
         <source>间隔时间：</source>
         <translation>Interval:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="65"/>
+        <location line="+7"/>
         <source> 重复次数：</source>
         <translation>Repeat count:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="100"/>
+        <location line="+35"/>
         <source>单联卡</source>
         <translation>Single-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="105"/>
+        <location line="+5"/>
         <source>两联卡</source>
         <translation>2-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="110"/>
+        <location line="+5"/>
         <source>三联卡</source>
         <translation>3-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="115"/>
+        <location line="+5"/>
         <source>四联卡</source>
         <translation>4-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="120"/>
+        <location line="+5"/>
         <source>五联卡</source>
         <translation>5-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="157"/>
+        <location line="+37"/>
         <source>检  测  卡：</source>
         <translation>Test card:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="248"/>
+        <location line="+47"/>
+        <source>新增公式</source>
+        <translation>Add formula</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>删除公式</source>
+        <translation>Delete formula</translation>
+    </message>
+    <message>
+        <location line="+30"/>
         <source>使用当前调试参数创建新试剂，已采集的波形保留在调试页。</source>
         <translation>Create a new reagent with the current debug parameters. Acquired waveforms remain on the debug page.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="251"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="903"/>
+        <location line="+3"/>
+        <source>作为新试剂添加</source>
+        <translation>Add as new reagent</translation>
+    </message>
+    <message>
+        <location line="+127"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+348"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>清空</source>
+        <translation>Clear</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-66"/>
         <source>作为新试剂</source>
         <translation>Create new reagent</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="267"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="-134"/>
         <source>统计结果</source>
         <translation>Statistics</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="280"/>
+        <location line="+13"/>
         <source>计算</source>
         <translation>Calculate</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="298"/>
+        <location line="+18"/>
         <source>测量数据</source>
         <translation>Measurement data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="329"/>
+        <location line="+31"/>
         <source>导出为表格</source>
         <translation>Export as table</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="401"/>
-        <source>清除全部</source>
-        <translation>Clear all</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="326"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="381"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="392"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="406"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="413"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="763"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="774"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-574"/>
+        <location line="+55"/>
+        <location line="+11"/>
+        <location line="+14"/>
+        <location line="+7"/>
+        <location line="+348"/>
+        <location line="+11"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="327"/>
+        <location line="-445"/>
         <source>峰值区间超出采样点数，无法修改采样点数！</source>
         <translation>A peak range exceeds the sample count. The sample count cannot be changed!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="447"/>
+        <location line="+120"/>
         <source>数据长度异常</source>
         <translation>Data length error</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="393"/>
+        <location line="-54"/>
         <source>采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 点（%4 字节）。</source>
         <translation>Sample count or data length mismatch: requested %1 points (%2 bytes), returned %3 points (%4 bytes).</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="98"/>
+        <location line="-296"/>
         <source>退出后数据不再保留，是否确定退出？</source>
         <translation>Data will not be retained after exiting. Are you sure you want to exit?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="630"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="1178"/>
+        <location line="+535"/>
+        <location line="+557"/>
         <source>平均值</source>
         <translation>Mean</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="630"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="1178"/>
+        <location line="-557"/>
+        <location line="+557"/>
         <source>标准差</source>
-        <translation>SD</translation>
+        <translation>Standard deviation</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="630"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="1178"/>
+        <location line="-557"/>
+        <location line="+557"/>
         <source>变异系数</source>
         <translation>CV</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="693"/>
+        <location line="-555"/>
+        <source>未处理的原始采样信号。</source>
+        <translation>Unprocessed raw sample signal.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>信号列为所选峰值算法的结果；勾选去本底后显示扣除本底的信号，未去本底时本底列显示0。</source>
+        <translation>The signal column shows results from the selected peak algorithm. When background subtraction is enabled, the signal excludes background; otherwise the background column shows 0.</translation>
+    </message>
+    <message>
+        <location line="+55"/>
         <source>公式</source>
         <translation>Formula</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="763"/>
+        <location line="+70"/>
         <source>正在等待仪器主动连接...</source>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="381"/>
+        <location line="-380"/>
         <source>暂不支持压缩采样数据</source>
         <translation>Compressed sample data is not supported yet</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="638"/>
-        <source>未处理的原始采样信号；本底列为本次计算值，未去本底时为0。</source>
-        <translation>Unprocessed raw sample signal. The baseline column shows the value from the current calculation, or 0 when baseline removal is disabled.</translation>
+        <location line="-282"/>
+        <source>退出</source>
+        <translation>Exit</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="774"/>
+        <location line="+1"/>
+        <source>继续使用</source>
+        <translation>Continue using</translation>
+    </message>
+    <message>
+        <location line="+672"/>
         <source>发送测量命令失败</source>
         <translation>Failed to send measurement command</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="787"/>
+        <location line="+13"/>
         <source>起点</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="788"/>
+        <location line="+1"/>
         <source>终点</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="789"/>
+        <location line="+1"/>
         <source>取值</source>
         <translation>Value</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="850"/>
+        <location line="+60"/>
         <source>新试剂最多支持 %1 个检测项目，请将公式调整到 %1 个以内。</source>
         <translation>A new reagent supports up to %1 test items. Reduce the number of formulas to %1 or fewer.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="859"/>
+        <location line="+9"/>
         <source>请检查峰值区间和取值数量：终点必须大于起点，区间不能超出采样点数，取值数量必须大于 0。</source>
         <translation>Check the peak ranges and value counts: the end must be greater than the start, ranges must not exceed the sample count, and value counts must be greater than 0.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="891"/>
+        <location line="+32"/>
         <source>第 %1 个公式使用了当前检测卡未配置的峰，请先调整公式。</source>
         <translation>Formula %1 uses a peak that is not configured for the current test card. Adjust the formula first.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="898"/>
+        <location line="+7"/>
         <source>未保存修改</source>
         <translation>Unsaved changes</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="899"/>
+        <location line="+1"/>
         <source>请先保存或放弃当前试剂的修改。</source>
         <translation>Save or discard the changes to the current reagent first.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="925"/>
+        <location line="+26"/>
         <source>新试剂保存失败：%1</source>
         <translation>Failed to save the new reagent: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="992"/>
+        <location line="+45"/>
+        <location line="+31"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location line="-3"/>
         <source>你真的要删除当前表格的全部数据吗?</source>
         <translation>Delete all data in table?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="1051"/>
+        <location line="+2"/>
+        <source>清空数据</source>
+        <translation>Clear data</translation>
+    </message>
+    <message>
+        <location line="+62"/>
         <source>导出失败</source>
         <translation>Export failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="97"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="849"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="858"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="890"/>
+        <location line="+123"/>
+        <source>%1信号</source>
+        <translation>%1 signal</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1本底</source>
+        <translation>%1 background</translation>
+    </message>
+    <message>
+        <location line="-1088"/>
+        <location line="+750"/>
+        <location line="+9"/>
+        <location line="+32"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="586"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="1004"/>
+        <location line="-288"/>
+        <location line="+413"/>
         <source>当前没有数据可以导出！</source>
         <translation>No data to export!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="1046"/>
+        <location line="+42"/>
         <source>导出</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="617"/>
+        <location line="-435"/>
         <source>结果</source>
         <translation>Result</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="924"/>
+        <location line="+302"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
@@ -1393,217 +1418,217 @@ Resp. Y    %2</translation>
 <context>
     <name>EnumMappings</name>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="9"/>
+        <location filename="../../../src/database/show/EnumMappings.cpp" line="+9"/>
         <source>免疫荧光分析仪</source>
         <translation>Fluorescence Immunoassay Analyzer</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="11"/>
+        <location line="+2"/>
         <source>免疫荧光分析仪(宠物)</source>
         <translation>Fluorescence Immunoassay Analyzer (Pet)</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="19"/>
+        <location line="+8"/>
         <source>峰值法</source>
         <translation>Peak height</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="21"/>
+        <location line="+2"/>
         <source>全面积法</source>
         <translation>Full area</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="23"/>
+        <location line="+2"/>
         <source>半高面积法</source>
         <translation>Half-height area</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="49"/>
+        <location line="+26"/>
         <source>全血</source>
         <translation>Whole blood</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="51"/>
+        <location line="+2"/>
         <source>血清</source>
         <translation>Serum</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="53"/>
+        <location line="+2"/>
         <source>血浆</source>
         <translation>Plasma</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="55"/>
+        <location line="+2"/>
         <source>毛发</source>
         <translation>Hair</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="57"/>
+        <location line="+2"/>
         <source>尿液</source>
         <translation>Urine</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="59"/>
+        <location line="+2"/>
         <source>粪便</source>
         <translation>Stool</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="61"/>
+        <location line="+2"/>
         <source>脑脊液</source>
         <translation>Cerebrospinal fluid</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="63"/>
+        <location line="+2"/>
         <source>关节液</source>
         <translation>Synovial fluid</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="65"/>
+        <location line="+2"/>
         <source>泪液</source>
         <translation>Tear fluid</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="67"/>
+        <location line="+2"/>
         <source>精液</source>
         <translation>Semen</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="69"/>
+        <location line="+2"/>
         <source>前列腺液</source>
         <translation>Prostatic fluid</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="71"/>
+        <location line="+2"/>
         <source>阴道分泌物</source>
         <translation>Vaginal discharge</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="73"/>
+        <location line="+2"/>
         <source>痰液</source>
         <translation>Sputum</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="75"/>
+        <location line="+2"/>
         <source>唾液</source>
         <translation>Saliva</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="77"/>
+        <location line="+2"/>
         <source>浆膜腔积液</source>
         <translation>Serous effusion</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="79"/>
+        <location line="+2"/>
         <source>分泌物</source>
         <translation>Secretions</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="81"/>
+        <location line="+2"/>
         <source>末梢血</source>
         <translation>Peripheral blood</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="83"/>
+        <location line="+2"/>
         <source>咽拭子</source>
         <translation>Oropharyngeal swab</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="85"/>
+        <location line="+2"/>
         <source>鼻拭子</source>
         <translation>Nasal swab</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="87"/>
+        <location line="+2"/>
         <source>眼鼻口分泌物</source>
         <translation>Eye, nasal and oral secretions</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="89"/>
+        <location line="+2"/>
         <source>腹水</source>
         <translation>Ascitic fluid</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="91"/>
+        <location line="+2"/>
         <source>呕吐物</source>
         <translation>Vomitus</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="93"/>
+        <location line="+2"/>
         <source>组织洗脱液</source>
         <translation>Tissue eluate</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="95"/>
+        <location line="+2"/>
         <source>结膜分泌物</source>
         <translation>Conjunctival secretions</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="97"/>
+        <location line="+2"/>
         <source>其他</source>
         <translation>Other</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="133"/>
+        <location line="+36"/>
         <source>直线拟合</source>
         <translation>Linear fit</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="135"/>
+        <location line="+2"/>
         <source>分段多项式</source>
         <translation>Piecewise polynomial</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="137"/>
+        <location line="+2"/>
         <source>分段三次样条</source>
         <translation>Piecewise cubic spline</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="139"/>
+        <location line="+2"/>
         <source>逻辑斯蒂4参数</source>
         <translation>Logistic 4P</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="141"/>
+        <location line="+2"/>
         <source>逻辑斯蒂5参数</source>
         <translation>Logistic 5P</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="143"/>
+        <location line="+2"/>
         <source>指数5参数</source>
         <translation>Exponential 5P</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="145"/>
+        <location line="+2"/>
         <source>分段线性</source>
         <translation>Piecewise linear</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="147"/>
+        <location line="+2"/>
         <source>逻辑斯蒂3参数</source>
         <translation>Logistic 3P</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="149"/>
+        <location line="+2"/>
         <source>四参数增长模型</source>
         <translation>4-param growth</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="151"/>
+        <location line="+2"/>
         <source>对数拟合</source>
         <translation>Log fit</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="153"/>
+        <location line="+2"/>
         <source>幂函数拟合</source>
         <translation>Power fit</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="155"/>
+        <location line="+2"/>
         <source>指数拟合</source>
         <translation>Exponential fit</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/EnumMappings.cpp" line="157"/>
+        <location line="+2"/>
         <source>希尔曲线拟合</source>
         <translation>Hill curve fit</translation>
     </message>
@@ -1611,32 +1636,32 @@ Resp. Y    %2</translation>
 <context>
     <name>FormulaCfgWgt</name>
     <message>
-        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="14"/>
-        <source>Form</source>
-        <translation>Form</translation>
+        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="+14"/>
+        <source>公式配置</source>
+        <translation>Formula configuration</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="42"/>
+        <location line="+34"/>
         <source>P1:</source>
         <translation>P1:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="67"/>
+        <location line="+25"/>
         <source>P2:</source>
         <translation>P2:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="96"/>
+        <location line="+29"/>
         <source>P3:</source>
         <translation>P3:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="119"/>
+        <location line="+25"/>
         <source>(C + T1) / T2</source>
         <translation>(C + T1) / T2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/FormulaCfgWgt.ui" line="20"/>
+        <location line="-105"/>
         <source>计算方式：</source>
         <translation>Calculation method:</translation>
     </message>
@@ -1644,90 +1669,232 @@ Resp. Y    %2</translation>
 <context>
     <name>HomePageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="57"/>
-        <source>新增</source>
-        <translation>Add</translation>
+        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="+57"/>
+        <source>新增试剂</source>
+        <translation>Add reagent</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="64"/>
-        <source>删除选中行</source>
-        <translation>Delete selected row</translation>
+        <location line="+7"/>
+        <source>删除试剂</source>
+        <translation>Delete reagent</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="77"/>
+        <location line="+7"/>
+        <source>二维码导入</source>
+        <translation>Import QR code</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>试剂文件导入</source>
+        <translation>Import reagent file</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>尾页</source>
         <translation>Last page</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="87"/>
+        <location line="+10"/>
         <source>上一页</source>
         <translation>Prev page</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="110"/>
+        <location line="+23"/>
         <source>首页</source>
         <translation>First page</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="120"/>
+        <location line="+10"/>
         <source>下一页</source>
         <translation>Next page</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.ui" line="127"/>
+        <location line="+7"/>
         <source>跳转</source>
         <translation>Go</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="71"/>
+        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="+96"/>
         <source>免疫荧光分析仪</source>
         <translation>Fluorescence Immunoassay Analyzer</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="72"/>
+        <location line="+1"/>
         <source>免疫荧光分析仪(宠物)</source>
         <translation>Fluorescence Immunoassay Analyzer (Pet)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="75"/>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="115"/>
+        <location line="-48"/>
+        <location line="+5"/>
+        <location line="+46"/>
+        <location line="+40"/>
         <source>读取失败</source>
         <translation>Read failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="80"/>
+        <location line="-91"/>
+        <source>无法在列表中找到该试剂。</source>
+        <translation>Cannot find this reagent in the list.</translation>
+    </message>
+    <message>
+        <location line="+56"/>
         <source>第 %1 / %2 页，共 %3 条</source>
         <translation>Page %1 / %2, total %3</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="122"/>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="152"/>
+        <location line="+42"/>
+        <location line="+17"/>
+        <location line="+63"/>
+        <location line="+28"/>
+        <location line="+50"/>
         <source>未保存修改</source>
         <translation>Unsaved changes</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="123"/>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="153"/>
+        <location line="-157"/>
+        <location line="+17"/>
+        <location line="+63"/>
+        <location line="+28"/>
+        <location line="+50"/>
         <source>请先保存或放弃当前试剂的修改。</source>
         <translation>Save or discard the changes to the current reagent first.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="132"/>
+        <location line="-149"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="146"/>
+        <location line="+18"/>
+        <location line="+24"/>
+        <location line="+17"/>
+        <location line="+24"/>
+        <location line="+6"/>
+        <location line="+21"/>
+        <location line="+5"/>
+        <location line="+6"/>
+        <source>导入失败</source>
+        <translation>Import failed</translation>
+    </message>
+    <message>
+        <location line="-102"/>
+        <source>匹配到多条</source>
+        <translation>Multiple matches</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>无法检查现有试剂。</source>
+        <translation>Cannot check existing reagents.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>试剂已存在</source>
+        <translation>Reagent already exists</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>同批号下已有相同名称或代号的试剂，是否覆盖？
+覆盖会替换原试剂和测量数据。</source>
+        <translation>A reagent with the same name or code already exists in this batch. Overwrite it?
+This will replace the existing reagent and measurement data.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>覆盖</source>
+        <translation>Overwrite</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>另存为新试剂</source>
+        <translation>Save as new reagent</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>无法读取原试剂，暂时不能覆盖。</source>
+        <translation>Cannot read the existing reagent. Overwriting is currently unavailable.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>同批号</source>
+        <translation>Same batch number</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>同批号下已有相同名称或代号的试剂。</source>
+        <translation>A reagent with the same name or code already exists in this batch.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>试剂保存失败，请检查试剂内容。</source>
+        <translation>Failed to save the reagent. Check the reagent data.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>导入二维码</source>
+        <translation>Import QR</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>图片 (*.png *.jpg *.jpeg *.bmp)</source>
+        <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>二维码识别失败，请换一张图片重试。</source>
+        <translation>Failed to recognize the QR code. Try another image.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>无法读取试剂信息，请选择荧光项目二维码。</source>
+        <translation>Cannot read reagent information. Select a fluorescence item QR code.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>导入试剂文件</source>
+        <translation>Import reagent file</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>试剂文件 (FluorReagent);;所有文件 (*)</source>
+        <translation>Reagent file (FluorReagent);;All files (*)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>无法打开试剂文件。</source>
+        <translation>Cannot open the reagent file.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>试剂文件为空或读取失败。</source>
+        <translation>The reagent file is empty or could not be read.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>试剂文件无效或内容不完整。</source>
+        <translation>The reagent file is invalid or incomplete.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>删除提示</source>
         <translation>Delete confirmation</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="147"/>
+        <location line="+1"/>
         <source>你是否要删除选中数据，删除后无法恢复？</source>
         <translation>Delete the selected data? This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/HomePageWgt.cpp" line="158"/>
+        <location line="+2"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>删除失败</source>
         <translation>Delete failed</translation>
     </message>
@@ -1735,18 +1902,18 @@ Resp. Y    %2</translation>
 <context>
     <name>ItemEditSession</name>
     <message>
-        <location filename="../../../src/middle/service/ItemEditSession.cpp" line="26"/>
+        <location filename="../../../src/middle/service/ItemEditSession.cpp" line="+26"/>
         <source>修改不属于当前试剂。</source>
         <translation>The changes do not belong to the current reagent.</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/ItemEditSession.cpp" line="48"/>
-        <location filename="../../../src/middle/service/ItemEditSession.cpp" line="65"/>
+        <location line="+22"/>
+        <location line="+17"/>
         <source>请先保存或放弃当前修改。</source>
         <translation>Save or discard the current changes first.</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/ItemEditSession.cpp" line="84"/>
+        <location line="+19"/>
         <source>尚未选择试剂。</source>
         <translation>No reagent selected.</translation>
     </message>
@@ -1754,275 +1921,282 @@ Resp. Y    %2</translation>
 <context>
     <name>ItemInfoHtmlRenderer</name>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="4"/>
+        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="+4"/>
         <source>试剂配置信息</source>
         <translation>Reagent config</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="52"/>
+        <location line="+55"/>
         <source>生成时间：</source>
         <translation>Generated at:</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="62"/>
+        <location line="+10"/>
         <source>一、基本参数</source>
         <translation>I. Basic params</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="65"/>
+        <location line="+3"/>
         <source>适用机型</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="67"/>
+        <location line="+2"/>
         <source>试剂批号</source>
         <translation>Reagent lot</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="68"/>
+        <location line="+1"/>
         <source>项目名称</source>
         <translation>Item name</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="69"/>
+        <location line="+1"/>
         <source>项目代号</source>
         <translation>Item code</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="73"/>
+        <location line="+4"/>
         <source>过期时间</source>
         <translation>Expiry date</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="74"/>
+        <location line="+1"/>
         <source>试剂编号</source>
         <translation>Reagent ID</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="75"/>
+        <location line="+1"/>
         <source>采样个数</source>
         <translation>Sample count</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="87"/>
+        <location line="+12"/>
         <source>二、测试参数</source>
         <translation>II. Test params</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="91"/>
+        <location line="+4"/>
         <source>峰值算法</source>
         <translation>Peak algo</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="92"/>
+        <location line="+1"/>
         <source>去除本底</source>
         <translation>Remove baseline</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="92"/>
+        <location line="+0"/>
+        <location line="+270"/>
         <source>是</source>
         <translation>Yes</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="92"/>
+        <location line="-270"/>
+        <location line="+270"/>
         <source>否</source>
         <translation>No</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="93"/>
+        <location line="-269"/>
         <source>判断冲顶</source>
         <translation>Check clipping</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="99"/>
+        <location line="+6"/>
         <source>判断加样</source>
         <translation>Check resampling</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="116"/>
+        <location line="+17"/>
         <source>三、峰值区间（峰个数：%1)</source>
         <translation>III. Peak ranges (peaks: %1)</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="118"/>
+        <location line="+2"/>
         <source>峰</source>
         <translation>Peak</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="119"/>
+        <location line="+1"/>
         <source>起点</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="119"/>
+        <location line="+1"/>
         <source>终点</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="120"/>
+        <location line="+1"/>
         <source>取值</source>
         <translation>Value</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="138"/>
+        <location line="+17"/>
         <source>四、样本类型</source>
         <translation>IV. Sample types</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="227"/>
+        <location line="+116"/>
         <source>七、曲线库（共 %1 个）</source>
         <translation>VII. Curve library (%1 total)</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="233"/>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="244"/>
+        <location line="-73"/>
+        <location line="+79"/>
+        <location line="+11"/>
         <source>曲线%1</source>
         <translation>Curve %1</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="306"/>
+        <location line="+61"/>
         <source>八、参考范围组库（共 %1 个）</source>
         <translation>VIII. Reference range groups (%1 total)</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="309"/>
+        <location line="+21"/>
         <source>标签</source>
         <translation>Label</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="329"/>
+        <location line="-200"/>
         <source>五、项目 × 样本类型绑定</source>
         <translation>V. Test item × sample type bindings</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="330"/>
+        <location line="+1"/>
         <source>检测项目</source>
         <translation>Test Item</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="330"/>
+        <location line="+1"/>
         <source>样本类型</source>
         <translation>Sample type</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="331"/>
+        <location line="+0"/>
         <source>拟合曲线</source>
         <translation>Fit curve</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="332"/>
+        <location line="+1"/>
         <source>参考范围配置</source>
         <translation>Reference Range Profile</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="347"/>
+        <location line="+15"/>
+        <location line="+1"/>
         <source>未绑定</source>
         <translation>Not bound</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="359"/>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="360"/>
+        <location line="+2"/>
+        <location line="+1"/>
         <source>未选择</source>
         <translation>None</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="162"/>
+        <location line="+38"/>
         <source>六、检测项目（共 %1 个）</source>
         <translation>VI. Test items (%1 total)</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="170"/>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="197"/>
+        <location line="-52"/>
+        <location line="+58"/>
+        <location line="+8"/>
         <source>项目%1</source>
         <translation>Project %1</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="204"/>
+        <location line="+8"/>
         <source>单位</source>
         <translation>Unit</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="205"/>
+        <location line="+1"/>
         <source>小数位数</source>
         <translation>Decimals</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="212"/>
+        <location line="+6"/>
         <source>幅值公式</source>
         <translation>Amplitude formula</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="307"/>
+        <location line="+110"/>
         <source>最小值</source>
-        <translation>Min</translation>
+        <translation>Minimum</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="308"/>
+        <location line="+1"/>
         <source>最大值</source>
-        <translation>Max</translation>
+        <translation>Maximum</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="254"/>
+        <location line="-72"/>
         <source>拟合算法</source>
         <translation>Fit algo</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="257"/>
+        <location line="+3"/>
         <source>模型</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="272"/>
+        <location line="+15"/>
         <source>无参数</source>
         <translation>No params</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="275"/>
+        <location line="+3"/>
         <source>参数</source>
         <translation>Params</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="287"/>
+        <location line="+12"/>
         <source>序</source>
         <translation>No.</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="287"/>
+        <location line="+0"/>
         <source>浓度 (X)</source>
         <translation>Conc. (X)</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="288"/>
+        <location line="+1"/>
         <source>响应度 (Y)</source>
         <translation>Resp. (Y)</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="202"/>
+        <location line="-81"/>
         <source>溶度数值</source>
         <translation>Concentration value</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="202"/>
+        <location line="+0"/>
         <source>显示</source>
         <translation>Show</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="202"/>
+        <location line="+0"/>
         <source>隐藏</source>
         <translation>Hide</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="198"/>
+        <location line="-42"/>
+        <location line="+146"/>
+        <location line="+7"/>
         <source>参考范围组%1</source>
-        <translation>Reference group %1</translation>
+        <translation>Reference range group %1</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="360"/>
+        <location line="+9"/>
         <source>正常范围</source>
         <translation>Normal range</translation>
     </message>
     <message>
-        <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="363"/>
+        <location line="+3"/>
         <source>无参考范围</source>
         <translation>No reference ranges</translation>
     </message>
@@ -2030,37 +2204,37 @@ Resp. Y    %2</translation>
 <context>
     <name>ItemModel</name>
     <message>
-        <location filename="../../../src/middle/model/ItemModel.cpp" line="40"/>
+        <location filename="../../../src/middle/model/ItemModel.cpp" line="+40"/>
         <source>适用机型</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/model/ItemModel.cpp" line="40"/>
+        <location line="+0"/>
         <source>试剂批号</source>
         <translation>Reagent lot</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/model/ItemModel.cpp" line="40"/>
+        <location line="+0"/>
         <source>项目名称</source>
         <translation>Item name</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/model/ItemModel.cpp" line="41"/>
+        <location line="+1"/>
         <source>项目代号</source>
         <translation>Item code</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/model/ItemModel.cpp" line="41"/>
+        <location line="+0"/>
         <source>过期时间</source>
         <translation>Expiry date</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/model/ItemModel.cpp" line="41"/>
+        <location line="+0"/>
         <source>采集点数</source>
         <translation>Points</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/model/ItemModel.cpp" line="55"/>
+        <location line="+14"/>
         <source>未选择项目</source>
         <translation>No item selected</translation>
     </message>
@@ -2068,224 +2242,224 @@ Resp. Y    %2</translation>
 <context>
     <name>ItemPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="95"/>
+        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="+114"/>
         <source>新增</source>
         <translation>Add</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="108"/>
+        <location line="-23"/>
         <source>删除选中行</source>
         <translation>Delete selected row</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="134"/>
+        <location line="+39"/>
         <source>基本参数</source>
         <translation>Basic params</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="175"/>
+        <location line="+41"/>
         <source>免疫荧光分析仪</source>
         <translation>Fluorescence Immunoassay Analyzer</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="180"/>
+        <location line="+5"/>
         <source>免疫荧光分析仪(宠物)</source>
         <translation>Fluorescence Immunoassay Analyzer (Pet)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="246"/>
+        <location line="+66"/>
         <source>试剂批号：</source>
         <translation>Reagent lot:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="155"/>
+        <location line="-91"/>
         <source>适用机型：</source>
         <translation>Model:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="324"/>
+        <location line="+169"/>
         <source>采样个数：</source>
         <translation>Sample count:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="188"/>
+        <location line="-136"/>
         <source>项目名称：</source>
         <translation>Item name:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="269"/>
+        <location line="+81"/>
         <source>试剂序号：</source>
         <translation>Reagent No.:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="217"/>
+        <location line="-52"/>
         <source>项目代号：</source>
         <translation>Item code:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="374"/>
+        <location line="-10"/>
+        <source>仅标识码</source>
+        <translation>Identification code only</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>代号</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <location line="+138"/>
         <source>峰值算法：</source>
         <translation>Peak algo:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="408"/>
+        <location line="+34"/>
         <source>0. 峰值法</source>
         <translation>0. Peak height</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="413"/>
+        <location line="+5"/>
         <source>1. 全面积法</source>
         <translation>1. Full area</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="418"/>
+        <location line="+5"/>
         <source>2. 半高面积法</source>
         <translation>2. Half-height area</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="426"/>
+        <location line="+8"/>
         <source>去本底</source>
         <translation>Remove baseline</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="438"/>
+        <location line="+12"/>
         <source>孵育时间：</source>
         <translation>Incubation time:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="467"/>
+        <location line="+29"/>
         <source>判断冲顶：</source>
         <translation>Check clipping:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="494"/>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="604"/>
+        <location line="+27"/>
+        <location line="+110"/>
         <source>启用</source>
         <translation>Enable</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="542"/>
+        <location line="-62"/>
         <source>冲顶阈值：</source>
         <translation>Clip threshold:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="577"/>
+        <location line="+35"/>
         <source>判断加样：</source>
         <translation>Check resampling:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="646"/>
+        <location line="+69"/>
         <source>加样阈值：</source>
         <translation>Resample threshold:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="786"/>
+        <location line="+130"/>
         <source>区间范围</source>
         <translation>Peak ranges</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="807"/>
+        <location line="+21"/>
         <source>检测卡类型：</source>
         <translation>Test card type:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="821"/>
+        <location line="+14"/>
         <source>单联卡</source>
         <translation>Single-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="826"/>
+        <location line="+5"/>
         <source>两联卡</source>
         <translation>2-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="831"/>
+        <location line="+5"/>
         <source>三联卡</source>
         <translation>3-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="836"/>
+        <location line="+5"/>
         <source>四联卡</source>
         <translation>4-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="841"/>
+        <location line="+5"/>
         <source>五联卡</source>
         <translation>5-test card</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="58"/>
+        <location line="-763"/>
         <source>样本类型</source>
         <translation>Sample type</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="115"/>
-        <source>删除样本后，会把关联的数据全部删除</source>
-        <translation>Deleting a sample removes all linked data.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="301"/>
+        <location line="+233"/>
         <source>过期日期：</source>
         <translation>Expiry date:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="368"/>
+        <location line="+67"/>
         <source>测试参数</source>
         <translation>Test params</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="703"/>
+        <location line="+335"/>
         <source>检测项目配置</source>
         <translation>Test project configuration</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="724"/>
+        <location line="+21"/>
         <source>检测项目个数：</source>
         <translation>Test project count:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="773"/>
-        <source>减少检测项目数量后，会把该检测项目关联的数据全部删除</source>
-        <translation>Reducing the test project count deletes all data associated with the removed projects.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="38"/>
+        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="+38"/>
         <source>项目参数无效</source>
         <translation>Invalid item parameters</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="44"/>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="56"/>
+        <location line="+6"/>
+        <location line="+12"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="54"/>
+        <location line="-2"/>
         <source>项目名称或代号与同批号项目重复。</source>
         <translation>An item with the same name or code already exists in this lot.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="102"/>
+        <location line="+48"/>
         <source>试剂批号、项目名称和项目代号不能为空。</source>
         <translation>Reagent lot, item name and item code cannot be empty.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="357"/>
+        <location line="+255"/>
         <source>起点</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="357"/>
+        <location line="+0"/>
         <source>终点</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="357"/>
+        <location line="+0"/>
         <source>取值</source>
         <translation>Value</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="391"/>
+        <location line="+34"/>
         <source>项目%1</source>
         <translation>Project %1</translation>
     </message>
@@ -2293,632 +2467,691 @@ Resp. Y    %2</translation>
 <context>
     <name>LoginDlg</name>
     <message>
-        <location filename="../../../src/widgets/dialog/LoginDlg.ui" line="14"/>
-        <location filename="../../../src/widgets/dialog/LoginDlg.ui" line="67"/>
+        <location filename="../../../src/widgets/dialog/LoginDlg.ui" line="+14"/>
+        <location line="+53"/>
         <source>登陆</source>
         <translation>Login</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/LoginDlg.ui" line="26"/>
+        <location line="-41"/>
         <source>用户登陆</source>
         <translation>User login</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/LoginDlg.ui" line="36"/>
+        <location line="+10"/>
         <source>用户：</source>
         <translation>User:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/LoginDlg.ui" line="43"/>
+        <location line="+7"/>
         <source>Research</source>
         <translation>Research</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/LoginDlg.ui" line="50"/>
+        <location line="+7"/>
         <source>密码：</source>
         <translation>Password:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/LoginDlg.ui" line="57"/>
+        <location line="+7"/>
         <source>r123456</source>
         <translation>r123456</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/LoginDlg.cpp" line="28"/>
+        <location filename="../../../src/widgets/dialog/LoginDlg.cpp" line="+28"/>
         <source>登陆错误</source>
         <translation>Login error</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/LoginDlg.cpp" line="28"/>
+        <location line="+0"/>
         <source>用户名不存在或密码错误</source>
         <translation>User not found or wrong password</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
-    <message><source>关于 FluorCalibTool</source><translation>About FluorCalibTool</translation></message>
-    <message><source>用户手册</source><translation>User guide</translation></message>
-    <message><source>快速入门</source><translation>Quick start</translation></message>
-    <message><source>常见问题</source><translation>Frequently asked questions</translation></message>
-    <message><source>导出诊断信息</source><translation>Export diagnostics</translation></message>
-    <message><source>检查更新</source><translation>Check for updates</translation></message>
-    <message><source>无法读取内置用户手册。</source><translation>Unable to read the built-in user guide.</translation></message>
-    <message><source>无法创建帮助文档目录。</source><translation>Unable to create the help directory.</translation></message>
-    <message><source>无法写入帮助文档。</source><translation>Unable to write the help document.</translation></message>
-    <message><source>无法打开默认浏览器。</source><translation>Unable to open the default browser.</translation></message>
-    <message><source>是否在诊断包中包含最近的运行日志？
-
-日志可能包含试剂或设备信息。选择“否”仅导出软件版本和系统信息。文件不会自动上传。</source><translation>Include the latest runtime log in the diagnostic archive?
-
-Logs may contain reagent or device information. Choose No to export only application and system information. No file will be uploaded.</translation></message>
-    <message><source>保存诊断文件</source><translation>Save diagnostics</translation></message>
-    <message><source>ZIP 压缩包 (*.zip)</source><translation>ZIP archive (*.zip)</translation></message>
-    <message><source>导出失败：%1</source><translation>Export failed: %1</translation></message>
-    <message><source>诊断包已保存：
-%1
-
-发送给技术支持前请检查文件内容。</source><translation>Diagnostic archive saved:
-%1
-
-Review its contents before sharing with support.</translation></message>
-    <message><source>当前安装包尚未配置更新服务。请联系软件发行方获取新版本。</source><translation>This build has no update service configured. Contact the publisher for a new release.</translation></message>
-    <message><source>更新服务地址无效。</source><translation>The update service URL is invalid.</translation></message>
-    <message><source>无法获取更新信息：%1</source><translation>Unable to retrieve updates: %1</translation></message>
-    <message><source>更新清单无效：%1</source><translation>Invalid update manifest: %1</translation></message>
-    <message><source>当前已经是最新版本（%1）。</source><translation>You are running the latest version (%1).</translation></message>
-    <message><source>发现新版本</source><translation>New version available</translation></message>
-    <message><source>当前版本：%1
-最新版本：%2</source><translation>Current version: %1
-Latest version: %2</translation></message>
-    <message><source>前往下载</source><translation>Open download page</translation></message>
-    <message><source>无法打开下载地址。</source><translation>Unable to open the download URL.</translation></message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="14"/>
-        <source>荧光试剂开发与定标系统</source>
-        <translation>Fluorescent reagent dev. &amp; calib. system</translation>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="+421"/>
+        <source>关于 FluorCalibTool</source>
+        <translation>About FluorCalibTool</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="185"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="179"/>
+        <location line="+69"/>
+        <source>用户手册</source>
+        <translation>User guide</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>快速入门</source>
+        <translation>Quick start</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>常见问题</source>
+        <translation>Frequently asked questions</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+722"/>
+        <location line="+27"/>
+        <location line="+5"/>
+        <source>导出诊断信息</source>
+        <translation>Export diagnostics</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+9"/>
+        <location line="+8"/>
+        <location line="+21"/>
+        <location line="+5"/>
+        <location line="+16"/>
+        <location line="+8"/>
+        <location line="+16"/>
+        <source>检查更新</source>
+        <translation>Check for updates</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-161"/>
+        <source>无法读取内置用户手册。</source>
+        <translation>Unable to read the built-in user guide.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>无法创建帮助文档目录。</source>
+        <translation>Unable to create the help directory.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>无法写入帮助文档。</source>
+        <translation>Unable to write the help document.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>无法打开默认浏览器。</source>
+        <translation>Unable to open the default browser.</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>保存诊断文件</source>
+        <translation>Save diagnostics</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>ZIP 压缩包 (*.zip)</source>
+        <translation>ZIP archive (*.zip)</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>导出失败：%1</source>
+        <translation>Export failed: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>诊断包已保存：
+%1
+
+发送给技术支持前请检查文件内容。</source>
+        <translation>Diagnostic archive saved:
+%1
+
+Review its contents before sharing with support.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>当前安装包尚未配置更新服务。请联系软件发行方获取新版本。</source>
+        <translation>This build has no update service configured. Contact the publisher for a new release.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location line="+26"/>
+        <source>更新服务地址无效。</source>
+        <translation>The update service URL is invalid.</translation>
+    </message>
+    <message>
+        <location line="-4"/>
+        <source>无法获取更新信息：%1</source>
+        <translation>Unable to retrieve updates: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>更新清单无效：%1</source>
+        <translation>Invalid update manifest: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>当前已经是最新版本（%1）。</source>
+        <translation>You are running the latest version (%1).</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>发现新版本</source>
+        <translation>New version available</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>当前版本：%1
+最新版本：%2</source>
+        <translation>Current version: %1
+Latest version: %2</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>前往下载</source>
+        <translation>Open download page</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>无法打开下载地址。</source>
+        <translation>Unable to open the download URL.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="-490"/>
+        <source>荧光试剂开发与定标系统</source>
+        <translation>Fluorescence reagent development and calibration</translation>
+    </message>
+    <message>
+        <location line="+171"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-647"/>
         <source>实验</source>
         <translation>Experiment</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="302"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="180"/>
+        <location line="+117"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+1"/>
         <source>拟合</source>
         <translation>Fitting</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="93"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="182"/>
+        <location line="-209"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+2"/>
         <source>调试</source>
         <translation>Debug</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="221"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="177"/>
+        <location line="+128"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-5"/>
         <source>主页</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="145"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="178"/>
+        <location line="-76"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+1"/>
         <source>项目</source>
-        <translation>Items</translation>
+        <translation>Item</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="263"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="181"/>
+        <location line="+118"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+3"/>
         <source>生成</source>
         <translation>Generate</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="370"/>
+        <location line="+107"/>
         <source>首选项</source>
         <translation>Preferences</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="374"/>
+        <location line="+4"/>
         <source>语言</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="381"/>
+        <location line="+7"/>
         <source>界面主题</source>
         <translation>UI theme</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="395"/>
+        <location line="+14"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+484"/>
+        <location line="+11"/>
+        <location line="+9"/>
+        <location line="+7"/>
         <source>帮助</source>
         <translation>Help</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="405"/>
+        <location line="+18"/>
         <source>刷卡版</source>
         <translation>Card version</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="413"/>
-        <source>关于</source>
-        <translation>About</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="421"/>
+        <location line="+16"/>
         <source>保存更改</source>
         <translation>Save changes</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="432"/>
+        <location line="+11"/>
         <source>仪器连接</source>
         <translation>Instrument connection</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="446"/>
+        <location line="+14"/>
         <source>荧光暗色</source>
         <translation>Fluoro dark</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="454"/>
+        <location line="+8"/>
         <source>荧光亮色</source>
         <translation>Fluoro light</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="473"/>
+        <location line="+19"/>
         <source>英文</source>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="478"/>
+        <location line="+5"/>
         <source>项目/试剂配置信息</source>
         <translation>Item / reagent configuration</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="379"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-313"/>
         <source>附近设备:</source>
         <translation>Nearby devices:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="494"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="592"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="600"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="607"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="617"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="627"/>
+        <location line="+96"/>
+        <location line="+98"/>
+        <location line="+8"/>
+        <location line="+7"/>
+        <location line="+10"/>
+        <location line="+10"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="494"/>
+        <location line="-133"/>
         <source>重启软件后语言修改生效</source>
         <translation>Language change takes effect after restart.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="416"/>
+        <location line="-59"/>
         <source>保存成功</source>
         <translation>Saved successfully</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="218"/>
+        <location line="-198"/>
         <source>新试剂已创建，已带入调试参数</source>
         <translation>New reagent created with debug parameters</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="413"/>
+        <location line="+195"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="425"/>
+        <location line="+12"/>
         <source>试剂尚未保存</source>
         <translation>Reagent not saved</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="425"/>
+        <location line="+0"/>
         <source>是否保存当前试剂的修改？</source>
         <translation>Save the changes to the current reagent?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="593"/>
+        <location line="+149"/>
         <source>无法打开内置页面：%1</source>
         <translation>Cannot open built-in page: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="600"/>
+        <location line="+7"/>
         <source>未找到临时目录，无法打开页面</source>
         <translation>Temporary directory not found, cannot open page.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="608"/>
+        <location line="+8"/>
         <source>无法创建临时目录：%1</source>
         <translation>Cannot create temporary directory: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="618"/>
+        <location line="+10"/>
         <source>无法创建页面文件：%1</source>
         <translation>Cannot create page file: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="628"/>
+        <location line="+10"/>
         <source>无法在默认浏览器中打开：%1</source>
         <translation>Cannot open in default browser: %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="642"/>
+        <location line="+14"/>
         <source>请求超时，请重试！</source>
         <translation>Request timed out. Please try again.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="645"/>
+        <location line="+3"/>
         <source>仪器忙，请稍后再试！</source>
         <translation>Instrument busy. Please try again later.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="648"/>
+        <location line="+3"/>
         <source>帧错误</source>
         <translation>Frame error</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="651"/>
+        <location line="+3"/>
         <source>仪器回复错误！</source>
         <translation>Instrument reply error!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="654"/>
+        <location line="+3"/>
         <source>仪器通信错误！</source>
         <translation>Instrument communication error!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="657"/>
+        <location line="+3"/>
         <source>发现重复的设备地址，请检查网络中是否有多个相同地址的设备！</source>
         <translation>Duplicate device addresses detected. Check whether multiple devices on the network share the same address!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="661"/>
+        <location line="+4"/>
         <source>发现重复的设备序列号，请检查网络中是否有多个相同序列号的设备！</source>
         <translation>Duplicate device serial numbers detected. Check whether multiple devices on the network share the same serial number!</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="668"/>
+        <location line="+7"/>
         <source>警告</source>
         <translation>Warning</translation>
+    </message>
+    <message>
+        <location line="+63"/>
+        <source>是否在诊断包中包含最近的运行日志？
+
+日志可能包含试剂或设备信息。选择“不包含日志”仅导出软件版本和系统信息。文件不会自动上传。</source>
+        <translation>Include recent runtime logs in the diagnostic package?
+
+Logs may contain reagent or device information. Select “Exclude logs” to export only the software version and system information. Files are not uploaded automatically.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>包含日志</source>
+        <translation>Include logs</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>不包含日志</source>
+        <translation>Exclude logs</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
     <name>MeasPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="78"/>
-        <source>删除选中行</source>
-        <translation>Delete selected row</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="663"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="693"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="715"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="+541"/>
+        <location line="+35"/>
+        <location line="+28"/>
         <source>删除数据</source>
         <translation>Delete data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="694"/>
+        <location line="-27"/>
         <source>确定删除选中行的数据吗？</source>
         <translation>Delete the selected rows?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="534"/>
-        <source>异常</source>
-        <translation>Abnormal</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="26"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="880"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="+26"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="+123"/>
         <source>原始数据</source>
         <translation>Raw data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="44"/>
+        <location line="+18"/>
         <source>测量数据</source>
         <translation>Measurement data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="101"/>
-        <source>删除全部行</source>
-        <translation>Delete all rows</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="129"/>
+        <location line="+85"/>
         <source>统计结果</source>
         <translation>Statistics</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="135"/>
+        <location line="+6"/>
         <source>计算</source>
         <translation>Calculate</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="158"/>
+        <location line="+23"/>
         <source>选项</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="164"/>
+        <location line="+6"/>
         <source>样本类型</source>
         <translation>Sample type</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="199"/>
-        <source>数据采集</source>
-        <translation>Data acquisition</translation>
+        <location line="+35"/>
+        <source>采集设置</source>
+        <translation>Acq. settings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="245"/>
+        <location line="+13"/>
+        <source>清空所有</source>
+        <translation>Clear all</translation>
+    </message>
+    <message>
+        <location line="+33"/>
         <source> s</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="264"/>
+        <location line="+19"/>
         <source>间隔时间：</source>
         <translation>Interval:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="281"/>
+        <location line="+17"/>
         <source>重复次数：</source>
         <translation>Repeat count:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="232"/>
+        <location line="-49"/>
         <source>导出为表格</source>
         <translation>Export as table</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="171"/>
+        <location line="-154"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="-121"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>清空</source>
+        <translation>Clear</translation>
+    </message>
+    <message>
+        <location line="+70"/>
         <source>溶液序号</source>
         <translation>Solution number</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="212"/>
-        <source>清除所有实验数据</source>
-        <translation>Clear all experiment data</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="205"/>
+        <location line="+34"/>
         <source>测试</source>
         <translation>Test</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="131"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="810"/>
-        <source>%1 信号值</source>
-        <translation>%1 signal</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="313"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="631"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="-307"/>
+        <location line="+237"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="280"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="298"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="328"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="626"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="645"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="654"/>
+        <location line="-270"/>
+        <location line="+18"/>
+        <location line="+30"/>
+        <location line="+217"/>
+        <location line="+19"/>
+        <location line="+9"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="314"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="632"/>
+        <location line="-259"/>
+        <location line="+237"/>
         <source>请先选择具体的溶液序号再进行测量。</source>
         <translation>Select a specific solution before measuring.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="366"/>
+        <location line="-185"/>
         <source>全部溶液</source>
         <translation>All solutions</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="328"/>
+        <location line="-38"/>
         <source>数据长度异常</source>
         <translation>Data length error</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="133"/>
-        <source>%1 浓度</source>
-        <translation>%1 concentration</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="136"/>
-        <source>%1 结论</source>
-        <translation>%1 conclusion</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="187"/>
+        <location line="-141"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="235"/>
+        <location line="+48"/>
         <source>读取失败</source>
         <translation>Read failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="299"/>
+        <location line="+64"/>
         <source>采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 点（%4 字节）。</source>
         <translation>Sample count or data length mismatch: requested %1 points (%2 bytes), returned %3 points (%4 bytes).</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="341"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="354"/>
+        <location line="+42"/>
+        <location line="+13"/>
         <source>采样失败</source>
         <translation>Acquisition failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="341"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="645"/>
+        <location line="-13"/>
+        <location line="+223"/>
         <source>请先配置有效检测项目。</source>
         <translation>Configure valid test items first.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="396"/>
+        <location line="-177"/>
         <source>平均值</source>
         <translation>Mean</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="396"/>
+        <location line="+0"/>
         <source>标准差</source>
-        <translation>SD</translation>
+        <translation>Standard deviation</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="396"/>
+        <location line="+0"/>
         <source>变异系数</source>
         <translation>CV</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="404"/>
+        <location line="+8"/>
         <source>未处理的原始采样信号。</source>
         <translation>Unprocessed raw sample signal.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="492"/>
-        <source>无效信号</source>
-        <translation>Invalid signal</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="514"/>
-        <source>未配置标曲</source>
-        <translation>No calibration curve configured</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="534"/>
-        <source>正常</source>
-        <translation>Normal</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="539"/>
-        <source>低于测量范围</source>
-        <translation>Below measuring range</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="541"/>
-        <source>高于测量范围</source>
-        <translation>Above measuring range</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="543"/>
-        <source>未命中参考范围</source>
-        <translation>No matching reference range</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="546"/>
-        <source>定标反解失败</source>
-        <translation>Inverse calibration failed</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="599"/>
-        <source>&gt;%1</source>
-        <translation>&gt;%1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="602"/>
-        <source>&lt;%1</source>
-        <translation>&lt;%1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="626"/>
+        <location line="+150"/>
         <source>正在等待仪器主动连接...</source>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="883"/>
-        <source>测次</source>
-        <translation>Run</translation>
+        <location line="+40"/>
+        <location line="+63"/>
+        <source>清空数据</source>
+        <translation>Clear data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="886"/>
-        <source>结论</source>
-        <translation>Conclusion</translation>
+        <location line="-62"/>
+        <location line="+35"/>
+        <location line="+28"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="900"/>
+        <location line="+103"/>
         <source>导出</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="901"/>
+        <location line="+1"/>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="906"/>
+        <location line="+5"/>
         <source>导出失败</source>
         <translation>Export failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="280"/>
+        <location line="-478"/>
         <source>暂不支持压缩采样数据</source>
         <translation>Compressed sample data is not supported yet</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="654"/>
+        <location line="-130"/>
+        <source>%1信号</source>
+        <translation>%1 signal</translation>
+    </message>
+    <message>
+        <location line="+247"/>
+        <source>项目公式和C/T信号均由试剂峰值算法计算；是否去本底由试剂配置决定。</source>
+        <translation>The item formula and C/T signals are calculated using the reagent peak algorithm. Background subtraction follows the reagent configuration.</translation>
+    </message>
+    <message>
+        <location line="+176"/>
         <source>发送测量命令失败</source>
         <translation>Failed to send measurement command</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="664"/>
+        <location line="+10"/>
         <source>你真的要删除当前表格的全部数据吗?</source>
         <translation>Delete all data in table?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="683"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="708"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="723"/>
+        <location line="+24"/>
+        <location line="+31"/>
+        <location line="+20"/>
         <source>删除失败</source>
         <translation>Delete failed</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="716"/>
+        <location line="-12"/>
         <source>你真的要删除项目的所有实验数据吗?</source>
         <translation>Delete all experiment data for this item?</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="370"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="783"/>
+        <location line="-276"/>
+        <location line="+341"/>
         <source>溶液%1</source>
         <translation>Solution %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="754"/>
+        <location line="-25"/>
         <source>项目数据为空</source>
         <translation>No item data</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="787"/>
+        <location line="+29"/>
         <source>当前没有数据可以导出</source>
         <translation>No data to export</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="816"/>
-        <source>浓度</source>
-        <translation>Concentration</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="822"/>
-        <source>%1 原始峰高</source>
-        <translation>%1 raw peak height</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="877"/>
+        <location line="+23"/>
         <source>原始数据（去本底）</source>
         <translation>Raw data (baseline removed)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="875"/>
+        <location line="-2"/>
         <source>原始数据（未去本底）</source>
         <translation>Raw data (baseline included)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="882"/>
+        <location line="+7"/>
         <source>计算结果</source>
         <translation>Calculation Results</translation>
     </message>
@@ -2926,93 +3159,94 @@ Latest version: %2</translation></message>
 <context>
     <name>NewItemDlg</name>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="14"/>
+        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="+14"/>
         <source>新建</source>
         <translation>New</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="22"/>
+        <location line="+8"/>
         <source>适用机型</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="33"/>
+        <location line="+11"/>
         <source>免疫荧光分析仪</source>
         <translation>Fluorescence Immunoassay Analyzer</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="38"/>
+        <location line="+5"/>
         <source>免疫荧光分析仪(宠物)</source>
         <translation>Fluorescence Immunoassay Analyzer (Pet)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="46"/>
+        <location line="+8"/>
         <source>试剂批号</source>
         <translation>Reagent lot</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="60"/>
+        <location line="+14"/>
+        <location line="+13"/>
         <source>项目名称</source>
         <translation>Item name</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="73"/>
-        <source>name</source>
-        <translation>name</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="80"/>
+        <location line="+7"/>
+        <location line="+16"/>
         <source>项目代号</source>
         <translation>Item code</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="96"/>
-        <source>code</source>
-        <translation>code</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="103"/>
+        <location line="+7"/>
         <source>过期日期</source>
         <translation>Expiry date</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="117"/>
+        <location line="+14"/>
         <source>采样个数</source>
         <translation>Sample count</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="145"/>
+        <location line="+28"/>
         <source>取消</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="152"/>
+        <location line="+7"/>
         <source>确定</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.cpp" line="31"/>
+        <location filename="../../../src/widgets/dialog/NewItemDlg.cpp" line="+30"/>
+        <source>另存试剂</source>
+        <translation>Save reagent as</translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>沿用调试页的采样点数</source>
         <translation>Use the sample count from the debug page</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.cpp" line="56"/>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.cpp" line="61"/>
+        <location line="+28"/>
+        <source>试剂信息无效</source>
+        <translation>Invalid reagent information</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.cpp" line="61"/>
+        <location line="+0"/>
         <source>存在空字段</source>
         <translation>Some fields are empty</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.cpp" line="68"/>
+        <location line="+7"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/NewItemDlg.cpp" line="69"/>
+        <location line="+1"/>
         <source>项目已存在！</source>
         <translation>Item already exists!</translation>
     </message>
@@ -3020,22 +3254,22 @@ Latest version: %2</translation></message>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../../../src/public/qrcode/QrCodeSrv.cpp" line="67"/>
+        <location filename="../../../src/public/qrcode/QrCodeSrv.cpp" line="+67"/>
         <source>未选择文件</source>
         <translation>No file selected</translation>
     </message>
     <message>
-        <location filename="../../../src/public/qrcode/QrCodeSrv.cpp" line="74"/>
+        <location line="+7"/>
         <source>无法加载所选图片</source>
         <translation>Cannot load selected image</translation>
     </message>
     <message>
-        <location filename="../../../src/public/qrcode/QrCodeSrv.cpp" line="90"/>
+        <location line="+16"/>
         <source>未识别到有效二维码</source>
         <translation>No valid QR detected</translation>
     </message>
     <message>
-        <location filename="../../../src/public/qrcode/QrCodeSrv.cpp" line="97"/>
+        <location line="+7"/>
         <source>二维码内容为空</source>
         <translation>QR content empty</translation>
     </message>
@@ -3043,17 +3277,17 @@ Latest version: %2</translation></message>
 <context>
     <name>RawDataChartView</name>
     <message>
-        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="63"/>
+        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="+63"/>
         <source>位置</source>
         <translation>Position</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="64"/>
+        <location line="+1"/>
         <source>信号强度</source>
         <translation>Ad Value</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="410"/>
+        <location line="+346"/>
         <source>x = %1
 y = %2</source>
         <translation>x = %1
@@ -3063,157 +3297,157 @@ y = %2</translation>
 <context>
     <name>SegmentConfigDlg</name>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="20"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="+20"/>
         <source>分段拟合设置</source>
         <translation>Segmented fitting settings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="33"/>
+        <location line="+13"/>
         <source>分段拟合</source>
         <translation>Segmented fitting</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="57"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="+57"/>
         <source>分段线性回归 · 各段连续，所有校准点参与拟合</source>
         <translation>Piecewise linear regression · continuous fit over all calibrators</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="60"/>
+        <location line="+3"/>
         <source>多项式拟合 · 支持 2～5 次，全局或分段拟合</source>
         <translation>Polynomial fit · degree 2-5, global or segmented</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="54"/>
+        <location line="-6"/>
         <source>三次样条（分段三次多项式） · 函数值及一、二阶导数连续</source>
         <translation>Cubic spline (piecewise cubic polynomial) · continuous first and second derivatives</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="149"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="+120"/>
         <source>多项式次数</source>
         <translation>Polynomial degree</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="237"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="+183"/>
         <source>1 段即全局多项式，无需设置分段点。</source>
         <translation>One segment is a global polynomial; no breakpoints needed.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="71"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="-78"/>
         <source>分段参数</source>
         <translation>Segment parameters</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="176"/>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="239"/>
+        <location line="+105"/>
+        <location line="+63"/>
         <source>2</source>
         <translation>2</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="181"/>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="244"/>
+        <location line="-58"/>
+        <location line="+63"/>
         <source>3</source>
         <translation>3</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="186"/>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="249"/>
+        <location line="-58"/>
+        <location line="+63"/>
         <source>4</source>
         <translation>4</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="191"/>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="254"/>
+        <location line="-58"/>
+        <location line="+63"/>
         <source>5</source>
         <translation>5</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="204"/>
+        <location line="-50"/>
         <source>拟合段数</source>
         <translation>Segments</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="77"/>
+        <location line="-127"/>
         <source>分段点（校准浓度）</source>
         <translation>Breakpoints (calibrator concentration)</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="318"/>
+        <location line="+241"/>
         <source>分段明细</source>
         <translation>Segment details</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="355"/>
+        <location line="+37"/>
         <source>段</source>
         <translation>Segment</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="360"/>
+        <location line="+5"/>
         <source>浓度范围</source>
         <translation>Concentration range</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="365"/>
+        <location line="+5"/>
         <source>点数</source>
         <translation>Points</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="382"/>
+        <location line="+17"/>
         <source>拟合检查</source>
         <translation>Fit quality</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="93"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-144"/>
         <source>应用拟合</source>
         <translation>Apply fit</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="94"/>
+        <location line="+1"/>
         <source>取消</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="96"/>
+        <location line="+2"/>
         <source>恢复默认</source>
         <translation>Restore default</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="250"/>
+        <location line="+154"/>
         <source>分段点 %1</source>
         <translation>Breakpoint %1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="126"/>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="390"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="-256"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="+140"/>
         <source>浓度</source>
         <translation>Concentration</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="239"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-151"/>
         <source>选择浓度，或将鼠标移到橙色虚线上拖动调整。</source>
         <translation>Choose a concentration, or drag an orange dashed line to adjust it.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="328"/>
+        <location line="+89"/>
         <source>无法拟合：有效校准点不足</source>
         <translation>Fit failed: not enough valid calibration points</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="329"/>
+        <location line="+1"/>
         <source>至少需要两个不同浓度的校准点。</source>
         <translation>At least two calibration points with different concentrations are required.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="391"/>
+        <location line="+62"/>
         <source>反应度</source>
         <translation>Response</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="432"/>
+        <location line="+41"/>
         <source>通过：曲线连续且单调</source>
         <translation>Passed: continuous, monotonic curve</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="434"/>
+        <location line="+2"/>
         <source>反应度 RMSE：%1
 最大残差：%2
 请结合独立质控评估偏差。</source>
@@ -3222,77 +3456,77 @@ Maximum residual: %2
 Check accuracy with independent quality controls.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="438"/>
+        <location line="+4"/>
         <source>无法拟合：请调整段数或分段点</source>
         <translation>Fit failed: adjust segments or breakpoints</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="440"/>
+        <location line="+2"/>
         <source>要求曲线单调、可反算，并且参数可稳定求解。</source>
         <translation>Curve must be monotonic, invertible, and numerically stable.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="40"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="-90"/>
         <source>根据算法设置分段点，预览拟合结果。</source>
         <translation>Choose breakpoints and preview the fit.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="234"/>
+        <location line="+198"/>
         <source>1</source>
         <translation>1</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="259"/>
+        <location line="+25"/>
         <source>6</source>
         <translation>6</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="264"/>
+        <location line="+5"/>
         <source>7</source>
         <translation>7</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="269"/>
+        <location line="+5"/>
         <source>8</source>
         <translation>8</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="274"/>
+        <location line="+5"/>
         <source>9</source>
         <translation>9</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="279"/>
+        <location line="+5"/>
         <source>10</source>
         <translation>10</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="284"/>
+        <location line="+5"/>
         <source>11</source>
         <translation>11</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="289"/>
+        <location line="+5"/>
         <source>12</source>
         <translation>12</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="388"/>
+        <location line="+99"/>
         <source>尚未拟合</source>
         <translation>Not yet fitted</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="299"/>
+        <location line="-89"/>
         <source>选择浓度，或拖动曲线中的虚线。</source>
         <translation>Choose a concentration or drag a dashed guide in the chart.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="121"/>
+        <location line="-178"/>
         <source>分段点</source>
         <translation>Breakpoint</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="238"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-202"/>
         <source>校准点不足，至少需要 2 段拟合的有效点数。</source>
         <translation>Not enough valid calibration points to fit at least 2 segments.</translation>
     </message>
@@ -3300,7 +3534,7 @@ Check accuracy with independent quality controls.</translation>
 <context>
     <name>SegmentedChartView</name>
     <message>
-        <location filename="../../../src/widgets/chart/SegmentedChartView.h" line="112"/>
+        <location filename="../../../src/widgets/chart/SegmentedChartView.h" line="+112"/>
         <source>拖动调整分段点 %1（浓度：%2）</source>
         <translation>Drag to adjust breakpoint %1 (concentration: %2)</translation>
     </message>
@@ -3308,42 +3542,42 @@ Check accuracy with independent quality controls.</translation>
 <context>
     <name>SignalExport</name>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="62"/>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="+62"/>
         <source>测次\点位</source>
         <translation>Run\Point</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="81"/>
+        <location line="+19"/>
         <source>测次</source>
         <translation>Run</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="93"/>
+        <location line="+12"/>
         <source>统计结果</source>
         <translation>Statistics</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="94"/>
+        <location line="+1"/>
         <source>项目</source>
         <translation>Item</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="94"/>
+        <location line="+0"/>
         <source>平均值</source>
         <translation>Mean</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="94"/>
+        <location line="+0"/>
         <source>标准差</source>
         <translation>Standard deviation</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="94"/>
+        <location line="+0"/>
         <source>变异系数</source>
         <translation>CV</translation>
     </message>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="122"/>
+        <location line="+28"/>
         <source>写入 CSV 失败</source>
         <translation>Failed to write CSV</translation>
     </message>
@@ -3351,12 +3585,12 @@ Check accuracy with independent quality controls.</translation>
 <context>
     <name>StripRangeWgt</name>
     <message>
-        <location filename="../../../src/widgets/widget/StripRangeWgt.cpp" line="48"/>
+        <location filename="../../../src/widgets/widget/StripRangeWgt.cpp" line="+48"/>
         <source>拖动色块移动搜索区间，拖动两侧把手调整边界</source>
         <translation>Drag a colored block to move the search range; drag the handles on either side to adjust its boundaries</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/StripRangeWgt.cpp" line="114"/>
+        <location line="+66"/>
         <source>请选择项目</source>
         <translation>Select an item</translation>
     </message>
@@ -3364,42 +3598,34 @@ Check accuracy with independent quality controls.</translation>
 <context>
     <name>SubItemWgt</name>
     <message>
-        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="29"/>
+        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="+29"/>
         <source>项目名称：</source>
         <translation>Item name:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="118"/>
+        <location line="+89"/>
         <source>单位：</source>
         <translation>Unit:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="76"/>
+        <location line="-42"/>
         <source>小数位：</source>
         <translation>Decimals:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="49"/>
+        <location line="-27"/>
         <source>溶度数值：</source>
         <translation>Concentration value:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="63"/>
+        <location line="+14"/>
         <source>显示</source>
         <translation>Show</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/SubItemWgt.ui" line="68"/>
+        <location line="+5"/>
         <source>隐藏</source>
         <translation>Hide</translation>
     </message>
-</context>
-<context><name>AboutDlg</name>
-    <message><source>版本 %1</source><translation>Version %1</translation></message>
-    <message><source>荧光试剂开发与定标系统</source><translation>Fluorescence reagent development and calibration</translation></message>
-    <message><source>版本</source><translation>Version</translation></message>
-    <message><source>软件版本信息以发布安装包为准</source><translation>Version information corresponds to the released installer.</translation></message>
-    <message><source>复制版本号</source><translation>Copy version</translation></message>
-    <message><source>关闭</source><translation>Close</translation></message>
 </context>
 </TS>

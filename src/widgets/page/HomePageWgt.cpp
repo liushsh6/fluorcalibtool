@@ -14,6 +14,7 @@
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMessageBox>
+#include <QAbstractButton>
 #include <QScopedValueRollback>
 #include <QSignalBlocker>
 #include <utility>
@@ -180,12 +181,16 @@ bool HomePageWgt::importItem(ItemPo imported) {
 
   ItemPo base;
   if (duplicateId > 0) {
-    const auto answer = QMessageBox::question(
-        this, tr("试剂已存在"),
+    QMessageBox confirmation(
+        QMessageBox::Question, tr("试剂已存在"),
         tr("同批号下已有相同名称或代号的试剂，是否覆盖？"
            "\n覆盖会替换原试剂和测量数据。"),
-        QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
-        QMessageBox::Cancel);
+        QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, this);
+    confirmation.button(QMessageBox::Yes)->setText(tr("覆盖"));
+    confirmation.button(QMessageBox::No)->setText(tr("另存为新试剂"));
+    confirmation.setDefaultButton(QMessageBox::Cancel);
+    confirmation.setEscapeButton(QMessageBox::Cancel);
+    const auto answer = confirmation.exec();
     if (answer == QMessageBox::Cancel)
       return false;
     if (answer == QMessageBox::Yes) {
@@ -286,9 +291,14 @@ void HomePageWgt::on_btnDel_clicked() {
   if (!summary)
     return;
   const EntityId id = summary->id;
-  if (QMessageBox::question(this, tr("删除提示"),
-                            tr("你是否要删除选中数据，删除后无法恢复？")) !=
-      QMessageBox::Yes)
+  QMessageBox confirmation(QMessageBox::Question, tr("删除提示"),
+                           tr("你是否要删除选中数据，删除后无法恢复？"),
+                           QMessageBox::Yes | QMessageBox::No, this);
+  confirmation.button(QMessageBox::Yes)->setText(tr("删除"));
+  confirmation.button(QMessageBox::No)->setText(tr("取消"));
+  confirmation.setDefaultButton(QMessageBox::No);
+  confirmation.setEscapeButton(QMessageBox::No);
+  if (confirmation.exec() != QMessageBox::Yes)
     return;
   auto &session = ItemEditSession::instance();
   if (session.hasItem() && session.current().id == id && session.isDirty()) {

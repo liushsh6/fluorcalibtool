@@ -169,3 +169,12 @@ GitHub Actions 在 Ubuntu 22.04、Windows Server 2022 和 Apple Silicon macOS �
 诊断 ZIP 默认仅包含软件版本和通用系统信息；用户明确选择后才附带最多 1 MiB 的当前运行日志。不会包含数据库、配置文件，也不会自动上传。
 
 检查更新读取由发行方提供的公开 HTTPS JSON 清单。私有 GitHub Releases 不能直接供客户检查，因此默认不配置更新 URL。发行前使用 CMake 的 `APP_UPDATE_FEED_URL` 配置公开服务地址；未配置时软件会明确提示。更新提示仅打开发行方下载链接，不静默下载安装程序。
+
+翻译维护：运行 `cmake --build <build-dir> --target update_translations` 调用
+`lupdate` 扫描全部 C++/头文件/UI，补全 `resources/res/lan/en_US.ts` 后，运行
+`cmake --build <build-dir> --target translations` 通过 `lrelease` 生成 QM。
+正常构建自动编译并嵌入英文业务翻译及 `qtbase_zh_CN.qm`，Windows、macOS、Linux
+安装包共用该资源，不依赖安装机器的 Qt 翻译目录。vcpkg 的 `qt5-translations`
+是必需依赖；使用其他 Qt 安装时须提供匹配版本的翻译包（可用
+`QTBASE_ZH_CN_QM` 指定文件路径）。语言以软件设置为准，修改后重启生效；
+文件选择统一使用 Qt 对话框，以保持按钮与软件语言一致。

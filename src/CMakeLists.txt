@@ -214,6 +214,19 @@ string(REPLACE
        ">${_resource_root}/res/lan/en_US.qm</file>"
        ">${CMAKE_CURRENT_BINARY_DIR}/en_US.qm</file>"
        _resource_qrc "${_resource_qrc}")
+# Embed the matching Qt Widgets catalog so every installer (including static
+# builds) is independent of system translation paths and deployment tools.
+get_target_property(_qmake Qt5::qmake IMPORTED_LOCATION)
+execute_process(COMMAND "${_qmake}" -query QT_INSTALL_TRANSLATIONS
+    OUTPUT_VARIABLE _qt_translations OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY)
+find_file(QTBASE_ZH_CN_QM qtbase_zh_CN.qm
+    PATHS "${_qt_translations}" "${Qt5_DIR}/../../translations" "${Qt5_DIR}/../../../translations"
+    NO_DEFAULT_PATH REQUIRED)
+file(TO_CMAKE_PATH "${QTBASE_ZH_CN_QM}" _qtbase_qm)
+string(REPLACE "</qresource>"
+    "<file alias=\"Res/lan/qtbase_zh_CN.qm\">${_qtbase_qm}</file></qresource>"
+    _resource_qrc "${_resource_qrc}")
 set(QRCS "${CMAKE_CURRENT_BINARY_DIR}/res.generated.qrc")
 file(WRITE "${QRCS}" "${_resource_qrc}")
 set(APP_ICON "${PROJECT_SOURCE_DIR}/resources/res/app_icon.png")
@@ -356,33 +369,13 @@ target_link_libraries(${APP_CORE_TARGET} PUBLIC
 set(TS_FILES
     ${PROJECT_SOURCE_DIR}/resources/res/lan/en_US.ts
 )
-# 检查哪些 ts 存在
-set(_ts_exist_list "")
-foreach(_ts IN LISTS TS_FILES)
-  if(EXISTS "${_ts}")
-    list(APPEND _ts_exist_list "${_ts}")
-  endif()
-endforeach()
-
-if(_ts_exist_list)
-  # 1) 已有 .ts → 只做 lrelease
-  qt5_add_translation(QM_FILES ${_ts_exist_list})
-  add_custom_target(translations  DEPENDS ${QM_FILES})
-else()
-#   2) 没有 .ts → 先 lupdate 创建，再 lrelease
-#      直接用工程目录扫描，避免 lst_file 问题
-  file(GLOB_RECURSE _scan_src
-    "${PROJECT_SOURCE_DIR}/src/*.cpp"
-    "${PROJECT_SOURCE_DIR}/src/*.h"
-    "${PROJECT_SOURCE_DIR}/src/*.hpp"
-    "${PROJECT_SOURCE_DIR}/src/*.ui")
-  set(_gen_ts
-    "${PROJECT_SOURCE_DIR}/resources/res/lan/en_US.ts")
-  qt5_create_translation(QM_FILES
-    ${_scan_src}
-    ${_gen_ts})
-  add_custom_target(translations  DEPENDS ${QM_FILES})
-endif()
+qt5_add_translation(QM_FILES ${TS_FILES})
+add_custom_target(translations DEPENDS ${QM_FILES})
+# Catalog updates are explicit: ordinary builds never modify tracked sources.
+add_custom_target(update_translations
+    COMMAND $<TARGET_FILE:Qt5::lupdate> "${PROJECT_SOURCE_DIR}/src"
+            -no-obsolete -locations relative -ts ${TS_FILES}
+    VERBATIM)
 
 include(ItemData.cmake)
 

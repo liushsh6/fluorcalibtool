@@ -6,6 +6,7 @@
 #include <QItemSelectionModel>
 #include <QMap>
 #include <QMessageBox>
+#include <QAbstractButton>
 #include <QScrollBar>
 #include <QSet>
 #include <QSignalBlocker>
@@ -537,9 +538,14 @@ void MeasPageWgt::on_btnClearAll_clicked() {
   auto &session = ItemEditSession::instance();
   if (!session.hasItem())
     return;
-  if (QMessageBox::question(this, tr("删除数据"),
-                            tr("你真的要删除当前表格的全部数据吗?")) !=
-      QMessageBox::Yes)
+  QMessageBox confirmation(QMessageBox::Question, tr("删除数据"),
+                           tr("你真的要删除当前表格的全部数据吗?"),
+                           QMessageBox::Yes | QMessageBox::No, this);
+  confirmation.button(QMessageBox::Yes)->setText(tr("清空数据"));
+  confirmation.button(QMessageBox::No)->setText(tr("取消"));
+  confirmation.setDefaultButton(QMessageBox::No);
+  confirmation.setEscapeButton(QMessageBox::No);
+  if (confirmation.exec() != QMessageBox::Yes)
     return;
   auto next = session.current();
   const int sample = ui->listSampType->currentRow();
@@ -567,8 +573,14 @@ void MeasPageWgt::on_btnDelRows_clicked() {
   const auto rows = ui->tableViewData->selectionModel()->selectedRows();
   if (rows.isEmpty())
     return;
-  if (QMessageBox::question(this, tr("删除数据"),
-                            tr("确定删除选中行的数据吗？")) != QMessageBox::Yes)
+  QMessageBox confirmation(QMessageBox::Question, tr("删除数据"),
+                           tr("确定删除选中行的数据吗？"),
+                           QMessageBox::Yes | QMessageBox::No, this);
+  confirmation.button(QMessageBox::Yes)->setText(tr("删除"));
+  confirmation.button(QMessageBox::No)->setText(tr("取消"));
+  confirmation.setDefaultButton(QMessageBox::No);
+  confirmation.setEscapeButton(QMessageBox::No);
+  if (confirmation.exec() != QMessageBox::Yes)
     return;
   QSet<EntityId> ids;
   for (const auto &row : rows)
@@ -589,9 +601,14 @@ void MeasPageWgt::on_btnClearAllData_clicked() {
   auto &session = ItemEditSession::instance();
   if (!session.hasItem())
     return;
-  if (QMessageBox::question(this, tr("删除数据"),
-                            tr("你真的要删除项目的所有实验数据吗?")) !=
-      QMessageBox::Yes)
+  QMessageBox confirmation(QMessageBox::Question, tr("删除数据"),
+                           tr("你真的要删除项目的所有实验数据吗?"),
+                           QMessageBox::Yes | QMessageBox::No, this);
+  confirmation.button(QMessageBox::Yes)->setText(tr("清空数据"));
+  confirmation.button(QMessageBox::No)->setText(tr("取消"));
+  confirmation.setDefaultButton(QMessageBox::No);
+  confirmation.setEscapeButton(QMessageBox::No);
+  if (confirmation.exec() != QMessageBox::Yes)
     return;
   auto next = session.current();
   next.measurements.clear();

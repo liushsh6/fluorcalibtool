@@ -12,6 +12,7 @@
     "qt5-serialport",
     "qt5-svg",
     "qt5-tools",
+    "qt5-translations",
     "protobuf",
     "zlib",
     "nu-book-zxing-cpp",

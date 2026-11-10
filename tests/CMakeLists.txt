@@ -136,3 +136,10 @@ foreach(test IN LISTS _tests)
             "PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
     endif()
 endforeach()
+
+add_executable(TranslationTest TranslationTest.cpp)
+target_link_libraries(TranslationTest PRIVATE ${PROJECT_NAME}Core Qt5::Widgets)
+add_test(NAME TranslationChineseTest COMMAND TranslationTest)
+add_test(NAME TranslationEnglishTest COMMAND TranslationTest --english)
+set_tests_properties(TranslationChineseTest TranslationEnglishTest PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

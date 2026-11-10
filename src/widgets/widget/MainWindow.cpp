@@ -137,7 +137,7 @@ MainWindow::~MainWindow() { delete ui; }
 
 void MainWindow::createUi() {
   // resize(1480, 920);
-  setMinimumSize(1480, 900);
+  setMinimumSize(1480, 850);
   setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg(APP_VERSION_STR));
 
 #ifdef Q_OS_WIN
@@ -432,10 +432,14 @@ bool MainWindow::confirmDocumentLeave() {
   auto &session = ItemEditSession::instance();
   if (!session.isDirty())
     return true;
-  const auto choice = QMessageBox::question(
-      this, tr("试剂尚未保存"), tr("是否保存当前试剂的修改？"),
-      QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
-      QMessageBox::Save);
+  QMessageBox confirmation(
+      QMessageBox::Question, tr("试剂尚未保存"), tr("是否保存当前试剂的修改？"),
+      QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
+  confirmation.setDefaultButton(QMessageBox::Save);
+  // The themed button box can allocate less than a translated button's hint.
+  for (auto *button : confirmation.buttons())
+    button->setMinimumWidth(button->sizeHint().width());
+  const auto choice = confirmation.exec();
   if (choice == QMessageBox::Save)
     return saveDocument();
   if (choice != QMessageBox::Discard)
@@ -461,29 +465,6 @@ void MainWindow::createTs() {
   ui->actionEn->setData(QStringLiteral("en_US"));
 
   auto lan = cfg::App::instance().read<SysCfg>().m_language;
-  auto installTranslatorFor = [this](Language lang) {
-    QString qmPath;
-    switch (lang) {
-    case Language::English:
-      qmPath = QString(":/Res/lan/en_US.qm");
-      break;
-    default:
-      break;
-    }
-    if (qmPath.isEmpty())
-      return;
-    if (!m_translator.load(qmPath)) {
-      LOG_WARN << "Failed to load translator: " << qmPath;
-      return;
-    }
-    if (auto *app = qApp) {
-      app->installTranslator(&m_translator);
-      ui->retranslateUi(this);
-    }
-  };
-
-  installTranslatorFor(lan);
-
   if (lan == Language::Chinese) {
     ui->actionCn->setChecked(true);
   } else if (lan == Language::English) {
@@ -683,7 +664,6 @@ void MainWindow::onDeviceError(DeviceServer::DeviceError err) {
   this->setEnabled(true);
 }
 
-
 void MainWindow::openHelpDocument(const QString &section) {
   const auto language = cfg::App::instance().read<SysCfg>().m_language;
   const QString locale = language == Language::English
@@ -699,19 +679,20 @@ void MainWindow::openHelpDocument(const QString &section) {
 
   // A single self-contained HTML file keeps links and embedded content
   // working in the default browser without requiring Qt WebEngine.
-  const QString folder =
-      QDir(app::dataDirectory()).filePath(
-          QStringLiteral("help/") + QString::fromLatin1(APP_VERSION_STR) +
-          QStringLiteral("/") + locale);
+  const QString folder = QDir(app::dataDirectory())
+                             .filePath(QStringLiteral("help/") +
+                                       QString::fromLatin1(APP_VERSION_STR) +
+                                       QStringLiteral("/") + locale);
   if (!QDir().mkpath(folder)) {
     QMessageBox::warning(this, tr("帮助"), tr("无法创建帮助文档目录。"));
     return;
   }
-  const QString targetPath = QDir(folder).filePath(QStringLiteral("index.html"));
+  const QString targetPath =
+      QDir(folder).filePath(QStringLiteral("index.html"));
   QSaveFile file(targetPath);
   const QByteArray html = source.readAll();
-  if (!file.open(QIODevice::WriteOnly) ||
-      file.write(html) != html.size() || !file.commit()) {
+  if (!file.open(QIODevice::WriteOnly) || file.write(html) != html.size() ||
+      !file.commit()) {
     QMessageBox::warning(this, tr("帮助"), tr("无法写入帮助文档。"));
     return;
   }
@@ -722,9 +703,7 @@ void MainWindow::openHelpDocument(const QString &section) {
     QMessageBox::warning(this, tr("帮助"), tr("无法打开默认浏览器。"));
 }
 
-void MainWindow::on_actionUserManual_triggered() {
-  openHelpDocument();
-}
+void MainWindow::on_actionUserManual_triggered() { openHelpDocument(); }
 
 void MainWindow::on_actionGettingStarted_triggered() {
   openHelpDocument(QStringLiteral("quickstart"));
@@ -740,27 +719,33 @@ void MainWindow::on_actionAbout_triggered() {
 }
 
 void MainWindow::on_actionExportDiagnostics_triggered() {
-  const QMessageBox::StandardButton consent = QMessageBox::question(
-      this, tr("导出诊断信息"),
-      tr("是否在诊断包中包含最近的运行日志？\n\n"
-         "日志可能包含试剂或设备信息。选择“否”仅导出软件版本和系统信息。"
-         "文件不会自动上传。"),
-      QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
-      QMessageBox::No);
-  if (consent == QMessageBox::Cancel)
+  QMessageBox consent(QMessageBox::Question, tr("导出诊断信息"),
+                      tr("是否在诊断包中包含最近的运行日志？\n\n"
+                         "日志可能包含试剂或设备信息。选择“不包含日志”仅导出软"
+                         "件版本和系统信息。"
+                         "文件不会自动上传。"),
+                      QMessageBox::NoButton, this);
+  auto *includeLogs = consent.addButton(tr("包含日志"), QMessageBox::YesRole);
+  auto *excludeLogs = consent.addButton(tr("不包含日志"), QMessageBox::NoRole);
+  auto *cancel = consent.addButton(tr("取消"), QMessageBox::RejectRole);
+  consent.setDefaultButton(excludeLogs);
+  consent.setEscapeButton(cancel);
+  consent.exec();
+  if (consent.clickedButton() != includeLogs &&
+      consent.clickedButton() != excludeLogs)
     return;
 
-  const QString suggested = QDir(
-      QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
-      .filePath(QStringLiteral("FluorCalibTool-diagnostics.zip"));
+  const QString suggested =
+      QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+          .filePath(QStringLiteral("FluorCalibTool-diagnostics.zip"));
   const QString destination = QFileDialog::getSaveFileName(
       this, tr("保存诊断文件"), suggested, tr("ZIP 压缩包 (*.zip)"));
   if (destination.isEmpty())
     return;
 
   QString error;
-  if (!help::createDiagnosticZip(destination, consent == QMessageBox::Yes,
-                                 &error)) {
+  if (!help::createDiagnosticZip(
+          destination, consent.clickedButton() == includeLogs, &error)) {
     QMessageBox::warning(this, tr("导出诊断信息"),
                          tr("导出失败：%1").arg(error));
     return;
@@ -803,8 +788,9 @@ void MainWindow::on_actionCheckUpdates_triggered() {
     manager->deleteLater();
     reply->deleteLater();
     if (reply->error() != QNetworkReply::NoError) {
-      QMessageBox::warning(this, tr("检查更新"),
-                           tr("无法获取更新信息：%1").arg(reply->errorString()));
+      QMessageBox::warning(
+          this, tr("检查更新"),
+          tr("无法获取更新信息：%1").arg(reply->errorString()));
       return;
     }
     if (reply->url().scheme() != QStringLiteral("https")) {
@@ -828,21 +814,20 @@ void MainWindow::on_actionCheckUpdates_triggered() {
                            tr("更新清单无效：%1").arg(error));
       return;
     }
-    const auto current = QVersionNumber::fromString(
-        QString::fromLatin1(APP_VERSION_STR));
+    const auto current =
+        QVersionNumber::fromString(QString::fromLatin1(APP_VERSION_STR));
     if (QVersionNumber::compare(available.version, current) <= 0) {
-      QMessageBox::information(this, tr("检查更新"),
-                               tr("当前已经是最新版本（%1）。")
-                                   .arg(APP_VERSION_STR));
+      QMessageBox::information(
+          this, tr("检查更新"),
+          tr("当前已经是最新版本（%1）。").arg(APP_VERSION_STR));
       return;
     }
 
     QMessageBox message(this);
     message.setIcon(QMessageBox::Information);
     message.setWindowTitle(tr("发现新版本"));
-    message.setText(
-        tr("当前版本：%1\n最新版本：%2")
-            .arg(APP_VERSION_STR, available.version.toString()));
+    message.setText(tr("当前版本：%1\n最新版本：%2")
+                        .arg(APP_VERSION_STR, available.version.toString()));
     message.setInformativeText(available.notes);
     auto *download = message.addButton(tr("前往下载"), QMessageBox::AcceptRole);
     message.addButton(QMessageBox::Cancel);
