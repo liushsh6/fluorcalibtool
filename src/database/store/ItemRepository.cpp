@@ -579,3 +579,37 @@ bool ItemRepository::exists(const QString &code, const QString &name,
   }
   return query.value(0).toLongLong() > 0;
 }
+
+bool ItemRepository::findDuplicate(const QString &code, const QString &name,
+                                   const QString &batch, EntityId &itemId,
+                                   QString *error) const {
+  if (error)
+    error->clear();
+  itemId = 0;
+  qx::QxSession session(database, false);
+  auto *connection = session.database();
+  if (!connection || !session.isValid())
+    return fail(error, session.lastError().text());
+
+  // Same duplicate key as save(): batch plus matching code or name.
+  QSqlQuery query(*connection);
+  if (!query.prepare(
+          "SELECT id FROM t_item WHERE "
+          "COALESCE(batch_number,'')=COALESCE(?,'') AND "
+          "(COALESCE(code,'')=COALESCE(?,'') OR "
+          "COALESCE(name,'')=COALESCE(?,'')) ORDER BY id LIMIT 2"))
+    return fail(error, query.lastError().text());
+  query.addBindValue(batch);
+  query.addBindValue(code);
+  query.addBindValue(name);
+  if (!query.exec())
+    return fail(error, query.lastError().text());
+  if (!query.next())
+    return true;
+  itemId = query.value(0).toLongLong();
+  if (query.next()) {
+    itemId = 0;
+    return fail(error, QStringLiteral("匹配到多条试剂，请先处理重复项目。"));
+  }
+  return true;
+}

@@ -6,7 +6,9 @@
 #include "public/network/DeviceServer.h"
 #include "public/qrcode/QrCodeSrv.h"
 #include "widgets/page/CardPageWgt.h"
+#include "widgets/page/HomePageWgt.h"
 #include "widgets/page/MeasPageWgt.h"
+#include "widgets/dialog/NewItemDlg.h"
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
@@ -14,8 +16,11 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGroupBox>
+#include <QGridLayout>
 #include <QChartView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QLineSeries>
 #include <QListWidget>
 #include <QMessageBox>
@@ -399,6 +404,73 @@ private slots:
     QVERIFY(enabled.last()[0].toBool());
     page.onLeave(EHome);
   }
+  void qrPreviewKeeps300PixelsAndMessagesShrinkFirst() {
+    CardPageWgt page;
+    page.resize(1600, 850);
+    page.show();
+    page.onEnter(EGenerate);
+    QCoreApplication::processEvents();
+
+    auto *preview = page.findChild<QLabel *>("lblCode");
+    auto *card = page.findChild<QGroupBox *>("groupBoxCard");
+    auto *messages = page.findChild<QGroupBox *>("groupBoxCode_2");
+    auto *qrArea = page.findChild<QGroupBox *>("groupBoxCode");
+    auto *right = page.findChild<QGroupBox *>("groupBox");
+    QVERIFY(preview && card && messages && qrArea && right);
+    QCOMPARE(card->sizePolicy().verticalPolicy(), QSizePolicy::Fixed);
+    QVERIFY2(card->height() <= card->sizeHint().height() + 8,
+             "Card reader controls should not be separated by extra vertical space.");
+    // The left column should only be slightly wider than the 300px QR.
+    // All extra horizontal space belongs to the right preview.
+    auto *layout = page.findChild<QGridLayout *>("gridLayout_2");
+    QVERIFY(layout);
+    QCOMPARE(layout->columnStretch(0), 0);
+    QCOMPARE(layout->columnStretch(1), 1);
+    QCOMPARE(layout->columnMinimumWidth(0), 360);
+    QCOMPARE(qrArea->maximumWidth(), 380);
+    QCOMPARE(card->maximumWidth(), 380);
+    QCOMPARE(messages->maximumWidth(), 380);
+    QCOMPARE(layout->rowStretch(0), 0);
+    QCOMPARE(layout->rowStretch(1), 0);
+    QCOMPARE(layout->rowStretch(2), 1);
+    QCOMPARE(preview->sizePolicy().horizontalPolicy(), QSizePolicy::Preferred);
+    QCOMPARE(qrArea->sizePolicy().horizontalPolicy(), QSizePolicy::Preferred);
+    QCOMPARE(messages->sizePolicy().horizontalPolicy(), QSizePolicy::Preferred);
+    QCOMPARE(preview->size(), QSize(300, 300));
+    QCOMPARE(preview->minimumSize(), QSize(300, 300));
+    QCOMPARE(preview->maximumSize(), QSize(300, 300));
+    const auto pixmap = preview->pixmap(Qt::ReturnByValue);
+    QVERIFY(!pixmap.isNull());
+    QCOMPARE(pixmap.size(), QSize(300, 300));
+
+    const int messageHeight = messages->height();
+    const int cardHeight = card->height();
+    const int qrWidth = qrArea->width();
+    const int rightWidth = right->width();
+    const int totalWidth = qrWidth + rightWidth;
+    QVERIFY2(qrWidth >= 350 && qrWidth <= 380,
+             "The left panel should be about 360px wide.");
+    QVERIFY(rightWidth > qrWidth);
+    QCOMPARE(layout->columnMinimumWidth(0), 360);
+    page.resize(1600, 740);
+    QCoreApplication::processEvents();
+    QCOMPARE(preview->size(), QSize(300, 300));
+    QCOMPARE(preview->pixmap(Qt::ReturnByValue).size(), QSize(300, 300));
+    QCOMPARE(qrArea->width(), qrWidth);
+    QCOMPARE(right->width(), rightWidth);
+    QCOMPARE(card->height(), cardHeight);
+    QVERIFY2(messages->height() < messageHeight,
+             "System messages should shrink before the QR preview.");
+
+    // Generated image files must still contain full-resolution QR codes.
+    const auto saved = directory.filePath("fixed-qrcode-group");
+    QVERIFY(QDir().mkpath(saved));
+    QString error;
+    QVERIFY2(page.exportQrGroup(saved, false, &error), qPrintable(error));
+    QVERIFY(QFileInfo::exists(
+        QDir(saved).filePath(QString::fromUtf8("标识-B-Measure.png"))));
+    page.onLeave(EHome);
+  }
   void qrPreviewDoesNotWriteToWorkingDirectory_data() {
     QTest::addColumn<int>("mode");
     QTest::addColumn<int>("existingOutput");
@@ -424,11 +496,18 @@ private slots:
     }
     CardPageWgt page;
     page.onEnter(EGenerate);
-    auto *device = page.findChild<QComboBox *>("cbbDevice");
+    auto *device = page.findChild<QComboBox *>("cbbQrType");
     auto *preview = page.findChild<QLabel *>("lblCode");
     QVERIFY(device && preview);
-    device->setCurrentIndex(device->findData(mode));
-    const auto oldPreview = preview->pixmap(Qt::ReturnByValue).cacheKey();
+    QCOMPARE(device->count(), 2);
+    QCOMPARE(device->currentText(), QString::fromUtf8("标识码"));
+    QVERIFY(!preview->pixmap(Qt::ReturnByValue).isNull());
+    const auto infoCode = preview->pixmap(Qt::ReturnByValue).cacheKey();
+    // Selecting a different QR category generates the new QR immediately.
+    device->setCurrentIndex(1);
+    QVERIFY(!preview->pixmap(Qt::ReturnByValue).isNull());
+    QVERIFY(preview->pixmap(Qt::ReturnByValue).cacheKey() != infoCode);
+    device->setCurrentIndex(mode);
     const auto original = QDir::currentPath();
     const auto restoreDirectory =
         qScopeGuard([original] { QDir::setCurrent(original); });
@@ -443,11 +522,8 @@ private slots:
       }
     });
     dialogs.start(0);
-    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnGenerateQRcode_clicked",
-                                      Qt::DirectConnection));
     QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
     QVERIFY(!preview->pixmap(Qt::ReturnByValue).isNull());
-    QVERIFY(preview->pixmap(Qt::ReturnByValue).cacheKey() != oldPreview);
     if (existingOutput == 0)
       QVERIFY(!QFileInfo::exists(path));
     else if (existingOutput == 1)
@@ -459,17 +535,87 @@ private slots:
     }
     page.onLeave(EHome);
   }
-  void qrSaveHandlesSuccessCancellationAndWriteFailure_data() {
-    QTest::addColumn<int>("action");
-    QTest::newRow("save-png") << 0;
-    QTest::newRow("cancel") << 1;
-    QTest::newRow("write-failure") << 2;
+  void qrGroupExportCreatesBothNamedCodes() {
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    auto *category = page.findChild<QComboBox *>("cbbQrType");
+    auto *image = page.findChild<QLabel *>("lblCode");
+    auto *saveGroup = page.findChild<QPushButton *>("btnSaveQRGroup");
+    auto *generate = page.findChild<QPushButton *>("btnGenerateQRcode");
+    auto *generateFile = page.findChild<QPushButton *>("btnExportReagent");
+    QVERIFY(category && image && saveGroup && generate && generateFile);
+    QCOMPARE(category->itemText(0), QString::fromUtf8("标识码"));
+    QCOMPARE(category->itemText(1), QString::fromUtf8("标曲码"));
+    QCOMPARE(saveGroup->text(), QString::fromUtf8("二维码组另存为"));
+    QCOMPARE(generate->text(), QString::fromUtf8("生成二维码"));
+    QCOMPARE(generateFile->text(), QString::fromUtf8("生成文件"));
+
+    category->setCurrentIndex(1); // The selected preview need not be the first QR.
+    const auto previewKey = image->pixmap(Qt::ReturnByValue).cacheKey();
+    const auto output = directory.filePath("qr-pair");
+    QVERIFY(QDir().mkpath(output));
+    QString error;
+    QVERIFY2(page.exportQrGroup(output, false, &error), qPrintable(error));
+    QCOMPARE(category->currentIndex(), 1);
+    QCOMPARE(image->pixmap(Qt::ReturnByValue).cacheKey(), previewKey);
+
+    const auto identityFile = QDir(output).filePath(
+        QString::fromUtf8("标识-B-Measure.png"));
+    const auto calibrationFile = QDir(output).filePath(
+        QString::fromUtf8("标曲--B-Measure.png"));
+    QVERIFY(QFileInfo::exists(identityFile));
+    QVERIFY(QFileInfo::exists(calibrationFile));
+    QCOMPARE(QDir(output).entryList({"*.png"}, QDir::Files).size(), 2);
+
+    const auto identity = QrCodeSrv::decodeQrImageFile(identityFile, &error);
+    QVERIFY2(identity.has_value(), qPrintable(error));
+    QCOMPARE(*identity, std::string("M B"));
+
+    QByteArray originalPackage;
+    QVERIFY2(ItemPackageCodec::encodeQr(ItemEditSession::instance().current(),
+                                        originalPackage, &error),
+             qPrintable(error));
+    const auto calibration =
+        QrCodeSrv::decodeQrImageFile(calibrationFile, &error);
+    QVERIFY2(calibration.has_value(), qPrintable(error));
+    QCOMPARE(QByteArray::fromStdString(*calibration), originalPackage);
+    page.onLeave(EHome);
   }
-  void qrSaveHandlesSuccessCancellationAndWriteFailure() {
-    QFETCH(int, action);
-    QTemporaryDir output;
-    QVERIFY(output.isValid());
-    const auto path = output.filePath(QStringLiteral("二维码.png"));
+  void qrGroupExportRequiresExplicitOverwrite() {
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    const auto output = directory.filePath("qr-pair-collision");
+    QVERIFY(QDir().mkpath(output));
+    QString error;
+    QVERIFY2(page.exportQrGroup(output, false, &error), qPrintable(error));
+
+    const auto identityFile = QDir(output).filePath(
+        QString::fromUtf8("标识-B-Measure.png"));
+    const auto calibrationFile = QDir(output).filePath(
+        QString::fromUtf8("标曲--B-Measure.png"));
+    QFile existing(identityFile);
+    QVERIFY(existing.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QCOMPARE(existing.write("keep-original"), qint64(13));
+    existing.close();
+
+    QVERIFY(!page.exportQrGroup(output, false, &error));
+    QVERIFY(!error.isEmpty());
+    QVERIFY(existing.open(QIODevice::ReadOnly));
+    QCOMPARE(existing.readAll(), QByteArray("keep-original"));
+    existing.close();
+    QVERIFY(QFileInfo::exists(calibrationFile));
+
+    // Explicitly allowing replacement restores both valid QR images.
+    QVERIFY2(page.exportQrGroup(output, true, &error), qPrintable(error));
+    const auto identity = QrCodeSrv::decodeQrImageFile(identityFile, &error);
+    QVERIFY2(identity.has_value(), qPrintable(error));
+    QCOMPARE(*identity, std::string("M B"));
+    const auto calibration =
+        QrCodeSrv::decodeQrImageFile(calibrationFile, &error);
+    QVERIFY2(calibration.has_value(), qPrintable(error));
+    page.onLeave(EHome);
+  }
+  void qrGroupSaveDialogChoosesDirectory() {
     const bool usedNative =
         !QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
@@ -478,72 +624,28 @@ private slots:
     });
     CardPageWgt page;
     page.onEnter(EGenerate);
-    // Generate a real QR code; the saved image must retain the full payload.
-    auto *device = page.findChild<QComboBox *>("cbbDevice");
-    QVERIFY(device);
-    device->setCurrentIndex(device->findData(0));
-    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnGenerateQRcode_clicked",
-                                      Qt::DirectConnection));
-    bool selected = false;
-    bool blocked = false;
-    QStringList warnings;
+    bool sawDirectoryPicker = false;
     QTimer dialogs;
     connect(&dialogs, &QTimer::timeout, &page, [&] {
-      // Cocoa can report no active modal widget in unattended GUI runs.
-      // Fall back to the visible Qt dialog, not a native macOS save panel.
       QWidget *modal = QApplication::activeModalWidget();
-      if (!qobject_cast<QMessageBox *>(modal) &&
-          !qobject_cast<QFileDialog *>(modal)) {
-        for (QWidget *widget : QApplication::topLevelWidgets()) {
+      if (!qobject_cast<QFileDialog *>(modal)) {
+        for (auto *widget : QApplication::topLevelWidgets())
           if (widget->isVisible() && widget->isModal() &&
-              (qobject_cast<QMessageBox *>(widget) ||
-               qobject_cast<QFileDialog *>(widget))) {
+              qobject_cast<QFileDialog *>(widget)) {
             modal = widget;
             break;
           }
-        }
       }
-      if (auto *box = qobject_cast<QMessageBox *>(modal)) {
-        warnings.append(box->text());
-        box->accept();
-      } else if (auto *picker = qobject_cast<QFileDialog *>(modal)) {
-        if (selected)
-          return;
-        selected = true;
-        if (action == 1) {
-          picker->reject();
-          return;
-        }
-        if (action == 2) {
-          // Make the accepted destination unwritable after the picker checks it.
-          // A directory at the target simulates a failed write on every OS.
-          connect(picker, &QDialog::accepted, &page,
-                  [&] { blocked = QDir().mkdir(path); });
-        }
-        picker->selectFile(path);
-        QMetaObject::invokeMethod(picker, "accept", Qt::DirectConnection);
+      if (auto *picker = qobject_cast<QFileDialog *>(modal)) {
+        sawDirectoryPicker = picker->fileMode() == QFileDialog::Directory;
+        picker->reject();
       }
     });
     dialogs.start(0);
-    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnSaveQRcode_clicked",
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnSaveQRGroup_clicked",
                                       Qt::DirectConnection));
-    QVERIFY(selected);
-    if (action == 2) {
-      QVERIFY(blocked);
-      QCOMPARE(warnings.size(), 1);
-      QVERIFY(!warnings.front().isEmpty());
-      QVERIFY(QFileInfo(path).isDir());
-    } else {
-      QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
-      if (action == 1)
-        QVERIFY(!QFileInfo::exists(path));
-      else {
-        QString error;
-        const auto decoded = QrCodeSrv::decodeQrImageFile(path, &error);
-        QVERIFY2(decoded.has_value(), qPrintable(error));
-        QCOMPARE(*decoded, std::string("M B"));
-      }
-    }
+    dialogs.stop();
+    QVERIFY(sawDirectoryPicker);
     page.onLeave(EHome);
   }
   void qrImageRoundTripPreservesV2Payload() {
@@ -567,7 +669,7 @@ private slots:
                                        imported, &error));
     QCOMPARE(imported.bindings.size(), 10);
   }
-  void cardImportPreviewAndRepositorySaveKeepCurrentSession() {
+  void cardReadOnlyVerifiesAndKeepsCurrentItem() {
     auto imported = fixture();
     imported.code = "CARD";
     imported.name = "Card";
@@ -584,26 +686,176 @@ private slots:
                                       Q_ARG(QByteArray, bytes)));
     auto *preview = page.findChild<QTextBrowser *>("textBrowser_2");
     QVERIFY(preview);
-    QVERIFY(preview->toPlainText().contains("CARD"));
-    auto *save = page.findChild<QPushButton *>("btnSaveReagent");
-    QVERIFY(save);
-    QVERIFY(save->isEnabled());
-    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnSaveReagent_clicked",
-                                      Qt::DirectConnection));
-    QCOMPARE(ItemRepository::instance().count(), count + 1);
-    QVERIFY(!save->isEnabled());
+    QVERIFY(preview->toPlainText().contains("Measure"));
+    QVERIFY(!page.findChild<QPushButton *>("btnSaveReagent"));
+    QVERIFY(!page.findChild<QPushButton *>("btnReview"));
+    QVERIFY(!page.findChild<QPushButton *>("btnReview_2"));
+    QCOMPARE(ItemRepository::instance().count(), count);
     QVERIFY(ItemEditSession::instance().current() == working);
-    const auto summaries = ItemRepository::instance().summaries(0, 100, &error);
-    const auto found = std::find_if(
-        summaries.cbegin(), summaries.cend(),
-        [](const ItemSummary &item) { return item.code == "CARD"; });
-    QVERIFY(found != summaries.cend());
-    ItemPo saved;
-    QVERIFY(ItemRepository::instance().load(found->id, saved, &error));
-    QCOMPARE(saved.bindings.size(), 10);
-    QCOMPARE(saved.curves.size(), 5);
-    QVERIFY(saved.measurements.isEmpty());
     page.onLeave(EHome);
+  }
+  void homeImportCreatesAndSelectsItem() {
+    auto &session = ItemEditSession::instance();
+    session.clear();
+    auto candidate = fixture();
+    candidate.name = "ImportedNew";
+    candidate.code = "IMPORTNEW";
+    candidate.batchNumber = "NEW2026";
+    candidate.measurements.clear();
+    QString error;
+    QByteArray package;
+    QVERIFY2(ItemPackageCodec::encodeQr(candidate, package, &error),
+             qPrintable(error));
+    ItemPo imported;
+    QVERIFY2(ItemPackageCodec::decodeQr(package, imported, &error),
+             qPrintable(error));
+    const auto previous = ItemRepository::instance().count();
+    HomePageWgt home;
+    QVERIFY(home.importItem(std::move(imported)));
+    QCOMPARE(ItemRepository::instance().count(), previous + 1);
+    QVERIFY(session.hasItem());
+    QCOMPARE(session.current().name, QString("ImportedNew"));
+    QCOMPARE(session.current().curves.size(), 5);
+    auto *table = home.findChild<QTableView *>("tableView");
+    QVERIFY(table);
+    QCOMPARE(table->selectionModel()->selectedRows().size(), 1);
+    QVERIFY(session.current().id > 0);
+  }
+  void homeDuplicateCanOverwriteWithoutCreatingAnotherItem() {
+    auto &session = ItemEditSession::instance();
+    session.clear();
+    auto original = fixture();
+    original.code = "IMPORTOVER";
+    original.name = "BeforeImport";
+    original.batchNumber = "OVER2026";
+    QString error;
+    SaveResult first;
+    QVERIFY2(ItemRepository::instance().save({}, original, first, &error),
+             qPrintable(error));
+    const auto previousCount = ItemRepository::instance().count();
+
+    auto replacement = fixture();
+    replacement.code = original.code;
+    replacement.name = "AfterImport";
+    replacement.batchNumber = original.batchNumber;
+    replacement.incubationTime = 333;
+    replacement.measurements.clear();
+    QByteArray package;
+    QVERIFY2(ItemPackageCodec::encodeQr(replacement, package, &error),
+             qPrintable(error));
+    ItemPo decoded;
+    QVERIFY2(ItemPackageCodec::decodeQr(package, decoded, &error),
+             qPrintable(error));
+
+    HomePageWgt home;
+    bool confirmed = false;
+    QTimer prompts;
+    connect(&prompts, &QTimer::timeout, &home, [&] {
+      if (confirmed)
+        return;
+      QWidget *modal = QApplication::activeModalWidget();
+      if (!modal) {
+        for (auto *widget : QApplication::topLevelWidgets())
+          if (widget->isVisible() && widget->isModal()) {
+            modal = widget;
+            break;
+          }
+      }
+      if (auto *box = qobject_cast<QMessageBox *>(modal))
+        if (auto *yes = box->button(QMessageBox::Yes)) {
+          confirmed = true;
+          yes->click();
+        }
+    });
+    prompts.start(0);
+    const bool imported = home.importItem(std::move(decoded));
+    prompts.stop();
+    QVERIFY(confirmed);
+    QVERIFY(imported);
+    QCOMPARE(ItemRepository::instance().count(), previousCount);
+    QVERIFY(session.hasItem());
+    QCOMPARE(session.current().id, first.document.id);
+    QCOMPARE(session.current().name, QString("AfterImport"));
+    QCOMPARE(session.current().incubationTime, qint64(333));
+    QVERIFY(session.current().measurements.isEmpty());
+    ItemPo reloaded;
+    QVERIFY2(ItemRepository::instance().load(first.document.id, reloaded, &error),
+             qPrintable(error));
+    QCOMPARE(reloaded.name, QString("AfterImport"));
+    QCOMPARE(reloaded.measurements.size(), 0);
+  }
+  void homeDuplicateCanSaveAsNewReagent() {
+    auto &session = ItemEditSession::instance();
+    session.clear();
+    auto original = fixture();
+    original.code = "IMPORTCOPY";
+    original.name = "CopyOriginal";
+    original.batchNumber = "COPY2026";
+    original.measurements.clear();
+    QString error;
+    SaveResult first;
+    QVERIFY2(ItemRepository::instance().save({}, original, first, &error),
+             qPrintable(error));
+    const auto previousCount = ItemRepository::instance().count();
+    QByteArray package;
+    QVERIFY2(ItemPackageCodec::encodeQr(original, package, &error),
+             qPrintable(error));
+    ItemPo decoded;
+    QVERIFY2(ItemPackageCodec::decodeQr(package, decoded, &error),
+             qPrintable(error));
+
+    HomePageWgt home;
+    bool declined = false;
+    bool renamed = false;
+    QTimer dialogDriver;
+    connect(&dialogDriver, &QTimer::timeout, &home, [&] {
+      QWidget *modal = QApplication::activeModalWidget();
+      if (!modal) {
+        for (auto *widget : QApplication::topLevelWidgets())
+          if (widget->isVisible() && widget->isModal()) {
+            modal = widget;
+            break;
+          }
+      }
+      if (!declined) {
+        if (auto *box = qobject_cast<QMessageBox *>(modal))
+          if (auto *no = box->button(QMessageBox::No)) {
+            declined = true;
+            no->click();
+          }
+      } else if (!renamed) {
+        if (auto *dialog = qobject_cast<NewItemDlg *>(modal)) {
+          auto *batch = dialog->findChild<QLineEdit *>("letBatch");
+          auto *name = dialog->findChild<QLineEdit *>("letName");
+          auto *code = dialog->findChild<QLineEdit *>("letCode");
+          if (!batch || !name || !code)
+            return;
+          batch->setText("COPYNEW2026");
+          name->setText("CopyNew");
+          code->setText("NEWCOPY");
+          renamed = true;
+          QMetaObject::invokeMethod(dialog, "on_btnOk_clicked",
+                                    Qt::DirectConnection);
+        }
+      }
+    });
+    dialogDriver.start(0);
+    const bool imported = home.importItem(std::move(decoded));
+    dialogDriver.stop();
+    QVERIFY(declined);
+    QVERIFY(renamed);
+    QVERIFY(imported);
+    QCOMPARE(ItemRepository::instance().count(), previousCount + 1);
+    QVERIFY(session.hasItem());
+    QCOMPARE(session.current().name, QString("CopyNew"));
+    QCOMPARE(session.current().batchNumber, QString("COPYNEW2026"));
+    QCOMPARE(session.current().code, QString("NEWCOPY"));
+    QCOMPARE(session.current().curves.size(), first.document.curves.size());
+    QVERIFY(session.current().id != first.document.id);
+    ItemPo unchanged;
+    QVERIFY2(ItemRepository::instance().load(first.document.id, unchanged, &error),
+             qPrintable(error));
+    QCOMPARE(unchanged.name, QString("CopyOriginal"));
   }
   void htmlUsesOnlyProvidedDocumentAndEscapesText() {
     auto doc = fixture();

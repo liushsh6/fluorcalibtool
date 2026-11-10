@@ -95,6 +95,61 @@ private slots:
     QVERIFY(repo.load(b.id, loaded, &error));
     QVERIFY(loaded == b);
   }
+  void duplicateLookupAndOverwriteKeepReagentIdentity() {
+    QTemporaryDir dir;
+    QString error;
+    QVERIFY(DatabaseInitializer::createTables(dir.filePath("import.db"), &error));
+    ItemRepository repo;
+
+    auto firstItem = makeDefaultItemPo();
+    firstItem.code = "Import";
+    firstItem.name = "Original";
+    firstItem.batchNumber = "B2026";
+    TemporaryIdAllocator ids(firstItem);
+    firstItem.measurements.append(
+        {ids.next(), firstItem.sampleTypes[0].id, 0, "saved waveform"});
+    SaveResult first;
+    QVERIFY2(repo.save({}, firstItem, first, &error), qPrintable(error));
+
+    auto secondItem = makeDefaultItemPo();
+    secondItem.code = "Other";
+    secondItem.name = "Second";
+    secondItem.batchNumber = "B2026";
+    SaveResult second;
+    QVERIFY2(repo.save({}, secondItem, second, &error), qPrintable(error));
+
+    EntityId found = -1;
+    QVERIFY(repo.findDuplicate("Import", "Unknown", "B2026", found, &error));
+    QCOMPARE(found, first.document.id);
+    QVERIFY(repo.findDuplicate("Unknown", "Second", "B2026", found, &error));
+    QCOMPARE(found, second.document.id);
+    QVERIFY(repo.findDuplicate("Import", "Original", "OTHER", found, &error));
+    QCOMPARE(found, EntityId(0));
+    QVERIFY(!repo.findDuplicate("Import", "Second", "B2026", found, &error));
+    QCOMPARE(found, EntityId(0));
+    QVERIFY(!error.isEmpty());
+
+    // Full import replacement must keep the parent ID and remove stale scans.
+    auto replacement = makeDefaultItemPo();
+    replacement.id = first.document.id;
+    replacement.code = "Import";
+    replacement.name = "Replaced";
+    replacement.batchNumber = "B2026";
+    replacement.incubationTime = 77;
+    SaveResult updated;
+    QVERIFY2(repo.save(first.document, replacement, updated, &error),
+             qPrintable(error));
+    QCOMPARE(updated.document.id, first.document.id);
+    QCOMPARE(repo.count(), qint64(2));
+    ItemPo loaded;
+    QVERIFY2(repo.load(first.document.id, loaded, &error), qPrintable(error));
+    QCOMPARE(loaded.name, QString("Replaced"));
+    QCOMPARE(loaded.incubationTime, qint64(77));
+    QVERIFY(loaded.measurements.isEmpty());
+    QCOMPARE(loaded.subItems.size(), replacement.subItems.size());
+    QVERIFY(repo.load(second.document.id, loaded, &error));
+    QCOMPARE(loaded.name, QString("Second"));
+  }
   void duplicateCheckBelongsToSaveTransaction() {
     QTemporaryDir dir;
     QString error;

@@ -12,7 +12,8 @@ public:
   explicit HomePageWgt(QWidget *parent = nullptr);
   ~HomePageWgt();
   void showEvent(QShowEvent *event) override;
-  void selectItem(EntityId id);
+  bool selectItem(EntityId id);
+  bool importItem(ItemPo document);
 signals:
   void hasSelectRow(int row);
 private slots:
@@ -20,6 +21,8 @@ private slots:
                           const QItemSelection &deselected);
   void on_btnAdd_clicked();
   void on_btnDel_clicked();
+  void on_btnLoadQRcode_clicked();
+  void on_btnImportReagent_clicked();
 
 private:
   void initTable();

@@ -1,24 +1,21 @@
 #include "CardPageWgt.h"
 
-#include <QBuffer>
+#include <QSignalBlocker>
 #include <QDir>
-#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QImage>
 #include <QMessageBox>
 #include <QPalette>
 #include <QSaveFile>
+#include <QStringList>
 #include <QSerialPortInfo>
-#include <QVector>
 #include <cstdint>
-#include <cstring>
 #include <exception>
 #include <string>
 
 #include "database/codec/ItemPackageCodec.h"
 #include "database/show/ItemInfoHtmlRenderer.h"
-#include "database/store/ItemRepository.h"
 #include "middle/service/ItemEditSession.h"
 #include "qrcode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
@@ -26,6 +23,24 @@
 namespace {
 
 const QString kReagentFileName = QStringLiteral("FluorReagent");
+
+// One pair of filenames for both the folder picker and file writing.
+QStringList qrGroupFileNames(const ItemPo &item) {
+  const QString suffix = item.batchNumber + "-" + item.name + ".png";
+  return {QStringLiteral("标识-") + suffix,
+          QStringLiteral("标曲--") + suffix};
+}
+
+bool validQrNamePart(const QString &value) {
+  if (value.trimmed().isEmpty() || value.endsWith(' ') ||
+      value.endsWith('.'))
+    return false;
+  const QString forbidden = QStringLiteral("\\/:*?\"<>|");
+  for (QChar ch : value)
+    if (ch.unicode() < 32 || forbidden.contains(ch))
+      return false;
+  return true;
+}
 
 ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
   ItemInfoHtmlRenderer::HtmlOptions opt;
@@ -52,10 +67,7 @@ ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
 CardPageWgt::CardPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CardPageWgt) {
   ui->setupUi(this);
-  ui->groupBoxCard->setTitle(QString("%1").arg(ui->groupBoxCard->title()));
-  ui->groupBoxCode->setTitle(QString("%1").arg(ui->groupBoxCode->title()));
-
-  this->initCardReader();
+  initCardReader();
 }
 
 CardPageWgt::~CardPageWgt() { delete ui; }
@@ -81,8 +93,8 @@ void CardPageWgt::updateQrDisplay() {
     return;
   }
 
-  ui->lblCode->setPixmap(
-      m_qrCode.scaled(300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+  ui->lblCode->setPixmap(m_qrCode.scaled(
+      300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 }
 
 void CardPageWgt::applyPreviewPalette() {
@@ -118,73 +130,44 @@ void CardPageWgt::refreshPreviewHtml() {
     return;
 
   ui->textBrowser_2->setOpenExternalLinks(true);
-
-  const auto options = htmlOptionsForTheme(m_themeMode);
-  switch (m_previewSource) {
-  case PreviewSource::CurrentItem: {
-    if (ItemEditSession::instance().hasItem())
-      ui->textBrowser_2->setHtml(ItemInfoHtmlRenderer::buildHtml(
-          ItemEditSession::instance().current(), options));
-    else
-      ui->textBrowser_2->clear();
-    break;
-  }
-  case PreviewSource::LastRead:
-    if (m_imported.has_value()) {
-      ui->textBrowser_2->setHtml(
-          ItemInfoHtmlRenderer::buildHtml(*m_imported, options));
-    } else {
-      ui->textBrowser_2->clear();
-    }
-    break;
-  case PreviewSource::None:
-  default:
+  if (ItemEditSession::instance().hasItem()) {
+    ui->textBrowser_2->setHtml(ItemInfoHtmlRenderer::buildHtml(
+        ItemEditSession::instance().current(),
+        htmlOptionsForTheme(m_themeMode)));
+  } else {
     ui->textBrowser_2->clear();
-    break;
   }
-
   applyPreviewPalette();
 }
 
-void CardPageWgt::applyLoadedItem(ItemPo item) {
-  ui->letName->setText(item.name);
-  ui->letBatch->setText(item.batchNumber);
-  ui->letCode->setText(item.code);
-  ui->sbxSerial->setValue(int(item.serialNumber));
-  ui->detExpire->setDate(item.expiration);
-  m_imported = std::move(item);
-  m_previewSource = PreviewSource::LastRead;
-  refreshPreviewHtml();
-  ui->btnReview_2->setEnabled(true);
-  ui->btnSaveReagent->setEnabled(true);
-}
-
 void CardPageWgt::onEnter(EPageModel) {
-  if (ui->btnOpenSerial->text() == tr("打开")) {
+  if (ui->btnOpenSerial->text() == tr("打开"))
     on_tbtnRefreshPort_clicked();
-  }
 
-  const auto *ptr = ItemEditSession::instance().hasItem()
-                        ? &ItemEditSession::instance().current()
-                        : nullptr;
-  if (!ptr) {
+  const auto *item = ItemEditSession::instance().hasItem()
+                         ? &ItemEditSession::instance().current()
+                         : nullptr;
+  if (!item) {
+    setQrCodePixmap({});
+    refreshPreviewHtml();
     setEnabled(false);
     return;
   }
+
   setEnabled(true);
-  this->initDevice(static_cast<DeviceType>(ptr->deviceType));
+  ui->letName->setText(item->name);
+  ui->letBatch->setText(item->batchNumber);
+  ui->letCode->setText(item->code);
+  ui->sbxSerial->setValue(int(item->serialNumber));
+  ui->detExpire->setDate(item->expiration);
+  refreshPreviewHtml();
 
-  ui->letName->setText(ptr->name);
-  ui->letBatch->setText(ptr->batchNumber);
-  ui->letCode->setText(ptr->code);
-  ui->sbxSerial->setValue(ptr->serialNumber);
-  ui->detExpire->setDate(ptr->expiration);
-
-  // ui->cbbDevice->setCurrentIndex(0);
-  // this->on_btnGenerateQRcode_clicked();
-  setQrCodePixmap(QPixmap(":/Res/csszxsw.png"));
-
-  this->on_btnReview_clicked();
+  // Default to the information QR. One generation on entry, then on changes.
+  {
+    const QSignalBlocker blocker(ui->cbbQrType);
+    ui->cbbQrType->setCurrentIndex(0);
+  }
+  on_btnGenerateQRcode_clicked();
 }
 
 bool CardPageWgt::onLeave(EPageModel next) {
@@ -225,7 +208,6 @@ void CardPageWgt::initCardReader() {
             }
           });
 
-  setQrCodePixmap(QPixmap(":/Res/csszxsw.png"));
 }
 
 void CardPageWgt::testCard() { CardReader::instance().readUid(); }
@@ -254,7 +236,7 @@ void CardPageWgt::readData(QByteArray buf) {
                       .arg(m_dataBuffer.size())
                       .arg(strBuf));
 
-  applyLoadedItem(std::move(imported));
+  // Card reading is verification only; it does not change the selected reagent.
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
@@ -478,15 +460,6 @@ void CardPageWgt::writeClose() {
   ui->btnWriteCard->setText(tr("开始连续写卡"));
 }
 
-void CardPageWgt::initDevice(DeviceType dev) {
-  Q_UNUSED(dev)
-
-  ui->cbbDevice->clear();
-  // if (dev == DeviceType::DT_Fluor) {
-  ui->cbbDevice->addItem(tr("荧光信息"), 0);
-  ui->cbbDevice->addItem(tr("荧光项目"), 1);
-}
-
 void CardPageWgt::appendMsg(QString msg) {
   ui->textBrowser->append(QString("[%1] %2")
                               .arg(QTime::currentTime().toString("hh:mm:ss"))
@@ -538,131 +511,162 @@ void CardPageWgt::on_btnReadCard_clicked() {
 
 void CardPageWgt::on_btnClear_clicked() { ui->textBrowser->clear(); }
 
+void CardPageWgt::on_cbbQrType_currentIndexChanged(int index) {
+  if (index >= 0)
+    on_btnGenerateQRcode_clicked();
+}
+
+bool CardPageWgt::generateQrImage(int category, QImage &out,
+                                  QString &error) const {
+  const auto &session = ItemEditSession::instance();
+  if (!session.hasItem()) {
+    error = tr("请先选择试剂。");
+    return false;
+  }
+  const auto &item = session.current();
+  QByteArray payload;
+  if (category == 0) {
+    payload = QString("%1 %2").arg(item.code, item.batchNumber).toUtf8();
+  } else if (category == 1) {
+    QString detail;
+    if (!ItemPackageCodec::encodeQr(item, payload, &detail)) {
+      LOG_WARN << "Generate calibration QR failed:" << detail;
+      error = tr("当前试剂无法生成标曲码，请检查试剂内容。");
+      return false;
+    }
+  } else {
+    error = tr("请选择二维码类别。");
+    return false;
+  }
+  if (payload.isEmpty()) {
+    error = tr("二维码内容为空。");
+    return false;
+  }
+  std::string detail;
+  out = QrCodeSrv::generateQrCode(
+      std::string(payload.constData(), size_t(payload.size())), detail);
+  if (out.isNull()) {
+    LOG_WARN << "Generate QR failed:" << QString::fromStdString(detail);
+    error = tr("二维码生成失败，请检查试剂内容。");
+    return false;
+  }
+  error.clear();
+  return true;
+}
+
 void CardPageWgt::on_btnGenerateQRcode_clicked() {
-  const auto *ptr = ItemEditSession::instance().hasItem()
-                        ? &ItemEditSession::instance().current()
-                        : nullptr;
-  if (!ptr)
-    return;
-
-  std::string stdStrBuf;
-  // 项目信息
-  if (ui->cbbDevice->currentData().toInt() == 0) {
-    QString strBuf = QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
-    stdStrBuf = strBuf.toStdString();
-    this->appendMsg(QString(tr("生成信息二维码：%1byte | %2"))
-                        .arg(stdStrBuf.size())
-                        .arg(strBuf));
-  }
-  // 全信息
-  else if (ui->cbbDevice->currentData().toInt() == 1) {
-    try {
-      QByteArray payloadBytes;
-      QString error;
-      if (!ItemPackageCodec::encodeQr(*ptr, payloadBytes, &error))
-        throw std::runtime_error(error.toStdString());
-      stdStrBuf = payloadBytes.toStdString();
-
-    } catch (const std::exception &ex) {
-      LOG_WARN << "encodeItemToBase45 failed:" << ex.what();
-      QMessageBox::warning(
-          this, tr("警告"),
-          tr("二维码打包失败：%1").arg(QString::fromUtf8(ex.what())));
-      return;
-    }
-
-    if (stdStrBuf.size() > 2048) {
-      QMessageBox::warning(this, tr("警告"),
-                           tr("生成二维码不允许超过2048个字符！"));
-      return;
-    }
-
-    QString strBuf = QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
-    this->appendMsg(QString(tr("生成项目二维码：%1byte | %2"))
-                        .arg(stdStrBuf.size())
-                        .arg(strBuf));
-
-    LOG_DEBUG << "QR Payload:" << QString::fromStdString(stdStrBuf);
-  } else
-    return;
-
-  ui->lblByteShow->setText(QString::number(stdStrBuf.size()) + " byte");
-
-  std::string errStr;
-  const QImage image = QrCodeSrv::generateQrCode(stdStrBuf, errStr);
-  if (image.isNull()) {
-    QString msg = errStr.empty() ? tr("无法生成二维码！")
-                                 : QString::fromStdString(errStr);
-    QMessageBox::warning(this, tr("警告"), msg);
-    return;
-  }
-
-  setQrCodePixmap(QPixmap::fromImage(image));
-}
-
-void CardPageWgt::on_btnSaveQRcode_clicked() {
-  const QString fileName = QFileDialog::getSaveFileName(
-      this, tr("另存二维码"), QDir::homePath(), tr("PNG 图片 (*.png)"));
-  if (fileName.isEmpty())
-    return;
-
-  QSaveFile file(fileName);
-  if (!file.open(QIODevice::WriteOnly) || !m_qrCode.save(&file, "PNG") ||
-      !file.commit()) {
-    const QString error =
-        tr("保存二维码失败：%1\n%2")
-            .arg(QDir::toNativeSeparators(fileName), file.errorString());
-    QMessageBox::warning(this, tr("警告"), error);
-    appendMsg(error);
-  }
-}
-
-void CardPageWgt::on_btnLoadQRcode_clicked() {
-  const QString fileName =
-      QFileDialog::getOpenFileName(this, tr("选择二维码"), QDir::homePath(),
-                                   tr("Images (*.png *.jpg *.jpeg *.bmp)"));
-  if (fileName.isEmpty())
-    return;
-
-  QImage decodedImage;
+  setQrCodePixmap({});
+  QImage qr;
   QString error;
-  auto payloadOpt = QrCodeSrv::decodeQrImageFile(
-      fileName, &error,
-      [&decodedImage](const QImage &img) { decodedImage = img; });
-  if (!payloadOpt) {
-    QMessageBox::warning(this, tr("提示"),
-                         error.isEmpty() ? tr("二维码识别失败") : error);
+  if (!generateQrImage(ui->cbbQrType->currentIndex(), qr, error)) {
+    QMessageBox::warning(this, tr("生成失败"), error);
     return;
   }
-  const std::string &payload = *payloadOpt;
+  setQrCodePixmap(QPixmap::fromImage(qr));
+}
 
-  ItemPo imported;
-  QByteArray payloadBytes;
-  try {
-    payloadBytes = QByteArray::fromStdString(payload);
-    QString error;
-    if (!ItemPackageCodec::decodeQr(payloadBytes, imported, &error))
-      throw std::runtime_error(error.toStdString());
-  } catch (const std::exception &ex) {
-    const QString err =
-        tr("解析二维码失败: %1").arg(QString::fromUtf8(ex.what()));
-    QMessageBox::warning(this, tr("提示"), err);
-    appendMsg(err);
-    return;
+bool CardPageWgt::exportQrGroup(const QString &directory, bool overwrite,
+                                QString *error) const {
+  if (error)
+    error->clear();
+  const auto &session = ItemEditSession::instance();
+  if (!session.hasItem()) {
+    if (error)
+      *error = tr("请先选择试剂。");
+    return false;
+  }
+  const auto &item = session.current();
+  if (!validQrNamePart(item.batchNumber) || !validQrNamePart(item.name)) {
+    if (error)
+      *error = tr("试剂批号或项目名称不能用于文件名，请修改后重试。");
+    return false;
+  }
+  QDir folder(directory);
+  if (!folder.exists()) {
+    if (error)
+      *error = tr("所选文件夹不存在。");
+    return false;
+  }
+  const auto names = qrGroupFileNames(item);
+  const QString identificationPath = folder.filePath(names[0]);
+  const QString calibrationPath = folder.filePath(names[1]);
+  for (const auto &path : {identificationPath, calibrationPath}) {
+    if (QFileInfo(path).isDir()) {
+      if (error)
+        *error = tr("文件夹内有同名目录，无法保存二维码。");
+      return false;
+    }
+    if (!overwrite && QFileInfo::exists(path)) {
+      if (error)
+        *error = tr("二维码文件已存在，请选择其他文件夹。");
+      return false;
+    }
   }
 
-  ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
+  QImage images[2];
+  QString generationError;
+  for (int category = 0; category < 2; ++category) {
+    if (!generateQrImage(category, images[category], generationError)) {
+      if (error)
+        *error = generationError;
+      return false;
+    }
+  }
 
-  setQrCodePixmap(QPixmap::fromImage(decodedImage));
-  // appendMsg(tr("读到二维码(%1): %2").arg(payloadBytes.size()).arg(fileName));
+  QSaveFile identificationFile(identificationPath);
+  QSaveFile calibrationFile(calibrationPath);
+  if (!identificationFile.open(QIODevice::WriteOnly) ||
+      !calibrationFile.open(QIODevice::WriteOnly) ||
+      !images[0].save(&identificationFile, "PNG") ||
+      !images[1].save(&calibrationFile, "PNG")) {
+    identificationFile.cancelWriting();
+    calibrationFile.cancelWriting();
+    if (error)
+      *error = tr("无法保存二维码，请检查文件夹权限和剩余空间。");
+    return false;
+  }
+  if (!identificationFile.commit()) {
+    calibrationFile.cancelWriting();
+    if (error)
+      *error = tr("无法保存二维码，请检查文件夹权限和剩余空间。");
+    return false;
+  }
+  if (!calibrationFile.commit()) {
+    if (error)
+      *error = tr("标识码已保存，但标曲码保存失败，请检查文件夹。");
+    return false;
+  }
+  return true;
+}
 
-  QString strBuf =
-      QString("%1 %2").arg(imported.code).arg(imported.batchNumber);
-  this->appendMsg(QString(tr("读到二维码数据：%1byte | %2"))
-                      .arg(payloadBytes.size())
-                      .arg(strBuf));
-
-  applyLoadedItem(std::move(imported));
+void CardPageWgt::on_btnSaveQRGroup_clicked() {
+  const auto &session = ItemEditSession::instance();
+  if (!session.hasItem()) {
+    QMessageBox::warning(this, tr("提示"), tr("请先选择试剂。"));
+    return;
+  }
+  const QString directory = QFileDialog::getExistingDirectory(
+      this, tr("选择二维码保存文件夹"), QDir::homePath());
+  if (directory.isEmpty())
+    return;
+  const auto &item = session.current();
+  const auto fileNames = qrGroupFileNames(item);
+  const QDir folder(directory);
+  const bool overwrite =
+      QFileInfo::exists(folder.filePath(fileNames[0])) ||
+      QFileInfo::exists(folder.filePath(fileNames[1]));
+  if (overwrite &&
+      QMessageBox::question(this, tr("文件已存在"),
+                            tr("文件夹内已有同名二维码，是否覆盖？"),
+                            QMessageBox::Yes | QMessageBox::No,
+                            QMessageBox::No) != QMessageBox::Yes)
+    return;
+  QString error;
+  if (!exportQrGroup(directory, overwrite, &error)) {
+    QMessageBox::warning(this, tr("保存失败"), error);
+    return;
+  }
+  appendMsg(tr("二维码已保存到：%1").arg(QDir::toNativeSeparators(directory)));
 }
 
 void CardPageWgt::on_btnExportReagent_clicked() {
@@ -710,7 +714,6 @@ void CardPageWgt::on_btnExportReagent_clicked() {
     return;
   }
 
-  ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
   const QString itemName =
       QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
   appendMsg(tr("生成试剂文件成功：%1byte | %2 | %3")
@@ -718,103 +721,3 @@ void CardPageWgt::on_btnExportReagent_clicked() {
                 .arg(itemName, QDir::toNativeSeparators(filePath)));
 }
 
-void CardPageWgt::on_btnImportReagent_clicked() {
-  const QString fileName =
-      QFileDialog::getOpenFileName(this, tr("选择试剂文件"), QDir::homePath(),
-                                   tr("试剂文件 (FluorReagent);;所有文件 (*)"));
-  if (fileName.isEmpty())
-    return;
-
-  QFile file(fileName);
-  if (!file.open(QIODevice::ReadOnly)) {
-    const QString error = tr("无法读取试剂文件：%1").arg(file.errorString());
-    QMessageBox::warning(this, tr("提示"), error);
-    appendMsg(error);
-    return;
-  }
-
-  const QByteArray payloadBytes = file.readAll();
-  if (file.error() != QFile::NoError) {
-    const QString error = tr("读取试剂文件失败：%1").arg(file.errorString());
-    QMessageBox::warning(this, tr("提示"), error);
-    appendMsg(error);
-    return;
-  }
-  if (payloadBytes.isEmpty()) {
-    const QString error = tr("试剂文件内容为空！");
-    QMessageBox::warning(this, tr("提示"), error);
-    appendMsg(error);
-    return;
-  }
-
-  ItemPo imported;
-  try {
-    QString error;
-    if (!ItemPackageCodec::decodeQr(payloadBytes, imported, &error))
-      throw std::runtime_error(error.toStdString());
-  } catch (const std::exception &ex) {
-    const QString error =
-        tr("解析试剂文件失败：%1").arg(QString::fromUtf8(ex.what()));
-    QMessageBox::warning(this, tr("提示"), error);
-    appendMsg(error);
-    return;
-  }
-
-  ui->lblByteShow->setText(QString::number(payloadBytes.size()) + " byte");
-  const QString itemName =
-      QString("%1 %2").arg(imported.code).arg(imported.batchNumber);
-  appendMsg(tr("导入试剂文件成功：%1byte | %2 | %3")
-                .arg(payloadBytes.size())
-                .arg(itemName, QDir::toNativeSeparators(fileName)));
-  applyLoadedItem(std::move(imported));
-}
-
-void CardPageWgt::on_btnReview_clicked() {
-  const auto *ptr = ItemEditSession::instance().hasItem()
-                        ? &ItemEditSession::instance().current()
-                        : nullptr;
-  if (!ptr)
-    m_previewSource = PreviewSource::None;
-  else
-    m_previewSource = PreviewSource::CurrentItem;
-  refreshPreviewHtml();
-}
-
-void CardPageWgt::on_btnSaveReagent_clicked() {
-  if (!m_imported) {
-    appendMsg(tr("当前没有读入任何数据！"));
-    return;
-  }
-  auto &repository = ItemRepository::instance();
-  QString error;
-  if (repository.exists(m_imported->code, m_imported->name,
-                        m_imported->batchNumber, 0, &error)) {
-    QMessageBox::warning(this, tr("提示"), tr("试剂已存在！"));
-    return;
-  }
-  if (!error.isEmpty()) {
-    QMessageBox::warning(this, tr("保存失败"), error);
-    return;
-  }
-  SaveResult saved;
-  if (!repository.save({}, *m_imported, saved, &error)) {
-    QMessageBox::warning(this, tr("保存失败"), error);
-    return;
-  }
-  appendMsg(tr("已经写入数据库"));
-  m_imported.reset();
-  ui->btnReview_2->setEnabled(false);
-  ui->btnSaveReagent->setEnabled(false);
-  m_previewSource = PreviewSource::CurrentItem;
-  refreshPreviewHtml();
-}
-
-void CardPageWgt::on_btnReview_2_clicked() {
-  if (!m_imported) {
-    this->appendMsg(tr("当前没有读入任何数据！"));
-    return;
-  }
-
-  m_previewSource = PreviewSource::LastRead;
-  refreshPreviewHtml();
-}

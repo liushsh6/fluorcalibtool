@@ -3,6 +3,7 @@
 
 #include <QDialog>
 #include <QWindow>
+#include <optional>
 
 #include "database/po/ItemPo.h"
 
@@ -19,6 +20,7 @@ public:
 
   ItemPo document(int subItemCount = 1) const;
   void setFixedCollectingPoints(int pointCount);
+  void setImportedItem(const ItemPo &item);
 
 private slots:
   void on_btnOk_clicked();
@@ -27,6 +29,7 @@ private slots:
 
 private:
   Ui::NewItemDlg *ui;
+  std::optional<ItemPo> m_imported;
 };
 
 #endif // NEWITEMDLG_H

@@ -1,6 +1,7 @@
 #ifndef CARDPAGEWGT_H
 #define CARDPAGEWGT_H
 
+#include <QImage>
 #include <QTimer>
 #include <QVector>
 
@@ -22,6 +23,8 @@ public:
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel next) override;
   void applyTheme(ThemeMode theme) override;
+  bool exportQrGroup(const QString &directory, bool overwrite = false,
+                     QString *error = nullptr) const;
 
 private slots:
   void on_tbtnRefreshPort_clicked();
@@ -39,15 +42,9 @@ private slots:
 
   void on_btnClear_clicked();
   void on_btnGenerateQRcode_clicked();
-  void on_btnSaveQRcode_clicked();
-  void on_btnLoadQRcode_clicked();
+  void on_btnSaveQRGroup_clicked();
   void on_btnExportReagent_clicked();
-  void on_btnImportReagent_clicked();
-
-  void on_btnSaveReagent_clicked();
-
-  void on_btnReview_clicked();
-  void on_btnReview_2_clicked();
+  void on_cbbQrType_currentIndexChanged(int index);
 
 private:
   void initCardReader();
@@ -59,7 +56,6 @@ private:
   void writeOpen();
   void writeClose();
 
-  void initDevice(DeviceType dev);
   void appendMsg(QString msg);
 
   void setSerialControlsEnabled(bool enabled);
@@ -68,7 +64,7 @@ private:
   void updateQrDisplay();
   void applyPreviewPalette();
   void refreshPreviewHtml();
-  void applyLoadedItem(ItemPo item);
+  bool generateQrImage(int category, QImage &out, QString &error) const;
 
 private:
   Ui::CardPageWgt *ui;
@@ -87,10 +83,6 @@ private:
   quint16 m_cardTime;
   QPixmap m_qrCode;
 
-  std::optional<ItemPo> m_imported;
-
-  enum class PreviewSource { None, CurrentItem, LastRead };
-  PreviewSource m_previewSource{PreviewSource::None};
   ThemeMode m_themeMode{ThemeMode::VsDark};
 };
 

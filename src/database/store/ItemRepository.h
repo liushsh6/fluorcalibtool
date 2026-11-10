@@ -37,6 +37,9 @@ public:
   qint64 count(QString *error = nullptr) const;
   bool exists(const QString &code, const QString &name, const QString &batch,
               EntityId except = 0, QString *error = nullptr) const;
+  bool findDuplicate(const QString &code, const QString &name,
+                     const QString &batch, EntityId &itemId,
+                     QString *error = nullptr) const;
 
 private:
   QSqlDatabase database; // 仓储读写和事务使用的数据库连接句柄。

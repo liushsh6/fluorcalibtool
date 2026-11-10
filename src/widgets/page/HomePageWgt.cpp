@@ -1,13 +1,22 @@
 #include "HomePageWgt.h"
+#include "database/codec/ItemPackageCodec.h"
+#include "database/store/ItemRepository.h"
 #include "middle/model/ItemModel.h"
 #include "middle/service/ItemEditSession.h"
 #include "ui_HomePageWgt.h"
 #include "widgets/dialog/NewItemDlg.h"
 #include "widgets/widget/delegate/EnumDelegate.h"
+#include "qrcode/QrCodeSrv.h"
+#include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMessageBox>
 #include <QScopedValueRollback>
+#include <QSignalBlocker>
+#include <utility>
 
 HomePageWgt::HomePageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::HomePageWgt),
@@ -16,7 +25,7 @@ HomePageWgt::HomePageWgt(QWidget *parent)
   initTable();
 }
 HomePageWgt::~HomePageWgt() { delete ui; }
-void HomePageWgt::selectItem(EntityId id) {
+bool HomePageWgt::selectItem(EntityId id) {
   int selectedRow = -1;
   {
     QScopedValueRollback<bool> refreshing(m_refreshing, true);
@@ -25,7 +34,8 @@ void HomePageWgt::selectItem(EntityId id) {
       if (page)
         m_model->goToPage(page);
       for (int row = 0; row < m_model->rowCount(); ++row) {
-        if (m_model->summaryAt(row)->id == id) {
+        const auto *summary = m_model->summaryAt(row);
+        if (summary && summary->id == id) {
           selectedRow = row;
           break;
         }
@@ -34,8 +44,22 @@ void HomePageWgt::selectItem(EntityId id) {
         break;
     }
   }
-  if (selectedRow >= 0)
+  if (selectedRow < 0) {
+    QMessageBox::warning(this, tr("读取失败"), tr("无法在列表中找到该试剂。"));
+    return false;
+  }
+  QString error;
+  if (!ItemEditSession::instance().open(id, &error)) {
+    QMessageBox::warning(this, tr("读取失败"), error);
+    return false;
+  }
+  {
+    const QSignalBlocker blocker(ui->tableView->selectionModel());
     ui->tableView->selectRow(selectedRow);
+  }
+  ui->btnDel->setEnabled(true);
+  emit hasSelectRow(selectedRow);
+  return true;
 }
 void HomePageWgt::showEvent(QShowEvent *event) {
   EntityId selected = 0;
@@ -134,6 +158,125 @@ void HomePageWgt::on_btnAdd_clicked() {
   }
   selectItem(saved.document.id);
 }
+bool HomePageWgt::importItem(ItemPo imported) {
+  if (ItemEditSession::instance().isDirty()) {
+    QMessageBox::warning(this, tr("未保存修改"),
+                         tr("请先保存或放弃当前试剂的修改。"));
+    return false;
+  }
+
+  auto &repository = ItemRepository::instance();
+  EntityId duplicateId = 0;
+  QString error;
+  if (!repository.findDuplicate(imported.code, imported.name,
+                                imported.batchNumber, duplicateId, &error)) {
+    qWarning() << "Cannot find duplicate reagent:" << error;
+    QMessageBox::warning(this, tr("导入失败"),
+                         error.contains(tr("匹配到多条"))
+                             ? error
+                             : tr("无法检查现有试剂。"));
+    return false;
+  }
+
+  ItemPo base;
+  if (duplicateId > 0) {
+    const auto answer = QMessageBox::question(
+        this, tr("试剂已存在"),
+        tr("同批号下已有相同名称或代号的试剂，是否覆盖？"
+           "\n覆盖会替换原试剂和测量数据。"),
+        QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
+        QMessageBox::Cancel);
+    if (answer == QMessageBox::Cancel)
+      return false;
+    if (answer == QMessageBox::Yes) {
+      if (!repository.load(duplicateId, base, &error)) {
+        qWarning() << "Cannot load reagent to overwrite:" << error;
+        QMessageBox::warning(this, tr("导入失败"),
+                             tr("无法读取原试剂，暂时不能覆盖。"));
+        return false;
+      }
+      imported.id = base.id;
+    } else {
+      NewItemDlg dialog(this);
+      dialog.setImportedItem(imported);
+      if (dialog.exec() != QDialog::Accepted)
+        return false;
+      imported = dialog.document();
+    }
+  }
+
+  SaveResult saved;
+  if (!repository.save(base, imported, saved, &error)) {
+    qWarning() << "Cannot save imported reagent:" << error;
+    QMessageBox::warning(this, tr("导入失败"),
+                         error.contains(tr("同批号"))
+                             ? tr("同批号下已有相同名称或代号的试剂。")
+                             : tr("试剂保存失败，请检查试剂内容。"));
+    return false;
+  }
+  return selectItem(saved.document.id);
+}
+
+void HomePageWgt::on_btnLoadQRcode_clicked() {
+  if (ItemEditSession::instance().isDirty()) {
+    QMessageBox::warning(this, tr("未保存修改"),
+                         tr("请先保存或放弃当前试剂的修改。"));
+    return;
+  }
+  const auto fileName = QFileDialog::getOpenFileName(
+      this, tr("导入二维码"), QDir::homePath(),
+      tr("图片 (*.png *.jpg *.jpeg *.bmp)"));
+  if (fileName.isEmpty())
+    return;
+
+  QString error;
+  const auto payload = QrCodeSrv::decodeQrImageFile(fileName, &error);
+  if (!payload) {
+    QMessageBox::warning(this, tr("导入失败"), tr("二维码识别失败，请换一张图片重试。"));
+    return;
+  }
+  ItemPo imported;
+  if (!ItemPackageCodec::decodeQr(QByteArray::fromStdString(*payload),
+                                  imported, &error)) {
+    QMessageBox::warning(this, tr("导入失败"),
+                         tr("无法读取试剂信息，请选择荧光项目二维码。"));
+    return;
+  }
+  importItem(std::move(imported));
+}
+
+void HomePageWgt::on_btnImportReagent_clicked() {
+  if (ItemEditSession::instance().isDirty()) {
+    QMessageBox::warning(this, tr("未保存修改"),
+                         tr("请先保存或放弃当前试剂的修改。"));
+    return;
+  }
+  const auto fileName = QFileDialog::getOpenFileName(
+      this, tr("导入试剂文件"), QDir::homePath(),
+      tr("试剂文件 (FluorReagent);;所有文件 (*)"));
+  if (fileName.isEmpty())
+    return;
+
+  QFile file(fileName);
+  if (!file.open(QIODevice::ReadOnly)) {
+    QMessageBox::warning(this, tr("导入失败"), tr("无法打开试剂文件。"));
+    return;
+  }
+  const QByteArray bytes = file.readAll();
+  if (file.error() != QFile::NoError || bytes.isEmpty()) {
+    QMessageBox::warning(this, tr("导入失败"), tr("试剂文件为空或读取失败。"));
+    return;
+  }
+  ItemPo imported;
+  QString error;
+  if (!ItemPackageCodec::decodeQr(bytes, imported, &error)) {
+    QMessageBox::warning(this, tr("导入失败"),
+                         tr("试剂文件无效或内容不完整。"));
+    return;
+  }
+  importItem(std::move(imported));
+}
+
 void HomePageWgt::on_btnDel_clicked() {
   const auto selected = ui->tableView->selectionModel()->selectedRows();
   if (selected.isEmpty())
