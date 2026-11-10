@@ -394,7 +394,15 @@
     <property name="title">
      <string>帮助</string>
     </property>
+    <addaction name="actionUserManual"/>
+    <addaction name="actionGettingStarted"/>
     <addaction name="actionItemInfoDoc"/>
+    <addaction name="actionFAQ"/>
+    <addaction name="separator"/>
+    <addaction name="actionExportDiagnostics"/>
+    <addaction name="actionCheckUpdates"/>
+    <addaction name="separator"/>
+    <addaction name="actionAbout"/>
    </widget>
    <addaction name="menu"/>
    <addaction name="menu_4"/>
@@ -410,7 +418,7 @@
   </action>
   <action name="actionAbout">
    <property name="text">
-    <string>关于</string>
+    <string>关于 FluorCalibTool</string>
    </property>
    <property name="menuRole">
     <enum>QAction::NoRole</enum>
@@ -477,6 +485,23 @@
    <property name="text">
     <string>项目/试剂配置信息</string>
    </property>
+  </action>
+  <action name="actionUserManual">
+   <property name="text"><string>用户手册</string></property>
+   <property name="shortcut"><string notr="true">F1</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionGettingStarted">
+   <property name="text"><string>快速入门</string></property>
+  </action>
+  <action name="actionFAQ">
+   <property name="text"><string>常见问题</string></property>
+  </action>
+  <action name="actionExportDiagnostics">
+   <property name="text"><string>导出诊断信息</string></property>
+  </action>
+  <action name="actionCheckUpdates">
+   <property name="text"><string>检查更新</string></property>
   </action>
  </widget>
  <customwidgets>

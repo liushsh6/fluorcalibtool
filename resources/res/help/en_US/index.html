@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluorCalibTool User Guide</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f8fa;--card:#fff;--text:#243040;--muted:#5d6978;--line:#dce2e8;--accent:#187b69}
+@media(prefers-color-scheme:dark){:root{--bg:#1c2027;--card:#262b34;--text:#e7edf5;--muted:#b4bdc9;--line:#444b55;--accent:#5fd5bc}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 system-ui,sans-serif}
+header{padding:24px max(22px,calc((100% - 1080px)/2));background:var(--card);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:28px;line-height:1.4}header p{margin:5px 0 0;color:var(--muted)}
+.wrap{max-width:1080px;margin:28px auto;display:grid;grid-template-columns:240px 1fr;gap:24px;padding:0 18px}
+aside{position:sticky;top:18px;align-self:start;background:var(--card);padding:20px;border-radius:10px;border:1px solid var(--line)}
+nav a{display:block;padding:5px 0;color:var(--text);text-decoration:none}nav a:hover{color:var(--accent)}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);margin-bottom:12px}
+main section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px;margin:0 0 20px;scroll-margin-top:16px}
+h2{margin:0 0 12px;font-size:21px}h3{font-size:16px;margin:20px 0 4px}p,li{margin-top:7px}ol,ul{padding-left:23px}
+small,.muted{color:var(--muted)}.notice{border-left:4px solid var(--accent);padding:8px 13px;background:var(--bg);margin:12px 0}
+code{background:var(--bg);padding:2px 5px;border-radius:4px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}
+.step{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.step span{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+@media(max-width:780px){.wrap{display:block}aside{position:static;margin-bottom:20px}main section{padding:18px}}
+@media print{body{background:white;color:black}header{padding:12px}aside,input{display:none}.wrap{display:block}main section{break-inside:avoid;border:0;border-bottom:1px solid #bbb}}
+</style></head><body>
+<header><h1>FluorCalibTool User Guide</h1><p>Fluorescence reagent development and calibration · Offline help · Version 4.0 series</p></header>
+<div class="wrap"><aside><label for="search">Search the guide</label><input id="search" type="search" placeholder="Filter chapters" aria-label="Search the guide"><nav id="nav">
+<a href="#intro">01 Overview</a><a href="#quickstart">02 Quick start</a><a href="#reagents">03 Reagents and items</a><a href="#experiment">04 Experiments</a>
+<a href="#fitting">05 Calibration and fitting</a><a href="#binding">06 Bindings and ranges</a><a href="#output">07 QR codes and cards</a>
+<a href="#devices">08 Devices and debugging</a><a href="#files">09 Data and upgrades</a><a href="#faq">10 FAQ</a><a href="#support">11 Diagnostics and support</a>
+</nav><small>Press F1 in the application to open this guide. No internet required.</small></aside>
+<main>
+<section id="intro"><h2>01 Overview</h2>
+<p>FluorCalibTool is a desktop application for reagent configuration, experimental signal collection, calibration fitting, and generating QR codes or reagent cards. The main navigation contains <strong>Home, Items, Experiment, Fitting, Generate and Debug</strong>.</p>
+<p>Reagent pages share a single editing session. When leaving an edited reagent, the program prompts you to save, discard or cancel pending changes.</p>
+<div class="notice">This is a reagent development tool. Validate measurement methods and quality control before relying on actual test results; a smooth fitting plot alone does not establish validity.</div>
+</section>
+<section id="quickstart"><h2>02 Quick start</h2>
+<div class="step"><span>Create reagent</span><span>Configure items</span><span>Collect data</span><span>Fit curves</span><span>Bind items</span><span>Generate</span></div>
+<ol><li>On <strong>Home</strong>, create a reagent with batch number, item name, code, expiration and collection point count.</li>
+<li>On <strong>Items</strong>, define detection items, sample types, peak regions and testing parameters.</li>
+<li>On <strong>Experiment</strong>, collect or import data and verify the selected reagent and sample.</li>
+<li>On <strong>Fitting</strong>, enter calibration points, select a model and validate the calculated response.</li>
+<li>Assign each <strong>detection item × sample type</strong> combination a fitting curve and reference range.</li>
+<li>Save the reagent, then use <strong>Generate</strong> to prepare QR codes or card data.</li></ol>
+<p>Incomplete bindings can be saved as draft configuration, but exporting a final reagent package requires all relevant combinations to be complete.</p>
+</section>
+<section id="reagents"><h2>03 Reagents and items</h2>
+<h3>Basic parameters</h3><p>Enter batch number, name and code. Set instrument type, expiration date, number of collection points, incubation time, and peak analysis parameters as required.</p>
+<h3>Detection items and samples</h3><p>One reagent may contain multiple items and sample types. Curves can be shared while reference ranges may differ by item/sample combination.</p>
+<h3>Peak regions</h3><p>Keep the start and end of each region within the collected sample count. Verify them against actual measurement signals.</p>
+<h3>Saving</h3><p>Use <strong>Preferences → Save changes</strong> or <code>Ctrl+S</code>. All reagent-related pages share the same working document; saving commits the entire reagent.</p>
+</section>
+<section id="experiment"><h2>04 Experiments and data collection</h2>
+<p>Use the Experiment page to collect and organize measurement signals. Before collecting data, confirm the active reagent, sample type and instrument connection.</p>
+<ol><li>Select the reagent.</li><li>Collect or import the signal using the Experiment page.</li><li>Check its sampling point count, expected peak profile, and sample identifier.</li><li>Organize data by concentration and response before fitting.</li></ol>
+<p>Raw scans belong to the reagent and sample and may be shared across detection items. Back up important data before deleting samples or the complete reagent.</p>
+</section>
+<section id="fitting"><h2>05 Calibration and fitting</h2>
+<h3>Create a curve</h3><p>On Fitting, create or select a curve, enter concentration and response points, choose a fitting method and calculate. Available methods may include linear, piecewise linear, polynomial, spline and nonlinear models; refer to the current dropdown for supported methods.</p>
+<h3>Validate</h3><p>Review entered points, units, valid concentration range, residuals and reverse calculations. Do not assume that extrapolation beyond the calibrated range is reliable. Configure spline nodes deliberately when applicable.</p>
+<h3>Shared curves</h3><p>Curves may be saved independently and bound to multiple items/sample combinations. Editing a shared curve can change results for all combinations that reference it.</p>
+</section>
+<section id="binding"><h2>06 Bindings and reference ranges</h2>
+<p>Each detection item × sample type combination selects a curve and a reference range group. Ranges are separate from the fitted mathematical model.</p>
+<ol><li>Create a curve and validate it.</li><li>Assign the curve under <strong>Bindings and reference ranges</strong>.</li><li>Create or choose the correct reference range group.</li><li>Check every combination before generating the final package.</li></ol>
+<div class="notice">Drafts may have incomplete bindings. QR code and card export require completed combinations.</div>
+</section>
+<section id="output"><h2>07 QR codes and reagent cards</h2>
+<p>The Generate page creates identifier and calibration QR codes and reagent card content. Before export, verify the batch number, item name, curve parameters, reference groups and bindings.</p>
+<p>QR codes may be saved as images or a grouped set. Confirm filenames, QR code type and contents. When writing a card, check serial port, card type and available capacity; read the card back to verify it.</p>
+<p>The reagent package/database format is V2; the desktop application version is 4.0.x. These are separate version numbers.</p>
+</section>
+<section id="devices"><h2>08 Device connection and debugging</h2>
+<p>Open <strong>Preferences → Instrument connection</strong> (<code>Ctrl+L</code>) to see and select nearby devices. The status bar also shows nearby device status.</p>
+<p>If no device appears, check power, physical network, connectivity between PC and instrument, and possible duplicate device addresses or serial numbers.</p>
+<p>Use the Debug page only after verifying the instrument's state and the test conditions.</p>
+</section>
+<section id="files"><h2>09 Data and upgrades</h2>
+<table><tr><th>Item</th><th>Details</th></tr>
+<tr><td>User data</td><td>Stored in the OS application data directory, not the installation directory. Includes config.ini and database_v2.db.</td></tr>
+<tr><td>Database</td><td>The current internal schema is V2. Make an independent backup before upgrading.</td></tr>
+<tr><td>Application version</td><td>See <strong>Help → About FluorCalibTool</strong>. Release installers use 4.0.x versions.</td></tr>
+<tr><td>Updates</td><td><strong>Help → Check for updates</strong> uses a publisher-configured HTTPS feed. If it is not configured, obtain installers from your distributor.</td></tr></table>
+<p>Exit the application before installing updates. Never delete the database simply to bypass a startup error.</p>
+</section>
+<section id="faq"><h2>10 Frequently asked questions</h2>
+<h3>Why is QR code generation unavailable?</h3><p>Verify that every item/sample combination has an assigned curve and reference range, and review any data-size or export error shown.</p>
+<h3>Why are fitted results unstable?</h3><p>Check input points, their distribution, peak regions, model choice and concentration units. R² or a visually smooth curve alone is not sufficient proof of model validity.</p>
+<h3>Why did results change for another item?</h3><p>Multiple combinations may use one shared curve. Review their binding configuration before editing shared curves.</p>
+<h3>What if the instrument connection fails?</h3><p>Check networking, power, addresses and security policy. Resolve timeout or duplicate address/serial number errors first.</p>
+<h3>Does reinstalling erase my data?</h3><p>Normal installer upgrades should not depend on overwriting user data, but always back up the application data directory before upgrading.</p>
+<h3>Why is update checking not configured?</h3><p>The vendor must publish an HTTPS update manifest and configure its address in the released build.</p>
+</section>
+<section id="support"><h2>11 Diagnostics and support</h2>
+<p>For a failure, note the <strong>application version, reproduction steps, exact error, and time of occurrence</strong>. Use <strong>Help → Export diagnostic information</strong> to save a ZIP archive.</p>
+<p>By default, the archive contains only application version and generic OS/Qt runtime information. Including application logs is an explicit opt-in; logs may contain reagent or device details and should be reviewed before sharing.</p>
+<div class="notice">The export does not automatically include the reagent database or configuration, nor does it upload the archive. You control whether to send it.</div>
+</section></main></div>
+<script>
+(function(){
+var input=document.getElementById('search');
+var links=Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+input.addEventListener('input',function(){
+ var term=input.value.trim().toLocaleLowerCase();
+ links.forEach(function(link){
+  var target=document.querySelector(link.getAttribute('href'));
+  var match=!term||((link.textContent+' '+target.textContent).toLocaleLowerCase().indexOf(term)>=0);
+  link.style.display=match?'':'none';
+  target.style.display=match?'':'none';
+ });
+});
+})();
+</script></body></html>

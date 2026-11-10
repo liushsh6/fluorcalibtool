@@ -5,7 +5,16 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
+#include <QJsonDocument>
 #include <QMessageBox>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPushButton>
+#include <QSaveFile>
+#include <QTimer>
+#include <QVersionNumber>
 #include <QPainter>
 #include <QPalette>
 #include <QSignalBlocker>
@@ -16,8 +25,10 @@
 
 #include "public/network/DeviceServer.h"
 #include "public/settings/AppPaths.h"
+#include "public/utils/HelpSupport.h"
 #include "ui_MainWindow.h"
 #include "version.hpp"
+#include "widgets/dialog/AboutDlg.h"
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "widgets/dialog/LoginDlg.h"
 #include "widgets/page/CalibPageWgt.h"
@@ -670,4 +681,174 @@ void MainWindow::onDeviceError(DeviceServer::DeviceError err) {
   m_deviceErrorQueuedKeys.remove((int)err);
 
   this->setEnabled(true);
+}
+
+
+void MainWindow::openHelpDocument(const QString &section) {
+  const auto language = cfg::App::instance().read<SysCfg>().m_language;
+  const QString locale = language == Language::English
+                             ? QStringLiteral("en_US")
+                             : QStringLiteral("zh_CN");
+  const QString sourcePath =
+      QStringLiteral(":/Res/help/") + locale + QStringLiteral("/index.html");
+  QFile source(sourcePath);
+  if (!source.open(QIODevice::ReadOnly)) {
+    QMessageBox::warning(this, tr("帮助"), tr("无法读取内置用户手册。"));
+    return;
+  }
+
+  // A single self-contained HTML file keeps links and embedded content
+  // working in the default browser without requiring Qt WebEngine.
+  const QString folder =
+      QDir(app::dataDirectory()).filePath(
+          QStringLiteral("help/") + QString::fromLatin1(APP_VERSION_STR) +
+          QStringLiteral("/") + locale);
+  if (!QDir().mkpath(folder)) {
+    QMessageBox::warning(this, tr("帮助"), tr("无法创建帮助文档目录。"));
+    return;
+  }
+  const QString targetPath = QDir(folder).filePath(QStringLiteral("index.html"));
+  QSaveFile file(targetPath);
+  const QByteArray html = source.readAll();
+  if (!file.open(QIODevice::WriteOnly) ||
+      file.write(html) != html.size() || !file.commit()) {
+    QMessageBox::warning(this, tr("帮助"), tr("无法写入帮助文档。"));
+    return;
+  }
+  QUrl url = QUrl::fromLocalFile(targetPath);
+  if (!section.isEmpty())
+    url.setFragment(section);
+  if (!QDesktopServices::openUrl(url))
+    QMessageBox::warning(this, tr("帮助"), tr("无法打开默认浏览器。"));
+}
+
+void MainWindow::on_actionUserManual_triggered() {
+  openHelpDocument();
+}
+
+void MainWindow::on_actionGettingStarted_triggered() {
+  openHelpDocument(QStringLiteral("quickstart"));
+}
+
+void MainWindow::on_actionFAQ_triggered() {
+  openHelpDocument(QStringLiteral("faq"));
+}
+
+void MainWindow::on_actionAbout_triggered() {
+  AboutDlg dlg(this);
+  dlg.exec();
+}
+
+void MainWindow::on_actionExportDiagnostics_triggered() {
+  const QMessageBox::StandardButton consent = QMessageBox::question(
+      this, tr("导出诊断信息"),
+      tr("是否在诊断包中包含最近的运行日志？\n\n"
+         "日志可能包含试剂或设备信息。选择“否”仅导出软件版本和系统信息。"
+         "文件不会自动上传。"),
+      QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel,
+      QMessageBox::No);
+  if (consent == QMessageBox::Cancel)
+    return;
+
+  const QString suggested = QDir(
+      QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+      .filePath(QStringLiteral("FluorCalibTool-diagnostics.zip"));
+  const QString destination = QFileDialog::getSaveFileName(
+      this, tr("保存诊断文件"), suggested, tr("ZIP 压缩包 (*.zip)"));
+  if (destination.isEmpty())
+    return;
+
+  QString error;
+  if (!help::createDiagnosticZip(destination, consent == QMessageBox::Yes,
+                                 &error)) {
+    QMessageBox::warning(this, tr("导出诊断信息"),
+                         tr("导出失败：%1").arg(error));
+    return;
+  }
+  QMessageBox::information(
+      this, tr("导出诊断信息"),
+      tr("诊断包已保存：\n%1\n\n发送给技术支持前请检查文件内容。")
+          .arg(QDir::toNativeSeparators(destination)));
+}
+
+void MainWindow::on_actionCheckUpdates_triggered() {
+  const QString manifestText = QString::fromUtf8(APP_UPDATE_FEED_URL).trimmed();
+  if (manifestText.isEmpty()) {
+    QMessageBox::information(
+        this, tr("检查更新"),
+        tr("当前安装包尚未配置更新服务。请联系软件发行方获取新版本。"));
+    return;
+  }
+  const QUrl manifestUrl(manifestText);
+  if (!manifestUrl.isValid() ||
+      manifestUrl.scheme() != QStringLiteral("https") ||
+      manifestUrl.host().isEmpty() || !manifestUrl.userInfo().isEmpty()) {
+    QMessageBox::warning(this, tr("检查更新"), tr("更新服务地址无效。"));
+    return;
+  }
+
+  auto *manager = new QNetworkAccessManager(this);
+  QNetworkRequest request(manifestUrl);
+  request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                       QNetworkRequest::NoLessSafeRedirectPolicy);
+  request.setRawHeader("Accept", "application/json");
+  QNetworkReply *reply = manager->get(request);
+  ui->actionCheckUpdates->setEnabled(false);
+  QTimer::singleShot(10000, reply, [reply] {
+    if (reply->isRunning())
+      reply->abort();
+  });
+  connect(reply, &QNetworkReply::finished, this, [this, manager, reply] {
+    ui->actionCheckUpdates->setEnabled(true);
+    manager->deleteLater();
+    reply->deleteLater();
+    if (reply->error() != QNetworkReply::NoError) {
+      QMessageBox::warning(this, tr("检查更新"),
+                           tr("无法获取更新信息：%1").arg(reply->errorString()));
+      return;
+    }
+    if (reply->url().scheme() != QStringLiteral("https")) {
+      QMessageBox::warning(this, tr("检查更新"), tr("更新服务地址无效。"));
+      return;
+    }
+
+#if defined(Q_OS_WIN)
+    const QString platform = QStringLiteral("windows");
+#elif defined(Q_OS_MACOS)
+    const QString platform = QStringLiteral("macos");
+#else
+    const QString platform = QStringLiteral("linux");
+#endif
+
+    help::UpdateInfo available;
+    QString error;
+    if (!help::parseUpdateManifest(reply->readAll(), platform, &available,
+                                   &error)) {
+      QMessageBox::warning(this, tr("检查更新"),
+                           tr("更新清单无效：%1").arg(error));
+      return;
+    }
+    const auto current = QVersionNumber::fromString(
+        QString::fromLatin1(APP_VERSION_STR));
+    if (QVersionNumber::compare(available.version, current) <= 0) {
+      QMessageBox::information(this, tr("检查更新"),
+                               tr("当前已经是最新版本（%1）。")
+                                   .arg(APP_VERSION_STR));
+      return;
+    }
+
+    QMessageBox message(this);
+    message.setIcon(QMessageBox::Information);
+    message.setWindowTitle(tr("发现新版本"));
+    message.setText(
+        tr("当前版本：%1\n最新版本：%2")
+            .arg(APP_VERSION_STR, available.version.toString()));
+    message.setInformativeText(available.notes);
+    auto *download = message.addButton(tr("前往下载"), QMessageBox::AcceptRole);
+    message.addButton(QMessageBox::Cancel);
+    message.exec();
+    if (message.clickedButton() == download &&
+        !QDesktopServices::openUrl(available.downloadUrl))
+      QMessageBox::warning(this, tr("检查更新"), tr("无法打开下载地址。"));
+  });
 }

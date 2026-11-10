@@ -1,0 +1,9 @@
+{
+  "version": "4.0.3",
+  "notes": "修复问题并改进用户体验。",
+  "downloads": {
+    "windows": "https://downloads.example.org/fluorcalibtool/FluorCalibTool-4.0.3-setup.exe",
+    "macos": "https://downloads.example.org/fluorcalibtool/FluorCalibTool-4.0.3-arm64.dmg",
+    "linux": "https://downloads.example.org/fluorcalibtool/FluorCalibTool-4.0.3-amd64.deb"
+  }
+}

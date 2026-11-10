@@ -1,5 +1,6 @@
 ﻿#include <QApplication>
 #include <QFontDatabase>
+#include <QFile>
 #include <QSqlDatabase>
 #include <QStandardPaths>
 #include <QStyleFactory>
@@ -18,8 +19,14 @@
 int main(int argc, char *argv[]) {
   QApplication app(argc, argv);
   const bool smokeTest = app.arguments().contains("--smoke-test");
-  if (smokeTest)
+  if (smokeTest) {
     QStandardPaths::setTestModeEnabled(true);
+    // Fail the existing three-platform smoke test if bundled help is missing.
+    if (!QFile::exists(QStringLiteral(":/Res/help/zh_CN/index.html")) ||
+        !QFile::exists(QStringLiteral(":/Res/help/en_US/index.html")) ||
+        !QFile::exists(QStringLiteral(":/Res/app_icon.png")))
+      return 2;
+  }
   QCoreApplication::setOrganizationName("Fluor");
   QCoreApplication::setOrganizationDomain("fluor.local");
   QCoreApplication::setApplicationName("FluorCalibTool");

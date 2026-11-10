@@ -79,6 +79,14 @@ set_target_properties(CalibModelRangeTest PROPERTIES AUTOMOC ON)
 target_link_libraries(CalibModelRangeTest PRIVATE ItemData Qt5::Test)
 add_test(NAME CalibModelRangeTest COMMAND CalibModelRangeTest)
 
+add_executable(HelpSupportTest HelpSupportTest.cpp
+    "${PROJECT_SOURCE_DIR}/src/public/utils/HelpSupport.cpp")
+set_target_properties(HelpSupportTest PROPERTIES AUTOMOC ON)
+target_compile_features(HelpSupportTest PRIVATE cxx_std_17)
+target_include_directories(HelpSupportTest PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(HelpSupportTest PRIVATE Qt5::Core Qt5::Test ZLIB::ZLIB)
+add_test(NAME HelpSupportTest COMMAND HelpSupportTest)
+
 add_core_test(PeakFormulaTest PeakFormulaTest.cpp)
 add_core_test(ItemInfoHtmlRendererTest ItemInfoHtmlRendererTest.cpp)
 add_core_test(SegmentConfigDlgTest SegmentConfigDlgTest.cpp)

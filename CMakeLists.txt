@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.24)
 
 project(FluorCalibTool VERSION 4.0.2 LANGUAGES C CXX)
 
+# Public HTTPS JSON feed maintained by the software publisher; empty disables
+# remote update checks rather than attempting to access private GitHub releases.
+set(APP_UPDATE_FEED_URL "" CACHE STRING "HTTPS URL of the release update manifest")
+
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 
 include(GNUInstallDirs)

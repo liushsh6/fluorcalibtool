@@ -53,6 +53,7 @@ private:
   bool saveDocument();
   void initStatusBar();
   void setupThemeMenu();
+  void openHelpDocument(const QString &section = {});
   void applyTheme(ThemeMode theme, bool initial = false);
   void notifyThemeChanged(ThemeMode theme);
 
@@ -65,6 +66,12 @@ private slots:
   void on_actionSave_triggered();
   void on_actionNet_triggered();
   void on_actionItemInfoDoc_triggered();
+  void on_actionUserManual_triggered();
+  void on_actionGettingStarted_triggered();
+  void on_actionFAQ_triggered();
+  void on_actionExportDiagnostics_triggered();
+  void on_actionCheckUpdates_triggered();
+  void on_actionAbout_triggered();
 
 private:
   Ui::MainWindow *ui;

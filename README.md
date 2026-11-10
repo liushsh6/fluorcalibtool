@@ -160,3 +160,12 @@ GitHub Actions 在 Ubuntu 22.04、Windows Server 2022 和 Apple Silicon macOS �
 - macOS：`APPLE_CERTIFICATE_BASE64`、`APPLE_CERTIFICATE_PASSWORD`、`APPLE_SIGNING_IDENTITY`、`APPLE_ID`、`APPLE_TEAM_ID`、`APPLE_APP_PASSWORD`
 
 凭据缺失不会阻止生成未签名安装包。
+
+
+## 客户帮助与更新
+
+“帮助”菜单包含离线中英文用户手册（F1）、快速入门、试剂配置说明、常见问题、导出诊断信息、检查更新和“关于”。用户手册以自包含 HTML 打包进 Qt Resource，使用默认浏览器打开，无需网络。说明见 [docs/customer-help.md](docs/customer-help.md)。
+
+诊断 ZIP 默认仅包含软件版本和通用系统信息；用户明确选择后才附带最多 1 MiB 的当前运行日志。不会包含数据库、配置文件，也不会自动上传。
+
+检查更新读取由发行方提供的公开 HTTPS JSON 清单。私有 GitHub Releases 不能直接供客户检查，因此默认不配置更新 URL。发行前使用 CMake 的 `APP_UPDATE_FEED_URL` 配置公开服务地址；未配置时软件会明确提示。更新提示仅打开发行方下载链接，不静默下载安装程序。

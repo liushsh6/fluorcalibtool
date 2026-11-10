@@ -59,6 +59,8 @@ set(SRCS
     public/settings/LogCfg.cpp
     public/settings/SysCfg.cpp
     public/utils/Logger.cpp
+    public/utils/HelpSupport.cpp
+    widgets/dialog/AboutDlg.cpp
     widgets/widget/TableViewClipboard.cpp
     public/utils/Util.cpp
     widgets/widget/FormulaCfgWgt.cpp
@@ -142,6 +144,8 @@ set(HDRS
     widgets/widget/FormulaCfgWgt.h
     widgets/dialog/CalibrationConfigDlg.h
     widgets/dialog/ClientOnlineDlg.h
+    widgets/dialog/AboutDlg.h
+    public/utils/HelpSupport.h
     widgets/dialog/LoginDlg.h
     widgets/dialog/NewItemDlg.h
     widgets/dialog/SegmentConfigDlg.h
@@ -186,6 +190,7 @@ set(UIS
     widgets/widget/FormulaCfgWgt.ui
     widgets/dialog/CalibrationConfigDlg.ui
     widgets/dialog/ClientOnlineDlg.ui
+    widgets/dialog/AboutDlg.ui
     widgets/dialog/LoginDlg.ui
     widgets/dialog/NewItemDlg.ui
     widgets/dialog/SegmentConfigDlg.ui

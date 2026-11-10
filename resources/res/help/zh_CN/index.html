@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluorCalibTool 用户手册</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f8fa;--card:#fff;--text:#243040;--muted:#5d6978;--line:#dce2e8;--accent:#187b69}
+@media(prefers-color-scheme:dark){:root{--bg:#1c2027;--card:#262b34;--text:#e7edf5;--muted:#b4bdc9;--line:#444b55;--accent:#5fd5bc}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+header{padding:24px max(22px,calc((100% - 1080px)/2));background:var(--card);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:28px;line-height:1.4}header p{margin:5px 0 0;color:var(--muted)}
+.wrap{max-width:1080px;margin:28px auto;display:grid;grid-template-columns:240px 1fr;gap:24px;padding:0 18px}
+aside{position:sticky;top:18px;align-self:start;background:var(--card);padding:20px;border-radius:10px;border:1px solid var(--line)}
+nav a{display:block;padding:5px 0;color:var(--text);text-decoration:none}nav a:hover{color:var(--accent)}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);margin-bottom:12px}
+main section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:24px;margin:0 0 20px;scroll-margin-top:16px}
+h2{margin:0 0 12px;font-size:21px}h3{font-size:16px;margin:20px 0 4px}p,li{margin-top:7px}ol,ul{padding-left:23px}
+small,.muted{color:var(--muted)}.notice{border-left:4px solid var(--accent);padding:8px 13px;background:var(--bg);margin:12px 0}
+code{background:var(--bg);padding:2px 5px;border-radius:4px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}
+.step{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.step span{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+@media(max-width:780px){.wrap{display:block}aside{position:static;margin-bottom:20px}main section{padding:18px}}
+@media print{body{background:white;color:black}header{padding:12px}aside,input{display:none}.wrap{display:block}main section{break-inside:avoid;border:0;border-bottom:1px solid #bbb}}
+</style></head><body>
+<header><h1>FluorCalibTool 用户手册</h1><p>荧光试剂开发与定标系统 · 离线帮助 · 适用于 4.0 系列</p></header>
+<div class="wrap"><aside><label for="search">搜索手册</label><input id="search" type="search" placeholder="输入关键词筛选章节" aria-label="搜索手册"><nav id="nav">
+<a href="#intro">01 软件介绍</a><a href="#quickstart">02 快速入门</a><a href="#reagents">03 试剂与项目管理</a><a href="#experiment">04 实验与数据采集</a>
+<a href="#fitting">05 定标与拟合</a><a href="#binding">06 绑定与参考范围</a><a href="#output">07 二维码与试剂卡</a>
+<a href="#devices">08 仪器连接与调试</a><a href="#files">09 数据和版本管理</a><a href="#faq">10 常见问题</a><a href="#support">11 诊断与技术支持</a>
+</nav><small>按 F1 可从应用打开本手册。无需互联网。</small></aside>
+<main>
+<section id="intro"><h2>01 软件介绍</h2>
+<p>FluorCalibTool 是用于荧光试剂配置、实验数据采集、定标拟合及二维码/试剂卡生成的桌面工具。导航区依次包括<strong>主页、项目、实验、拟合、生成、调试</strong>。</p>
+<p>试剂参数由多个页面共同编辑；只有一个当前编辑会话。离开试剂相关页面时，如有未保存修改，程序会提示保存、放弃或取消。</p>
+<div class="notice">本软件是试剂开发与定标工具。实际检测结果应经适用的质量控制和方法学验证后使用，不应仅凭拟合曲线外观判断有效性。</div>
+</section>
+<section id="quickstart"><h2>02 快速入门</h2>
+<div class="step"><span>新建试剂</span><span>配置项目</span><span>采集数据</span><span>拟合曲线</span><span>设置绑定</span><span>生成数据</span></div>
+<ol>
+<li>在<strong>主页</strong>新建试剂，填写试剂批号、名称、代号、有效期和采样点数。</li>
+<li>进入<strong>项目</strong>设置检测项目、样本类型、峰值区间及测试参数。</li>
+<li>在<strong>实验</strong>导入或采集数据，并核对样本与测量数据的对应关系。</li>
+<li>在<strong>拟合</strong>添加拟合点、选择算法、查看拟合结果及验证计算值。</li>
+<li>设置每个<strong>检测项目 × 样本类型</strong>组合使用的曲线和参考范围。</li>
+<li>保存试剂后进入<strong>生成</strong>页面，生成所需二维码或试剂卡数据。</li>
+</ol>
+<p>部分配置允许作为草稿保存；但要生成有效的试剂数据，必须补齐全部需要导出的项目/样本组合绑定。</p>
+</section>
+<section id="reagents"><h2>03 试剂与项目管理</h2>
+<h3>试剂基本信息</h3><p>为试剂填写批号、项目名称和项目代号。新建后可配置适用机型、有效期、采样点数、孵育时间及峰值判断相关参数。</p>
+<h3>检测项目和样本类型</h3><p>一个试剂可包含多个检测项目和样本类型。配置时注意不同项目是否共享拟合曲线；参考范围可按项目和样本组合分别选择。</p>
+<h3>峰值区间</h3><p>峰值区间决定信号计算的区域。区间起止位置应处于总采样点范围内，并结合实际测量曲线校验。</p>
+<h3>保存</h3><p>使用<strong>首选项 → 保存更改</strong>或 <code>Ctrl+S</code> 保存当前试剂。试剂相关页面共用编辑会话；保存操作针对整条试剂，而非仅保存当前页面。</p>
+</section>
+<section id="experiment"><h2>04 实验与数据采集</h2>
+<p>实验页用于获取或管理测量信号数据。操作前确认试剂和样本类型正确，并检查仪器是否在线。</p>
+<ol><li>选中待开发试剂。</li><li>在实验页按实际流程导入或采集信号。</li><li>核对信号是否具有预期峰形、采样点数和测试样本标识。</li><li>将用于定标的数据按浓度与响应关系整理，再进入拟合。</li></ol>
+<p>原始扫描按试剂和样本保存，可为多个检测项目共同使用。删除样本或整条试剂前先备份必要数据。</p>
+</section>
+<section id="fitting"><h2>05 定标与拟合</h2>
+<h3>建立曲线</h3><p>在拟合页创建或选择曲线，录入拟合点，指定浓度和反应度，再选择拟合算法并计算。可以使用线性、分段线性、多项式、样条及适用的非线性拟合方法，具体以界面可选项为准。</p>
+<h3>验证</h3><p>检查拟合点、单位、浓度范围、残差及结果计算。对超出有效范围的结果，应按试剂要求处理，不能默认外推可靠。三次样条的节点应符合实际使用要求。</p>
+<h3>保存与共享</h3><p>拟合曲线可以独立保存。多个项目/样本组合可以绑定同一条拟合曲线；修改共享曲线可能影响所有引用该曲线的组合，修改前应核对绑定关系。</p>
+</section>
+<section id="binding"><h2>06 绑定与参考范围</h2>
+<p>每个检测项目与样本类型的组合对应一组曲线、参考范围选择。参考范围与拟合算法互相独立，同一曲线可服务于不同的参考范围。</p>
+<ol><li>先建立拟合曲线并确认计算结果。</li><li>在<strong>绑定与参考范围</strong>中为各组合选择曲线。</li><li>在参考范围库中创建或选择适用的范围组。</li><li>检查是否存在未绑定的项目/样本组合，再执行生成。</li></ol>
+<div class="notice">尚未完成绑定时可以保存草稿，但二维码或试剂卡导出会被阻止。请检查所有组合是否完整。</div>
+</section>
+<section id="output"><h2>07 二维码与试剂卡</h2>
+<p><strong>生成</strong>页可生成标识二维码、标曲二维码及相关试剂卡内容。生成前检查试剂批号、项目名称、拟合参数、参考范围及各组合绑定。</p>
+<p>可将二维码另存为图像；需要整组交付时，选择保存目录后核对输出文件名、二维码类别及内容。使用读卡设备写入试剂卡前，确认端口、卡片类型和容量，并在写入后读取验证。</p>
+<p>二维码/卡片数据与软件数据库版本不等同。V2 是试剂数据格式，4.0.x 是桌面软件版本，不可混淆。</p>
+</section>
+<section id="devices"><h2>08 仪器连接与调试</h2>
+<p>打开<strong>首选项 → 仪器连接</strong>（<code>Ctrl+L</code>），查看附近设备并选择正确的仪器。状态栏可查看附近设备连接状态。</p>
+<p>若仪器未被发现，优先确认供电、网络连接、PC 与仪器的网络可达性及是否存在相同设备地址或重复序列号。</p>
+<p><strong>调试</strong>页涉及设备控制及数据采集。请在确认设备状态和测试条件后执行，不要在未知状态下反复下发控制命令。</p>
+</section>
+<section id="files"><h2>09 数据和版本管理</h2>
+<table><tr><th>内容</th><th>说明</th></tr>
+<tr><td>用户数据</td><td>保存在操作系统的应用数据目录，而非安装目录；包含 config.ini 和 database_v2.db。</td></tr>
+<tr><td>数据库</td><td>当前内部结构为 V2。升级安装包前先独立备份数据库。</td></tr>
+<tr><td>软件版本</td><td>在<strong>帮助 → 关于 FluorCalibTool</strong>中查看；安装包采用 4.0.x 格式。</td></tr>
+<tr><td>更新</td><td>在<strong>帮助 → 检查更新</strong>中查询发行方提供的 HTTPS 更新清单。未配置更新服务时须向发行方获取安装包。</td></tr></table>
+<p>更新之前退出软件，妥善保管用户数据；不要直接删除数据库以解决启动错误。</p>
+</section>
+<section id="faq"><h2>10 常见问题</h2>
+<h3>为什么无法生成二维码？</h3><p>核对检测项目与样本类型的全部组合是否已绑定拟合曲线和参考范围，并检查内容容量或其他生成错误提示。</p>
+<h3>为什么拟合结果不稳定？</h3><p>检查拟合点录入、数据分布、峰值区间、模型选择和浓度量纲。不能只凭 R² 或图形平滑度判定模型可靠。</p>
+<h3>为什么保存后某个项目的结果也发生变化？</h3><p>多个组合可能使用同一拟合曲线。修改共用曲线会影响引用它的组合，请核对绑定关系。</p>
+<h3>仪器连接失败如何处理？</h3><p>检查网络、电源、仪器地址和安全策略。若出现请求超时、重复设备地址或重复序列号提示，应先解决相应连接问题。</p>
+<h3>重新安装会删除数据吗？</h3><p>正常更新安装不应依赖覆盖用户数据，但升级前仍应备份用户数据目录。不要手动覆盖与现有结构不兼容的数据库。</p>
+<h3>为什么检查更新提示未配置？</h3><p>检查更新依赖发行方提供的 HTTPS 更新清单。如果交付包未配置更新地址，功能会明确提示，需联系发行方获取安装包。</p>
+</section>
+<section id="support"><h2>11 诊断与技术支持</h2>
+<p>发生异常时记录<strong>软件版本、复现步骤、错误提示、发生时间</strong>。通过<strong>帮助 → 导出诊断信息</strong>保存 ZIP 文件。</p>
+<p>默认诊断包只包含应用版本、操作系统及 Qt 运行时信息。运行日志需要单独勾选同意才会包含；日志可能含有试剂名称、设备信息或操作数据，应自行审查后再提供给技术支持。</p>
+<div class="notice">诊断包不会自动包含试剂数据库和配置文件，也不会自动上传。用户自行决定是否发送。</div>
+</section>
+</main></div>
+<script>
+(function(){
+var input=document.getElementById('search');
+var links=Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+input.addEventListener('input',function(){
+ var term=input.value.trim().toLocaleLowerCase();
+ links.forEach(function(link){
+  var target=document.querySelector(link.getAttribute('href'));
+  var match=!term||((link.textContent+' '+target.textContent).toLocaleLowerCase().indexOf(term)>=0);
+  link.style.display=match?'':'none';
+  target.style.display=match?'':'none';
+ });
+});
+})();
+</script></body></html>

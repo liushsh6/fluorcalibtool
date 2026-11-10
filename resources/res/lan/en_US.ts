@@ -2336,6 +2336,42 @@ Resp. Y    %2</translation>
 </context>
 <context>
     <name>MainWindow</name>
+    <message><source>关于 FluorCalibTool</source><translation>About FluorCalibTool</translation></message>
+    <message><source>用户手册</source><translation>User guide</translation></message>
+    <message><source>快速入门</source><translation>Quick start</translation></message>
+    <message><source>常见问题</source><translation>Frequently asked questions</translation></message>
+    <message><source>导出诊断信息</source><translation>Export diagnostics</translation></message>
+    <message><source>检查更新</source><translation>Check for updates</translation></message>
+    <message><source>无法读取内置用户手册。</source><translation>Unable to read the built-in user guide.</translation></message>
+    <message><source>无法创建帮助文档目录。</source><translation>Unable to create the help directory.</translation></message>
+    <message><source>无法写入帮助文档。</source><translation>Unable to write the help document.</translation></message>
+    <message><source>无法打开默认浏览器。</source><translation>Unable to open the default browser.</translation></message>
+    <message><source>是否在诊断包中包含最近的运行日志？
+
+日志可能包含试剂或设备信息。选择“否”仅导出软件版本和系统信息。文件不会自动上传。</source><translation>Include the latest runtime log in the diagnostic archive?
+
+Logs may contain reagent or device information. Choose No to export only application and system information. No file will be uploaded.</translation></message>
+    <message><source>保存诊断文件</source><translation>Save diagnostics</translation></message>
+    <message><source>ZIP 压缩包 (*.zip)</source><translation>ZIP archive (*.zip)</translation></message>
+    <message><source>导出失败：%1</source><translation>Export failed: %1</translation></message>
+    <message><source>诊断包已保存：
+%1
+
+发送给技术支持前请检查文件内容。</source><translation>Diagnostic archive saved:
+%1
+
+Review its contents before sharing with support.</translation></message>
+    <message><source>当前安装包尚未配置更新服务。请联系软件发行方获取新版本。</source><translation>This build has no update service configured. Contact the publisher for a new release.</translation></message>
+    <message><source>更新服务地址无效。</source><translation>The update service URL is invalid.</translation></message>
+    <message><source>无法获取更新信息：%1</source><translation>Unable to retrieve updates: %1</translation></message>
+    <message><source>更新清单无效：%1</source><translation>Invalid update manifest: %1</translation></message>
+    <message><source>当前已经是最新版本（%1）。</source><translation>You are running the latest version (%1).</translation></message>
+    <message><source>发现新版本</source><translation>New version available</translation></message>
+    <message><source>当前版本：%1
+最新版本：%2</source><translation>Current version: %1
+Latest version: %2</translation></message>
+    <message><source>前往下载</source><translation>Open download page</translation></message>
+    <message><source>无法打开下载地址。</source><translation>Unable to open the download URL.</translation></message>
     <message>
         <location filename="../../../src/widgets/widget/MainWindow.ui" line="14"/>
         <source>荧光试剂开发与定标系统</source>
@@ -3357,5 +3393,13 @@ Check accuracy with independent quality controls.</translation>
         <source>隐藏</source>
         <translation>Hide</translation>
     </message>
+</context>
+<context><name>AboutDlg</name>
+    <message><source>版本 %1</source><translation>Version %1</translation></message>
+    <message><source>荧光试剂开发与定标系统</source><translation>Fluorescence reagent development and calibration</translation></message>
+    <message><source>版本</source><translation>Version</translation></message>
+    <message><source>软件版本信息以发布安装包为准</source><translation>Version information corresponds to the released installer.</translation></message>
+    <message><source>复制版本号</source><translation>Copy version</translation></message>
+    <message><source>关闭</source><translation>Close</translation></message>
 </context>
 </TS>

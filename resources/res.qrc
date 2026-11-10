@@ -60,5 +60,8 @@
         <file alias="Res/icon/Desktop.svg">res/icon/Desktop.svg</file>
         <file alias="Res/icon/Check.svg">res/icon/Check.svg</file>
         <file alias="Res/icon/CheckPartial.svg">res/icon/CheckPartial.svg</file>
+        <file alias="Res/app_icon.png">res/app_icon.png</file>
+        <file alias="Res/help/zh_CN/index.html">res/help/zh_CN/index.html</file>
+        <file alias="Res/help/en_US/index.html">res/help/en_US/index.html</file>
     </qresource>
 </RCC>
