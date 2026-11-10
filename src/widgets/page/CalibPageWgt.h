@@ -18,6 +18,9 @@ public:
   void save() override;
   void giveUp() override;
   void applyTheme(ThemeMode) override;
+protected:
+  bool eventFilter(QObject *, QEvent *) override;
+
 private slots:
   void onSwitchFitting();
   void on_cbbFittingAlgo_currentIndexChanged(int);
@@ -66,6 +69,7 @@ private:
   QStandardItemModel *m_solubilityModel = nullptr;
   QStandardItemModel *m_reactivityModel = nullptr;
   QVector<AlgoOption> m_algoOptions;
+  QString m_formulaIcon;
   EntityId m_currentCurveId = 0;
   ThemeMode m_themeMode{ThemeMode::VsDark};
   bool m_lineRangeGuard = false;

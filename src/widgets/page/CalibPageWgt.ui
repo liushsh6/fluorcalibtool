@@ -341,9 +341,15 @@
          <attribute name="title">
           <string>系数</string>
          </attribute>
-         <layout class="QGridLayout" name="gridLayout_9">
+         <layout class="QGridLayout" name="gridLayout_9" columnstretch="1,1">
           <item row="0" column="0">
            <widget class="QLabel" name="lblFunc">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Ignored" vsizetype="Ignored">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
             <property name="text">
              <string/>
             </property>

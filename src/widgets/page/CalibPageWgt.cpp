@@ -2,6 +2,9 @@
 
 #include <QColor>
 #include <QImage>
+#include <QEvent>
+#include <QPainter>
+#include <QSvgRenderer>
 #include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QLineEdit>
@@ -64,55 +67,75 @@ bool readCalibrationPoints(const QStandardItemModel *model,
 }
 
 static const AlgoMeta kAlgoMeta[] = {
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "1.直线拟合"), "1.line.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "1.直线拟合"), "1.Linear.svg",
      calibfit::FittingAlgo::Linear, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "2.对数拟合"), "11.logarithm.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "2.对数拟合"), "2.Log.svg",
      calibfit::FittingAlgo::Log, true},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "3.指数拟合"), "13.exponentail.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "3.指数拟合"), "3.Exp.svg",
      calibfit::FittingAlgo::Exp, true},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "4.幂函数拟合"), "12.power.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "4.幂函数拟合"), "4.Power.svg",
      calibfit::FittingAlgo::Power, true},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "5.希尔曲线拟合"), "14.hill.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "5.希尔曲线拟合"), "5.Hill.svg",
      calibfit::FittingAlgo::Hill, true},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "6.逻辑斯蒂3参数"), "9.logistic.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "6.逻辑斯蒂3参数"), "6.Logist3P.svg",
      calibfit::FittingAlgo::Logist3P, true},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "7.逻辑斯蒂4参数"), "4.log4p.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "7.逻辑斯蒂4参数"), "7.Logist4P.svg",
      calibfit::FittingAlgo::Logist4P, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "8.逻辑斯蒂5参数"), "5.log5p.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "8.逻辑斯蒂5参数"), "8.Logist5P.svg",
      calibfit::FittingAlgo::Logist5P, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "9.指数5参数"), "6.exp5p.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "9.指数5参数"), "9.Exp5P.svg",
      calibfit::FittingAlgo::Exp5P, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "10.四参数增长模型"), "10.MMFModel.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "10.四参数增长模型"), "10.MMF.svg",
      calibfit::FittingAlgo::MMF, true},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "11.三次样条"), "3.spline.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "11.三次样条"), "11.SplineCubic.svg",
      calibfit::FittingAlgo::SplineCubic, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "12.分段线性"), "7.multiline.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "12.分段线性"), "12.MultiLine.svg",
      calibfit::FittingAlgo::MultiLine, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "13.分段多项式"), "2.poly.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "13.分段多项式"), "13.Poly.svg",
      calibfit::FittingAlgo::Poly, false},
 };
 
-QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme) {
-  if (iconName.isEmpty())
+QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme,
+                            const QSize &availableSize, qreal devicePixelRatio) {
+  if (iconName.isEmpty() || availableSize.isEmpty())
     return QPixmap();
-  QPixmap pixmap(QStringLiteral(":/Res/calibfit/%1").arg(iconName));
-  if (pixmap.isNull() || theme != ThemeMode::VsDark)
-    return pixmap;
 
-  QImage image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
-  for (int y = 0; y < image.height(); ++y) {
-    QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
-    for (int x = 0; x < image.width(); ++x) {
-      QColor c = QColor::fromRgba(line[x]);
-      if (c.alpha() == 0)
-        continue;
-      c.setRed(255);
-      c.setGreen(255);
-      c.setBlue(255);
-      line[x] = c.rgba();
-    }
+  QSvgRenderer renderer(QStringLiteral(":/Res/calibfit/%1").arg(iconName));
+  const QSizeF sourceSize = renderer.viewBoxF().size();
+  if (!renderer.isValid() || sourceSize.isEmpty())
+    return QPixmap();
+
+  // Keep the formula legible without changing the two-column layout.
+  const qreal contentWidth = qMax(0, availableSize.width() - 24);
+  const qreal contentHeight = qMax(0, availableSize.height() - 20);
+  const qreal scale = std::min(qreal(1.8),
+                               std::min(contentWidth / sourceSize.width(),
+                                        contentHeight / sourceSize.height()));
+  if (!(scale > 0.0))
+    return QPixmap();
+
+  const QSizeF displaySize = sourceSize * scale;
+  const qreal dpr = qMax(qreal(1.0), devicePixelRatio);
+  const QSize pixelSize(int(std::ceil(displaySize.width() * dpr)),
+                        int(std::ceil(displaySize.height() * dpr)));
+  QImage image(pixelSize, QImage::Format_ARGB32_Premultiplied);
+  image.fill(Qt::transparent);
+  {
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.scale(dpr, dpr);
+    renderer.render(&painter,
+                    QRectF(QPointF(0.0, 0.0), displaySize));
   }
-  return QPixmap::fromImage(image);
+  if (theme == ThemeMode::VsDark) {
+    QPainter painter(&image);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(image.rect(), Qt::white);
+  }
+
+  QPixmap pixmap = QPixmap::fromImage(image);
+  pixmap.setDevicePixelRatio(dpr);
+  return pixmap;
 }
 
 std::shared_ptr<calibfit::PcModelAdapter>
@@ -176,16 +199,26 @@ void CalibPageWgt::applyTheme(ThemeMode theme) {
 }
 
 void CalibPageWgt::updateFormulaPixmap(QString currentFormulaIcon) {
-  if (currentFormulaIcon.isEmpty()) {
+  m_formulaIcon = currentFormulaIcon;
+  if (m_formulaIcon.isEmpty()) {
     ui->lblFunc->clear();
     return;
   }
-  const QPixmap pixmap = themedFormulaPixmap(currentFormulaIcon, m_themeMode);
-  if (pixmap.isNull()) {
+
+  const QPixmap pixmap = themedFormulaPixmap(
+      m_formulaIcon, m_themeMode, ui->lblFunc->size(),
+      ui->lblFunc->devicePixelRatioF());
+  if (pixmap.isNull())
     ui->lblFunc->clear();
-  } else {
+  else
     ui->lblFunc->setPixmap(pixmap);
-  }
+}
+
+bool CalibPageWgt::eventFilter(QObject *watched, QEvent *event) {
+  if (watched == ui->lblFunc && event->type() == QEvent::Resize &&
+      !m_formulaIcon.isEmpty())
+    updateFormulaPixmap(m_formulaIcon);
+  return IPageWidget::eventFilter(watched, event);
 }
 
 void CalibPageWgt::updateParameterPalette() {
@@ -266,6 +299,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 }
 
 void CalibPageWgt::initUi() {
+  ui->lblFunc->installEventFilter(this);
   ui->listSubItem->setSelectionMode(QAbstractItemView::SingleSelection);
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &CalibPageWgt::onSwitchFitting);
