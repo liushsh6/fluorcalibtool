@@ -49,8 +49,33 @@ int main(int argc, char **argv) {
   }
   const bool ok = content.contains(blocked ? "recovered" : "startup") &&
                   content.contains("reopened") && content.contains("rotated") &&
-                  content.contains("after rotation");
+                  content.contains("after rotation") && content.contains("[INFO]");
+  if (!ok)
+    return 5;
+
+  // Verify log retention and same-second rotations preserve distinct archives.
+  {
+    Logger limited;
+    limited.setMaxLogNum(2);
+    limited.setMaxLineSize(1);
+    for (int i = 0; i < 4; ++i)
+      limited(QtInfoMsg, qPrintable(QString("retained %1").arg(i)));
+  }
+  QByteArray retained;
+  int historyCount = 0;
+  for (const QString &name : logs.entryList(QDir::Files)) {
+    if (name == QStringLiteral("now.log"))
+      continue;
+    ++historyCount;
+    QFile file(logs.filePath(name));
+    if (file.open(QIODevice::ReadOnly))
+      retained += file.readAll();
+  }
+  const bool retentionOk =
+      historyCount == 2 && !retained.contains("retained 0") &&
+      !retained.contains("retained 1") &&
+      retained.contains("retained 2") && retained.contains("retained 3");
   QDir(data).removeRecursively();
   QDir::setCurrent(originalDirectory);
-  return ok ? 0 : 5;
+  return retentionOk ? 0 : 6;
 }

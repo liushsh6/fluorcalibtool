@@ -237,12 +237,14 @@ void HomePageWgt::on_btnLoadQRcode_clicked() {
   QString error;
   const auto payload = QrCodeSrv::decodeQrImageFile(fileName, &error);
   if (!payload) {
+    qWarning() << "QR image decoding failed";
     QMessageBox::warning(this, tr("导入失败"), tr("二维码识别失败，请换一张图片重试。"));
     return;
   }
   ItemPo imported;
   if (!ItemPackageCodec::decodeQr(QByteArray::fromStdString(*payload),
                                   imported, &error)) {
+    qWarning() << "Reagent QR package decoding failed:" << error;
     QMessageBox::warning(this, tr("导入失败"),
                          tr("无法读取试剂信息，请选择荧光项目二维码。"));
     return;
@@ -264,17 +266,21 @@ void HomePageWgt::on_btnImportReagent_clicked() {
 
   QFile file(fileName);
   if (!file.open(QIODevice::ReadOnly)) {
+    qWarning() << "Reagent package open failed:" << file.errorString();
     QMessageBox::warning(this, tr("导入失败"), tr("无法打开试剂文件。"));
     return;
   }
   const QByteArray bytes = file.readAll();
   if (file.error() != QFile::NoError || bytes.isEmpty()) {
+    qWarning() << "Reagent package read failed, bytes:" << bytes.size()
+               << "error:" << int(file.error());
     QMessageBox::warning(this, tr("导入失败"), tr("试剂文件为空或读取失败。"));
     return;
   }
   ItemPo imported;
   QString error;
   if (!ItemPackageCodec::decodeQr(bytes, imported, &error)) {
+    qWarning() << "Reagent package decoding failed:" << error;
     QMessageBox::warning(this, tr("导入失败"),
                          tr("试剂文件无效或内容不完整。"));
     return;

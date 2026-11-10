@@ -133,6 +133,8 @@ bool DeviceServer::sendSignalAcq(QHostAddress client, uint32_t pointCount,
     return false;
 
   m_requestTimer.start(10 * 1000);
+  LOG_INFO << "Device acquisition requested, points:" << pointCount
+           << "repeat:" << repeatCount;
   return true;
 }
 
@@ -159,12 +161,9 @@ void DeviceServer::onUdpReadyRead() {
       continue;
     }
 
-    LOG_DEBUG << "upd recv:" << QByteArray(payloadBuf, payloadLen).toHex();
-
     // 解析完整消息
     fluor::Client::UdpProbe probe;
     if (!probe.ParseFromArray(payloadBuf, payloadLen)) {
-      LOG_INFO << "parse udp probe reply failed";
       continue;
     }
 
@@ -175,22 +174,19 @@ void DeviceServer::onUdpReadyRead() {
     }
 
     auto serialStr = QString::fromStdString(probe.serial_number());
-    LOG_INFO << senderAddress.toString() << senderPort
-             << QString::fromStdString(probe.serial_number());
-
     const auto oldAddress = m_addrBySerial.value(serialStr);
     // A discovery without a live TCP connection must not reserve an identity.
     // Check both live conflicts before replacing either discovery index.
     if (!oldAddress.isNull() && oldAddress != senderAddress &&
         hasConnectedDevice(oldAddress)) {
-      LOG_WARN << "Duplicate serial number:" << serialStr;
+      LOG_WARN << "Duplicate device serial number reported";
       emit deviceError(DeviceError::DuplicateSerialNumber);
       continue;
     }
     if (hasConnectedDevice(senderAddress) &&
         m_deviceByAddr.value(senderAddress).m_client.serialNumber !=
             serialStr) {
-      LOG_WARN << "Duplicate host address:" << senderAddress.toString();
+      LOG_WARN << "Duplicate device address reported";
       emit deviceError(DeviceError::DuplicateHostAddress);
       continue;
     }
@@ -217,7 +213,6 @@ void DeviceServer::onUdpReadyRead() {
     }
 
     sendUdpPayload(payload, senderAddress, senderPort);
-    LOG_DEBUG << "UDP send:" << payload.toHex();
   }
 }
 
@@ -266,11 +261,13 @@ void DeviceServer::onNewConnection() {
       previousSocket->deleteLater();
     }
 
+    LOG_INFO << "Device TCP connected";
     emit clientsChanged();
   }
 }
 
 void DeviceServer::onRequestTimeout() {
+  LOG_WARN << "Device acquisition request timed out";
   emit deviceError(DeviceError::Timeout);
 }
 
@@ -283,6 +280,7 @@ void DeviceServer::onDisconnected(QTcpSocket *socket) {
   const auto address = socket->peerAddress();
   const auto it = m_deviceByAddr.constFind(address);
   if (it != m_deviceByAddr.cend() && it->m_socket == socket) {
+    LOG_INFO << "Device TCP disconnected";
     removeDevice(address);
     emit clientsChanged();
   } else {
@@ -292,8 +290,9 @@ void DeviceServer::onDisconnected(QTcpSocket *socket) {
 
 void DeviceServer::onSocketError(QTcpSocket *socket,
                                  QAbstractSocket::SocketError error) {
-  Q_UNUSED(error)
-  // emit deviceError(DeviceError::Other);
+  if (error != QAbstractSocket::RemoteHostClosedError)
+    LOG_WARN << "Device TCP socket error:" << int(error)
+             << socket->errorString();
 }
 
 void DeviceServer::onSocketStateChanged(QTcpSocket *socket,
@@ -309,8 +308,6 @@ bool DeviceServer::tryParseOneFrame(QTcpSocket *socket) {
   DeviceInfo &info = it.value();
   QByteArray &rxBuf = info.m_rxBuffer;
   rxBuf.append(socket->readAll());
-
-  LOG_DEBUG << "tcp recv:" << rxBuf.toHex();
 
   const int frameEnd = rxBuf.indexOf('\0');
 
@@ -407,6 +404,8 @@ bool DeviceServer::sendPayload(QTcpSocket *socket, const QByteArray &payload) {
   }
 
   const qint64 n = socket->write(buf, len);
+  if (n != len)
+    LOG_WARN << "Device TCP send failed:" << socket->errorString();
   return n == len;
 }
 
@@ -414,16 +413,17 @@ void DeviceServer::sendUdpPayload(const QByteArray &payload,
                                   const QHostAddress &address, quint16 port) {
   CmdFrame frame;
   if (!frame.setPayload(payload.constData(), payload.size())) {
-    LOG_INFO << "setPayload failed, payload size:" << payload.size();
+    LOG_WARN << "UDP response payload encoding failed, bytes:" << payload.size();
     return;
   }
 
   char buf[CmdFrame::MAX_FRAME_LEN];
   int len = CmdFrame::MAX_FRAME_LEN;
   if (!frame.cobsStream(buf, &len)) {
-    LOG_INFO << "cobsStream failed!";
+    LOG_WARN << "UDP response frame encoding failed";
     return;
   }
 
-  m_udp->writeDatagram(buf, len, address, port);
+  if (m_udp->writeDatagram(buf, len, address, port) != len)
+    LOG_WARN << "UDP response send failed:" << m_udp->errorString();
 }

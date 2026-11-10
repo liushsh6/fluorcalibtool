@@ -284,8 +284,6 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
           return;
         }
 
-        LOG_DEBUG << m_dataBuffer.size() << m_dataBuffer.toHex();
-
         QString strBuf = QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
         this->appendMsg(QString(tr("生成写卡项目数据：%1byte | %2"))
                             .arg(m_dataBuffer.size())
@@ -314,6 +312,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
           QMessageBox::warning(this, tr("提示"), error);
       }
 
+      LOG_INFO << "Card write completed";
       this->appendMsg(tr("写卡成功"));
       // emit readyMessage(tr("写卡成功"));
       m_cardTimer->start(1000);
@@ -338,6 +337,7 @@ void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
   } else if (m_curSta == Read) {
     m_curSta = ReadReady;
     if (HXW523::ECS_Success == sta) {
+      LOG_INFO << "Card read completed";
       this->appendMsg(tr("读卡成功"));
       // emit readyMessage(tr("读卡成功"));
       m_cardTimer->start(1000);
@@ -669,9 +669,11 @@ void CardPageWgt::on_btnSaveQRGroup_clicked() {
   }
   QString error;
   if (!exportQrGroup(directory, overwrite, &error)) {
+    LOG_WARN << "QR group export failed:" << error;
     QMessageBox::warning(this, tr("保存失败"), error);
     return;
   }
+  LOG_INFO << "QR group exported";
   appendMsg(tr("二维码已保存到：%1").arg(QDir::toNativeSeparators(directory)));
 }
 
@@ -726,6 +728,7 @@ void CardPageWgt::on_btnExportReagent_clicked() {
 
   const QString itemName =
       QString("%1 %2").arg(ptr->code).arg(ptr->batchNumber);
+  LOG_INFO << "Reagent package exported, bytes:" << payloadBytes.size();
   appendMsg(tr("生成试剂文件成功：%1byte | %2 | %3")
                 .arg(payloadBytes.size())
                 .arg(itemName, QDir::toNativeSeparators(filePath)));

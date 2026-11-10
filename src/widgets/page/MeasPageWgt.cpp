@@ -1,6 +1,7 @@
 #include "MeasPageWgt.h"
 
 #include "database/calibfit/core/ItemLimits.hpp"
+#include <QDebug>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -236,6 +237,7 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   }
 
   if (compressed) {
+    qWarning() << "Measurement rejected compressed acquisition";
     QMessageBox::warning(this, tr("警告"), tr("暂不支持压缩采样数据"));
     emit changeEnable(true);
     return;
@@ -253,6 +255,9 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
       static_cast<quint64>(requestedPointCount) * sizeof(uint16_t);
   if (sampleCount != requestedPointCount ||
       static_cast<quint64>(data.size()) != expectedByteCount) {
+    qWarning() << "Measurement signal size mismatch, expected points:"
+               << requestedPointCount << "received:" << sampleCount
+               << "bytes:" << data.size();
     QMessageBox::warning(
         this, tr("警告"),
         tr("采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 "
@@ -310,6 +315,7 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   next.measurements.append(record);
   QString error;
   if (!ItemEditSession::instance().replaceWorking(std::move(next), &error)) {
+    qWarning() << "Measurement could not be saved:" << error;
     QMessageBox::warning(this, tr("采样失败"), error);
     emit changeEnable(true);
     return;
@@ -317,8 +323,11 @@ void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
   onSwitchRawData();
 
   m_runTimes++;
-  if (m_runTimes == ui->sbxCount->value())
+  if (m_runTimes == ui->sbxCount->value()) {
+    qInfo() << "Measurement completed, frames:" << m_runTimes
+            << "points per frame:" << sampleCount;
     emit changeEnable(true);
+  }
 }
 
 void MeasPageWgt::initUi() {
@@ -529,6 +538,7 @@ void MeasPageWgt::on_btnMeasure_clicked() {
           client->ip, static_cast<uint32_t>(igPtr->collectingPoints),
           static_cast<uint32_t>(ui->sbxCount->value()),
           static_cast<uint32_t>(ui->sbxInterval->value() * 1000))) {
+    qWarning() << "Measurement command could not be sent";
     QMessageBox::warning(this, tr("警告"), tr("发送测量命令失败"));
     emit changeEnable(true);
   }
@@ -713,6 +723,10 @@ void MeasPageWgt::on_btnExport_clicked() {
   if (path.isEmpty())
     return;
   QString error;
-  if (!exportData(path, &error))
+  if (!exportData(path, &error)) {
+    qWarning() << "Measurement CSV export failed:" << error;
     QMessageBox::warning(this, tr("导出失败"), error);
+  } else {
+    qInfo() << "Measurement CSV exported";
+  }
 }

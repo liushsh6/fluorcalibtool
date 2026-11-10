@@ -32,7 +32,7 @@ bool HXW523::open(QString dev) {
              << m_serialPort->errorString();
     return false;
   } else {
-    LOG_WARN << "the serial" << dev << "open success!";
+    LOG_INFO << "Card reader serial port opened";
   }
 
   return true;
@@ -73,7 +73,6 @@ bool HXW523::sendCmd(CardCmd cmd, const QByteArray &data, int timout) {
 
   m_currCmd = cmd;
 
-  // LOG_DEBUG << "serial write:" << buffer.toHex() << "timeOut:" << timout;
   m_timer->start(timout);
   auto writeSize = m_serialPort->write(buffer);
   if (writeSize != buffer.size()) {
@@ -81,14 +80,12 @@ bool HXW523::sendCmd(CardCmd cmd, const QByteArray &data, int timout) {
     LOG_WARN << "card serail write fail!" << writeSize << buffer.size();
     return false;
   }
-  // LOG_DEBUG << "card serail write success!";
 
   return true;
 }
 
 void HXW523::receiveInfo() {
   QByteArray buf = m_serialPort->readAll();
-  LOG_DEBUG << "serial read" << buf.toHex();
 
   // 帧接收状态机
   enum RecvState {
@@ -111,7 +108,6 @@ void HXW523::receiveInfo() {
   for (int i = 0; i < buf.size(); i++) {
     char byte = buf.at(i);
 
-    // LOG_DEBUG << i << (int)byte << sta;
 
     switch (sta) {
     case E_Head:
@@ -143,7 +139,6 @@ void HXW523::receiveInfo() {
       }
       break;
     case E_Check:
-      // LOG_DEBUG << byte << checkSum;
       sta = E_Tail;
       // if (byte == checkSum) {
       //   sta = E_Tail;
@@ -154,7 +149,6 @@ void HXW523::receiveInfo() {
     case E_Tail:
       if (byte == EFF_Tail) {
         if (m_currCmd == cmd) {
-          LOG_DEBUG << "frame parsing success";
           emit recvFrame(cmd, cardSta, data);
         } else {
           emit protocolError(EPE_CmdErr);
@@ -170,7 +164,9 @@ void HXW523::receiveInfo() {
 void HXW523::onRecvTimeout() { emit protocolError(EPE_Timeout); }
 
 void HXW523::handError(QSerialPort::SerialPortError error) {
-  LOG_DEBUG << error;
+  if (error != QSerialPort::NoError)
+    LOG_WARN << "Card reader serial error:" << int(error)
+             << m_serialPort->errorString();
   if (error == QSerialPort::ResourceError || error == QSerialPort::ReadError) {
     m_serialPort->close();
 

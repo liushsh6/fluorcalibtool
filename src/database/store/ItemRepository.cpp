@@ -4,6 +4,7 @@
 #include "database/item/ItemValidation.h"
 #include "database/po/ItemPo.h"
 #include <QDataStream>
+#include <QDebug>
 #include <QSqlQuery>
 #include <QSet>
 #include <QxOrm_Impl.h>
@@ -381,6 +382,8 @@ bool ItemRepository::save(const ItemPo &base, const ItemPo &working,
   }
   out.document = std::move(candidate);
   out.assignedIds = std::move(assigned);
+  qInfo() << "Reagent saved, id:" << out.document.id
+          << "new:" << (base.id <= 0);
   return true;
 }
 
@@ -495,7 +498,10 @@ bool ItemRepository::remove(EntityId id, QString *error) {
       transaction.rollback();
       return false;
     }
-  return transaction.commit() || fail(error, transaction.lastError().text());
+  if (!transaction.commit())
+    return fail(error, transaction.lastError().text());
+  qInfo() << "Reagent deleted, id:" << id;
+  return true;
 }
 bool ItemRepository::readWaveform(EntityId id, QByteArray &out,
                                   QString *error) const {

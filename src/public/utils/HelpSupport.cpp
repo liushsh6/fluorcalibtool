@@ -92,33 +92,49 @@ bool writeZip(const QString &path, QVector<ZipEntry> entries,
 
 } // namespace
 
-bool createDiagnosticZip(const QString &path, bool includeLogs,
-                         QString *error) {
+bool createDiagnosticZip(const QString &path, QString *error) {
+  const QDir logDir(QDir(QStandardPaths::writableLocation(
+                            QStandardPaths::AppLocalDataLocation))
+                        .filePath(QStringLiteral("logs")));
+  const QStringList names =
+      logDir.entryList(QDir::Files | QDir::NoSymLinks, QDir::Name);
+  static const QRegularExpression rotatedName(
+      QStringLiteral("^[0-9]{8}_[0-9]{6}(?:_[0-9]{4})?\\.log$"));
+  constexpr qint64 kMaxArchiveLogBytes = 32 * 1024 * 1024;
+  qint64 totalLogBytes = 0;
+  int logFiles = 0;
   QVector<ZipEntry> entries;
   const QByteArray instructions =
       "FluorCalibTool diagnostic archive\n"
-      "Contains application version and generic OS information.\n"
-      "It does NOT contain your reagent database or configuration.\n"
-      "If you opted in to logs, please review logs/now.log before sharing.\n";
+      "Contains application version, generic OS information and runtime logs.\n"
+      "It does NOT contain the reagent database or application configuration.\n"
+      "Review logs/ files before sharing. The archive is never uploaded automatically.\n";
   entries.push_back({"README.txt", instructions});
 
-  QByteArray log;
-  if (includeLogs) {
-    const QString logPath =
-        QDir(QStandardPaths::writableLocation(
-                 QStandardPaths::AppLocalDataLocation))
-            .filePath(QStringLiteral("logs/now.log"));
-    QFile source(logPath);
-    if (source.open(QIODevice::ReadOnly)) {
-      // Keep the latest 1 MiB at most. The source may be concurrently written.
-      constexpr qint64 kMaxLogBytes = 1024 * 1024;
-      if (source.size() > kMaxLogBytes)
-        source.seek(source.size() - kMaxLogBytes);
-      log = source.read(kMaxLogBytes);
-      if (!log.isEmpty())
-        entries.push_back({"logs/now.log", log});
-    }
+  for (const auto &name : names) {
+    if (name != QStringLiteral("now.log") &&
+        !rotatedName.match(name).hasMatch())
+      continue;
+    QFile source(logDir.filePath(name));
+    if (!source.open(QIODevice::ReadOnly))
+      return setError(error, QStringLiteral("Cannot read runtime log %1: %2")
+                                 .arg(name, source.errorString()));
+    if (source.size() > kMaxArchiveLogBytes - totalLogBytes)
+      return setError(error, QStringLiteral("Runtime logs exceed 32 MiB"));
+    const QByteArray data = source.readAll();
+    if (source.error() != QFile::NoError)
+      return setError(error, QStringLiteral("Cannot read runtime log %1: %2")
+                                 .arg(name, source.errorString()));
+    if (data.size() > kMaxArchiveLogBytes - totalLogBytes)
+      return setError(error, QStringLiteral("Runtime logs exceed 32 MiB"));
+    if (data.isEmpty())
+      continue;
+    entries.push_back({(QStringLiteral("logs/") + name).toUtf8(), data});
+    totalLogBytes += data.size();
+    ++logFiles;
   }
+  if (logFiles == 0)
+    return setError(error, QStringLiteral("No runtime logs available to export"));
 
   const QJsonObject summary{
       {QStringLiteral("application"), QCoreApplication::applicationName()},
@@ -128,7 +144,9 @@ bool createDiagnosticZip(const QString &path, bool includeLogs,
       {QStringLiteral("operatingSystem"), QSysInfo::prettyProductName()},
       {QStringLiteral("cpuArchitecture"), QSysInfo::currentCpuArchitecture()},
       {QStringLiteral("qtVersion"), QString::fromLatin1(qVersion())},
-      {QStringLiteral("logsIncluded"), !log.isEmpty()}};
+      {QStringLiteral("logsIncluded"), true},
+      {QStringLiteral("logFiles"), logFiles},
+      {QStringLiteral("logBytes"), double(totalLogBytes)}};
   entries.push_back(
       {"diagnostics.json", QJsonDocument(summary).toJson(QJsonDocument::Indented)});
   return writeZip(path, std::move(entries), error);

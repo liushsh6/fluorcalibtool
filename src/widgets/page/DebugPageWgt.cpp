@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QDebug>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -380,6 +381,7 @@ void DebugPageWgt::onSignalAcqReceivedFromDevice(QByteArray data,
 
   if (compressed) {
     finishOneFrame();
+    qWarning() << "Device calibration rejected compressed acquisition";
     QMessageBox::warning(this, tr("警告"), tr("暂不支持压缩采样数据"));
     return;
   }
@@ -390,6 +392,9 @@ void DebugPageWgt::onSignalAcqReceivedFromDevice(QByteArray data,
   if (sampleCount != requestedPointCount ||
       static_cast<quint64>(data.size()) != expectedByteCount) {
     finishOneFrame();
+    qWarning() << "Device calibration signal size mismatch, expected:"
+               << requestedPointCount << "received:" << sampleCount
+               << "bytes:" << data.size();
     QMessageBox::warning(
         this, tr("警告"),
         tr("采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 "
@@ -405,6 +410,7 @@ void DebugPageWgt::onSignalAcqReceivedFromDevice(QByteArray data,
   QString errorMessage;
   if (!decodeRawSignal(data, sampleCount, rawSignal, errorMessage)) {
     finishOneFrame();
+    qWarning() << "Device calibration signal decoding failed:" << errorMessage;
     QMessageBox::warning(this, tr("警告"), errorMessage);
     return;
   }
@@ -412,6 +418,7 @@ void DebugPageWgt::onSignalAcqReceivedFromDevice(QByteArray data,
   ComputedSignalRow computedRow;
   if (!computeSignalRow(rawSignal, computedRow, &errorMessage)) {
     finishOneFrame();
+    qWarning() << "Device calibration signal analysis failed:" << errorMessage;
     QMessageBox::warning(this, tr("警告"), errorMessage);
     return;
   }
@@ -771,6 +778,7 @@ void DebugPageWgt::on_btnTest_clicked() {
           client->ip, static_cast<uint32_t>(ui->sbxPointCount->value()),
           static_cast<uint32_t>(ui->sbxCount->value()),
           static_cast<uint32_t>(ui->sbxInterval->value() * 1000))) {
+    qWarning() << "Device calibration command could not be sent";
     QMessageBox::warning(this, tr("警告"), tr("发送测量命令失败"));
     emit changeEnable(true);
   }
@@ -1057,8 +1065,12 @@ void DebugPageWgt::on_btnExport_clicked() {
   if (directory.isEmpty())
     return;
   QString error;
-  if (!exportData(directory, &error))
+  if (!exportData(directory, &error)) {
+    qWarning() << "Device calibration CSV export failed:" << error;
     QMessageBox::warning(this, tr("导出失败"), error);
+  } else {
+    qInfo() << "Device calibration CSV exported";
+  }
 }
 
 void DebugPageWgt::on_btnAddFormula_clicked() {

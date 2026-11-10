@@ -190,8 +190,6 @@ void computeTableView(int tableHeight, int referralRowHeight,
   showRow = sRow;
   headHeigt = sHeadHeigt;
   rowHeight = sRowHeigt;
-  LOG_DEBUG << "tableHeight" << tableHeight << "showRow" << showRow
-            << "headHeigt" << headHeigt << "rowHeight" << rowHeight;
 }
 
 int u_max(int *src, int size) {

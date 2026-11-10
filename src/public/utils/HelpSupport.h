@@ -13,9 +13,9 @@ struct UpdateInfo {
   QUrl downloadUrl;
 };
 
-// Only non-identifying system information is included by default.
-// Logs require a separate, explicit user opt-in.
-bool createDiagnosticZip(const QString &path, bool includeLogs, QString *error);
+// Diagnostic archives always include available runtime logs. Missing or unreadable
+// logs cause an error rather than producing a misleading partial archive.
+bool createDiagnosticZip(const QString &path, QString *error);
 
 bool parseUpdateManifest(const QByteArray &json, const QString &platformKey,
                          UpdateInfo *result, QString *error);

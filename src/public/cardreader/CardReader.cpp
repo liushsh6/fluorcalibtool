@@ -308,15 +308,15 @@ bool CardReader::delay(quint16 time) {
 }
 
 void CardReader::protocolError(HXW523::ProtocolError err) {
+  LOG_WARN << "Card reader protocol error:" << int(err);
   m_cmdQueue.clear();
   m_isExec = false;
 }
 
 void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
                            QByteArray data) {
-  LOG_DEBUG << m_currCmd.m_cmd << cmd << cardSta << data.toHex();
-
   if (cmd != m_currCmd.m_cmd) {
+    LOG_WARN << "Card reader response command mismatch";
     m_isExec = false;
     m_cmdQueue.clear();
     emit cardStatus(cardSta);
@@ -324,6 +324,8 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
   }
 
   if (cardSta != HXW523::ECS_Success) {
+    if (cardSta != HXW523::ECS_NoCard)
+      LOG_WARN << "Card reader reported failure status:" << int(cardSta);
     m_isExec = false;
     m_cmdQueue.clear();
     emit cardStatus(cardSta);
@@ -486,10 +488,8 @@ void CardReader::recvFrame(HXW523::CardCmd cmd, HXW523::CardStatus cardSta,
             QByteArray crcBuf = m_cardData.left(crcPos);
             const quint16 crcCalc = crc16_ccitt(crcBuf);
 
-            LOG_DEBUG << "crc calc/read:" << QString::number(crcCalc, 16)
-                      << QString::number(crcRead, 16);
-
             if (crcCalc != crcRead) {
+              LOG_WARN << "Card data CRC mismatch";
               emit errorStatus(CardReader::ES_CheckErr);
             } else {
               // 一切正常，只把业务 payload 丢给上层
@@ -549,13 +549,10 @@ void CardReader::executeCmdQueue() {
   if (m_currCmd.m_cmd == HXW523::ECC_Delay) {
     auto &arr = m_currCmd.m_data;
     auto time = quint16((quint8(arr[0]) << 8) + quint8(arr[1]));
-    // LOG_DEBUG << time;
     m_timer->start(time);
   } else {
     m_hxw523->sendCmd(m_currCmd.m_cmd, m_currCmd.m_data);
   }
-  // LOG_DEBUG << "===>" << QString::number(m_currCmd.m_cmd, 16)
-  //           << m_currCmd.m_data.toHex() << m_cmdQueue.size();
 }
 
 int CardReader::blockToSector(int block) {

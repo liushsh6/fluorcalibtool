@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(FluorCalibTool VERSION 4.0.2 LANGUAGES C CXX)
+project(FluorCalibTool VERSION 4.1 LANGUAGES C CXX)
+
+# A two-part display version still needs a numeric patch macro in version.hpp.
+if(PROJECT_VERSION_PATCH STREQUAL "")
+    set(PROJECT_VERSION_PATCH 0)
+endif()
 
 # Public HTTPS JSON feed maintained by the software publisher; empty disables
 # remote update checks rather than attempting to access private GitHub releases.

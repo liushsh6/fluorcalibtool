@@ -160,12 +160,8 @@ void MainWindow::createSet() {
   g_log->setMaxLineSize(cfg.m_maxLineNum);
   g_log->setMaxLogNum(cfg.m_maxFileNum);
   g_log->setMaxStgSize(cfg.m_maxStgSize);
-#if defined(Q_OS_WIN)
   qInstallMessageHandler(MainWindow::logFunc);
-#endif
-  LOG_I << "/************************************************************";
-  LOG_I << " * Application Running";
-  LOG_I << "************************************************************/";
+  qInfo() << "Application started, version:" << QCoreApplication::applicationVersion();
 }
 
 void MainWindow::createDb(const QString &dataDirectory) {
@@ -175,6 +171,7 @@ void MainWindow::createDb(const QString &dataDirectory) {
     qCritical() << "Initialize V2 database failed:" << error;
     qFatal("Cannot initialize V2 database");
   }
+  qInfo() << "Database initialized";
 }
 
 void MainWindow::createPages() {
@@ -656,8 +653,10 @@ void MainWindow::onDeviceError(DeviceServer::DeviceError err) {
     break;
   }
 
-  if (!message.isEmpty())
+  if (!message.isEmpty()) {
+    qWarning() << "Device communication error code:" << int(err);
     QMessageBox::warning(this, tr("警告"), message);
+  }
 
   m_deviceErrorQueuedKeys.remove((int)err);
 
@@ -719,22 +718,6 @@ void MainWindow::on_actionAbout_triggered() {
 }
 
 void MainWindow::on_actionExportDiagnostics_triggered() {
-  QMessageBox consent(QMessageBox::Question, tr("导出诊断信息"),
-                      tr("是否在诊断包中包含最近的运行日志？\n\n"
-                         "日志可能包含试剂或设备信息。选择“不包含日志”仅导出软"
-                         "件版本和系统信息。"
-                         "文件不会自动上传。"),
-                      QMessageBox::NoButton, this);
-  auto *includeLogs = consent.addButton(tr("包含日志"), QMessageBox::YesRole);
-  auto *excludeLogs = consent.addButton(tr("不包含日志"), QMessageBox::NoRole);
-  auto *cancel = consent.addButton(tr("取消"), QMessageBox::RejectRole);
-  consent.setDefaultButton(excludeLogs);
-  consent.setEscapeButton(cancel);
-  consent.exec();
-  if (consent.clickedButton() != includeLogs &&
-      consent.clickedButton() != excludeLogs)
-    return;
-
   const QString suggested =
       QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
           .filePath(QStringLiteral("FluorCalibTool-diagnostics.zip"));
@@ -744,15 +727,16 @@ void MainWindow::on_actionExportDiagnostics_triggered() {
     return;
 
   QString error;
-  if (!help::createDiagnosticZip(
-          destination, consent.clickedButton() == includeLogs, &error)) {
+  if (!help::createDiagnosticZip(destination, &error)) {
+    qWarning() << "Diagnostic export failed:" << error;
     QMessageBox::warning(this, tr("导出诊断信息"),
                          tr("导出失败：%1").arg(error));
     return;
   }
+  qInfo() << "Diagnostic archive exported";
   QMessageBox::information(
       this, tr("导出诊断信息"),
-      tr("诊断包已保存：\n%1\n\n发送给技术支持前请检查文件内容。")
+      tr("诊断包已保存：\n%1\n\n诊断包包含运行日志，发送给技术支持前请检查内容。")
           .arg(QDir::toNativeSeparators(destination)));
 }
 

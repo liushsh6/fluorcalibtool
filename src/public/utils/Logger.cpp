@@ -1,17 +1,14 @@
 ﻿#include "Logger.h"
 
-// #include "Util.h"  // 不再需要 util::fileByteSize，使用 QFileInfo 即可
 #include <cstdio>
-#include <iostream>
 #include <QStandardPaths>
+#include <QRegularExpression>
 
 const std::string Logger::NEW_LINE = "\n";
-// 仅保留名义上的常量，真正的格式由 QDateTime 生成 "yyyyMMdd_hhmmss"
-const std::string Logger::FILE_NAME_FORMAT = "%04d%02d%02d_%02d%02d%02d.log";
 const std::string Logger::NOW_FILE_NAME = "now.log";
 
 Logger::Logger()
-    : mLogFile{nullptr}, mLogLineNum{0}, mFirstBoot{true}, mMaxLineSize{3000},
+    : mLogFile{nullptr}, mLogLineNum{0}, mMaxLineSize{3000},
       mMaxStgSize{2 * 1024 * 1024}, /** 2M, about 13500 line **/
       mMaxLogNum{5}, mReopenLineSize{100},
       LOG_DIR{(QStandardPaths::writableLocation(
@@ -40,7 +37,7 @@ Logger::~Logger() {
   }
 }
 
-void Logger::operator()(QtMsgType /*msgType*/, const char *msg) {
+void Logger::operator()(QtMsgType msgType, const char *msg) {
   QMutexLocker locker(&mMutex);
 
   const std::string nowPath = LOG_DIR + "/" + NOW_FILE_NAME;
@@ -57,18 +54,39 @@ void Logger::operator()(QtMsgType /*msgType*/, const char *msg) {
   const QDateTime dt = QDateTime::currentDateTime();
   const QTime t = dt.time();
 
-  // [hh:mm:ss.mmm]
-  if ((std::fprintf(mLogFile, "[%02d:%02d:%02d.%03d]", t.hour(), t.minute(),
-                    t.second(), t.msec()) < 0) ||
-      (std::fputs(msg, mLogFile) < 0) ||
-      (std::fputs(NEW_LINE.c_str(), mLogFile) < 0) || std::fflush(mLogFile) ||
-      (++mLogLineNum >= mMaxLineSize)) {
+  const char *level = "INFO";
+  switch (msgType) {
+  case QtDebugMsg:
+    level = "DEBUG";
+    break;
+  case QtWarningMsg:
+    level = "WARN";
+    break;
+  case QtCriticalMsg:
+    level = "ERROR";
+    break;
+  case QtFatalMsg:
+    level = "FATAL";
+    break;
+  case QtInfoMsg:
+    break;
+  }
+  const bool failed =
+      std::fprintf(mLogFile, "[%02d:%02d:%02d.%03d][%s] ", t.hour(),
+                   t.minute(), t.second(), t.msec(), level) < 0 ||
+      std::fputs(msg, mLogFile) < 0 ||
+      std::fputs(NEW_LINE.c_str(), mLogFile) < 0 ||
+      std::fflush(mLogFile) != 0;
+  const long offset = failed ? -1 : std::ftell(mLogFile);
+  ++mLogLineNum;
+  if (failed || mLogLineNum >= mMaxLineSize ||
+      (offset >= 0 && static_cast<quint64>(offset) >= mMaxStgSize)) {
     std::fclose(mLogFile);
-    adjustLog();
-
     resetFileName();
-    QFile::rename(QString::fromStdString(nowPath), mFileName);
-
+    if (!QFile::rename(QString::fromStdString(nowPath), mFileName))
+      std::fprintf(stderr, "Unable to rotate runtime log\n");
+    else
+      adjustLog();
     mLogFile = openLogFile(QString::fromStdString(nowPath));
     mLogLineNum = 0;
   } else if (mReopenLineSize != 0 && (mLogLineNum % mReopenLineSize) == 0) {
@@ -109,7 +127,11 @@ FILE *Logger::openLogFile(const QString &path) {
 void Logger::resetFileName() {
   const QString stamp =
       QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss");
-  mFileName = QString::fromStdString(LOG_DIR) + "/" + stamp + ".log";
+  const QString base = QString::fromStdString(LOG_DIR) + "/" + stamp;
+  QString candidate = base + ".log";
+  for (int suffix = 1; QFileInfo::exists(candidate); ++suffix)
+    candidate = base + QString("_%1.log").arg(suffix, 4, 10, QChar('0'));
+  mFileName = candidate;
 }
 
 void Logger::adjustLog() {
@@ -119,11 +141,12 @@ void Logger::adjustLog() {
     findLog(fileNameVec, logVec);
 
     std::sort(logVec.begin(), logVec.end());
-    if (resize(logVec,
-               static_cast<int>(logVec.size()) - static_cast<int>(mMaxLogNum) +
-                   1,
-               true)) {
-      rm(LOG_DIR, logVec);
+    // Timestamped filenames sort chronologically; discard oldest archives.
+    if (logVec.size() > mMaxLogNum) {
+      const auto removeCount = logVec.size() - mMaxLogNum;
+      const std::vector<std::string> expired(logVec.begin(),
+                                             logVec.begin() + removeCount);
+      rm(LOG_DIR, expired);
     }
   }
 }
@@ -146,37 +169,12 @@ bool Logger::scanDir(const char *dirPath, std::vector<std::string> &fileNameVec,
 
 bool Logger::findLog(const std::vector<std::string> &vec,
                      std::vector<std::string> &logVec) {
-  // 历史日志名形如：yyyyMMdd_hhmmss.log  长度= "20250101_235959.log" => 19
-  const static std::size_t LOG_NAME_SIZE = 19;
+  static const QRegularExpression pattern(
+      QStringLiteral("^[0-9]{8}_[0-9]{6}(?:_[0-9]{4})?\\.log$"));
   logVec.clear();
-  for (const auto &fileName : vec) {
-    if (fileName.size() == LOG_NAME_SIZE && fileName.find('_') == 8 &&
-        fileName.rfind(".log") == 15) {
+  for (const auto &fileName : vec)
+    if (pattern.match(QString::fromStdString(fileName)).hasMatch())
       logVec.push_back(fileName);
-    }
-  }
-  return true;
-}
-
-void Logger::showFileName(const std::vector<std::string> &vec) {
-  // 仅用于调试；保留空实现与原接口一致
-  (void)vec;
-}
-
-bool Logger::resize(std::vector<std::string> &vec, int keepSize,
-                    bool isSaveHead) {
-  if (vec.empty() || keepSize <= 0)
-    return false;
-
-  long long eraseSize = static_cast<long long>(vec.size()) - keepSize;
-  if (eraseSize <= 0)
-    return false;
-
-  if (isSaveHead) {
-    vec.erase(vec.end() - eraseSize, vec.end());
-  } else {
-    vec.erase(vec.begin(), vec.begin() + eraseSize);
-  }
   return true;
 }
 
@@ -189,6 +187,3 @@ void Logger::rm(const std::string &dirPath,
   }
 }
 
-void Logger::cleanLogFile() {
-  // 如需保留与原版兼容的空函数体，可留空
-}

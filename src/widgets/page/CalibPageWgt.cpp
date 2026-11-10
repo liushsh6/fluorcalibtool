@@ -5,6 +5,7 @@
 #include <QEvent>
 #include <QPainter>
 #include <QSvgRenderer>
+#include <QDebug>
 #include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QLineEdit>
@@ -666,6 +667,9 @@ void CalibPageWgt::on_btnFitting_clicked() {
                      ? unsigned(currentCurve()->degree)
                      : 2,
                  &diagnostics)) {
+    qWarning() << "Calibration fit failed, algorithm:" << int(algo)
+               << "status:" << int(diagnostics.status)
+               << "points:" << x.size();
     QString message;
     switch (diagnostics.status) {
     case calibfit::FitStatus::IterationLimit:
@@ -699,6 +703,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
   curve->coefficients = model.coefficients();
   curve->breakpoints = QVector<double>(knots.cbegin(), knots.cend());
   if (publish(std::move(next))) {
+    qInfo() << "Calibration fit completed, algorithm:" << int(algo)
+            << "points:" << x.size();
     displayFittingResult(currentCurve());
     updateSegmentControls();
   }

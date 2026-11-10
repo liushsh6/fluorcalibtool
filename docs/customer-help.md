@@ -19,11 +19,11 @@
 
 ## 导出诊断包
 
-从菜单发起时，必须先问用户是否主动附带日志；默认选“否”。输出为用户选定路径的标准 ZIP 格式，包括：
+从菜单发起时直接选择 ZIP 保存路径，无需选择是否包含日志。输出为用户选定路径的标准 ZIP 格式，包括：
 
 - README.txt：归档内容及分享提醒。
-- diagnostics.json：应用名称、软件版本、UTC 时间、操作系统名称、CPU 架构、Qt 版本、日志是否包含。
-- logs/now.log：用户主动选择且日志可读取时才附加，最多截取最近 1 MiB。
+- diagnostics.json：应用名称、软件版本、UTC 时间、操作系统名称、CPU 架构、Qt 版本、日志文件数与字节数。
+- logs/now.log 与 logs/yyyyMMdd_hhmmss.log（同秒多次轮转时为 yyyyMMdd_hhmmss_0001.log 等）：自动附带当前和保留的历史日志，合计上限 32 MiB。日志不存在、不可读取或超限时明确报错，不产生不完整的诊断包。
 
 **不收集、不自动上传**数据库、配置、网络凭据、主机名或序列号。日志本身可能含试剂或设备数据，支持人员应要求客户检查并确认可以分享后再接收归档。
 
@@ -47,7 +47,8 @@ macOS 和 Linux 换为相应 preset。这里的域名为示例，**不是已部�
 
 - Windows/macOS/Linux：F1 手册可离线打开，快速入门、FAQ 锚点可跳转；中文、英文分别显示相应版本。
 - 关于窗口版本与安装包版本一致，复制按钮有效。
-- 诊断包默认不包含日志；取消导出时不产生文件；显式同意后日志仅从 AppLocalDataLocation/logs/now.log 读取。
+- 诊断包始终包含运行日志，取消导出不产生文件；当前日志和保留的历史日志均来自 AppLocalDataLocation/logs/，缺失或无法读取时导出失败。
+- Windows/macOS/Linux 均能持续写入 now.log；日志达到上限轮转，较旧的历史日志优先清理。
 - ZIP 可被系统解压软件解压，内容没有 config.ini、database_v2.db。
 - 不配置 URL 时出现明确提示；配置公开 HTTPS 清单后能识别较新、相同和更旧版本，异常 JSON、HTTP 链接及网络故障均报错。
 - CTest 中的 HelpSupportTest 校验归档头、版本解析和安全 URL 拒绝逻辑。
