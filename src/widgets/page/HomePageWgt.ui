@@ -68,14 +68,14 @@
       <item row="2" column="0">
        <widget class="QPushButton" name="btnLoadQRcode">
         <property name="text">
-         <string>导入二维码</string>
+         <string>二维码导入</string>
         </property>
        </widget>
       </item>
       <item row="3" column="0">
        <widget class="QPushButton" name="btnImportReagent">
         <property name="text">
-         <string>导入试剂文件</string>
+         <string>试剂文件导入</string>
         </property>
        </widget>
       </item>

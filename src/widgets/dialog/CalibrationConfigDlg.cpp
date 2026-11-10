@@ -58,7 +58,7 @@ void CalibrationConfigDlg::loadDrafts() {
   }
   if (m_profiles.isEmpty())
     m_profiles.append({TemporaryIdAllocator(m_document).next(),
-                       tr("默认参考范围"), defaultRanges()});
+                       tr("参考范围组1"), defaultRanges()});
   for (const auto &sub : m_document.subItems) {
     for (const auto &sample : m_document.sampleTypes) {
       BindingPo binding{sub.id, sample.id, {}, {}};
@@ -229,7 +229,7 @@ void CalibrationConfigDlg::on_btnAddProfile_clicked() {
   int serial = m_profiles.size() + 1;
   QString name;
   do {
-    name = tr("范围 %1").arg(serial++);
+    name = tr("参考范围组%1").arg(serial++);
   } while (
       std::any_of(m_profiles.cbegin(), m_profiles.cend(),
                   [&name](const ProfileDraft &p) { return p.name == name; }));

@@ -46,7 +46,7 @@ private slots:
     const auto document = makeDefaultItemPo();
     QCOMPARE(document.rangeProfiles.size(), 1);
     const auto &profile = document.rangeProfiles[0];
-    QCOMPARE(profile.name, QString::fromUtf8("默认参考范围"));
+    QCOMPARE(profile.name, QString::fromUtf8("参考范围组1"));
     QCOMPARE(profile.ranges.size(), 6);
     for (int i = 0; i < 6; ++i) {
       QCOMPARE(profile.ranges[i].minValue, double(i * 10));

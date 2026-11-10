@@ -63,7 +63,7 @@
        <property name="title">
         <string>样本类型</string>
        </property>
-       <layout class="QGridLayout" name="gridLayout" rowstretch="1,0,0">
+       <layout class="QGridLayout" name="gridLayout" rowstretch="1,0">
         <property name="leftMargin">
          <number>12</number>
         </property>
@@ -79,6 +79,19 @@
         <property name="spacing">
          <number>8</number>
         </property>
+        <item row="1" column="1">
+         <widget class="QPushButton" name="btnDelSt">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>30</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>删除选中行</string>
+          </property>
+         </widget>
+        </item>
         <item row="0" column="0" colspan="2">
          <widget class="QListView" name="listViewSamp">
           <property name="mouseTracking">
@@ -99,29 +112,6 @@
           </property>
           <property name="text">
            <string>新增</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QPushButton" name="btnDelSt">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>30</height>
-           </size>
-          </property>
-          <property name="text">
-           <string>删除选中行</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="0" colspan="2">
-         <widget class="QLabel" name="label_12">
-          <property name="text">
-           <string>删除样本后，会把关联的数据全部删除</string>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
           </property>
          </widget>
         </item>
@@ -770,16 +760,6 @@
          <widget class="QTabWidget" name="tabWidget">
           <property name="currentIndex">
            <number>-1</number>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="2">
-         <widget class="QLabel" name="label_13">
-          <property name="text">
-           <string>减少检测项目数量后，会把该检测项目关联的数据全部删除</string>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
           </property>
          </widget>
         </item>

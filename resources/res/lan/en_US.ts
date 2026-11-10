@@ -452,13 +452,13 @@
     </message>
     <message>
         <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="61"/>
-        <source>默认参考范围</source>
-        <translation>Default Reference Ranges</translation>
+        <source>参考范围组1</source>
+        <translation>Reference Range Group 1</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="232"/>
-        <source>范围 %1</source>
-        <translation>Range %1</translation>
+        <source>参考范围组%1</source>
+        <translation>Reference Range Group %1</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="247"/>

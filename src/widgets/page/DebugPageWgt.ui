@@ -195,27 +195,20 @@
             <string>公式设置</string>
            </attribute>
            <layout class="QGridLayout" name="gridLayout_6">
-            <item row="0" column="0" colspan="3">
+            <item row="0" column="0" colspan="2">
              <widget class="QTableView" name="tableViewFormula"/>
             </item>
             <item row="1" column="0">
              <widget class="QPushButton" name="btnAddFormula">
               <property name="text">
-               <string>新增</string>
+               <string>新增公式</string>
               </property>
              </widget>
             </item>
             <item row="1" column="1">
              <widget class="QPushButton" name="btnRmvFormula">
               <property name="text">
-               <string>删除选中行</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="2">
-             <widget class="QPushButton" name="btnEditFormula">
-              <property name="text">
-               <string>编辑公式</string>
+               <string>删除公式</string>
               </property>
              </widget>
             </item>
@@ -248,7 +241,7 @@
            <string>使用当前调试参数创建新试剂，已采集的波形保留在调试页。</string>
           </property>
           <property name="text">
-           <string>作为新试剂</string>
+           <string>作为新试剂添加</string>
           </property>
          </widget>
         </item>
@@ -375,7 +368,7 @@
         <item>
          <widget class="QPushButton" name="btnDelRows">
           <property name="text">
-           <string>删除选中行</string>
+           <string>删除</string>
           </property>
          </widget>
         </item>
@@ -398,7 +391,7 @@
         <item>
          <widget class="QPushButton" name="btnClearAll">
           <property name="text">
-           <string>清除全部</string>
+           <string>清空</string>
           </property>
          </widget>
         </item>

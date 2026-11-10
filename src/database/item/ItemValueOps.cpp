@@ -36,7 +36,7 @@ ItemPo makeDefaultItemPo() {
   document.sampleTypes.append(SampTypePo{ids.next()});
   RangeProfilePo profile;
   profile.id = ids.next();
-  profile.name = QString::fromUtf8("默认参考范围");
+  profile.name = QString::fromUtf8("参考范围组1");
   for (int i = 0; i < 6; ++i)
     profile.ranges.append({double(i * 10), double((i + 1) * 10), {}, i == 0});
   document.rangeProfiles.append(profile);

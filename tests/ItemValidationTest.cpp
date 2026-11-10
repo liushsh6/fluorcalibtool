@@ -666,7 +666,7 @@ private slots:
     auto d = fixture();
     d.bindings = {{-2, -3, -4, -5}};
     d.curves[0].name = QString::fromUtf8("很长的本地曲线名称");
-    d.rangeProfiles[0].name = QString::fromUtf8("默认参考范围");
+    d.rangeProfiles[0].name = QString::fromUtf8("参考范围组1");
     QVERIFY(validateItem(d, ValidationMode::Export).isValid());
   }
   void libraryNamesAreNonemptyAndUnique() {

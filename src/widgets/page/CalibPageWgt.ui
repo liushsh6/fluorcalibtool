@@ -60,7 +60,7 @@
           <item>
            <widget class="QPushButton" name="btnRemoveFitting">
             <property name="text">
-             <string>删除选中行</string>
+             <string>删除</string>
             </property>
            </widget>
           </item>
@@ -272,9 +272,6 @@
       <string>计算验证</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_3">
-      <item row="0" column="0" colspan="3">
-       <widget class="QTableView" name="tableViewVerify"/>
-      </item>
       <item row="2" column="1">
        <widget class="QPushButton" name="btnCalcY">
         <property name="text">
@@ -282,7 +279,10 @@
         </property>
        </widget>
       </item>
-      <item row="2" column="0">
+      <item row="0" column="0" colspan="5">
+       <widget class="QTableView" name="tableViewVerify"/>
+      </item>
+      <item row="2" column="3">
        <widget class="QPushButton" name="btnCalcX">
         <property name="text">
          <string>求浓度</string>
