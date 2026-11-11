@@ -117,6 +117,13 @@ foreach(fragment ItemPoTests ItemContractTests ItemPackageTests
     include("${fragment}.cmake")
 endforeach()
 
+# Register the translation tests before applying the platform-specific
+# Qt plugin and runtime environment to all tests.
+add_executable(TranslationTest TranslationTest.cpp)
+target_link_libraries(TranslationTest PRIVATE ${PROJECT_NAME}Core Qt5::Widgets)
+add_test(NAME TranslationChineseTest COMMAND TranslationTest)
+add_test(NAME TranslationEnglishTest COMMAND TranslationTest --english)
+
 # vcpkg's macOS Qt build provides Cocoa, not the offscreen QPA plugin.
 # UI tests use Qt non-native dialogs for reliable unattended automation.
 if(APPLE)
@@ -137,9 +144,3 @@ foreach(test IN LISTS _tests)
     endif()
 endforeach()
 
-add_executable(TranslationTest TranslationTest.cpp)
-target_link_libraries(TranslationTest PRIVATE ${PROJECT_NAME}Core Qt5::Widgets)
-add_test(NAME TranslationChineseTest COMMAND TranslationTest)
-add_test(NAME TranslationEnglishTest COMMAND TranslationTest --english)
-set_tests_properties(TranslationChineseTest TranslationEnglishTest PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

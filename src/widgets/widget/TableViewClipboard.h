@@ -12,6 +12,10 @@ class TableViewClipboard : public QObject {
 public:
   static void install(QApplication *application);
 
+  // Apply the same paste logic without depending on the OS clipboard.
+  // Used by UI tests; Ctrl+V still reads from QApplication::clipboard().
+  static bool pasteText(QTableView *view, const QString &text);
+
 protected:
   bool eventFilter(QObject *watched, QEvent *event) override;
 

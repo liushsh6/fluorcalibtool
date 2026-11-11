@@ -6,7 +6,6 @@
 #include "widgets/page/CalibPageWgt.h"
 #include "widgets/widget/SubItemWgt.h"
 #include "widgets/widget/TableViewClipboard.h"
-#include <QClipboard>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QListWidget>
@@ -36,8 +35,8 @@ class CalibrationDocumentUiTest : public QObject {
                                    int firstRow = 0) {
     table->selectionModel()->clearSelection();
     table->setCurrentIndex(table->model()->index(firstRow, 0));
-    QApplication::clipboard()->setText(text);
-    QTest::keyClick(table, Qt::Key_V, Qt::ControlModifier);
+    // Exercise the production paste path without the shared Windows clipboard.
+    TableViewClipboard::pasteText(table, text);
   }
 private slots:
   void initTestCase() {

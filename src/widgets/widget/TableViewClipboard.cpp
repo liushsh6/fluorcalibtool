@@ -88,11 +88,16 @@ QString TableViewClipboard::selectedText(QTableView *view) {
 }
 
 bool TableViewClipboard::paste(QTableView *view) {
+  return pasteText(view, QApplication::clipboard()->text());
+}
+
+bool TableViewClipboard::pasteText(QTableView *view,
+                                   const QString &clipboardText) {
   QAbstractItemModel *model = view ? view->model() : nullptr;
   if (!model)
     return false;
 
-  QString text = QApplication::clipboard()->text();
+  QString text = clipboardText;
   if (text.isEmpty())
     return false;
   text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));

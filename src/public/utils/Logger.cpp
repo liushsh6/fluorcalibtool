@@ -127,10 +127,40 @@ FILE *Logger::openLogFile(const QString &path) {
 void Logger::resetFileName() {
   const QString stamp =
       QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss");
-  const QString base = QString::fromStdString(LOG_DIR) + "/" + stamp;
-  QString candidate = base + ".log";
-  for (int suffix = 1; QFileInfo::exists(candidate); ++suffix)
-    candidate = base + QString("_%1.log").arg(suffix, 4, 10, QChar('0'));
+  const QString directory = QString::fromStdString(LOG_DIR);
+  const QString base = directory + "/" + stamp;
+
+  // Retention can remove the unsuffixed archive while keeping _0001, _0002,
+  // etc. Reusing the unsuffixed name would sort a *new* archive before those
+  // older ones, causing adjustLog() to discard the newest messages.
+  int nextSuffix = 0;
+  const QString prefix = stamp + "_";
+  const QDir logs(directory);
+  for (const QString &name :
+       logs.entryList(QStringList{stamp + "*.log"}, QDir::Files)) {
+    if (name == stamp + ".log") {
+      nextSuffix = std::max(nextSuffix, 1);
+      continue;
+    }
+    if (!name.startsWith(prefix) || !name.endsWith(".log"))
+      continue;
+    const QString suffixText =
+        name.mid(prefix.size(), name.size() - prefix.size() - 4);
+    bool ok = false;
+    const int suffix = suffixText.toInt(&ok);
+    if (ok && suffixText.size() >= 4 && suffix >= 0)
+      nextSuffix = std::max(nextSuffix, suffix + 1);
+  }
+
+  QString candidate;
+  do {
+    candidate = base +
+                (nextSuffix == 0
+                     ? QString()
+                     : QString("_%1").arg(nextSuffix, 4, 10, QChar('0'))) +
+                ".log";
+    ++nextSuffix;
+  } while (QFileInfo::exists(candidate));
   mFileName = candidate;
 }
 

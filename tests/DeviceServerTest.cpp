@@ -1,5 +1,6 @@
 #include <QtTest>
 #include <QNetworkDatagram>
+#include <QNetworkProxy>
 #include <QPointer>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -66,6 +67,7 @@ class DeviceServerTest : public QObject {
   }
 
   bool connectDevice(QTcpSocket &device, const QHostAddress &address) {
+    device.setProxy(QNetworkProxy::NoProxy);
     if (!device.bind(address, 0))
       return false;
     device.connectToHost(QHostAddress::LocalHost, m_tcp->serverPort());
@@ -81,6 +83,8 @@ class DeviceServerTest : public QObject {
 
 private slots:
   void initTestCase() {
+    // Loopback tests must not inherit an HTTP/SOCKS proxy from the host.
+    QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
     m_udp = m_server.findChild<QUdpSocket *>();
     m_tcp = m_server.findChild<QTcpServer *>();
     QVERIFY(m_udp && m_tcp);
@@ -124,6 +128,7 @@ private slots:
 
     // A late TCP attempt from the superseded address must not acquire identity.
     QTcpSocket stale;
+    stale.setProxy(QNetworkProxy::NoProxy);
     QSignalSpy accepted(m_tcp, &QTcpServer::newConnection);
     QVERIFY(stale.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
     stale.connectToHost(QHostAddress::LocalHost, m_tcp->serverPort());
