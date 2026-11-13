@@ -327,6 +327,78 @@ def other_nonlinear_reference(case):
     return None if best is None else (2*best.cost,best.x)
 
 
+
+def logistic3_positive_reference(x, y):
+    """Independent raw-SSE minimum candidate under a,b,c>0 and a>=max(y).
+
+    Uses logarithmic coordinates to enforce the same positive c and b
+    family as the production implementation, NOT the signed-slope extension.
+    The source algorithm has additional finite-precision/clamping rules.
+    """
+    ymax = float(np.max(y))
+    if not (ymax > 0):
+        return None
+    starts = [(ymax*1.1, 1, 1e-6), (ymax*1.5, 5, .001),
+              (ymax*2, 5, .045), (ymax*2, 10, .1),
+              (ymax*5, 1, .005)]
+    lower = np.log([ymax, 1e-12, 1e-6])
+    upper = np.log([ymax*1e6, 1e12, 1e6])
+    best = None
+    def predicted(p):
+        return np.exp(p[0])*expit(np.exp(p[2])*x-p[1])
+    for a, b, slope in starts:
+        start = np.clip(np.log([a, b, slope]), lower+1e-9, upper-1e-9)
+        try:
+            result = least_squares(lambda p: predicted(p)-y, start,
+                                   bounds=(lower, upper), max_nfev=2000)
+            if np.all(np.isfinite(result.fun)) and (
+                best is None or result.cost < best.cost):
+                best = result
+        except (ValueError, OverflowError):
+            continue
+    return None if best is None else (2*best.cost, np.exp(best.x))
+
+
+def exp5_nonnegative_baseline_reference(x, y):
+    """Fit the unchanged five-parameter equation with 0<=e<min(y).
+
+    On x>0 this permits a strictly positive amplitude. Also report the
+    derivative sign throughout the measured interval: the reference only
+    demonstrates a usable calibration curve when that sign is consistent.
+    """
+    minimum = float(np.min(y))
+    if minimum <= 1e-8 or np.any(x <= 0):
+        return None
+    logx = np.log(x)
+    lower = np.array([-40., -30., -30., -30., 0.])
+    upper = np.array([40., 30., 30., 30., minimum-1e-10])
+    def predicted(p):
+        with np.errstate(over="ignore", invalid="ignore"):
+            return p[4]+np.exp(p[0]+p[1]*logx+p[2]*logx**2+
+                               p[3]*logx**3)
+    best = None
+    for e in [0., minimum*.25, minimum*.75, minimum*.98]:
+        for slope in [.2, .7, 1.5]:
+            start = [np.log(max(np.median(y)-e, .001)) -
+                     slope*np.median(logx), slope, 0., 0., e]
+            start = np.clip(start, lower+1e-9, upper-1e-9)
+            try:
+                result = least_squares(lambda p: predicted(p)-y, start,
+                                       bounds=(lower,upper), max_nfev=4000)
+                if np.all(np.isfinite(result.fun)) and (
+                    best is None or result.cost < best.cost):
+                    best = result
+            except (ValueError, OverflowError):
+                continue
+    if best is None:
+        return None
+    p = best.x
+    levels = np.linspace(logx.min(), logx.max(), 101)
+    slope = p[1]+2*p[2]*levels+3*p[3]*levels**2
+    monotone = bool(np.all(slope >= 0) or np.all(slope <= 0))
+    return 2*best.cost, p, monotone
+
+
 def main():
     cases = generated_cases()+measured_cases()+adversarial_cases()+conditioning_cases()
     with tempfile.TemporaryDirectory(prefix="fit-oracles-") as temporary:
@@ -406,6 +478,37 @@ def main():
                   " | ratio=%.6g | iterations=%d" %
                   (case.name,production_sse,benchmark,
                    production_sse/max(benchmark,1e-15),iters))
+    print("MATCHED_CONSTRAINTS (same source formula; raw-response SSE)")
+    for case in cases:
+        if case.model not in ("Logist3P", "Exp5P"):
+            continue
+        if not (case.name.endswith("_exact") or
+                case.name in ("Indometh_Subject1_3p",
+                              "Orange_Tree1_3p",
+                              "Puromycin_treated",
+                              "Orange_Tree1_exp5",
+                              "Exp5P_planted_12")):
+            continue
+        ok, status, iterations, coeff, pred = results[case.name]
+        production_sse = float(np.dot(pred-case.y,pred-case.y)) if ok else None
+        if case.model == "Logist3P":
+            candidate = logistic3_positive_reference(case.x, case.y)
+            if candidate is None:
+                continue
+            ref_sse, q = candidate
+            print("%s | production=%s | positive-c SciPy SSE=%.9g"
+                  " | c=%.9g" %
+                  (case.name, "%.9g"%production_sse if ok else
+                   "REJECT(%d)"%status, ref_sse, q[2]))
+        else:
+            candidate = exp5_nonnegative_baseline_reference(case.x, case.y)
+            if candidate is None:
+                continue
+            ref_sse, q, monotone = candidate
+            print("%s | production=%s | nonnegative-e SciPy SSE=%.9g"
+                  " | e=%.9g | monotone=%d" %
+                  (case.name, "%.9g"%production_sse if ok else
+                   "REJECT(%d)"%status, ref_sse, q[4], int(monotone)))
     print("ILL_CONDITIONED_POLYNOMIAL (diagnostic, rejection allowed)")
     for case in conditioning_cases():
         ok,status,iters,coeff,pred = results[case.name]
