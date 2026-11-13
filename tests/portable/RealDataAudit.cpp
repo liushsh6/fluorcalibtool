@@ -319,7 +319,7 @@ int main(int argc, char** argv) {
   }
   std::printf("CASES %lu; variants %zu; fits %lu\n", cases, count, cases * count);
   std::puts("VARIANT | ATTEMPTS | SUCCESS | FAIL | INVALID | ITER_LIMIT | STALLED | NUMERICAL | NONINVERTIBLE | INVERSE_BAD | INV_EQUIV | INV_MISMATCH | ORDER_BAD | REV_REJECT | REV_DRIFT | NONFINITE | WRONG_TREND | NEGATIVE_R2 | SSE_GT_2X_LINEAR | MAX_REL_INVERSE | MAX_REL_ORDER | MAX_SSE_RATIO");
-  unsigned long critical = 0;
+  unsigned long critical = 0, orderFailures = 0, inverseMismatches = 0;
   for (std::size_t j = 0; j < count; ++j) {
     const Stats& s = stats[j];
     std::printf("%s | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %.7g | %.7g | %.7g\n",
@@ -336,7 +336,15 @@ int main(int argc, char** argv) {
     if (!s.firstNegativeR2.empty()) std::printf("  NEGATIVE_R2_EXAMPLE %s\n", s.firstNegativeR2.c_str());
     if (!s.firstHighSSE.empty()) std::printf("  SSE_EXAMPLE %s\n", s.firstHighSSE.c_str());
     critical += s.finiteBad;
+    orderFailures += s.orderBad;
+    inverseMismatches += s.inverseMismatch;
   }
   std::printf("CONTRACT_NONFINITE %lu\n", critical);
-  return critical ? 1 : 0;
+  std::printf("CONTRACT_ORDER_FAILURES %lu\n", orderFailures);
+  std::printf("CONTRACT_INVERSE_RESPONSE_MISMATCH %lu\n", inverseMismatches);
+  // Saturation-induced inverse ambiguity remains a measured warning, not an
+  // unconditional error: a numerical resolution requirement is application-
+  // specific. True response mismatches, input-order dependence, and nonfinite
+  // outputs are portable arithmetic contracts, and must fail CI.
+  return (critical || orderFailures || inverseMismatches) ? 1 : 0;
 }
