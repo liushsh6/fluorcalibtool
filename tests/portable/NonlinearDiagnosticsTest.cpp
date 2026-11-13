@@ -57,6 +57,37 @@ void mmfOrderDoesNotChangeConvergence() {
   }
 }
 
+void hillOrderDoesNotChangeConvergence() {
+  // Real Theoph Subject 11 measurements, including the response peak.
+  // Sorting must not discard non-monotone measurements; it only fixes
+  // floating-point reduction order during multistart trust-region LM.
+  const double x[] = {0, .25, .5, .98, 1.98, 3.6, 5.02,
+                      7.03, 9.03, 12.12, 24.08};
+  const double y[] = {0, 4.86, 7.24, 8, 6.81, 5.87,
+                      5.22, 4.45, 3.62, 2.69, .86};
+  double rx[11], ry[11];
+  for (int i = 0; i < 11; ++i) {
+    rx[i] = x[10 - i];
+    ry[i] = y[10 - i];
+  }
+  const HillModel model;
+  Coefficients a = {}, b = {};
+  FitDiagnostics first, reversed;
+  const bool forwardOk =
+      model.fit_with_diagnostics(x, y, 11, FitOptions(), a, first);
+  const bool reverseOk =
+      model.fit_with_diagnostics(rx, ry, 11, FitOptions(), b, reversed);
+  check(forwardOk == reverseOk, "Hill original and reversed rows agree");
+  check(first.status == reversed.status &&
+            first.iterations == reversed.iterations,
+        "Hill reversed samples preserve optimizer diagnostics");
+  if (forwardOk && reverseOk) {
+    for (unsigned i = 0; i < 3; ++i)
+      check(a.scalars[i] == b.scalars[i],
+            "Hill reversed samples preserve fitted coefficients");
+  }
+}
+
 void hillReportsActualWork() {
   const HillModel model;
   const double x[] = {1, 2, 3, 4, 5};
@@ -210,6 +241,7 @@ void mathematicalDomainsRemainDistinctFromStoredShape() {
 
 int main() {
   mmfOrderDoesNotChangeConvergence();
+  hillOrderDoesNotChangeConvergence();
   hillReportsActualWork();
   mmfReportsTheStoppingCondition();
   hillClampsResponsesAtTheConfiguredEndpoints();
