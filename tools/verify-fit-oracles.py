@@ -115,6 +115,15 @@ def measured_cases():
         c("Orange_Tree1_3p", "Logist3P",
           [118,484,664,1004,1231,1372,1582],
           [30,58,87,115,120,142,145]),
+    ] + [
+        c("%s_%s" % (label, model), model, xs, ys)
+        for label, xs, ys in [
+            ("Puromycin_treated", [.02,.06,.11,.22,.56,1.1],
+             [61.5,102,131,155.5,196,203.5]),
+            ("Orange_Tree1", [118,484,664,1004,1231,1372,1582],
+             [30,58,87,115,120,142,145]),
+        ]
+        for model in ("Hill", "Logist4P", "Logist5P", "MMF")
     ]
 
 
@@ -241,6 +250,58 @@ def logistic3_reference(x, y):
     return 2*best.cost, best.x
 
 
+def other_nonlinear_reference(case):
+    """Raw-response SciPy least squares for the source model's actual formula.
+
+    Constraints match source-model shape where practical: Hill b/c>0, 4P c>0,
+    MMF b/d>0. For 5P, discard stationary/reversing intervals (invalid for
+    a unique calibration inverse). Multiple initializations reduce local
+    minimum artifacts but do not certify a global optimum.
+    """
+    x, y = case.x, case.y
+    logx = np.log(x)
+    middle = float(np.median(x))
+    maximum = float(np.max(y))
+    if case.model == "Hill":
+        starts = [[math.log(maximum*1.5),math.log(1.5),math.log(middle)],
+                  [math.log(maximum*3),math.log(.6),math.log(middle)]]
+        def f(p):
+            return np.exp(p[0])*expit(np.exp(p[1])*(logx-p[2]))
+    elif case.model == "Logist4P":
+        starts = [[y[0],1.5,math.log(middle),y[-1]],
+                  [y[-1],-1.5,math.log(middle),y[0]]]
+        def f(p):
+            return p[3]+(p[0]-p[3])*expit(-p[1]*(logx-p[2]))
+    elif case.model == "MMF":
+        starts = [[y[0],y[-1],math.log(middle**1.5),math.log(1.5)],
+                  [y[0]/2,y[-1]*1.5,math.log(middle**1.5),math.log(1.5)]]
+        def f(p):
+            return p[0]+(p[1]-p[0])*expit(np.exp(p[3])*logx-p[2])
+    elif case.model == "Logist5P":
+        starts = [[y[-1]-y[0],-2,1,.001,y[0]],
+                  [y[-1]-y[0],-1,.3,0,y[0]]]
+        def f(p):
+            return p[4]+p[0]*expit(p[1]+p[2]*logx+p[3]*x)
+    else:
+        raise ValueError(case.model)
+    best = None
+    for start in starts:
+        try:
+            r = least_squares(lambda p:f(p)-y,start,max_nfev=5000,
+                              ftol=1e-11, xtol=1e-11, gtol=1e-11)
+            if not np.all(np.isfinite(r.fun)):
+                continue
+            if case.model == "Logist5P":
+                b, d = r.x[2], r.x[3]
+                if (b+d*x.min())*(b+d*x.max()) < 0:
+                    continue
+            if best is None or r.cost < best.cost:
+                best = r
+        except (ValueError,OverflowError):
+            continue
+    return None if best is None else (2*best.cost,best.x)
+
+
 def main():
     cases = generated_cases()+measured_cases()
     with tempfile.TemporaryDirectory(prefix="fit-oracles-") as temporary:
@@ -249,7 +310,7 @@ def main():
 
     print("NUMPY / SCIPY INDEPENDENT FIT ACCURACY AUDIT")
     print("SOURCE pinned Rdatasets commit 1dcc2bf5f955cc1224a3e1307256e1fe86b68dae")
-    print("EXACT_CASES 24; MEASURED_CASES 4; model enums 13")
+    print("EXACT_CASES 24; MEASURED_CASES %d; model enums 13" % len(measured_cases()))
     print("NAME | STATUS | ORIGINAL_SSE | ORACLE_SSE | MAX_RESPONSE_DIFF | NOTE")
     matched = 0
     model_rejections = 0
@@ -289,12 +350,22 @@ def main():
                   " | ratio=%.6g | fixed_e=%.8g reference_e=%.8g" %
                   (case.name,production_sse,benchmark,
                    production_sse/max(benchmark,1e-15),coeff[4],q[4]))
-        else:
+        elif case.model == "Logist3P":
             benchmark, q = logistic3_reference(case.x,case.y)
             print("%s | production SSE=%.9g | SciPy signed-slope SSE=%.9g"
                   " | ratio=%.6g | production_c=%.8g reference_c=%.8g" %
                   (case.name,production_sse,benchmark,
                    production_sse/max(benchmark,1e-15),coeff[2],q[2]))
+        else:
+            result = other_nonlinear_reference(case)
+            if result is None:
+                print("%s | no finite monotone SciPy reference" % case.name)
+                continue
+            benchmark, _ = result
+            print("%s | production SSE=%.9g | SciPy SSE=%.9g"
+                  " | ratio=%.6g | iterations=%d" %
+                  (case.name,production_sse,benchmark,
+                   production_sse/max(benchmark,1e-15),iters))
     print("SUMMARY close_exact=%d/%d rejected_exact=%d" %
           (matched,len(generated_cases()),model_rejections))
     print("Interpret GAP or REJECT per model assumptions; do not merge a new"
