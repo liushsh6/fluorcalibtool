@@ -1,4 +1,5 @@
 // Real nonlinear fits and bounded inverses, without Qt or a wire codec.
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -6,6 +7,7 @@
 
 #include "database/calibfit/codec/ModelCodec.hpp"
 #include "database/calibfit/models/HillModel.hpp"
+#include "database/calibfit/models/Logist4PModel.hpp"
 #include "database/calibfit/models/MMFModel.hpp"
 
 // The portable target deliberately links no stored coefficient format.
@@ -25,6 +27,39 @@ void check(bool value, const char *description) {
   if (!value) {
     std::printf("FAILED: %s\n", description);
     ++failures;
+  }
+}
+
+void fourParameterLogisticAndMMFAreAlgebraicallyEquivalent() {
+  // 4P: (A-D)/(1+(x/C)^B)+D
+  // MMF: (a*b+c*x^d)/(b+x^d)
+  // For B>0, the same exact function has
+  // (a,b,c,d) = (A, C^B, D, B).
+  const double A = 12.0, B = 1.4, C = 8.0, D = 170.0;
+  Coefficients logistic = {}, mmf = {};
+  const double p4[] = {A, B, C, D};
+  const double pm[] = {A, std::pow(C, B), D, B};
+  set_scalars(logistic, p4, 4);
+  set_scalars(mmf, pm, 4);
+  const Logist4PModel model4;
+  const MMFModel modelM;
+  const Domain range(0, 40);
+  check(model4.valid_on_domain(logistic, range) &&
+            modelM.valid_on_domain(mmf, range),
+        "4P and MMF equivalent parameters are invertible on their domain");
+  const double probes[] = {0, .1, 1, 2, 4, 8, 16, 32, 40};
+  for (double x : probes) {
+    const double a = model4.forward(logistic, x);
+    const double b = modelM.forward(mmf, x);
+    check(std::isfinite(a) && std::isfinite(b) &&
+              std::fabs(a - b) <= 1e-5 * std::max(1.0, std::fabs(a)),
+          "4P and MMF represent the same response curve");
+    if (x > 0 && x < 40) {
+      check(std::fabs(model4.inverse(logistic, a, range) - x) < 1e-5,
+            "4P equivalent-curve analytic/numeric inverse");
+      check(std::fabs(modelM.inverse(mmf, b, range) - x) < 1e-5,
+            "MMF equivalent-curve analytic inverse");
+    }
   }
 }
 
@@ -240,6 +275,7 @@ void mathematicalDomainsRemainDistinctFromStoredShape() {
 } // namespace
 
 int main() {
+  fourParameterLogisticAndMMFAreAlgebraicallyEquivalent();
   mmfOrderDoesNotChangeConvergence();
   hillOrderDoesNotChangeConvergence();
   hillReportsActualWork();
