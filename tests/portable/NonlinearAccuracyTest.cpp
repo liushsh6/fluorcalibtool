@@ -1,5 +1,6 @@
 // Independent mathematical fixtures for the three accuracy-refined models.
 // No Qt, proto, exceptions, RTTI or heap use by the fitting core.
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
