@@ -107,6 +107,14 @@ ItemPo completeFixture() {
   d.peaks = {{PeakType::PT_C, 0, 100, 10}};
   return d;
 }
+ItemPo moduleFixture() {
+  auto d = completeFixture();
+  d.name = QStringLiteral("Project");
+  d.code = QStringLiteral("CODE");
+  d.batchNumber = QStringLiteral("20261112");
+  d.subItems[0].name = QStringLiteral("Test");
+  return d;
+}
 bool hasPath(const ItemValidationResult &result, const QString &path) {
   for (const auto &error : result.errors)
     if (error.path == path)
@@ -161,7 +169,7 @@ private slots:
                   : ItemPackageCodec::encodeQr(d, bytes, &error),
              accepted);
     if (!accepted) {
-      QVERIFY2(error.contains("subItems[0].name"), qPrintable(error));
+      QCOMPARE(error, QStringLiteral("检测项目名称不能为空。"));
       QCOMPARE(bytes, QByteArray("unchanged"));
     } else {
       ItemPo decoded;
@@ -302,6 +310,7 @@ private slots:
     curve.coefficients = model.coefficients();
     // Keep existing fitted drafts editable so their declared domain can be fixed.
     QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
+    QVERIFY(validateModuleInputs(d, ValidationModule::Calibration));
     const auto result = validateItem(d, ValidationMode::Export);
     QCOMPARE(result.isValid(), accepted);
     if (!accepted)
@@ -341,6 +350,8 @@ private slots:
     calibfit::set_scalars(c, values, 5);
     curve.coefficients = c;
     QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
+    // Transmission rounding only determines export eligibility, not draft input.
+    QVERIFY(validateModuleInputs(d, ValidationModule::Calibration));
     const auto result = validateItem(d, ValidationMode::Export);
     QCOMPARE(result.isValid(), accepted);
     if (!accepted)
@@ -549,9 +560,13 @@ private slots:
     auto d = fixture();
     d.curves[0].coefficients->degree = 255;
     QVERIFY(!validateItem(d));
+    QVERIFY(hasPath(validateModuleInputs(d, ValidationModule::Calibration),
+                    "curves[0].coefficients"));
     d = fixture();
     d.curves[0].coefficients->coeff_count = 2;
     QVERIFY(!validateItem(d));
+    QVERIFY(hasPath(validateModuleInputs(d, ValidationModule::Calibration),
+                    "curves[0].coefficients"));
   }
   void savedEntitiesStaySortedAndNewEntitiesStayAtEnd() {
     auto d = fixture();
@@ -646,14 +661,168 @@ private slots:
     d.bindings = {{1, 1, 1, 1}};
     QVERIFY(validateItem(d, ValidationMode::Export).isValid());
   }
-  void utf8LimitsApplyOnlyToExport() {
-    auto d = fixture();
-    d.bindings = {{-2, -3, -4, -5}};
-    d.name = QString::fromUtf8("一二三"); // nine bytes
-    QVERIFY(validateItem(d, ValidationMode::Export).isValid());
-    d.name += QString::fromUtf8("四"); // twelve bytes
-    QVERIFY(validateItem(d).isValid());
-    QVERIFY(hasPath(validateItem(d, ValidationMode::Export), "name"));
+  void textCharacterBoundaries_data() {
+    QTest::addColumn<QString>("field");
+    QTest::addColumn<int>("module");
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<QString>("message");
+    const int project = int(ValidationModule::Project);
+    const auto names = [project](const char *tag, const QString &text) {
+      QTest::newRow(qPrintable(QString("project-%1").arg(tag)))
+          << QString("name") << project << text
+          << QStringLiteral("项目名称超出1个字符。");
+      QTest::newRow(qPrintable(QString("sub-item-%1").arg(tag)))
+          << QString("subItems[0].name") << project << text
+          << QStringLiteral("检测项目名称超出1个字符。");
+    };
+    names("chinese", QStringLiteral("中").repeated(30));
+    names("mixed-slash", QStringLiteral("中A/").repeated(10));
+    names("supplementary", QStringLiteral("𠀀").repeated(30));
+    QTest::newRow("code") << QString("code") << project
+                          << QString(10, QLatin1Char('A'))
+                          << QStringLiteral("项目代号超出1个字符。");
+    QTest::newRow("batch") << QString("batchNumber") << project
+                           << QString(20, QLatin1Char('1'))
+                           << QStringLiteral("试剂批号超出1个字符。");
+    QTest::newRow("unit-chinese") << QString("subItems[0].unit") << project
+                                  << QStringLiteral("中").repeated(10)
+                                  << QStringLiteral("单位超出1个字符。");
+    QTest::newRow("label-ascii")
+        << QString("rangeProfiles[0].ranges[0].label")
+        << int(ValidationModule::Calibration) << QString(30, QLatin1Char('L'))
+        << QStringLiteral("参考范围标签超出1个字符。");
+    QTest::newRow("label-chinese")
+        << QString("rangeProfiles[0].ranges[0].label")
+        << int(ValidationModule::Calibration) << QStringLiteral("中").repeated(30)
+        << QStringLiteral("参考范围标签超出1个字符。");
+    QTest::newRow("label-supplementary")
+        << QString("rangeProfiles[0].ranges[0].label")
+        << int(ValidationModule::Calibration)
+        << QStringLiteral("𠀀").repeated(30)
+        << QStringLiteral("参考范围标签超出1个字符。");
+  }
+  void textCharacterBoundaries() {
+    QFETCH(QString, field);
+    QFETCH(int, module);
+    QFETCH(QString, text);
+    QFETCH(QString, message);
+    auto d = moduleFixture();
+    QString *value = field == "name"               ? &d.name
+                     : field == "code"             ? &d.code
+                     : field == "batchNumber"      ? &d.batchNumber
+                     : field == "subItems[0].name" ? &d.subItems[0].name
+                     : field == "subItems[0].unit"
+                         ? &d.subItems[0].unit
+                         : &d.rangeProfiles[0].ranges[0].label;
+    *value = text;
+    const auto owner = ValidationModule(module);
+    QVERIFY(validateModuleInputs(d, owner));
+    QVERIFY(validateItem(d, ValidationMode::Export));
+    value->append('A');
+    QVERIFY(validateItem(d, ValidationMode::Draft));
+    for (const auto &result : {validateModuleInputs(d, owner),
+                               validateItem(d, ValidationMode::Export)}) {
+      QVERIFY(hasPath(result, field));
+      QCOMPARE(result.userMessage(), message);
+    }
+    QCOMPARE(*value, text + QLatin1Char('A'));
+  }
+  void userMessageShowsOnlyFirstError() {
+    auto d = moduleFixture();
+    d.name = QStringLiteral("中").repeated(31);
+    d.subItems[0].unit = QStringLiteral("中").repeated(11);
+    const auto result = validateModuleInputs(d, ValidationModule::Project);
+    QCOMPARE(result.errors.size(), 2);
+    QCOMPARE(result.errors.first().path, QString("name"));
+    QVERIFY(hasPath(result, "subItems[0].unit"));
+    QCOMPARE(result.userMessage(), QStringLiteral("项目名称超出1个字符。"));
+    QCOMPARE(result.userMessage(), result.errors.first().message);
+  }
+  void moduleValidationDoesNotInspectOtherModules() {
+    auto d = moduleFixture();
+    d.name = QStringLiteral("中").repeated(31);
+    d.curves[0].method = -1;
+    d.measurements = {{-6, -3, -1, {}}};
+    d.serialNumber = -1;
+    const auto project = validateModuleInputs(d, ValidationModule::Project);
+    QCOMPARE(project.errors.size(), 2);
+    QCOMPARE(project.errors.first().path, QString("name"));
+    QVERIFY(hasPath(project, "serialNumber")); // Editable in Project and Card.
+    const auto calibration =
+        validateModuleInputs(d, ValidationModule::Calibration);
+    QVERIFY(hasPath(calibration, "curves[0].method"));
+    QVERIFY(!hasPath(calibration, "name"));
+    QVERIFY(!hasPath(calibration, "serialNumber"));
+    QVERIFY(!hasPath(calibration, "measurements[0].solutionIndex"));
+    const auto measurement =
+        validateModuleInputs(d, ValidationModule::Measurement);
+    QCOMPARE(measurement.errors.size(), 1);
+    QCOMPARE(measurement.errors.first().path,
+             QString("measurements[0].solutionIndex"));
+    const auto card = validateModuleInputs(d, ValidationModule::Card);
+    QCOMPARE(card.errors.size(), 1);
+    QCOMPARE(card.errors.first().path, QString("serialNumber"));
+  }
+  void metadataDialogValidatesOnlyEditableMetadata() {
+    auto d = moduleFixture();
+    d.subItems[0].name = QStringLiteral("中").repeated(31);
+    d.curves[0].method = -1;
+    d.rangeProfiles[0].ranges.clear();
+    d.measurements = {{-6, -3, -1, {}}};
+    QVERIFY(validateProjectMetadata(d));
+    d.name.clear();
+    const auto result = validateProjectMetadata(d);
+    QCOMPARE(result.errors.size(), 1);
+    QCOMPARE(result.errors.first().path, QString("name"));
+    QVERIFY(result.userMessage().contains(QString::fromUtf8("项目名称")));
+  }
+  void calibrationAndConfigurationKeepIncompleteDraftsEditable() {
+    auto d = moduleFixture();
+    d.curves[0].coefficients.reset();
+    d.bindings = {{-2, -3, -4, 0}};
+    QVERIFY(validateItem(d, ValidationMode::Draft));
+    QVERIFY(validateModuleInputs(d, ValidationModule::Calibration));
+    QVERIFY(validateCalibrationConfiguration(d));
+    QVERIFY(!validateItem(d, ValidationMode::Export));
+    d.bindings.clear();
+    QVERIFY(validateModuleInputs(d, ValidationModule::Calibration));
+    QVERIFY(validateCalibrationConfiguration(d));
+  }
+  void configurationValidatesRangesAndReferencesOnly() {
+    auto d = moduleFixture();
+    d.name = QStringLiteral("中").repeated(31);
+    d.curves[0].method = -1;
+    d.curves[0].points = {{std::numeric_limits<double>::infinity(), 1}};
+    QVERIFY(validateCalibrationConfiguration(d));
+    d.rangeProfiles[0].ranges[0].label = QStringLiteral("中").repeated(31);
+    auto result = validateCalibrationConfiguration(d);
+    QCOMPARE(result.errors.size(), 1);
+    QCOMPARE(result.errors.first().path,
+             QString("rangeProfiles[0].ranges[0].label"));
+    d.rangeProfiles[0].ranges[0].label.clear();
+    d.bindings[0].curveId = -99;
+    result = validateCalibrationConfiguration(d);
+    QCOMPARE(result.errors.size(), 1);
+    QCOMPARE(result.errors.first().path, QString("bindings[0].curveId"));
+  }
+  void calibrationExitChecksProtocolNumbersAndPointCapacity() {
+    auto d = moduleFixture();
+    d.curves[0].coefficients.reset();
+    d.curves[0].lineMax = std::numeric_limits<double>::max();
+    QVERIFY(validateItem(d, ValidationMode::Draft));
+    QVERIFY(hasPath(validateModuleInputs(d, ValidationModule::Calibration),
+                    "curves[0].lineMax"));
+    QVERIFY(validateModuleInputs(d, ValidationModule::Project));
+    d.curves[0].lineMax = 100;
+    d.curves[0].points = QVector<FittPointPo>(17, {1, 2});
+    QVERIFY(hasPath(validateModuleInputs(d, ValidationModule::Calibration),
+                    "curves[0].points"));
+    d.curves[0].points.clear();
+    d.rangeProfiles[0].ranges = {{1, 1.00000001, {}, true}};
+    QVERIFY(validateItem(d, ValidationMode::Draft));
+    QVERIFY(hasPath(validateCalibrationConfiguration(d),
+                    "rangeProfiles[0].ranges[0]"));
+    QVERIFY(validateModuleInputs(d, ValidationModule::Project));
   }
   void floatOverflowIsRejectedForExport() {
     auto d = fixture();
@@ -686,34 +855,6 @@ private slots:
     profile.id = -99;
     d.rangeProfiles << profile;
     QVERIFY(hasPath(validateItem(d), "rangeProfiles[1].name"));
-  }
-  void exportTextCapacities_data() {
-    QTest::addColumn<QString>("field");
-    QTest::addColumn<int>("capacity");
-    QTest::newRow("name") << QString("name") << 10;
-    QTest::newRow("code") << QString("code") << 10;
-    QTest::newRow("batch") << QString("batchNumber") << 20;
-    QTest::newRow("sub-name") << QString("subItems[0].name") << 10;
-    QTest::newRow("unit") << QString("subItems[0].unit") << 10;
-    QTest::newRow("label") << QString("rangeProfiles[0].ranges[0].label") << 10;
-  }
-  void exportTextCapacities() {
-    QFETCH(QString, field);
-    QFETCH(int, capacity);
-    auto d = fixture();
-    d.bindings = {{-2, -3, -4, -5}};
-    QString *value = field == "name"               ? &d.name
-                     : field == "code"             ? &d.code
-                     : field == "batchNumber"      ? &d.batchNumber
-                     : field == "subItems[0].name" ? &d.subItems[0].name
-                     : field == "subItems[0].unit"
-                         ? &d.subItems[0].unit
-                         : &d.rangeProfiles[0].ranges[0].label;
-    *value = QString(capacity, QLatin1Char('a'));
-    QVERIFY(validateItem(d, ValidationMode::Export).isValid());
-    value->append('b');
-    QVERIFY(validateItem(d).isValid());
-    QVERIFY(hasPath(validateItem(d, ValidationMode::Export), field));
   }
   void exportCollectionCapacities() {
     auto d = fixture();

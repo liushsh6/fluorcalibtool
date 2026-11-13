@@ -66,9 +66,6 @@
        <property name="text">
         <string/>
        </property>
-       <property name="maxLength">
-        <number>30</number>
-       </property>
        <property name="placeholderText">
         <string>项目名称</string>
        </property>

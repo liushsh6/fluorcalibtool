@@ -9,6 +9,7 @@
 #include <QAbstractButton>
 #include <QPalette>
 #include <QSaveFile>
+#include <QScopedValueRollback>
 #include <QStringList>
 #include <QSerialPortInfo>
 #include <cstdint>
@@ -16,10 +17,12 @@
 #include <string>
 
 #include "database/codec/ItemPackageCodec.h"
+#include "database/item/ItemValidation.h"
 #include "database/show/ItemInfoHtmlRenderer.h"
 #include "middle/service/ItemEditSession.h"
 #include "qrcode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
+#include "widgets/widget/ModuleEditGuard.h"
 
 namespace {
 
@@ -27,14 +30,13 @@ const QString kReagentFileName = QStringLiteral("FluorReagent");
 
 // One pair of filenames for both the folder picker and file writing.
 QStringList qrGroupFileNames(const ItemPo &item) {
-  const QString suffix = item.batchNumber + "-" + item.name + ".png";
-  return {QStringLiteral("标识-") + suffix,
-          QStringLiteral("标曲--") + suffix};
+  const QString name = QString(item.name).replace('/', '_');
+  const QString suffix = item.batchNumber + "-" + name + ".png";
+  return {QStringLiteral("标识-") + suffix, QStringLiteral("标曲--") + suffix};
 }
 
 bool validQrNamePart(const QString &value) {
-  if (value.trimmed().isEmpty() || value.endsWith(' ') ||
-      value.endsWith('.'))
+  if (value.trimmed().isEmpty() || value.endsWith(' ') || value.endsWith('.'))
     return false;
   const QString forbidden = QStringLiteral("\\/:*?\"<>|");
   for (QChar ch : value)
@@ -94,8 +96,8 @@ void CardPageWgt::updateQrDisplay() {
     return;
   }
 
-  ui->lblCode->setPixmap(m_qrCode.scaled(
-      300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+  ui->lblCode->setPixmap(
+      m_qrCode.scaled(300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 }
 
 void CardPageWgt::applyPreviewPalette() {
@@ -132,9 +134,9 @@ void CardPageWgt::refreshPreviewHtml() {
 
   ui->textBrowser_2->setOpenExternalLinks(true);
   if (ItemEditSession::instance().hasItem()) {
-    ui->textBrowser_2->setHtml(ItemInfoHtmlRenderer::buildHtml(
-        ItemEditSession::instance().current(),
-        htmlOptionsForTheme(m_themeMode)));
+    ui->textBrowser_2->setHtml(
+        ItemInfoHtmlRenderer::buildHtml(ItemEditSession::instance().current(),
+                                        htmlOptionsForTheme(m_themeMode)));
   } else {
     ui->textBrowser_2->clear();
   }
@@ -171,16 +173,42 @@ void CardPageWgt::onEnter(EPageModel) {
   on_btnGenerateQRcode_clicked();
 }
 
-bool CardPageWgt::onLeave(EPageModel next) {
-  Q_UNUSED(next)
+bool CardPageWgt::onLeave(EPageModel) {
+  stopContinuousIo();
+  const QScopedValueRollback<bool> leaving(m_finishingLeave, true);
+  return finishEditing(true);
+}
+bool CardPageWgt::save() { return finishEditing(false); }
+bool CardPageWgt::finishEditing(bool leaving) {
+  finishActiveEditor(this);
+  const auto &session = ItemEditSession::instance();
+  if (!session.hasItem())
+    return true;
+  return finishModuleEditing(
+      this,
+      validateModuleInputs(session.current(), ValidationModule::Card)
+          .userMessage(),
+      session.isDirty(), leaving);
+}
 
-  if (ui->btnWriteCard->text() == tr("结束连续写卡")) {
-    this->on_btnWriteCard_clicked();
-  } else if (ui->btnReadCard->text() == tr("结束连续验卡")) {
-    this->on_btnReadCard_clicked();
-  }
+void CardPageWgt::giveUp() {
+  ItemEditSession::instance().discard();
+  IPageWidget::giveUp();
+  if (!m_finishingLeave)
+    onEnter(EGenerate);
+}
 
-  return true;
+void CardPageWgt::stopContinuousIo() {
+  if (ui->btnWriteCard->text() == tr("结束连续写卡"))
+    writeClose();
+  else if (ui->btnReadCard->text() == tr("结束连续验卡"))
+    readClose();
+  m_curSta = Idle;
+  m_cardTimer->stop();
+  ui->btnOpenSerial->setEnabled(true);
+  const bool serialOpen = ui->btnOpenSerial->text() == tr("关闭");
+  ui->btnReadCard->setEnabled(serialOpen);
+  ui->btnWriteCard->setEnabled(serialOpen);
 }
 
 void CardPageWgt::initCardReader() {
@@ -203,17 +231,21 @@ void CardPageWgt::initCardReader() {
   });
   connect(&CardReader::instance(), &CardReader::errorStatus, this,
           [=](CardReader::ErrorSta sta) {
-            if (sta == CardReader::ES_CheckErr) {
+            if (m_curSta != Idle && sta == CardReader::ES_CheckErr) {
               this->appendMsg(tr("卡无效！请更换卡片后重试..."));
               m_cardTimer->start(1000);
             }
           });
-
 }
 
-void CardPageWgt::testCard() { CardReader::instance().readUid(); }
+void CardPageWgt::testCard() {
+  if (m_curSta == WriteReady || m_curSta == ReadReady)
+    CardReader::instance().readUid();
+}
 
 void CardPageWgt::readData(QByteArray buf) {
+  if (m_curSta != Read && m_curSta != ReadReady)
+    return;
   m_dataBuffer = buf;
 
   ItemPo imported;
@@ -241,6 +273,8 @@ void CardPageWgt::readData(QByteArray buf) {
 }
 
 void CardPageWgt::onReaderCardSta(HXW523::CardStatus sta) {
+  if (m_curSta == Idle)
+    return;
   QString text = getStatusMessage(sta);
 
   if (m_curSta == WriteReady) {
@@ -532,7 +566,7 @@ bool CardPageWgt::generateQrImage(int category, QImage &out,
     QString detail;
     if (!ItemPackageCodec::encodeQr(item, payload, &detail)) {
       LOG_WARN << "Generate calibration QR failed:" << detail;
-      error = tr("当前试剂无法生成标曲码，请检查试剂内容。");
+      error = detail;
       return false;
     }
   } else {
@@ -577,7 +611,8 @@ bool CardPageWgt::exportQrGroup(const QString &directory, bool overwrite,
     return false;
   }
   const auto &item = session.current();
-  if (!validQrNamePart(item.batchNumber) || !validQrNamePart(item.name)) {
+  if (!validQrNamePart(item.batchNumber) ||
+      !validQrNamePart(QString(item.name).replace('/', '_'))) {
     if (error)
       *error = tr("试剂批号或项目名称不能用于文件名，请修改后重试。");
     return false;
@@ -653,9 +688,8 @@ void CardPageWgt::on_btnSaveQRGroup_clicked() {
   const auto &item = session.current();
   const auto fileNames = qrGroupFileNames(item);
   const QDir folder(directory);
-  const bool overwrite =
-      QFileInfo::exists(folder.filePath(fileNames[0])) ||
-      QFileInfo::exists(folder.filePath(fileNames[1]));
+  const bool overwrite = QFileInfo::exists(folder.filePath(fileNames[0])) ||
+                         QFileInfo::exists(folder.filePath(fileNames[1]));
   if (overwrite) {
     QMessageBox confirmation(QMessageBox::Question, tr("文件已存在"),
                              tr("文件夹内已有同名二维码，是否覆盖？"),
@@ -733,4 +767,3 @@ void CardPageWgt::on_btnExportReagent_clicked() {
                 .arg(payloadBytes.size())
                 .arg(itemName, QDir::toNativeSeparators(filePath)));
 }
-

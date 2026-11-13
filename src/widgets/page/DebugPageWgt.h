@@ -33,9 +33,8 @@ public:
 
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel) override;
-  void onLeaveCancelled() override;
 
-  void save() override;
+  bool save() override;
   void applyTheme(ThemeMode theme) override;
   bool confirmCloseWithCachedData();
   bool exportData(const QString &directory, QString *errorMessage = nullptr);

@@ -22,6 +22,8 @@ public:
 
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel next) override;
+  bool save() override;
+  void giveUp() override;
   void applyTheme(ThemeMode theme) override;
   bool exportQrGroup(const QString &directory, bool overwrite = false,
                      QString *error = nullptr) const;
@@ -48,6 +50,7 @@ private slots:
 
 private:
   void initCardReader();
+  bool finishEditing(bool leaving);
 
   void serialOpen();
   void serialClose();
@@ -55,6 +58,7 @@ private:
   void readClose();
   void writeOpen();
   void writeClose();
+  void stopContinuousIo();
 
   void appendMsg(QString msg);
 
@@ -82,6 +86,7 @@ private:
 
   quint16 m_cardTime;
   QPixmap m_qrCode;
+  bool m_finishingLeave = false;
 
   ThemeMode m_themeMode{ThemeMode::VsDark};
 };

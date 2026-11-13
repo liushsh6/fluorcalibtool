@@ -26,9 +26,8 @@ public:
 
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel next) override;
-  void onLeaveCancelled() override;
 
-  void save() override;
+  bool save() override;
   void giveUp() override;
   void applyTheme(ThemeMode theme) override;
   bool exportData(const QString &filePath, QString *errorMessage = nullptr);
@@ -52,6 +51,8 @@ private slots:
 private:
   void initUi();
   void initModel();
+  void resumeSampling();
+  bool finishEditing(bool leaving);
 
   void appendRawData(QByteArray rawData, EntityId recordId);
   QByteArray waveform(const RawDataPo &record, QString *error = nullptr) const;
@@ -72,6 +73,7 @@ private:
 
   // 数据处理
   int m_runTimes = 0;
+  bool m_leaving = true;
   SignalAnalyzer m_signalAnalyzer;
 };
 

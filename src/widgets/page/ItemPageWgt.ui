@@ -202,9 +202,6 @@
           <property name="text">
            <string>仅标识码</string>
           </property>
-          <property name="maxLength">
-           <number>30</number>
-          </property>
          </widget>
         </item>
         <item row="2" column="0">

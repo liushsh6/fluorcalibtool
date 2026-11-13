@@ -15,7 +15,7 @@ public:
   ~CalibPageWgt();
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel) override;
-  void save() override;
+  bool save() override;
   void giveUp() override;
   void applyTheme(ThemeMode) override;
 protected:
@@ -56,8 +56,12 @@ private:
   void updateFittingRowActions();
   void updateFormulaPixmap(QString);
   void updateParameterPalette();
-  bool publish(ItemPo next);
-  bool syncCalibrationPoints(bool showError = false);
+  bool publish(ItemPo next, QString *error = nullptr);
+  bool syncCalibrationPoints(bool showError = false, QString *error = nullptr,
+                             QModelIndex *invalidCell = nullptr);
+  bool finishEditing(bool leaving);
+  void focusValidationError(const QString &path,
+                            const QModelIndex &invalidCell = {});
   void refreshItem();
   struct AlgoOption {
     calibfit::FittingAlgo algo;

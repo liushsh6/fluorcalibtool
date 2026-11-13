@@ -46,7 +46,9 @@ private:
   void showProfile();
   void refreshRangeCombos();
   void refreshProfiles(EntityId wantedId);
-  bool buildDocument(ItemPo &candidate, QString &error) const;
+  bool buildDocument(ItemPo &candidate, QString &error,
+                     QString &errorPath) const;
+  void focusValidationError(const QString &path);
   Ui::CalibrationConfigDlg *ui;
   ItemPo m_document;
   QVector<ProfileDraft> m_profiles;

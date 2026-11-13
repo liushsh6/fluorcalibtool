@@ -48,8 +48,6 @@ private:
   void createDb(const QString &dataDirectory);
   void createPages();
   void refreshStrip();
-  bool confirmDocumentLeave();
-  bool saveDocument();
   void initStatusBar();
   void setupThemeMenu();
   void openHelpDocument(const QString &section = {});
@@ -64,7 +62,6 @@ private slots:
 
   void on_actionSave_triggered();
   void on_actionNet_triggered();
-  void on_actionItemInfoDoc_triggered();
   void on_actionUserManual_triggered();
   void on_actionGettingStarted_triggered();
   void on_actionFAQ_triggered();

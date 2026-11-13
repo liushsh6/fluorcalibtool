@@ -1,3 +1,4 @@
+#include "database/codec/ItemPackageCodec.h"
 #include "database/po/ItemPo.h"
 #include "database/store/DatabaseInitializer.hpp"
 #include "database/store/ItemRepository.h"
@@ -7,17 +8,20 @@
 #include "widgets/widget/SubItemWgt.h"
 #include "widgets/widget/TableViewClipboard.h"
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTableView>
 #include <QTableWidget>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QToolButton>
 #include <QtTest>
 #include <cmath>
+#include <memory>
 
 class CalibrationDocumentUiTest : public QObject {
   Q_OBJECT
@@ -37,6 +41,29 @@ class CalibrationDocumentUiTest : public QObject {
     table->setCurrentIndex(table->model()->index(firstRow, 0));
     // Exercise the production paste path without the shared Windows clipboard.
     TableViewClipboard::pasteText(table, text);
+  }
+  static std::unique_ptr<QTimer>
+  answerPrompt(QMessageBox::StandardButton answer, QString *message = nullptr,
+               bool *saveAvailable = nullptr) {
+    auto timer = std::make_unique<QTimer>();
+    timer->setInterval(0);
+    QObject::connect(
+        timer.get(), &QTimer::timeout, qApp, [answer, message, saveAvailable] {
+          auto *box =
+              qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+          if (!box)
+            return;
+          if (message)
+            *message = box->text();
+          if (saveAvailable)
+            *saveAvailable = box->button(QMessageBox::Save) != nullptr;
+          if (auto *button = box->button(answer))
+            button->click();
+          else
+            box->reject();
+        });
+    timer->start();
+    return timer;
   }
 private slots:
   void initTestCase() {
@@ -204,9 +231,196 @@ private slots:
     CalibPageWgt page;
     page.bindButton(QStringLiteral("Calib"), &button);
     page.onEnter(EItem);
-    QVERIFY(page.onLeave(ETest));
+    auto answer = answerPrompt(QMessageBox::Cancel);
+    QVERIFY(!page.onLeave(ETest));
     QCOMPARE(ItemEditSession::instance().current().curves.first().points.size(),
              17);
+  }
+  void leaveSavesUnfittedCurveWithPartialBinding() {
+    auto input = fixture();
+    input.name = input.code = QStringLiteral("LeaveDraft");
+    input.bindings.append({input.subItems.first().id,
+                           input.sampleTypes.first().id,
+                           input.curves.first().id, 0});
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(EItem);
+    bool saveAvailable = false;
+    auto answer = answerPrompt(QMessageBox::Save, nullptr, &saveAvailable);
+    QVERIFY(page.onLeave(ETest));
+    QVERIFY(saveAvailable);
+    QVERIFY(!session.isDirty());
+    QVERIFY(!session.current().curves.first().coefficients.has_value());
+    QCOMPARE(session.current().bindings.size(), 1);
+    QVERIFY(!session.current().bindings.first().rangeProfileId);
+  }
+  void fittedDraftWithTurningDomainCanBeSavedAndRepaired_data() {
+    QTest::addColumn<bool>("leaving");
+    QTest::newRow("direct-save") << false;
+    QTest::newRow("leave-save") << true;
+  }
+  void fittedDraftWithTurningDomainCanBeSavedAndRepaired() {
+    QFETCH(bool, leaving);
+    auto input = fixture();
+    input.name = input.code =
+        leaving ? QStringLiteral("CurveLeave") : QStringLiteral("CurveSave");
+    input.batchNumber = QStringLiteral("ui");
+    input.subItems.first().name = QStringLiteral("Test");
+    auto &curve = input.curves.first();
+    curve.method = qint64(calibfit::FittingAlgo::Poly);
+    curve.lineMin = 0;
+    curve.lineMax = 4;
+    curve.points = {{2, 1}, {3, 4}, {4, 9}};
+    calibfit::Coefficients coefficients{};
+    coefficients.degree = 2;
+    coefficients.segment_count = 1;
+    coefficients.coeff_count = 3;
+    coefficients.segments[0].x0 = 2;
+    coefficients.segments[0].coeffs[0] = 1;
+    coefficients.segments[0].coeffs[1] = 2;
+    coefficients.segments[0].coeffs[2] = 1; // y = (x - 1)^2
+    curve.coefficients = coefficients;
+    auto expectedCurve = curve;
+    input.bindings.append({input.subItems.first().id,
+                           input.sampleTypes.first().id, curve.id,
+                           input.rangeProfiles.first().id});
+    auto &session = ItemEditSession::instance();
+    QString error;
+    QVERIFY2(session.create(input, &error), qPrintable(error));
+    CalibPageWgt page;
+    page.onEnter(EItem);
+    QString prompt;
+    bool saveAvailable = false;
+    {
+      auto answer =
+          answerPrompt(leaving ? QMessageBox::Save : QMessageBox::Cancel,
+                       &prompt, &saveAvailable);
+      const bool saved = leaving ? page.onLeave(ETest) : page.save();
+      QVERIFY2(saved, qPrintable(prompt));
+    }
+    if (leaving)
+      QVERIFY(saveAvailable);
+    else
+      QVERIFY(prompt.isEmpty());
+    QVERIFY(!session.isDirty());
+    const auto id = session.current().id;
+    QVERIFY(id > 0);
+    session.clear();
+    QVERIFY2(session.open(id, &error), qPrintable(error));
+    expectedCurve.id = session.current().curves.first().id;
+    QVERIFY(session.current().curves.first() == expectedCurve);
+    page.onEnter(EItem);
+    auto *minimum = page.findChild<QDoubleSpinBox *>("sbxLineMin");
+    auto *maximum = page.findChild<QDoubleSpinBox *>("sbxLineMax");
+    QVERIFY(minimum && maximum);
+    QCOMPARE(minimum->value(), 0.0);
+    QCOMPARE(maximum->value(), 4.0);
+    QByteArray qr = "unchanged", card = "unchanged";
+    QVERIFY(!ItemPackageCodec::encodeQr(session.current(), qr, &error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(qr, QByteArray("unchanged"));
+    QVERIFY(
+        !ItemPackageCodec::encodeCard(session.current(), 4000, card, &error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(card, QByteArray("unchanged"));
+    // Repair only the declared range; preserve the existing fitted state.
+    minimum->setValue(2);
+    QVERIFY(session.isDirty());
+    prompt.clear();
+    {
+      auto answer = answerPrompt(QMessageBox::Cancel, &prompt);
+      QVERIFY2(page.save(), qPrintable(prompt));
+    }
+    QVERIFY(prompt.isEmpty());
+    QVERIFY(!session.isDirty());
+    expectedCurve.lineMin = 2;
+    QVERIFY(session.current().curves.first() == expectedCurve);
+    QVERIFY2(ItemPackageCodec::encodeQr(session.current(), qr, &error),
+             qPrintable(error));
+    QVERIFY2(
+        ItemPackageCodec::encodeCard(session.current(), 4000, card, &error),
+        qPrintable(error));
+  }
+  void invalidPointCanContinueOrDiscardWithoutSaving() {
+    auto input = fixture();
+    input.name = input.code = QStringLiteral("InvalidRow");
+    input.curves[0].points = {{1, 3}};
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    QVERIFY(session.commit());
+    const auto original = session.current();
+    CalibPageWgt page;
+    page.onEnter(EItem);
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    pasteCalibrationRows(table, QStringLiteral("3\t"), 2);
+    QVERIFY(page.isChangeData());
+    QVERIFY(!session.isDirty());
+    QString error;
+    bool saveAvailable = true;
+    {
+      auto answer = answerPrompt(QMessageBox::Cancel, &error, &saveAvailable);
+      QVERIFY(!page.onLeave(ETest));
+    }
+    QVERIFY(!saveAvailable);
+    QCOMPARE(error, QStringLiteral("第3行反应度未填写完整。"));
+    QCOMPARE(table->currentIndex(), table->model()->index(2, 1));
+    QCOMPARE(table->model()->data(table->model()->index(2, 0)).toString(),
+             QStringLiteral("3"));
+    QVERIFY(session.current() == original);
+    {
+      auto answer = answerPrompt(QMessageBox::Discard);
+      QVERIFY(page.onLeave(ETest));
+    }
+    QVERIFY(session.current() == original);
+    QVERIFY(!session.isDirty());
+    QVERIFY(!page.isChangeData());
+    QVERIFY(
+        table->model()->data(table->model()->index(2, 0)).toString().isEmpty());
+  }
+  void toolbarSaveCommitsActiveCalibrationEditor() {
+    auto input = fixture();
+    input.name = input.code = QStringLiteral("ActiveEdit");
+    input.curves[0].points = {{1, 3}};
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(EItem);
+    page.show();
+    page.activateWindow();
+    QCoreApplication::processEvents();
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    const auto cell = table->model()->index(0, 1);
+    table->setCurrentIndex(cell);
+    table->edit(cell);
+    auto *editor = table->findChild<QDoubleSpinBox *>();
+    QVERIFY(editor);
+    editor->setFocus();
+    QTRY_VERIFY(editor->hasFocus());
+    editor->setValue(7);
+    QVERIFY(page.save());
+    QVERIFY(!session.isDirty());
+    QCOMPARE(session.current().curves.first().points.first().response, 7.0);
+  }
+  void restoringOriginalPointsLeavesWithoutSavePrompt() {
+    auto input = fixture();
+    input.name = input.code = QStringLiteral("PointNoop");
+    input.curves[0].points = {{1, 3}};
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    QVERIFY(session.commit());
+    CalibPageWgt page;
+    page.onEnter(EItem);
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    pasteCalibrationRows(table, QStringLiteral("9\t3"));
+    QVERIFY(session.isDirty());
+    pasteCalibrationRows(table, QStringLiteral("1\t3"));
+    QVERIFY(!session.isDirty());
+    QString prompt;
+    auto answer = answerPrompt(QMessageBox::Cancel, &prompt);
+    QVERIFY(page.onLeave(ETest));
+    QVERIFY(prompt.isEmpty());
+    QVERIFY(!page.isChangeData());
   }
   void curveSelectionSurvivesUnrelatedRowRemoval() {
     auto input = fixture();
@@ -316,6 +530,70 @@ private slots:
     QCOMPARE(result.bindings.first().curveId, input.curves.first().id);
     QVERIFY(!result.bindings.first().rangeProfileId);
     QVERIFY(input.bindings.isEmpty());
+  }
+  void configurationIgnoresUnrelatedProjectTextCapacity() {
+    auto input = fixture();
+    input.name = QStringLiteral("长").repeated(31);
+    input.curves.first().name.clear();
+    CalibrationConfigDlg dialog(input);
+    dialog.accept();
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    QCOMPARE(dialog.document().name, input.name);
+    QVERIFY(dialog.document().curves.first().name.isEmpty());
+  }
+  void configurationLabelCapacityAndErrorFocus_data() {
+    QTest::addColumn<QString>("label");
+    QTest::addColumn<bool>("accepted");
+    QTest::newRow("chinese-30") << QStringLiteral("标").repeated(30) << true;
+    QTest::newRow("chinese-31") << QStringLiteral("标").repeated(31) << false;
+    QTest::newRow("supplementary-30")
+        << QStringLiteral("𠀀").repeated(30) << true;
+    QTest::newRow("supplementary-31")
+        << QStringLiteral("𠀀").repeated(31) << false;
+  }
+  void configurationLabelCapacityAndErrorFocus() {
+    QFETCH(QString, label);
+    QFETCH(bool, accepted);
+    CalibrationConfigDlg dialog(fixture());
+    auto *table = dialog.findChild<QTableWidget *>("rangeRows");
+    table->item(2, 2)->setText(label);
+    QString error;
+    auto answer = answerPrompt(QMessageBox::Ok, &error);
+    dialog.accept();
+    QCOMPARE(dialog.result(),
+             int(accepted ? QDialog::Accepted : QDialog::Rejected));
+    if (accepted) {
+      QVERIFY(error.isEmpty());
+      QCOMPARE(dialog.document().rangeProfiles.first().ranges[2].label, label);
+    } else {
+      QVERIFY2(error.contains(QStringLiteral("超出1个字符")), qPrintable(error));
+      QCOMPARE(
+          dialog.findChild<QTabWidget *>("tabs")->currentWidget()->objectName(),
+          QStringLiteral("tabRanges"));
+      QCOMPARE(table->currentRow(), 2);
+      QCOMPARE(table->currentColumn(), 2);
+    }
+    QCOMPARE(table->item(2, 2)->text(), label);
+  }
+  void configurationAcceptCommitsActiveRangeEditor() {
+    CalibrationConfigDlg dialog(fixture());
+    dialog.show();
+    dialog.activateWindow();
+    QCoreApplication::processEvents();
+    auto *tabs = dialog.findChild<QTabWidget *>("tabs");
+    tabs->setCurrentWidget(dialog.findChild<QWidget *>("tabRanges"));
+    auto *table = dialog.findChild<QTableWidget *>("rangeRows");
+    table->setCurrentCell(0, 2);
+    table->editItem(table->item(0, 2));
+    auto *editor = table->findChild<QLineEdit *>();
+    QVERIFY(editor);
+    editor->setFocus();
+    QTRY_VERIFY(editor->hasFocus());
+    editor->setText(QStringLiteral("正常范围"));
+    dialog.accept();
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    QCOMPARE(dialog.document().rangeProfiles.first().ranges.first().label,
+             QStringLiteral("正常范围"));
   }
   void clearingBothSidesRemovesBinding() {
     auto input = fixture();

@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <string>
 
 namespace {
 int failures = 0;
@@ -42,6 +43,20 @@ public:
 };
 void generatedLimitsAreCurrent() {
   using calibfit::ItemLimits;
+  static_assert(ItemLimits::max_name_chars == 30 &&
+                    ItemLimits::max_sub_item_name_chars == 30,
+                "project names accept thirty Unicode scalars");
+  static_assert(ItemLimits::max_name_bytes == 4 * ItemLimits::max_name_chars &&
+                    ItemLimits::max_sub_item_name_bytes ==
+                        4 * ItemLimits::max_sub_item_name_chars,
+                "UTF-8 backing holds four bytes per Unicode scalar");
+  static_assert(ItemLimits::max_unit_chars == 10 &&
+                    ItemLimits::max_unit_bytes == 4 * ItemLimits::max_unit_chars,
+                "units hold ten Unicode scalars");
+  static_assert(ItemLimits::max_range_label_chars == 30 &&
+                    ItemLimits::max_range_label_bytes ==
+                        4 * ItemLimits::max_range_label_chars,
+                "range labels hold thirty Unicode scalars");
   static_assert(sizeof(fluor_mcu::ItemPo().name) ==
                     ItemLimits::max_name_bytes + 1,
                 "MCU name UTF-8 capacity");
@@ -63,6 +78,37 @@ void generatedLimitsAreCurrent() {
   check(ItemLimits::max_package_proto_bytes >
             ItemLimits::max_coefficient_bytes * ItemLimits::max_fittings,
         "full package protobuf bound includes curves");
+}
+void maximumUtf8NamesRoundTrip() {
+  ObservedBackend backend;
+  item_io::pkg::PkgCodec codec(backend);
+  // U+20000 is a four-byte CJK character, covering the maximum UTF-8 backing.
+  std::string name;
+  for (std::size_t i = 0; i < calibfit::ItemLimits::max_name_chars; ++i)
+    name += "\xf0\xa0\x80\x80";
+  check(name.size() == calibfit::ItemLimits::max_name_bytes,
+        "thirty four-byte characters fill name backing");
+  fluor::ItemPackage source;
+  source.mutable_item()->set_name(name);
+  source.mutable_item()->add_subitems()->set_name(name);
+  const auto shortText = name.substr(0, calibfit::ItemLimits::max_unit_bytes);
+  source.mutable_item()->mutable_subitems(0)->set_unit(shortText);
+  const auto label = name.substr(0, calibfit::ItemLimits::max_range_label_bytes);
+  check(label.size() == calibfit::ItemLimits::max_range_label_bytes,
+        "thirty four-byte characters fill range label backing");
+  source.add_rangeprofiles()->add_ranges()->set_label(label);
+  const auto card = codec.protoToCard(source);
+  fluor::ItemPackage cardOut;
+  check(!card.empty() && codec.cardToProto({card.data(), card.size()}, cardOut),
+        "maximum UTF-8 names card round trip");
+  check(cardOut.SerializeAsString() == source.SerializeAsString(),
+        "maximum UTF-8 names card preserves all characters");
+  const auto qr = codec.protoToQr(source);
+  fluor::ItemPackage qrOut;
+  check(!qr.empty() && codec.qrToProto(qr, qrOut),
+        "maximum UTF-8 names QR round trip");
+  check(qrOut.SerializeAsString() == source.SerializeAsString(),
+        "maximum UTF-8 names QR preserves all characters");
 }
 void packageVersionIsTwo() {
   ObservedBackend backend;
@@ -142,6 +188,7 @@ void failedDeserializePreservesOutput() {
 } // namespace
 int main() {
   generatedLimitsAreCurrent();
+  maximumUtf8NamesRoundTrip();
   packageVersionIsTwo();
   rejectsUnboundedAndOverflowLengthsBeforeDecompress();
   failedDeserializePreservesOutput();

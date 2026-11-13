@@ -13,7 +13,7 @@ NewItemDlg::NewItemDlg(QWidget *parent)
 
   QRegularExpression re(QStringLiteral("^[A-Za-z0-9_-]+$"),
                         QRegularExpression::UseUnicodePropertiesOption);
-  QRegularExpression re_with_cn(QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
+  QRegularExpression re_with_cn(QStringLiteral("^[\\p{L}\\p{N}_/-]+$"),
                                 QRegularExpression::UseUnicodePropertiesOption);
   ui->letBatch->setValidator(new QRegularExpressionValidator(re, this));
   ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
@@ -28,7 +28,8 @@ NewItemDlg::~NewItemDlg() { delete ui; }
 void NewItemDlg::setImportedItem(const ItemPo &item) {
   m_imported = item;
   setWindowTitle(tr("另存试剂"));
-  ui->letBatch->setMaxLength(qMax(ui->letBatch->maxLength(), item.batchNumber.size()));
+  ui->letBatch->setMaxLength(
+      qMax(ui->letBatch->maxLength(), item.batchNumber.size()));
   ui->letName->setMaxLength(qMax(ui->letName->maxLength(), item.name.size()));
   ui->letCode->setMaxLength(qMax(ui->letCode->maxLength(), item.code.size()));
   ui->letBatch->setText(item.batchNumber);
@@ -75,15 +76,20 @@ ItemPo NewItemDlg::document(int subItemCount) const {
 
 void NewItemDlg::on_btnOk_clicked() {
   const auto candidate = document();
-  const auto validation = validateItem(candidate);
+  const auto validation = validateProjectMetadata(candidate);
   if (!validation) {
-    QMessageBox::warning(this, tr("试剂信息无效"),
-                         validation.errors.first().message);
-    return;
-  }
-  if (candidate.batchNumber.isEmpty() || candidate.code.isEmpty() ||
-      candidate.name.isEmpty()) {
-    QMessageBox::warning(this, tr("警告"), tr("存在空字段"));
+    QMessageBox::warning(this, tr("试剂信息无效"), validation.userMessage());
+    const auto path = validation.errors.first().path;
+    QWidget *editor =
+        path == "name"          ? static_cast<QWidget *>(ui->letName)
+        : path == "code"        ? static_cast<QWidget *>(ui->letCode)
+        : path == "batchNumber" ? static_cast<QWidget *>(ui->letBatch)
+        : path == "expiration"  ? static_cast<QWidget *>(ui->detExpire)
+        : path == "deviceType"  ? static_cast<QWidget *>(ui->cbbDevType)
+                                : static_cast<QWidget *>(ui->sbxColle);
+    editor->setFocus(Qt::OtherFocusReason);
+    if (auto *line = qobject_cast<QLineEdit *>(editor))
+      line->selectAll();
     return;
   }
   QString error;

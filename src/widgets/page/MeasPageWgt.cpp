@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "database/calibfit/fluor/SignalAnalyzer.h"
+#include "database/item/ItemValidation.h"
 #include "database/show/EnumMappings.h"
 #include "database/store/ItemRepository.h"
 #include "middle/service/ItemEditSession.h"
@@ -28,6 +29,7 @@
 #include "public/network/DeviceServer.h"
 #include "ui_MeasPageWgt.h"
 #include "widgets/dialog/ClientOnlineDlg.h"
+#include "widgets/widget/ModuleEditGuard.h"
 #include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
 
 namespace {
@@ -70,8 +72,7 @@ void MeasPageWgt::applyTheme(ThemeMode theme) {
 }
 
 void MeasPageWgt::onEnter(EPageModel) {
-  connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceivedFromDevice,
-          this, &MeasPageWgt::onSignalAcqReceived, Qt::UniqueConnection);
+  resumeSampling();
   const auto *ptr = ItemEditSession::instance().hasItem()
                         ? &ItemEditSession::instance().current()
                         : nullptr;
@@ -134,21 +135,35 @@ void MeasPageWgt::onEnter(EPageModel) {
 }
 
 bool MeasPageWgt::onLeave(EPageModel) {
+  m_leaving = true;
   disconnect(&DeviceServer::instance(), nullptr, this, nullptr);
-  return true;
+  if (finishEditing(true))
+    return true;
+  resumeSampling();
+  return false;
 }
-void MeasPageWgt::onLeaveCancelled() {
+void MeasPageWgt::resumeSampling() {
+  m_leaving = false;
   connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceivedFromDevice,
           this, &MeasPageWgt::onSignalAcqReceived, Qt::UniqueConnection);
 }
-void MeasPageWgt::save() {
-  QString error;
-  if (!ItemEditSession::instance().commit(&error))
-    QMessageBox::warning(this, tr("保存失败"), error);
+bool MeasPageWgt::save() { return finishEditing(false); }
+bool MeasPageWgt::finishEditing(bool leaving) {
+  finishActiveEditor(this);
+  const auto &session = ItemEditSession::instance();
+  if (!session.hasItem())
+    return true;
+  return finishModuleEditing(
+      this,
+      validateModuleInputs(session.current(), ValidationModule::Measurement)
+          .userMessage(),
+      session.isDirty(), leaving, tr("继续实验"));
 }
 void MeasPageWgt::giveUp() {
   ItemEditSession::instance().discard();
-  onEnter(ETest);
+  IPageWidget::giveUp();
+  if (!m_leaving)
+    onEnter(ETest);
 }
 QByteArray MeasPageWgt::waveform(const RawDataPo &record,
                                  QString *error) const {
@@ -230,6 +245,8 @@ void MeasPageWgt::onSelectModel(const QItemSelection &selected,
 }
 void MeasPageWgt::onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
                                       bool compressed, QString serialNumber) {
+  if (m_leaving)
+    return;
 
   if (serialNumber !=
       ClientOnlineDlg::selectedClient().value_or(ClientInfo{}).serialNumber) {

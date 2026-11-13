@@ -24,7 +24,7 @@ void SubItemWgt::initUi() {
   ui->cbbConcentrationVisibility->setItemData(0, false);
   ui->cbbConcentrationVisibility->setItemData(1, true);
   QRegularExpression namePattern(
-      QStringLiteral("^[\\p{L}\\p{N}_-]+$"),
+      QStringLiteral("^[\\p{L}\\p{N}_/-]+$"),
       QRegularExpression::UseUnicodePropertiesOption);
   ui->letName->setValidator(new QRegularExpressionValidator(namePattern, this));
   QRegularExpression unitPattern(
@@ -35,6 +35,8 @@ void SubItemWgt::initUi() {
 
 void SubItemWgt::loadData() {
   m_blockSignal = true;
+  ui->letName->setMaxLength(qMax(ui->letName->maxLength(), m_item.name.size()));
+  ui->letUnit->setMaxLength(qMax(ui->letUnit->maxLength(), m_item.unit.size()));
   ui->letName->setText(m_item.name);
   ui->letUnit->setText(m_item.unit);
   ui->cbbDecimal->setCurrentIndex(static_cast<int>(m_item.decimal));

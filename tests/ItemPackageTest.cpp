@@ -45,6 +45,148 @@ class ItemPackageTest : public QObject {
     return d;
   }
 private slots:
+  void exportErrorsOnlyShowTheFieldAndOverflow() {
+    auto document = complete();
+    document.name = QString(31, QChar(0x540d));
+    QByteArray bytes = "unchanged";
+    QString error;
+    QVERIFY(!ItemPackageCodec::encodeQr(document, bytes, &error));
+    QCOMPARE(error, QString::fromUtf8("项目名称超出1个字符。"));
+    QCOMPARE(bytes, QByteArray("unchanged"));
+    document = complete();
+    document.rangeProfiles[0].ranges[0].label = QString(31, QChar(0x6807));
+    QVERIFY(!ItemPackageCodec::encodeCard(document, 4000, bytes, &error));
+    QCOMPARE(error, QString::fromUtf8("参考范围标签超出1个字符。"));
+    QCOMPARE(bytes, QByteArray("unchanged"));
+  }
+  void thirtyCharacterNamesRoundTrip_data() {
+    QTest::addColumn<QString>("name");
+    QTest::newRow("thirty-ascii") << QString(30, 'A');
+    QTest::newRow("thirty-chinese") << QString(30, QChar(0x540d));
+    QTest::newRow("thirty-mixed") << QString::fromUtf8("名称A").repeated(10);
+    QTest::newRow("thirty-with-slashes")
+        << QStringLiteral("CRP/hs-CRP").repeated(3);
+    const uint supplementaryCjk = 0x20000;
+    QTest::newRow("thirty-four-byte-cjk")
+        << QString::fromUcs4(&supplementaryCjk, 1).repeated(30);
+  }
+  void thirtyCharacterNamesRoundTrip() {
+    QFETCH(QString, name);
+    QCOMPARE(name.toUcs4().size(), 30);
+    auto document = complete();
+    document.name = document.subItems[0].name = name;
+    for (bool card : {false, true}) {
+      QByteArray bytes;
+      QString error;
+      QVERIFY2(card
+                   ? ItemPackageCodec::encodeCard(document, 4000, bytes, &error)
+                   : ItemPackageCodec::encodeQr(document, bytes, &error),
+               qPrintable(error));
+      ItemPo decoded;
+      QVERIFY2(card ? ItemPackageCodec::decodeCard(bytes, decoded, &error)
+                    : ItemPackageCodec::decodeQr(bytes, decoded, &error),
+               qPrintable(error));
+      QCOMPARE(decoded.name, name);
+      QCOMPARE(decoded.subItems[0].name, name);
+    }
+  }
+  void thirtyOneCharacterNamesRejectBothFormats_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<bool>("subItem");
+    const uint supplementaryCjk = 0x20000;
+    const auto wide = QString::fromUcs4(&supplementaryCjk, 1).repeated(31);
+    for (bool subItem : {false, true}) {
+      const QByteArray prefix = subItem ? "sub-item-" : "project-";
+      QTest::newRow((prefix + "ascii").constData())
+          << QString(31, 'A') << subItem;
+      QTest::newRow((prefix + "chinese").constData())
+          << QString(31, QChar(0x540d)) << subItem;
+      QTest::newRow((prefix + "four-byte-cjk").constData()) << wide << subItem;
+    }
+  }
+  void thirtyOneCharacterNamesRejectBothFormats() {
+    QFETCH(QString, name);
+    QFETCH(bool, subItem);
+    auto document = complete();
+    if (subItem)
+      document.subItems[0].name = name;
+    else
+      document.name = name;
+    for (bool card : {false, true}) {
+      QByteArray bytes = "unchanged";
+      QString error;
+      QVERIFY(
+          !(card ? ItemPackageCodec::encodeCard(document, 4000, bytes, &error)
+                 : ItemPackageCodec::encodeQr(document, bytes, &error)));
+      QCOMPARE(bytes, QByteArray("unchanged"));
+      QVERIFY(error.contains(QString::fromUtf8("1个字符")));
+    }
+  }
+  void unitsAndLabelsAtCharacterLimitsRoundTrip_data() {
+    QTest::addColumn<QString>("value");
+    QTest::newRow("ascii") << QString(10, 'U');
+    QTest::newRow("chinese") << QString(10, QChar(0x6807));
+    QTest::newRow("mixed") << QString::fromUtf8("标U").repeated(5);
+    const uint supplementaryCjk = 0x20000;
+    QTest::newRow("four-byte-cjk")
+        << QString::fromUcs4(&supplementaryCjk, 1).repeated(10);
+  }
+  void unitsAndLabelsAtCharacterLimitsRoundTrip() {
+    QFETCH(QString, value);
+    QCOMPARE(value.toUcs4().size(), 10);
+    const auto label = value.repeated(3);
+    QCOMPARE(label.toUcs4().size(), 30);
+    auto document = complete();
+    document.subItems[0].unit = value;
+    document.rangeProfiles[0].ranges[0].label = label;
+    for (bool card : {false, true}) {
+      QByteArray bytes;
+      QString error;
+      QVERIFY2(card
+                   ? ItemPackageCodec::encodeCard(document, 4000, bytes, &error)
+                   : ItemPackageCodec::encodeQr(document, bytes, &error),
+               qPrintable(error));
+      ItemPo decoded;
+      QVERIFY2(card ? ItemPackageCodec::decodeCard(bytes, decoded, &error)
+                    : ItemPackageCodec::decodeQr(bytes, decoded, &error),
+               qPrintable(error));
+      QCOMPARE(decoded.subItems[0].unit, value);
+      QCOMPARE(decoded.rangeProfiles[0].ranges[0].label, label);
+    }
+  }
+  void overlongUnitsAndLabelsRejectBothFormats_data() {
+    QTest::addColumn<bool>("unit");
+    QTest::addColumn<QString>("value");
+    const uint supplementaryCjk = 0x20000;
+    for (bool unit : {false, true}) {
+      const QByteArray prefix = unit ? "unit-" : "range-label-";
+      const int length = unit ? 11 : 31;
+      QTest::newRow((prefix + "ascii").constData())
+          << unit << QString(length, 'L');
+      QTest::newRow((prefix + "chinese").constData())
+          << unit << QString(length, QChar(0x6807));
+      QTest::newRow((prefix + "four-byte-cjk").constData())
+          << unit << QString::fromUcs4(&supplementaryCjk, 1).repeated(length);
+    }
+  }
+  void overlongUnitsAndLabelsRejectBothFormats() {
+    QFETCH(bool, unit);
+    QFETCH(QString, value);
+    auto document = complete();
+    if (unit)
+      document.subItems[0].unit = value;
+    else
+      document.rangeProfiles[0].ranges[0].label = value;
+    for (bool card : {false, true}) {
+      QByteArray bytes = "unchanged";
+      QString error;
+      QVERIFY(
+          !(card ? ItemPackageCodec::encodeCard(document, 4000, bytes, &error)
+                 : ItemPackageCodec::encodeQr(document, bytes, &error)));
+      QCOMPARE(bytes, QByteArray("unchanged"));
+      QVERIFY(error.contains(QString::fromUtf8("1个字符")));
+    }
+  }
   void invalidFormulaAliasesDoNotProducePackages_data() {
     QTest::addColumn<qint64>("formula");
     QTest::newRow("positive-byte-alias") << qint64(256);
@@ -204,13 +346,6 @@ private slots:
     auto d = complete();
     QByteArray b;
     QString e;
-    d.name = QString::fromUtf8("中文中文");
-    QVERIFY(!ItemPackageCodec::encodeQr(d, b, &e));
-    d.name = "0123456789";
-    QVERIFY2(ItemPackageCodec::encodeQr(d, b, &e), qPrintable(e));
-    d.name += "x";
-    QVERIFY(!ItemPackageCodec::encodeQr(d, b, &e));
-    d.name = "test";
     d.batchNumber = QString(20, 'b');
     QVERIFY(ItemPackageCodec::encodeQr(d, b, &e));
     d.batchNumber += 'b';

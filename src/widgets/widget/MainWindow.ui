@@ -396,7 +396,6 @@
     </property>
     <addaction name="actionUserManual"/>
     <addaction name="actionGettingStarted"/>
-    <addaction name="actionItemInfoDoc"/>
     <addaction name="actionFAQ"/>
     <addaction name="separator"/>
     <addaction name="actionExportDiagnostics"/>
@@ -479,11 +478,6 @@
    </property>
    <property name="text">
     <string>英文</string>
-   </property>
-  </action>
-  <action name="actionItemInfoDoc">
-   <property name="text">
-    <string>项目/试剂配置信息</string>
    </property>
   </action>
   <action name="actionUserManual">

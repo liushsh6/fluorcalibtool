@@ -4,14 +4,18 @@
 #include "database/store/ItemRepository.h"
 #include "middle/service/ItemEditSession.h"
 #include "ui_ItemPageWgt.h"
+#include "widgets/widget/ModuleEditGuard.h"
 #include "widgets/widget/SubItemWgt.h"
 #include "widgets/widget/delegate/ComboBoxDelegate.h"
 #include "widgets/widget/delegate/SpinBoxDelegate.h"
+#include <QHash>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMessageBox>
 #include <QRegularExpressionValidator>
+#include <QRegularExpression>
 #include <QScopedValueRollback>
+#include <QSignalBlocker>
 #include <algorithm>
 
 ItemPageWgt::ItemPageWgt(QWidget *parent)
@@ -29,34 +33,26 @@ ItemPageWgt::ItemPageWgt(QWidget *parent)
 }
 ItemPageWgt::~ItemPageWgt() { delete ui; }
 void ItemPageWgt::onEnter(EPageModel) { reload(); }
-bool ItemPageWgt::onLeave(EPageModel) {
-  if (!ItemEditSession::instance().hasItem())
-    return true;
-  QString error;
-  if (flushEditors(&error))
-    return true;
-  QMessageBox::warning(this, tr("项目参数无效"), error);
-  return false;
-}
-void ItemPageWgt::save() {
-  QString error;
-  if (!flushEditors(&error)) {
-    QMessageBox::warning(this, tr("保存失败"), error);
-    return;
-  }
+bool ItemPageWgt::onLeave(EPageModel) { return finishEditing(true); }
+bool ItemPageWgt::save() { return finishEditing(false); }
+bool ItemPageWgt::finishEditing(bool leaving) {
   auto &session = ItemEditSession::instance();
   if (!session.hasItem())
-    return;
-  const auto &document = session.current();
-  const bool duplicate = ItemRepository::instance().exists(
-      document.code, document.name, document.batchNumber, document.id, &error);
-  if (duplicate && error.isEmpty())
-    error = tr("项目名称或代号与同批号项目重复。");
-  if (!error.isEmpty() || !session.commit(&error)) {
-    QMessageBox::warning(this, tr("保存失败"), error);
-    return;
+    return true;
+  {
+    // Flush metadata once below while still committing table delegates on blur.
+    const QSignalBlocker codeBlocker(ui->letCode);
+    const QSignalBlocker nameBlocker(ui->letName);
+    const QSignalBlocker batchBlocker(ui->letBatch);
+    finishActiveEditor(this);
   }
-  IPageWidget::save();
+  QString error;
+  flushEditors(&error);
+  const bool finished = finishModuleEditing(
+      this, error, session.isDirty() || m_pendingText, leaving);
+  if (!finished && !error.isEmpty())
+    focusInvalidInput();
+  return finished;
 }
 void ItemPageWgt::giveUp() {
   m_pendingText = false;
@@ -86,6 +82,9 @@ bool ItemPageWgt::publish(ItemPo next, bool reloadUi) {
   return accepted;
 }
 bool ItemPageWgt::flushEditors(QString *error) {
+  m_invalidPath.clear();
+  if (error)
+    error->clear();
   auto &session = ItemEditSession::instance();
   if (!session.hasItem())
     return true;
@@ -93,19 +92,25 @@ bool ItemPageWgt::flushEditors(QString *error) {
   candidate.code = ui->letCode->text().trimmed();
   candidate.name = ui->letName->text().trimmed();
   candidate.batchNumber = ui->letBatch->text().trimmed();
-  if (candidate.code.isEmpty() || candidate.name.isEmpty() ||
-      candidate.batchNumber.isEmpty()) {
-    // An untouched default document can be inspected before entering its name.
-    if (!m_pendingText)
-      return true;
+  const auto validation =
+      validateModuleInputs(candidate, ValidationModule::Project);
+  if (!validation) {
+    m_invalidPath = validation.errors.first().path;
     if (error)
-      *error = tr("试剂批号、项目名称和项目代号不能为空。");
+      *error = validation.userMessage();
     return false;
   }
-  const auto validation = validateItem(candidate);
-  if (!validation) {
+  QString duplicateError;
+  const bool duplicate = ItemRepository::instance().exists(
+      candidate.code, candidate.name, candidate.batchNumber, candidate.id,
+      &duplicateError);
+  if (duplicate || !duplicateError.isEmpty()) {
+    m_invalidPath = "name";
     if (error)
-      *error = validation.message();
+      *error =
+          duplicateError.isEmpty()
+              ? tr("同批号下已存在相同项目名称或代号，请修改项目名称或代号。")
+              : duplicateError;
     return false;
   }
   if (!publish(std::move(candidate))) {
@@ -114,7 +119,54 @@ bool ItemPageWgt::flushEditors(QString *error) {
     return false;
   }
   m_pendingText = false;
+  setItemDirty(session.isDirty());
   return true;
+}
+void ItemPageWgt::focusInvalidInput() {
+  const QHash<QString, QWidget *> fields = {
+      {"name", ui->letName},
+      {"code", ui->letCode},
+      {"batchNumber", ui->letBatch},
+      {"expiration", ui->detExpire},
+      {"deviceType", ui->cbbDevType},
+      {"collectingPoints", ui->sbxColle},
+      {"serialNumber", ui->sbxSerial},
+      {"incubationTime", ui->sbxHatch},
+      {"peakAlgor", ui->cbbPeakType},
+      {"topPeakType", ui->cbbTopType},
+      {"bottomPeakType", ui->cbbBottomType},
+      {"topThreshold", ui->sbxTopThreshold},
+      {"bottomThreshold", ui->sbxBottomThreshold},
+      {"subItems", ui->cbbSubItemSize},
+      {"sampleTypes", ui->listViewSamp},
+      {"peaks", ui->tableView}};
+  QWidget *editor = fields.value(m_invalidPath);
+  const auto indexed =
+      QRegularExpression(QStringLiteral("^(\\w+)\\[(\\d+)\\](?:\\.(\\w+))?"))
+          .match(m_invalidPath);
+  const auto collection = indexed.captured(1);
+  const int row = indexed.captured(2).toInt();
+  const auto field = indexed.captured(3);
+  if (collection == "subItems" && row < ui->tabWidget->count()) {
+    ui->tabWidget->setCurrentIndex(row);
+    editor = m_subItemWgtVect[row]->findChild<QWidget *>(
+        field == "name"      ? "letName"
+        : field == "unit"    ? "letUnit"
+        : field == "decimal" ? "cbbDecimal"
+                             : "wgtCalcType");
+  } else if (collection == "peaks") {
+    const int column = field == "startPos" ? 0 : field == "endPos" ? 1 : 2;
+    ui->tableView->setCurrentIndex(m_peakModel->index(row, column));
+    editor = ui->tableView;
+  } else if (collection == "sampleTypes") {
+    ui->listViewSamp->setCurrentIndex(m_sampTypeModel->index(row, 0));
+    editor = ui->listViewSamp;
+  }
+  if (editor) {
+    editor->setFocus(Qt::OtherFocusReason);
+    if (auto *line = qobject_cast<QLineEdit *>(editor))
+      line->selectAll();
+  }
 }
 bool ItemPageWgt::setPeakRange(int index, int start, int end) {
   auto &session = ItemEditSession::instance();
@@ -190,8 +242,10 @@ void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
 void ItemPageWgt::bindUiToItem() {
   auto bindText = [this](QLineEdit *editor) {
     connect(editor, &QLineEdit::textEdited, this, [this] {
-      if (!m_loading)
+      if (!m_loading) {
         m_pendingText = true;
+        setValueChange();
+      }
     });
     connect(editor, &QLineEdit::editingFinished, this, [this] {
       if (m_loading || !m_pendingText)
@@ -263,6 +317,11 @@ void ItemPageWgt::reload() {
     return;
   const auto &p = session.current();
   m_pendingText = false;
+  // Preserve imported text so validation can report it without truncation.
+  ui->letName->setMaxLength(qMax(ui->letName->maxLength(), p.name.size()));
+  ui->letCode->setMaxLength(qMax(ui->letCode->maxLength(), p.code.size()));
+  ui->letBatch->setMaxLength(
+      qMax(ui->letBatch->maxLength(), p.batchNumber.size()));
   ui->cbbDevType->setCurrentIndex(int(p.deviceType));
   ui->letCode->setText(p.code);
   ui->letName->setText(p.name);
@@ -318,7 +377,7 @@ void ItemPageWgt::reload() {
 }
 void ItemPageWgt::initUi() {
   const QRegularExpression ascii("^[A-Za-z0-9_-]+$");
-  const QRegularExpression unicode(QStringLiteral("^[\\p{L}\\p{N}_-]+$"));
+  const QRegularExpression unicode(QStringLiteral("^[\\p{L}\\p{N}_/-]+$"));
   ui->letBatch->setValidator(new QRegularExpressionValidator(ascii, this));
   ui->letCode->setValidator(new QRegularExpressionValidator(ascii, this));
   ui->letName->setValidator(new QRegularExpressionValidator(unicode, this));

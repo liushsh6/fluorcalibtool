@@ -2,14 +2,14 @@
 
 ## 菜单与离线文档
 
-帮助菜单包含：用户手册（F1）、快速入门、项目/试剂配置信息、常见问题、导出诊断信息、检查更新、关于 FluorCalibTool。
+帮助菜单包含：用户手册（F1）、快速入门、常见问题、导出诊断信息、检查更新、关于 FluorCalibTool。
 
 用户手册源文件在：
 
 - resources/res/help/zh_CN/index.html
 - resources/res/help/en_US/index.html
 
-单文件自包含 HTML（包括 CSS 和搜索脚本），打包到 resources/res.qrc；启动时按用户当前语言导出至标准应用数据目录下的 help/<软件版本>/<语言>/index.html，交给系统默认浏览器打开。快速入门与常见问题以 HTML 锚点跳转，不需要 Qt WebEngine，也无需网络。原有项目/试剂配置信息页面保持原样。Qt UI 改动必须继续在 MainWindow.ui 中维护。
+单文件自包含 HTML（包括 CSS 和搜索脚本），打包到 resources/res.qrc；启动时按用户当前语言导出至标准应用数据目录下的 help/<软件版本>/<语言>/index.html，交给系统默认浏览器打开。快速入门与常见问题以 HTML 锚点跳转，不需要 Qt WebEngine，也无需网络。Qt UI 改动必须继续在 MainWindow.ui 中维护。
 
 修改任何影响用户操作路径的功能时，同步更新两种语言的手册。不要将开发用 README 或发行流程作为客户使用说明。
 

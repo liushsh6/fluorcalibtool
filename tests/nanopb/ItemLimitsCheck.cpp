@@ -12,6 +12,22 @@ static_assert(sizeof(fluor_Client_SignalAcq().data_le.bytes) ==
 static_assert(sizeof(fluor_Item().name) ==
                   calibfit::ItemLimits::max_name_bytes + 1,
               "nanopb string capacity includes its terminator");
+static_assert(sizeof(fluor_SubItem().name) ==
+                  calibfit::ItemLimits::max_sub_item_name_bytes + 1,
+              "nanopb sub-item names share the generated UTF-8 backing");
+static_assert(calibfit::ItemLimits::max_name_bytes ==
+                  4 * calibfit::ItemLimits::max_name_chars &&
+                  calibfit::ItemLimits::max_sub_item_name_bytes ==
+                      4 * calibfit::ItemLimits::max_sub_item_name_chars,
+              "all thirty Unicode scalars fit without truncation");
+static_assert(calibfit::ItemLimits::max_unit_chars == 10 &&
+                  sizeof(fluor_SubItem().unit) ==
+                      4 * calibfit::ItemLimits::max_unit_chars + 1,
+              "nanopb units hold ten four-byte Unicode scalars");
+static_assert(calibfit::ItemLimits::max_range_label_chars == 30 &&
+                  sizeof(fluor_Range().label) ==
+                      4 * calibfit::ItemLimits::max_range_label_chars + 1,
+              "nanopb labels hold thirty four-byte Unicode scalars");
 int main() {
   std::printf("nanopb maximum package=%u shared decode budget=%u signal=%u\n",
               unsigned(fluor_ItemPackage_size),

@@ -2,9 +2,11 @@
 #include "database/item/ItemValidation.h"
 #include "database/show/EnumMappings.h"
 #include "ui_CalibrationConfigDlg.h"
+#include "widgets/widget/ModuleEditGuard.h"
 #include <QComboBox>
 #include <QHeaderView>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QSignalBlocker>
 #include <algorithm>
 #include <cmath>
@@ -283,21 +285,32 @@ void CalibrationConfigDlg::on_btnRemoveRow_clicked() {
   showProfile();
   ui->rangeRows->selectRow(qMin(row, draft->ranges.size() - 1));
 }
-bool CalibrationConfigDlg::buildDocument(ItemPo &candidate,
-                                         QString &error) const {
+bool CalibrationConfigDlg::buildDocument(ItemPo &candidate, QString &error,
+                                         QString &errorPath) const {
   candidate = m_document;
   candidate.rangeProfiles.clear();
   candidate.bindings.clear();
-  for (const auto &draft : m_profiles) {
+  for (int profileIndex = 0; profileIndex < m_profiles.size(); ++profileIndex) {
+    const auto &draft = m_profiles[profileIndex];
     RangeProfilePo result;
     result.id = draft.id;
     result.name = draft.name.trimmed();
-    for (const auto &entry : draft.ranges) {
+    for (int rangeIndex = 0; rangeIndex < draft.ranges.size(); ++rangeIndex) {
+      const auto &entry = draft.ranges[rangeIndex];
       bool minOk = false, maxOk = false;
       const double low = entry.min.toDouble(&minOk),
                    high = entry.max.toDouble(&maxOk);
       if (!minOk || !maxOk || !std::isfinite(low) || !std::isfinite(high)) {
-        error = tr("参考范围须填写有限数值。");
+        const bool invalidMin = !minOk || !std::isfinite(low);
+        errorPath = QStringLiteral("rangeProfiles[%1].ranges[%2].%3")
+                        .arg(profileIndex)
+                        .arg(rangeIndex)
+                        .arg(invalidMin ? QStringLiteral("minValue")
+                                        : QStringLiteral("maxValue"));
+        error = tr("第%1组第%2行%3无效。")
+                    .arg(profileIndex + 1)
+                    .arg(rangeIndex + 1)
+                    .arg(invalidMin ? tr("最小值") : tr("最大值"));
         return false;
       }
       RangePo value;
@@ -313,20 +326,71 @@ bool CalibrationConfigDlg::buildDocument(ItemPo &candidate,
   for (const auto &binding : m_bindings)
     if (!binding.empty())
       candidate.bindings.append(binding);
-  const auto validation = validateItem(candidate, ValidationMode::Draft);
+  const auto validation = validateCalibrationConfiguration(candidate);
   if (!validation) {
-    error = validation.message();
+    error = validation.userMessage();
+    errorPath = validation.errors.first().path;
     return false;
   }
   return true;
 }
 void CalibrationConfigDlg::accept() {
+  finishActiveEditor(this);
   ItemPo candidate;
-  QString error;
-  if (!buildDocument(candidate, error)) {
+  QString error, errorPath;
+  if (!buildDocument(candidate, error, errorPath)) {
     QMessageBox::warning(this, tr("配置无效"), error);
+    focusValidationError(errorPath);
     return;
   }
   m_document = std::move(candidate);
   QDialog::accept();
+}
+
+void CalibrationConfigDlg::focusValidationError(const QString &path) {
+  QWidget *editor = ui->bindingMatrix;
+  if (path.startsWith("rangeProfiles")) {
+    ui->tabs->setCurrentWidget(ui->tabRanges);
+    editor = ui->referenceRangeLibrary;
+    const auto match =
+        QRegularExpression(
+            QStringLiteral(
+                "^rangeProfiles\\[(\\d+)\\](?:\\.ranges\\[(\\d+)\\])?"))
+            .match(path);
+    if (match.hasMatch()) {
+      ui->referenceRangeLibrary->setCurrentRow(
+          match.captured(1).toInt(), QItemSelectionModel::ClearAndSelect);
+      if (path.endsWith(".name")) {
+        editor = ui->editProfileName;
+        ui->editProfileName->selectAll();
+      } else if (!match.captured(2).isEmpty()) {
+        const int row = match.captured(2).toInt();
+        const int column = path.endsWith(".maxValue")   ? 1
+                           : path.endsWith(".label")    ? 2
+                           : path.endsWith(".isNormal") ? 3
+                                                        : 0;
+        ui->rangeRows->setCurrentCell(row, column);
+        ui->rangeRows->scrollToItem(ui->rangeRows->item(row, column));
+        editor = ui->rangeRows;
+      }
+    }
+  } else {
+    ui->tabs->setCurrentWidget(ui->tabBindings);
+    const auto match =
+        QRegularExpression(QStringLiteral("^bindings\\[(\\d+)\\]")).match(path);
+    if (match.hasMatch()) {
+      int remaining = match.captured(1).toInt();
+      for (int row = 0; row < m_bindings.size(); ++row) {
+        if (!m_bindings[row].empty() && remaining-- == 0) {
+          const int column = path.endsWith(".rangeProfileId") ? 3 : 2;
+          ui->bindingMatrix->setCurrentCell(row, column);
+          ui->bindingMatrix->scrollTo(
+              ui->bindingMatrix->model()->index(row, column));
+          editor = ui->bindingMatrix->cellWidget(row, column);
+          break;
+        }
+      }
+    }
+  }
+  editor->setFocus();
 }

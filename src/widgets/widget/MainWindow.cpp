@@ -202,7 +202,8 @@ void MainWindow::createPages() {
     for (const int pageId : {EItem, ETest, EFitting, EGenerate}) {
       if (auto *page =
               qobject_cast<IPageWidget *>(ui->stackedWidget->widget(pageId)))
-        page->setItemDirty(session.isDirty());
+        page->setItemDirty(page == ui->stackedWidget->currentWidget() &&
+                           session.isDirty());
     }
     ui->tbtnItem->setEnabled(enabled);
     ui->tbtnTest->setEnabled(enabled);
@@ -403,46 +404,7 @@ void MainWindow::closeEvent(QCloseEvent *e) {
     e->ignore();
     return;
   }
-  if (!confirmDocumentLeave()) {
-    if (page)
-      page->onLeaveCancelled();
-    e->ignore();
-    return;
-  }
   e->accept();
-}
-
-bool MainWindow::saveDocument() {
-  auto &session = ItemEditSession::instance();
-  if (!session.hasItem())
-    return true;
-  QString error;
-  if (!session.commit(&error)) {
-    QMessageBox::warning(this, tr("保存失败"), error);
-    return false;
-  }
-  ui->statusBar->showMessage(tr("保存成功"), 5000);
-  return true;
-}
-
-bool MainWindow::confirmDocumentLeave() {
-  auto &session = ItemEditSession::instance();
-  if (!session.isDirty())
-    return true;
-  QMessageBox confirmation(
-      QMessageBox::Question, tr("试剂尚未保存"), tr("是否保存当前试剂的修改？"),
-      QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
-  confirmation.setDefaultButton(QMessageBox::Save);
-  // The themed button box can allocate less than a translated button's hint.
-  for (auto *button : confirmation.buttons())
-    button->setMinimumWidth(button->sizeHint().width());
-  const auto choice = confirmation.exec();
-  if (choice == QMessageBox::Save)
-    return saveDocument();
-  if (choice != QMessageBox::Discard)
-    return false;
-  session.discard();
-  return true;
 }
 
 void MainWindow::logFunc(QtMsgType type, const QMessageLogContext &context,
@@ -519,21 +481,23 @@ void MainWindow::switchPage(int pageId) {
     return;
   auto next = static_cast<EPageModel>(pageId);
   auto last = static_cast<EPageModel>(ui->stackedWidget->currentIndex());
+  if (next == last)
+    return;
 
   auto *exitPage =
       qobject_cast<IPageWidget *>(ui->stackedWidget->currentWidget());
   bool isSwitch = !exitPage || exitPage->onLeave(next);
-  if (isSwitch && isDocumentPage(last) && !isDocumentPage(next)) {
-    isSwitch = confirmDocumentLeave();
-    if (!isSwitch && exitPage)
-      exitPage->onLeaveCancelled();
-  }
-
   if (isSwitch) {
+    if (isDocumentPage(last) && !ItemEditSession::instance().hasItem()) {
+      next = EHome;
+      pageId = EHome;
+    }
     ui->stackedWidget->setCurrentIndex(pageId);
     if (auto enterPage =
             dynamic_cast<IPageWidget *>(ui->stackedWidget->currentWidget())) {
       enterPage->onEnter(last);
+      if (isDocumentPage(next))
+        enterPage->setItemDirty(ItemEditSession::instance().isDirty());
 
       m_navBtnGroup->button(next)->setChecked(true);
     }
@@ -550,73 +514,15 @@ void MainWindow::on_actionSave_triggered() {
   auto *page = qobject_cast<IPageWidget *>(ui->stackedWidget->currentWidget());
   if (!page)
     return;
-  const auto current =
-      static_cast<EPageModel>(ui->stackedWidget->currentIndex());
-  if (isDocumentPage(current)) {
-    if (page->onLeave(current)) {
-      saveDocument();
-      page->onLeaveCancelled();
-    }
-  } else {
-    page->save();
-  }
+  ui->statusBar->clearMessage();
+  if (page->save())
+    ui->statusBar->showMessage(tr("保存成功"), 5000);
   refreshStrip();
 }
 
 void MainWindow::on_actionNet_triggered() {
   ClientOnlineDlg dlg(this);
   dlg.exec();
-}
-
-void MainWindow::on_actionItemInfoDoc_triggered() {
-  const auto lang = cfg::App::instance().read<SysCfg>().m_language;
-  const QString resourcePath =
-      (lang == Language::English)
-          ? QStringLiteral(":/Res/html/itemInfo_en.html")
-          : QStringLiteral(":/Res/html/itemInfo.html");
-
-  QFile source(resourcePath);
-  if (!source.open(QIODevice::ReadOnly)) {
-    QMessageBox::warning(
-        this, tr("提示"),
-        tr("无法打开内置页面：%1").arg(QDir::toNativeSeparators(resourcePath)));
-    return;
-  }
-
-  const QString tempDir =
-      QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-  if (tempDir.isEmpty()) {
-    QMessageBox::warning(this, tr("提示"), tr("未找到临时目录，无法打开页面"));
-    return;
-  }
-
-  QDir dir(tempDir);
-  if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
-    QMessageBox::warning(
-        this, tr("提示"),
-        tr("无法创建临时目录：%1").arg(QDir::toNativeSeparators(tempDir)));
-    return;
-  }
-
-  const QString targetPath =
-      dir.filePath(QStringLiteral("itemInfo_preview.html"));
-  QFile target(targetPath);
-  if (!target.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-    QMessageBox::warning(
-        this, tr("提示"),
-        tr("无法创建页面文件：%1").arg(QDir::toNativeSeparators(targetPath)));
-    return;
-  }
-
-  target.write(source.readAll());
-  target.close();
-  source.close();
-
-  if (!QDesktopServices::openUrl(QUrl::fromLocalFile(targetPath))) {
-    QMessageBox::warning(this, tr("提示"),
-                         tr("无法在默认浏览器中打开：%1")
-                             .arg(QDir::toNativeSeparators(targetPath)));
-  }
 }
 
 void MainWindow::onDeviceError(DeviceServer::DeviceError err) {

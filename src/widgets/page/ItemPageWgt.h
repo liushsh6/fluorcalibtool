@@ -14,7 +14,7 @@ public:
   ~ItemPageWgt();
   void onEnter(EPageModel) override;
   bool onLeave(EPageModel) override;
-  void save() override;
+  bool save() override;
   void giveUp() override;
   bool setPeakRange(int index, int start, int end);
 signals:
@@ -39,6 +39,8 @@ private:
   void refreshProjectTitles();
   bool publish(ItemPo next, bool reloadUi = false);
   bool flushEditors(QString *error = nullptr);
+  bool finishEditing(bool leaving);
+  void focusInvalidInput();
   void removeOrphanReferences(ItemPo &document);
   Ui::ItemPageWgt *ui;
   QVector<SubItemWgt *> m_subItemWgtVect;
@@ -48,6 +50,7 @@ private:
   bool m_loading = false;
   bool m_publishing = false;
   bool m_pendingText = false;
+  QString m_invalidPath;
   const int m_peakMax = static_cast<int>(kMaxPeaks);
   const int m_sampTypeMax = 6;
 };

@@ -97,6 +97,7 @@ set(HDRS
     widgets/widget/delegate/LineEditDelegate.h
     widgets/widget/delegate/SpinBoxDelegate.h
     widgets/widget/MainWindow.h
+    widgets/widget/ModuleEditGuard.h
     middle/model/ItemModel.h
     middle/service/SignalExport.h
     database/calibfit/codec/ModelCodec.hpp

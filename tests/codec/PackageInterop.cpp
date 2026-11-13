@@ -56,6 +56,13 @@ constexpr size_t capacity = 65536;
 #endif
 ProtoMessage fixture(bool maximum) {
   ProtoMessage p{};
+  std::string maximumName;
+  for (size_t i = 0; i < calibfit::ItemLimits::max_name_chars; ++i)
+    maximumName += "\xf0\xa0\x80\x80";
+  const auto maximumUnit =
+      maximumName.substr(0, calibfit::ItemLimits::max_unit_bytes);
+  const auto maximumLabel =
+      maximumName.substr(0, calibfit::ItemLimits::max_range_label_bytes);
 #if defined(PB_PROTO_HEADER_VERSION)
   p.has_item = true;
   auto &item = p.item;
@@ -63,7 +70,8 @@ ProtoMessage fixture(bool maximum) {
   auto &item = *p.mutable_item();
 #endif
   SET(item, devicetype, 1);
-  TEXT(item, name, "\xe4\xb8\xad\xe6\x96\x87test");
+  TEXT(item, name,
+       maximum ? maximumName.c_str() : "\xe4\xb8\xad\xe6\x96\x87test");
   TEXT(item, code, "0123456789");
   TEXT(item, batchnumber, "01234567890123456789");
   SET(item, serialnumber, 2147483647);
@@ -92,8 +100,8 @@ ProtoMessage fixture(bool maximum) {
   }
   for (int i = 0; i < 5; ++i) {
     auto &sub = ADD(item, subitems);
-    TEXT(sub, name, "0123456789");
-    TEXT(sub, unit, "mg/L");
+    TEXT(sub, name, maximum ? maximumName.c_str() : "0123456789");
+    TEXT(sub, unit, maximum ? maximumUnit.c_str() : "mg/L");
     SET(sub, decimal, i);
     SET(sub, p1, i);
     SET(sub, p2, 5);
@@ -140,7 +148,7 @@ ProtoMessage fixture(bool maximum) {
       auto &range = ADD(profile, ranges);
       SET(range, minvalue, float(j) * 10);
       SET(range, maxvalue, float(j) * 10 + 5);
-      TEXT(range, label, "0123456789");
+      TEXT(range, label, maximum ? maximumLabel.c_str() : "0123456789");
       SET(range, isnormal, j == 2);
     }
   }

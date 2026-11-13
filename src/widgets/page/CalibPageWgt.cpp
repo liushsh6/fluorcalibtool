@@ -12,6 +12,7 @@
 #include <QMessageBox>
 #include <QPalette>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSignalBlocker>
 #include <algorithm>
 #include <cmath>
@@ -20,12 +21,14 @@
 #include <vector>
 
 #include "database/calibfit/iface/PcModelAdapter.hpp"
+#include "database/item/ItemValidation.h"
 #include "database/show/EnumMappings.h"
 #include "middle/service/ItemEditSession.h"
 #include "ui_CalibPageWgt.h"
 #include "widgets/dialog/CalibrationConfigDlg.h"
 #include "widgets/dialog/SegmentConfigDlg.h"
 #include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
+#include "widgets/widget/ModuleEditGuard.h"
 
 namespace {
 struct AlgoMeta {
@@ -41,7 +44,8 @@ constexpr double kDefaultLineMax = 100.0;
 // Reject half-filled/invalid rows; (0,0) is a legitimate calibrator.
 bool readCalibrationPoints(const QStandardItemModel *model,
                            std::vector<double> &xs, std::vector<double> &ys,
-                           std::vector<int> *sourceRows = nullptr) {
+                           std::vector<int> *sourceRows = nullptr,
+                           QModelIndex *invalidCell = nullptr) {
   xs.clear();
   ys.clear();
   if (sourceRows)
@@ -53,12 +57,18 @@ bool readCalibrationPoints(const QStandardItemModel *model,
     const bool blankY = !yv.isValid() || yv.toString().trimmed().isEmpty();
     if (blankX && blankY)
       continue;
-    if (blankX || blankY)
+    if (blankX || blankY) {
+      if (invalidCell)
+        *invalidCell = model->index(row, blankX ? 0 : 1);
       return false;
+    }
     bool okX = false, okY = false;
     const double x = xv.toDouble(&okX), y = yv.toDouble(&okY);
-    if (!okX || !okY || !std::isfinite(x) || !std::isfinite(y))
+    if (!okX || !okY || !std::isfinite(x) || !std::isfinite(y)) {
+      if (invalidCell)
+        *invalidCell = model->index(row, !okX || !std::isfinite(x) ? 0 : 1);
       return false;
+    }
     xs.push_back(x);
     ys.push_back(y);
     if (sourceRows)
@@ -252,18 +262,33 @@ void CalibPageWgt::updateParameterPalette() {
 
 void CalibPageWgt::onEnter(EPageModel) { refreshItem(); }
 
-bool CalibPageWgt::onLeave(EPageModel) { return syncCalibrationPoints(true); }
+bool CalibPageWgt::onLeave(EPageModel) { return finishEditing(true); }
 
-void CalibPageWgt::save() {
-  if (!syncCalibrationPoints(true))
-    return;
-  QString error;
-  if (!ItemEditSession::instance().commit(&error)) {
-    QMessageBox::warning(this, tr("保存失败"), error);
-    return;
+bool CalibPageWgt::save() { return finishEditing(false); }
+
+bool CalibPageWgt::finishEditing(bool leaving) {
+  auto &session = ItemEditSession::instance();
+  if (!session.hasItem())
+    return leaving;
+  finishActiveEditor(this);
+  QString error, path;
+  QModelIndex invalidCell;
+  if (syncCalibrationPoints(false, &error, &invalidCell)) {
+    const auto validation =
+        validateModuleInputs(session.current(), ValidationModule::Calibration);
+    if (!validation) {
+      error = validation.userMessage();
+      path = validation.errors.first().path;
+    }
   }
-  IPageWidget::save();
-  refreshItem();
+  const bool finished =
+      finishModuleEditing(this, error, session.isDirty() || isChangeData(),
+                          leaving, tr("继续拟合"));
+  if (finished)
+    refreshItem();
+  else if (!error.isEmpty() && session.hasItem())
+    focusValidationError(path, invalidCell);
+  return finished;
 }
 
 void CalibPageWgt::giveUp() {
@@ -316,8 +341,8 @@ void CalibPageWgt::initModel() {
   connect(
       m_calibModel, &QAbstractItemModel::dataChanged, this,
       [this](const QModelIndex &, const QModelIndex &, const QVector<int> &) {
-        if (!m_updating)
-          syncCalibrationPoints();
+        if (!m_updating && !syncCalibrationPoints())
+          setValueChange();
         updateSegmentControls();
       });
   m_calibModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
@@ -590,16 +615,27 @@ int CalibPageWgt::findAlgoIndex(calibfit::FittingAlgo algo) const {
   return -1;
 }
 
-bool CalibPageWgt::syncCalibrationPoints(bool showError) {
+bool CalibPageWgt::syncCalibrationPoints(bool showError, QString *error,
+                                         QModelIndex *invalidCell) {
   if (m_updating || !currentCurve())
     return true;
   std::vector<double> x, y;
   std::vector<int> sourceRows;
-  if (!readCalibrationPoints(m_calibModel, x, y, &sourceRows)) {
-    if (showError)
-      QMessageBox::warning(
-          this, tr("校准数据"),
-          tr("请完整填写每个校准点的浓度与反应度，且必须为有限数值。"));
+  QModelIndex cell;
+  if (!readCalibrationPoints(m_calibModel, x, y, &sourceRows, &cell)) {
+    const QString message =
+        (cell.data().toString().trimmed().isEmpty() ? tr("第%1行%2未填写完整。")
+                                                    : tr("第%1行%2无效。"))
+            .arg(cell.row() + 1)
+            .arg(cell.column() == 0 ? tr("浓度") : tr("反应度"));
+    if (error)
+      *error = message;
+    if (invalidCell)
+      *invalidCell = cell;
+    if (showError) {
+      QMessageBox::warning(this, tr("校准数据"), message);
+      focusValidationError({}, cell);
+    }
     return false;
   }
   ItemPo next = ItemEditSession::instance().current();
@@ -613,10 +649,58 @@ bool CalibPageWgt::syncCalibrationPoints(bool showError) {
     point.response = y[i];
     points.append(point);
   }
-  if (curve->points == points)
+  if (curve->points == points) {
+    setItemDirty(ItemEditSession::instance().isDirty());
     return true;
+  }
   curve->points = points;
-  return publish(std::move(next));
+  return publish(std::move(next), error);
+}
+
+void CalibPageWgt::focusValidationError(const QString &path,
+                                        const QModelIndex &invalidCell) {
+  QModelIndex cell = invalidCell;
+  QWidget *editor = ui->tableViewCalib;
+  if (!cell.isValid()) {
+    if (path.isEmpty())
+      return;
+    const auto match =
+        QRegularExpression(
+            QStringLiteral("^curves\\[(\\d+)\\](?:\\.points\\[(\\d+)\\])?"))
+            .match(path);
+    if (!match.hasMatch()) {
+      ui->btnCalibrationConfig->setFocus();
+      return;
+    }
+    const auto &curves = ItemEditSession::instance().current().curves;
+    const int row = match.captured(1).toInt();
+    if (row >= curves.size())
+      return;
+    if (curves[row].id != m_currentCurveId) {
+      m_currentCurveId = curves[row].id;
+      refreshItem();
+    }
+    editor = ui->listSubItem;
+    if (!match.captured(2).isEmpty()) {
+      std::vector<double> x, y;
+      std::vector<int> sourceRows;
+      const int point = match.captured(2).toInt();
+      readCalibrationPoints(m_calibModel, x, y, &sourceRows);
+      cell = m_calibModel->index(
+          point < int(sourceRows.size()) ? sourceRows[point] : point,
+          path.endsWith(".response") ? 1 : 0);
+      editor = ui->tableViewCalib;
+    } else if (path.endsWith(".lineMin")) {
+      editor = ui->sbxLineMin;
+    } else if (path.endsWith(".lineMax")) {
+      editor = ui->sbxLineMax;
+    }
+  }
+  if (cell.isValid()) {
+    ui->tableViewCalib->setCurrentIndex(cell);
+    ui->tableViewCalib->scrollTo(cell);
+  }
+  editor->setFocus();
 }
 
 void CalibPageWgt::on_btnClear_clicked() {
@@ -989,17 +1073,21 @@ void CalibPageWgt::on_btnSegmentConfig_clicked() {
   }
 }
 
-bool CalibPageWgt::publish(ItemPo next) {
+bool CalibPageWgt::publish(ItemPo next, QString *error) {
   const bool previous = m_updating;
   m_updating = true;
-  QString error;
-  const bool accepted =
-      ItemEditSession::instance().replaceWorking(std::move(next), &error);
+  QString publishError;
+  const bool accepted = ItemEditSession::instance().replaceWorking(
+      std::move(next), &publishError);
   m_updating = previous;
-  if (!accepted)
-    QMessageBox::warning(this, tr("配置无效"), error);
-  else
+  if (error)
+    *error = publishError;
+  if (!accepted) {
+    if (!error)
+      QMessageBox::warning(this, tr("配置无效"), publishError);
+  } else {
     emit valueChange();
+  }
   return accepted;
 }
 void CalibPageWgt::refreshItem() {

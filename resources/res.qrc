@@ -51,8 +51,6 @@
         <file alias="Res/theme/vs2017_dark.qss">res/theme/vs2017_dark.qss</file>
         <file alias="Res/theme/vs2017_light.qss">res/theme/vs2017_light.qss</file>
         <file alias="Res/csszxsw.png">res/csszxsw.png</file>
-        <file alias="Res/html/itemInfo.html">res/html/itemInfo.html</file>
-        <file alias="Res/html/itemInfo_en.html">res/html/itemInfo_en.html</file>
         <file alias="Res/lan/en_US.qm">res/lan/en_US.qm</file>
         <file alias="Res/icon/Handheld.svg">res/icon/Handheld.svg</file>
         <file alias="Res/icon/StripGripHand.svg">res/icon/StripGripHand.svg</file>

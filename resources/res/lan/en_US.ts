@@ -144,7 +144,7 @@
         <translation>Coefficient</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+33"/>
         <source>偏差</source>
         <translation>Deviation</translation>
     </message>
@@ -159,7 +159,7 @@
         <translation>Conc. deviation</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="+67"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="+81"/>
         <source>1.直线拟合</source>
         <translation>1. Linear fit</translation>
     </message>
@@ -224,12 +224,17 @@
         <translation>13. Piecewise polynomial</translation>
     </message>
     <message>
-        <location line="+547"/>
+        <location line="+181"/>
+        <source>继续拟合</source>
+        <translation>Continue fitting</translation>
+    </message>
+    <message>
+        <location line="+474"/>
         <source>达到迭代次数上限，拟合尚未收敛。请检查校准数据或尝试其他拟合方法。</source>
         <translation>The iteration limit was reached before convergence. Check the calibration data or try another fitting method.</translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+140"/>
         <source>新增曲线</source>
         <translation>Add curve</translation>
     </message>
@@ -275,35 +280,37 @@
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+60"/>
         <source>配置无效</source>
         <translation>Invalid configuration</translation>
     </message>
     <message>
-        <location line="-421"/>
-        <location line="+120"/>
-        <location line="+156"/>
+        <location line="-488"/>
+        <location line="+182"/>
+        <location line="+158"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location line="-527"/>
+        <location line="-591"/>
         <location line="+16"/>
         <location line="+16"/>
         <location line="+18"/>
+        <location line="+232"/>
         <source>浓度</source>
         <translation>Concentration</translation>
     </message>
     <message>
-        <location line="-49"/>
+        <location line="-281"/>
         <location line="+14"/>
         <location line="+16"/>
         <location line="+20"/>
+        <location line="+231"/>
         <source>反应度</source>
         <translation>Response</translation>
     </message>
     <message>
-        <location line="-18"/>
+        <location line="-249"/>
         <source>计算浓度</source>
         <translation>Calc. conc.</translation>
     </message>
@@ -324,7 +331,17 @@
         <translation>Please fit the data first!</translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+28"/>
+        <source>第%1行%2未填写完整。</source>
+        <translation>Row %1: %2 is incomplete.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>第%1行%2无效。</source>
+        <translation>Row %1: invalid %2.</translation>
+    </message>
+    <message>
+        <location line="+150"/>
         <source>拟合失败！</source>
         <translation>Fit failed!</translation>
     </message>
@@ -349,13 +366,13 @@
         <translation>The fitted curve does not have a unique inverse over the calibration interval. Check the calibration data or try another fitting method.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="-238"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="-244"/>
         <source>分段设置：</source>
         <translation>Segments:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-29"/>
-        <location line="+301"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-32"/>
+        <location line="+306"/>
         <location line="+7"/>
         <source>分段设置</source>
         <translation>Segment settings</translation>
@@ -383,28 +400,18 @@
         <translation>Configure...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-278"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-283"/>
         <source>至少需要 2 段及足够的校准点，请先配置分段。</source>
         <translation>At least 2 segments and sufficient calibration points are required. Configure the segments first.</translation>
     </message>
     <message>
-        <location line="-58"/>
-        <location line="+144"/>
+        <location line="-107"/>
+        <location line="+198"/>
         <source>校准数据</source>
         <translation>Calibration data</translation>
     </message>
     <message>
-        <location line="-482"/>
-        <source>保存失败</source>
-        <translation>Save failed</translation>
-    </message>
-    <message>
-        <location line="+339"/>
-        <source>请完整填写每个校准点的浓度与反应度，且必须为有限数值。</source>
-        <translation>Enter both concentration and response for every calibration point; values must be finite.</translation>
-    </message>
-    <message>
-        <location line="+144"/>
+        <location line="+1"/>
         <source>校准点不完整或包含无效数值，无法排序。</source>
         <translation>Incomplete or invalid calibration points cannot be sorted.</translation>
     </message>
@@ -440,7 +447,7 @@
     <message>
         <location line="-24"/>
         <source>检测项目</source>
-        <translation>Test Item</translation>
+        <translation>Test item</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -455,7 +462,7 @@
     <message>
         <location line="+5"/>
         <source>参考范围配置</source>
-        <translation>Reference Range Profile</translation>
+        <translation>Reference range profile</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -475,11 +482,13 @@
     </message>
     <message>
         <location line="+13"/>
+        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="+313"/>
         <source>最小值</source>
         <translation>Minimum</translation>
     </message>
     <message>
         <location line="+5"/>
+        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="+0"/>
         <source>最大值</source>
         <translation>Maximum</translation>
     </message>
@@ -494,7 +503,7 @@
         <translation>Normal range</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="+94"/>
+        <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.cpp" line="-217"/>
         <location line="+74"/>
         <source>未选择</source>
         <translation>None</translation>
@@ -520,12 +529,12 @@
         <translation>Reassign combinations using this profile before deleting it.</translation>
     </message>
     <message>
-        <location line="+52"/>
-        <source>参考范围须填写有限数值。</source>
-        <translation>Reference range values must be finite numbers.</translation>
+        <location line="+60"/>
+        <source>第%1组第%2行%3无效。</source>
+        <translation>Group %1, row %2: invalid %3.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+32"/>
         <source>配置无效</source>
         <translation>Invalid configuration</translation>
     </message>
@@ -554,8 +563,8 @@
     </message>
     <message>
         <location line="+19"/>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="+145"/>
-        <location line="+277"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="+147"/>
+        <location line="+309"/>
         <source>打开</source>
         <translation>Open</translation>
     </message>
@@ -639,26 +648,27 @@
         <translation>Expiry date:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="-322"/>
-        <location line="+274"/>
+        <location filename="../../../src/widgets/page/CardPageWgt.cpp" line="-331"/>
+        <location line="+283"/>
         <source>结束连续写卡</source>
         <translation>Stop cont. write</translation>
     </message>
     <message>
-        <location line="-272"/>
-        <location line="+252"/>
+        <location line="-281"/>
+        <location line="+261"/>
         <source>结束连续验卡</source>
         <translation>Stop cont. verify</translation>
     </message>
     <message>
-        <location line="-236"/>
-        <location line="+216"/>
+        <location line="-256"/>
+        <location line="+14"/>
+        <location line="+222"/>
         <location line="+67"/>
         <source>关闭</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location line="-281"/>
+        <location line="-287"/>
         <source>结束写卡</source>
         <translation>Stop write</translation>
     </message>
@@ -678,19 +688,19 @@
         <translation>Card invalid! Please change card and retry...</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+23"/>
         <source>解析卡数据失败: %1</source>
         <translation>Parse card data failed: %1</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+33"/>
+        <location line="+35"/>
         <location line="+20"/>
-        <location line="+33"/>
-        <location line="+7"/>
-        <location line="+25"/>
-        <location line="+300"/>
-        <location line="+37"/>
+        <location line="+31"/>
+        <location line="+8"/>
+        <location line="+26"/>
+        <location line="+301"/>
+        <location line="+38"/>
         <location line="+12"/>
         <location line="+12"/>
         <location line="+15"/>
@@ -698,18 +708,18 @@
         <translation>Notice</translation>
     </message>
     <message>
-        <location line="-486"/>
+        <location line="-490"/>
         <source>读到卡项目数据：%1byte | %2</source>
         <translation>Read card item data: %1 bytes | %2</translation>
     </message>
     <message>
-        <location line="+14"/>
-        <location line="+77"/>
+        <location line="+16"/>
+        <location line="+76"/>
         <source>卡ID：</source>
         <translation>Card ID:</translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-67"/>
         <source>序列化卡数据失败: 空指针</source>
         <translation>Serialize card data failed: null pointer</translation>
     </message>
@@ -719,13 +729,13 @@
         <translation>Serialize card data failed: %1</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>生成写卡项目数据：%1byte | %2</source>
         <translation>Gen. write card data: %1 bytes | %2</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>卡重复</source>
         <translation>Card duplicate</translation>
     </message>
@@ -735,7 +745,7 @@
         <translation>Write card OK</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>读卡成功</source>
         <translation>Read card OK</translation>
     </message>
@@ -822,17 +832,12 @@
     <message>
         <location line="+64"/>
         <location line="+52"/>
-        <location line="+70"/>
+        <location line="+71"/>
         <source>请先选择试剂。</source>
         <translation>Select a reagent first.</translation>
     </message>
     <message>
-        <location line="-111"/>
-        <source>当前试剂无法生成标曲码，请检查试剂内容。</source>
-        <translation>Cannot generate a calibration curve code for this reagent. Check the reagent data.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="-108"/>
         <source>请选择二维码类别。</source>
         <translation>Select a QR code type.</translation>
     </message>
@@ -852,7 +857,7 @@
         <translation>Generation failed</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>试剂批号或项目名称不能用于文件名，请修改后重试。</source>
         <translation>The reagent batch number or item name cannot be used in a file name. Edit it and try again.</translation>
     </message>
@@ -888,7 +893,7 @@
         <translation>Select a folder for QR codes</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
         <source>文件已存在</source>
         <translation>File already exists</translation>
     </message>
@@ -899,13 +904,13 @@
     </message>
     <message>
         <location line="+2"/>
-        <location line="+47"/>
+        <location line="+49"/>
         <source>覆盖</source>
         <translation>Overwrite</translation>
     </message>
     <message>
-        <location line="-46"/>
-        <location line="+47"/>
+        <location line="-48"/>
+        <location line="+49"/>
         <source>不覆盖</source>
         <translation>Do not overwrite</translation>
     </message>
@@ -915,12 +920,12 @@
         <translation>QR codes saved to: %1</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-4"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>当前没有可生成的试剂数据！</source>
         <translation>No reagent data is available to generate!</translation>
     </message>
@@ -945,7 +950,7 @@
         <translation>Failed to generate reagent file: %1</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>生成试剂文件成功：%1byte | %2 | %3</source>
         <translation>Reagent file generated: %1 bytes | %2 | %3</translation>
     </message>
@@ -1054,7 +1059,7 @@ Resp. Y    %2</translation>
 <context>
     <name>DebugPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+965"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+970"/>
         <source>删除数据</source>
         <translation>Delete data</translation>
     </message>
@@ -1065,7 +1070,7 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="+26"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-346"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-347"/>
         <source>原始数据</source>
         <translation>Raw data</translation>
     </message>
@@ -1186,7 +1191,7 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+348"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+349"/>
         <source>删除</source>
         <translation>Delete</translation>
     </message>
@@ -1221,56 +1226,56 @@ Resp. Y    %2</translation>
         <translation>Export as table</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-574"/>
-        <location line="+55"/>
-        <location line="+11"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-581"/>
+        <location line="+56"/>
         <location line="+14"/>
-        <location line="+7"/>
+        <location line="+15"/>
+        <location line="+8"/>
         <location line="+348"/>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location line="-445"/>
+        <location line="-452"/>
         <source>峰值区间超出采样点数，无法修改采样点数！</source>
         <translation>A peak range exceeds the sample count. The sample count cannot be changed!</translation>
     </message>
     <message>
-        <location line="+120"/>
+        <location line="+126"/>
         <source>数据长度异常</source>
         <translation>Data length error</translation>
     </message>
     <message>
-        <location line="-54"/>
+        <location line="-56"/>
         <source>采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 点（%4 字节）。</source>
         <translation>Sample count or data length mismatch: requested %1 points (%2 bytes), returned %3 points (%4 bytes).</translation>
     </message>
     <message>
-        <location line="-296"/>
+        <location line="-300"/>
         <source>退出后数据不再保留，是否确定退出？</source>
         <translation>Data will not be retained after exiting. Are you sure you want to exit?</translation>
     </message>
     <message>
-        <location line="+535"/>
-        <location line="+557"/>
+        <location line="+541"/>
+        <location line="+562"/>
         <source>平均值</source>
         <translation>Mean</translation>
     </message>
     <message>
-        <location line="-557"/>
-        <location line="+557"/>
+        <location line="-562"/>
+        <location line="+562"/>
         <source>标准差</source>
         <translation>Standard deviation</translation>
     </message>
     <message>
-        <location line="-557"/>
-        <location line="+557"/>
+        <location line="-562"/>
+        <location line="+562"/>
         <source>变异系数</source>
         <translation>CV</translation>
     </message>
     <message>
-        <location line="-555"/>
+        <location line="-560"/>
         <source>未处理的原始采样信号。</source>
         <translation>Unprocessed raw sample signal.</translation>
     </message>
@@ -1290,12 +1295,12 @@ Resp. Y    %2</translation>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
-        <location line="-380"/>
+        <location line="-385"/>
         <source>暂不支持压缩采样数据</source>
         <translation>Compressed sample data is not supported yet</translation>
     </message>
     <message>
-        <location line="-282"/>
+        <location line="-283"/>
         <source>退出</source>
         <translation>Exit</translation>
     </message>
@@ -1305,7 +1310,7 @@ Resp. Y    %2</translation>
         <translation>Continue using</translation>
     </message>
     <message>
-        <location line="+672"/>
+        <location line="+679"/>
         <source>发送测量命令失败</source>
         <translation>Failed to send measurement command</translation>
     </message>
@@ -1371,12 +1376,12 @@ Resp. Y    %2</translation>
         <translation>Clear data</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+63"/>
         <source>导出失败</source>
         <translation>Export failed</translation>
     </message>
     <message>
-        <location line="+123"/>
+        <location line="+126"/>
         <source>%1信号</source>
         <translation>%1 signal</translation>
     </message>
@@ -1386,16 +1391,16 @@ Resp. Y    %2</translation>
         <translation>%1 background</translation>
     </message>
     <message>
-        <location line="-1088"/>
-        <location line="+750"/>
+        <location line="-1099"/>
+        <location line="+757"/>
         <location line="+9"/>
         <location line="+32"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location line="-288"/>
-        <location line="+413"/>
+        <location line="-289"/>
+        <location line="+414"/>
         <source>当前没有数据可以导出！</source>
         <translation>No data to export!</translation>
     </message>
@@ -1405,12 +1410,12 @@ Resp. Y    %2</translation>
         <translation>Export</translation>
     </message>
     <message>
-        <location line="-435"/>
+        <location line="-436"/>
         <source>结果</source>
         <translation>Result</translation>
     </message>
     <message>
-        <location line="+302"/>
+        <location line="+303"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
@@ -1745,22 +1750,22 @@ Resp. Y    %2</translation>
         <location line="+42"/>
         <location line="+17"/>
         <location line="+63"/>
-        <location line="+28"/>
-        <location line="+50"/>
+        <location line="+30"/>
+        <location line="+54"/>
         <source>未保存修改</source>
         <translation>Unsaved changes</translation>
     </message>
     <message>
-        <location line="-157"/>
+        <location line="-163"/>
         <location line="+17"/>
         <location line="+63"/>
-        <location line="+28"/>
-        <location line="+50"/>
+        <location line="+30"/>
+        <location line="+54"/>
         <source>请先保存或放弃当前试剂的修改。</source>
         <translation>Save or discard the changes to the current reagent first.</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-155"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
@@ -1768,16 +1773,16 @@ Resp. Y    %2</translation>
         <location line="+18"/>
         <location line="+24"/>
         <location line="+17"/>
-        <location line="+24"/>
-        <location line="+6"/>
-        <location line="+21"/>
-        <location line="+5"/>
-        <location line="+6"/>
+        <location line="+25"/>
+        <location line="+7"/>
+        <location line="+22"/>
+        <location line="+7"/>
+        <location line="+7"/>
         <source>导入失败</source>
         <translation>Import failed</translation>
     </message>
     <message>
-        <location line="-102"/>
+        <location line="-108"/>
         <source>匹配到多条</source>
         <translation>Multiple matches</translation>
     </message>
@@ -1839,12 +1844,12 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>二维码识别失败，请换一张图片重试。</source>
         <translation>Failed to recognize the QR code. Try another image.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>无法读取试剂信息，请选择荧光项目二维码。</source>
         <translation>Cannot read reagent information. Select a fluorescence item QR code.</translation>
     </message>
@@ -1859,17 +1864,17 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Reagent file (FluorReagent);;All files (*)</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>无法打开试剂文件。</source>
         <translation>Cannot open the reagent file.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>试剂文件为空或读取失败。</source>
         <translation>The reagent file is empty or could not be read.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>试剂文件无效或内容不完整。</source>
         <translation>The reagent file is invalid or incomplete.</translation>
     </message>
@@ -1938,7 +1943,7 @@ This will replace the existing reagent and measurement data.</translation>
     <message>
         <location line="+3"/>
         <source>适用机型</source>
-        <translation>Model</translation>
+        <translation>Instrument model</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1978,7 +1983,7 @@ This will replace the existing reagent and measurement data.</translation>
     <message>
         <location line="+4"/>
         <source>峰值算法</source>
-        <translation>Peak algo</translation>
+        <translation>Peak algorithm</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -2067,7 +2072,7 @@ This will replace the existing reagent and measurement data.</translation>
     <message>
         <location line="+1"/>
         <source>检测项目</source>
-        <translation>Test Item</translation>
+        <translation>Test item</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -2082,7 +2087,7 @@ This will replace the existing reagent and measurement data.</translation>
     <message>
         <location line="+1"/>
         <source>参考范围配置</source>
-        <translation>Reference Range Profile</translation>
+        <translation>Reference range profile</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -2116,7 +2121,7 @@ This will replace the existing reagent and measurement data.</translation>
     <message>
         <location line="+1"/>
         <source>小数位数</source>
-        <translation>Decimals</translation>
+        <translation>Decimal places</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -2206,7 +2211,7 @@ This will replace the existing reagent and measurement data.</translation>
     <message>
         <location filename="../../../src/middle/model/ItemModel.cpp" line="+40"/>
         <source>适用机型</source>
-        <translation>Model</translation>
+        <translation>Instrument model</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -2267,27 +2272,27 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Fluorescence Immunoassay Analyzer (Pet)</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+63"/>
         <source>试剂批号：</source>
         <translation>Reagent lot:</translation>
     </message>
     <message>
-        <location line="-91"/>
+        <location line="-88"/>
         <source>适用机型：</source>
         <translation>Model:</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+166"/>
         <source>采样个数：</source>
         <translation>Sample count:</translation>
     </message>
     <message>
-        <location line="-136"/>
+        <location line="-133"/>
         <source>项目名称：</source>
         <translation>Item name:</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+78"/>
         <source>试剂序号：</source>
         <translation>Reagent No.:</translation>
     </message>
@@ -2297,12 +2302,12 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Item code:</translation>
     </message>
     <message>
-        <location line="-10"/>
+        <location line="-7"/>
         <source>仅标识码</source>
         <translation>Identification code only</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+26"/>
         <source>代号</source>
         <translation>Code</translation>
     </message>
@@ -2398,12 +2403,12 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>5-test card</translation>
     </message>
     <message>
-        <location line="-763"/>
+        <location line="-760"/>
         <source>样本类型</source>
         <translation>Sample type</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+230"/>
         <source>过期日期：</source>
         <translation>Expiry date:</translation>
     </message>
@@ -2423,28 +2428,12 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Test project count:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="+38"/>
-        <source>项目参数无效</source>
-        <translation>Invalid item parameters</translation>
+        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="+112"/>
+        <source>同批号下已存在相同项目名称或代号，请修改项目名称或代号。</source>
+        <translation>An item with this name or code already exists in the same lot. Please change the item name or code.</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+12"/>
-        <source>保存失败</source>
-        <translation>Save failed</translation>
-    </message>
-    <message>
-        <location line="-2"/>
-        <source>项目名称或代号与同批号项目重复。</source>
-        <translation>An item with the same name or code already exists in this lot.</translation>
-    </message>
-    <message>
-        <location line="+48"/>
-        <source>试剂批号、项目名称和项目代号不能为空。</source>
-        <translation>Reagent lot, item name and item code cannot be empty.</translation>
-    </message>
-    <message>
-        <location line="+255"/>
+        <location line="+304"/>
         <source>起点</source>
         <translation>Start</translation>
     </message>
@@ -2462,6 +2451,424 @@ This will replace the existing reagent and measurement data.</translation>
         <location line="+34"/>
         <source>项目%1</source>
         <translation>Project %1</translation>
+    </message>
+</context>
+<context>
+    <name>ItemValidation</name>
+    <message>
+        <location filename="../../../src/database/item/ItemValidation.cpp" line="+91"/>
+        <source>项目代号</source>
+        <translation>Item code</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>试剂批号</source>
+        <translation>Reagent lot</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>孵育时间</source>
+        <translation>Incubation time</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>冲顶阈值</source>
+        <translation>Saturation threshold</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>加样阈值</source>
+        <translation>Sample addition threshold</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>单位</source>
+        <translation>Unit</translation>
+    </message>
+    <message>
+        <location line="+41"/>
+        <source>线性范围下限</source>
+        <translation>Linear range lower limit</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>线性范围上限</source>
+        <translation>Linear range upper limit</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>浓度</source>
+        <translation>Concentration</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>反应度</source>
+        <translation>Response</translation>
+    </message>
+    <message>
+        <location line="-116"/>
+        <source>项目名称</source>
+        <translation>Item name</translation>
+    </message>
+    <message>
+        <location line="-44"/>
+        <source>实体身份不能为0。</source>
+        <translation>The record ID must not be zero.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>同类实体身份重复。</source>
+        <translation>Record IDs must be unique within each record type.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>临时实体身份必须在整个文档内唯一。</source>
+        <translation>Temporary record IDs must be unique throughout the document.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>已有实体必须按ID递增排列，并位于新实体之前。</source>
+        <translation>Existing records must be ordered by increasing ID and appear before new records.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>设备类型无效。</source>
+        <translation>The instrument model is invalid.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>有效期无效。</source>
+        <translation>The expiration date is invalid.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>采样点数必须为600至1000。</source>
+        <translation>The sampling point count must be between 600 and 1000.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>项目名称不能为空。</source>
+        <translation>The item name is required.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>项目代号不能为空。</source>
+        <translation>The item code is required.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>试剂批号不能为空。</source>
+        <translation>The reagent lot is required.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>试剂序列必须为0至2147483647。</source>
+        <translation>Reagent sequence must be between 0 and 2147483647.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>冲顶判断峰无效。</source>
+        <translation>Invalid saturation check peak.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>加样判断峰无效。</source>
+        <translation>Invalid sample addition check peak.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>检测项目超出%1个。</source>
+        <translation>Test items exceed the limit by %1.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>样本类型超出%1种。</source>
+        <translation>Sample types exceed the limit by %1.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>峰配置超出%1个。</source>
+        <translation>Peak configurations exceed the limit by %1.</translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>曲线超出%1条。</source>
+        <translation>Curves exceed the limit by %1.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>线性范围精度过小。</source>
+        <translation>The linear range is too narrow.</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>拟合曲线在范围内不可唯一反算。</source>
+        <translation>The curve cannot be uniquely inverted within this range.</translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>校准点超出%1个。</source>
+        <translation>Calibration points exceed the limit by %1.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>曲线分段超出%1段。</source>
+        <translation>Curve segments exceed the limit by %1.</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>参考范围配置超出%1个。</source>
+        <translation>Reference range profiles exceed the limit by %1.</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>参考范围下限</source>
+        <translation>Reference range lower limit</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>参考范围上限</source>
+        <translation>Reference range upper limit</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>参考范围精度过小。</source>
+        <translation>The reference range is too narrow.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>参考范围标签</source>
+        <translation>Reference range label</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>绑定超出%1个。</source>
+        <translation>Bindings exceed the limit by %1.</translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>%1超出%2个字符。</source>
+        <translation>%1 is %2 character(s) too long.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1包含不支持的字符。</source>
+        <translation>%1 contains unsupported characters.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>%1超出数值范围。</source>
+        <translation>%1 is out of range.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>%1必须为0至4294967295。</source>
+        <translation>%1 must be between 0 and 4294967295.</translation>
+    </message>
+    <message>
+        <location line="-259"/>
+        <source>峰值算法无效。</source>
+        <translation>The peak algorithm is invalid.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>至少需要一个检测项目。</source>
+        <translation>At least one test item is required.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>至少需要一种样本类型。</source>
+        <translation>At least one sample type is required.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>检测项目名称不能为空。</source>
+        <translation>The test item name is required.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>小数位数不能为负数。</source>
+        <translation>The number of decimal places must not be negative.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>P1峰映射无效。</source>
+        <translation>Invalid P1 peak mapping.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>P2峰映射无效。</source>
+        <translation>Invalid P2 peak mapping.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>P3峰映射无效。</source>
+        <translation>Invalid P3 peak mapping.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>响应公式无效。</source>
+        <translation>The response formula is invalid.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>检测项目名称</source>
+        <translation>Test item name</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>样本类型无效。</source>
+        <translation>The sample type is invalid.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>样本类型重复。</source>
+        <translation>Sample types must be unique.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>峰类型无效。</source>
+        <translation>Invalid peak type.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>峰值类型重复。</source>
+        <translation>Peak types must be unique.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>峰起点不能为负数。</source>
+        <translation>The peak start must not be negative.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>峰区间必须递增且处于采样点范围内。</source>
+        <translation>The peak end must be greater than the start and within the sampling point range.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>取值数量必须处于峰区间长度范围内。</source>
+        <translation>The value count must be greater than zero and no greater than the peak interval length.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>曲线名称不能为空或重复。</source>
+        <translation>Curve names are required and must be unique.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>定标方法无效。</source>
+        <translation>The calibration method is invalid.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>线性范围必须有限且最小值不大于最大值。</source>
+        <translation>Linear range limits must be finite, and the lower limit must not exceed the upper limit.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>拟合系数无效。</source>
+        <translation>The fit coefficients are invalid.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>多项式次数必须为2至5。</source>
+        <translation>The polynomial degree must be between 2 and 5.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>浓度必须有限。</source>
+        <translation>The concentration must be a finite number.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>响应必须有限。</source>
+        <translation>The response must be a finite number.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>分段点必须有限且严格递增。</source>
+        <translation>Breakpoints must be finite and strictly increasing.</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>范围配置名称不能为空或重复。</source>
+        <translation>Reference range profile names are required and must be unique.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>参考范围配置必须包含1至6个区间。</source>
+        <translation>A reference range profile must contain 1 to 6 intervals.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>参考范围必须有限且最小值小于最大值。</source>
+        <translation>Reference range limits must be finite, and the lower limit must be less than the upper limit.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>参考范围区间不能重叠。</source>
+        <translation>Reference intervals must not overlap.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>参考范围配置必须至少包含一个正常区间。</source>
+        <translation>A reference range profile must include at least one normal interval.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>绑定项目不属于当前试剂。</source>
+        <translation>The bound test item does not belong to the current reagent.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>绑定样本不属于当前试剂。</source>
+        <translation>The bound sample type does not belong to the current reagent.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>绑定曲线不属于当前试剂。</source>
+        <translation>The bound curve does not belong to the current reagent.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>绑定范围配置不属于当前试剂。</source>
+        <translation>The bound reference range profile does not belong to the current reagent.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>检测项目和样本类型存在重复绑定。</source>
+        <translation>A test item and sample type combination must not have duplicate bindings.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>导出绑定必须配置有效拟合曲线。</source>
+        <translation>Every binding must have a valid fitted curve before export.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>导出绑定必须配置参考范围。</source>
+        <translation>Every binding must have a reference range before export.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>导出需要完整的检测项目和样本类型矩阵。</source>
+        <translation>Export requires a complete matrix of test item and sample type bindings.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>测量样本不属于当前试剂。</source>
+        <translation>The measurement sample type does not belong to the current reagent.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>测量溶液序号不能为负数。</source>
+        <translation>The measurement solution number must not be negative.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>已有测量正文不可变更。</source>
+        <translation>Existing measurement data cannot be changed.</translation>
     </message>
 </context>
 <context>
@@ -2511,12 +2918,12 @@ This will replace the existing reagent and measurement data.</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="+421"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="+420"/>
         <source>关于 FluorCalibTool</source>
         <translation>About FluorCalibTool</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+64"/>
         <source>用户手册</source>
         <translation>User guide</translation>
     </message>
@@ -2532,9 +2939,8 @@ This will replace the existing reagent and measurement data.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+722"/>
-        <location line="+27"/>
-        <location line="+5"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+638"/>
+        <location line="+6"/>
         <source>导出诊断信息</source>
         <translation>Export diagnostics</translation>
     </message>
@@ -2551,7 +2957,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Check for updates</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-161"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-146"/>
         <source>无法读取内置用户手册。</source>
         <translation>Unable to read the built-in user guide.</translation>
     </message>
@@ -2571,7 +2977,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Unable to open the default browser.</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+23"/>
         <source>保存诊断文件</source>
         <translation>Save diagnostics</translation>
     </message>
@@ -2586,18 +2992,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Export failed: %1</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>诊断包已保存：
-%1
-
-发送给技术支持前请检查文件内容。</source>
-        <translation>Diagnostic archive saved:
-%1
-
-Review its contents before sharing with support.</translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+15"/>
         <source>当前安装包尚未配置更新服务。请联系软件发行方获取新版本。</source>
         <translation>This build has no update service configured. Contact the publisher for a new release.</translation>
     </message>
@@ -2645,21 +3040,21 @@ Latest version: %2</translation>
         <translation>Unable to open the download URL.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/widget/MainWindow.ui" line="-490"/>
+        <location filename="../../../src/widgets/widget/MainWindow.ui" line="-484"/>
         <source>荧光试剂开发与定标系统</source>
         <translation>Fluorescence reagent development and calibration</translation>
     </message>
     <message>
         <location line="+171"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-647"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-540"/>
         <source>实验</source>
-        <translation>Experiment</translation>
+        <translation>Measurement</translation>
     </message>
     <message>
         <location line="+117"/>
         <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+1"/>
         <source>拟合</source>
-        <translation>Fitting</translation>
+        <translation>Calibration</translation>
     </message>
     <message>
         <location line="-209"/>
@@ -2683,7 +3078,7 @@ Latest version: %2</translation>
         <location line="+118"/>
         <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+3"/>
         <source>生成</source>
-        <translation>Generate</translation>
+        <translation>Generation</translation>
     </message>
     <message>
         <location line="+107"/>
@@ -2702,7 +3097,7 @@ Latest version: %2</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+484"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="+392"/>
         <location line="+11"/>
         <location line="+9"/>
         <location line="+7"/>
@@ -2710,7 +3105,7 @@ Latest version: %2</translation>
         <translation>Help</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+17"/>
         <source>刷卡版</source>
         <translation>Card version</translation>
     </message>
@@ -2740,82 +3135,32 @@ Latest version: %2</translation>
         <translation>English</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>项目/试剂配置信息</source>
-        <translation>Item / reagent configuration</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-313"/>
+        <location filename="../../../src/widgets/widget/MainWindow.cpp" line="-220"/>
         <source>附近设备:</source>
         <translation>Nearby devices:</translation>
     </message>
     <message>
-        <location line="+96"/>
-        <location line="+98"/>
-        <location line="+8"/>
-        <location line="+7"/>
-        <location line="+10"/>
-        <location line="+10"/>
+        <location line="+57"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="+0"/>
         <source>重启软件后语言修改生效</source>
         <translation>Language change takes effect after restart.</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="+74"/>
         <source>保存成功</source>
         <translation>Saved successfully</translation>
     </message>
     <message>
-        <location line="-198"/>
+        <location line="-292"/>
         <source>新试剂已创建，已带入调试参数</source>
         <translation>New reagent created with debug parameters</translation>
     </message>
     <message>
-        <location line="+195"/>
-        <source>保存失败</source>
-        <translation>Save failed</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>试剂尚未保存</source>
-        <translation>Reagent not saved</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>是否保存当前试剂的修改？</source>
-        <translation>Save the changes to the current reagent?</translation>
-    </message>
-    <message>
-        <location line="+149"/>
-        <source>无法打开内置页面：%1</source>
-        <translation>Cannot open built-in page: %1</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>未找到临时目录，无法打开页面</source>
-        <translation>Temporary directory not found, cannot open page.</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>无法创建临时目录：%1</source>
-        <translation>Cannot create temporary directory: %1</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>无法创建页面文件：%1</source>
-        <translation>Cannot create page file: %1</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>无法在默认浏览器中打开：%1</source>
-        <translation>Cannot open in default browser: %1</translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="+310"/>
         <source>请求超时，请重试！</source>
         <translation>Request timed out. Please try again.</translation>
     </message>
@@ -2850,39 +3195,26 @@ Latest version: %2</translation>
         <translation>Duplicate device serial numbers detected. Check whether multiple devices on the network share the same serial number!</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location line="+63"/>
-        <source>是否在诊断包中包含最近的运行日志？
+        <location line="+81"/>
+        <source>诊断包已保存：
+%1
 
-日志可能包含试剂或设备信息。选择“不包含日志”仅导出软件版本和系统信息。文件不会自动上传。</source>
-        <translation>Include recent runtime logs in the diagnostic package?
+诊断包包含运行日志，发送给技术支持前请检查内容。</source>
+        <translation>Diagnostic package saved:
+%1
 
-Logs may contain reagent or device information. Select “Exclude logs” to export only the software version and system information. Files are not uploaded automatically.</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>包含日志</source>
-        <translation>Include logs</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>不包含日志</source>
-        <translation>Exclude logs</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>取消</source>
-        <translation>Cancel</translation>
+The package contains application logs. Please review its contents before sending it to technical support.</translation>
     </message>
 </context>
 <context>
     <name>MeasPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="+541"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="+568"/>
         <location line="+35"/>
         <location line="+28"/>
         <source>删除数据</source>
@@ -2976,24 +3308,24 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
         <translation>Test</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="-307"/>
-        <location line="+237"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="-312"/>
+        <location line="+241"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location line="-270"/>
-        <location line="+18"/>
+        <location line="-277"/>
+        <location line="+21"/>
         <location line="+30"/>
-        <location line="+217"/>
+        <location line="+221"/>
         <location line="+19"/>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location line="-259"/>
-        <location line="+237"/>
+        <location line="-264"/>
+        <location line="+241"/>
         <source>请先选择具体的溶液序号再进行测量。</source>
         <translation>Select a specific solution before measuring.</translation>
     </message>
@@ -3003,34 +3335,34 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
         <translation>All solutions</translation>
     </message>
     <message>
-        <location line="-38"/>
+        <location line="-42"/>
         <source>数据长度异常</source>
         <translation>Data length error</translation>
     </message>
     <message>
-        <location line="-141"/>
-        <source>保存失败</source>
-        <translation>Save failed</translation>
+        <location line="-149"/>
+        <source>继续实验</source>
+        <translation>Continue experiment</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+50"/>
         <source>读取失败</source>
         <translation>Read failed</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+70"/>
         <source>采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 点（%4 字节）。</source>
         <translation>Sample count or data length mismatch: requested %1 points (%2 bytes), returned %3 points (%4 bytes).</translation>
     </message>
     <message>
         <location line="+42"/>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>采样失败</source>
         <translation>Acquisition failed</translation>
     </message>
     <message>
-        <location line="-13"/>
-        <location line="+223"/>
+        <location line="-14"/>
+        <location line="+227"/>
         <source>请先配置有效检测项目。</source>
         <translation>Configure valid test items first.</translation>
     </message>
@@ -3060,7 +3392,7 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+41"/>
         <location line="+63"/>
         <source>清空数据</source>
         <translation>Clear data</translation>
@@ -3083,27 +3415,27 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
         <translation>CSV (*.csv)</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>导出失败</source>
         <translation>Export failed</translation>
     </message>
     <message>
-        <location line="-478"/>
+        <location line="-487"/>
         <source>暂不支持压缩采样数据</source>
         <translation>Compressed sample data is not supported yet</translation>
     </message>
     <message>
-        <location line="-130"/>
+        <location line="-147"/>
         <source>%1信号</source>
         <translation>%1 signal</translation>
     </message>
     <message>
-        <location line="+247"/>
+        <location line="+271"/>
         <source>项目公式和C/T信号均由试剂峰值算法计算；是否去本底由试剂配置决定。</source>
         <translation>The item formula and C/T signals are calculated using the reagent peak algorithm. Background subtraction follows the reagent configuration.</translation>
     </message>
     <message>
-        <location line="+176"/>
+        <location line="+177"/>
         <source>发送测量命令失败</source>
         <translation>Failed to send measurement command</translation>
     </message>
@@ -3125,8 +3457,8 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
         <translation>Delete all experiment data for this item?</translation>
     </message>
     <message>
-        <location line="-276"/>
-        <location line="+341"/>
+        <location line="-277"/>
+        <location line="+342"/>
         <source>溶液%1</source>
         <translation>Solution %1</translation>
     </message>
@@ -3157,6 +3489,39 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
     </message>
 </context>
 <context>
+    <name>ModuleEditGuard</name>
+    <message>
+        <location filename="../../../src/widgets/widget/ModuleEditGuard.h" line="+28"/>
+        <source>提示</source>
+        <translation>Notice</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>是否保存更改？</source>
+        <translation>Save changes?</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>保存更改</source>
+        <translation>Save changes</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>放弃更改</source>
+        <translation>Discard changes</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>继续编辑</source>
+        <translation>Continue editing</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>保存失败</source>
+        <translation>Save failed</translation>
+    </message>
+</context>
+<context>
     <name>NewItemDlg</name>
     <message>
         <location filename="../../../src/widgets/dialog/NewItemDlg.ui" line="+14"/>
@@ -3166,7 +3531,7 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
     <message>
         <location line="+8"/>
         <source>适用机型</source>
-        <translation>Model</translation>
+        <translation>Instrument model</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -3185,7 +3550,7 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
     </message>
     <message>
         <location line="+14"/>
-        <location line="+13"/>
+        <location line="+10"/>
         <source>项目名称</source>
         <translation>Item name</translation>
     </message>
@@ -3221,7 +3586,7 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
         <translation>Save reagent as</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+23"/>
         <source>沿用调试页的采样点数</source>
         <translation>Use the sample count from the debug page</translation>
     </message>
@@ -3231,17 +3596,7 @@ Logs may contain reagent or device information. Select “Exclude logs” to exp
         <translation>Invalid reagent information</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>警告</source>
-        <translation>Warning</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>存在空字段</source>
-        <translation>Some fields are empty</translation>
-    </message>
-    <message>
-        <location line="+7"/>
+        <location line="+18"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
@@ -3603,7 +3958,7 @@ Check accuracy with independent quality controls.</translation>
         <translation>Item name:</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+86"/>
         <source>单位：</source>
         <translation>Unit:</translation>
     </message>

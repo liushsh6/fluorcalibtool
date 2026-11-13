@@ -84,13 +84,10 @@ bool DebugPageWgt::onLeave(EPageModel) {
   return true;
 }
 
-void DebugPageWgt::onLeaveCancelled() {
-  connect(&DeviceServer::instance(), &DeviceServer::signalAcqReceivedFromDevice,
-          this, &DebugPageWgt::onSignalAcqReceivedFromDevice,
-          Qt::UniqueConnection);
+bool DebugPageWgt::save() {
+  saveConfig();
+  return IPageWidget::save();
 }
-
-void DebugPageWgt::save() { saveConfig(); }
 
 bool DebugPageWgt::confirmCloseWithCachedData() {
   if (m_deviceDataBySerial.isEmpty())

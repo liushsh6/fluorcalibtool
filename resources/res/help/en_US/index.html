@@ -28,7 +28,7 @@ code{background:var(--bg);padding:2px 5px;border-radius:4px}table{border-collaps
 <main>
 <section id="intro"><h2>01 Overview</h2>
 <p>FluorCalibTool is a desktop application for reagent configuration, experimental signal collection, calibration fitting, and generating QR codes or reagent cards. The main navigation contains <strong>Home, Items, Experiment, Fitting, Generate and Debug</strong>.</p>
-<p>Reagent pages share a single editing session. When leaving an edited reagent, the program prompts you to save, discard or cancel pending changes.</p>
+<p>Each reagent module validates its own inputs. When switching modules or closing the window, choose <strong>Save changes, Discard changes, or Continue editing</strong> for pending changes. Invalid inputs show the field and limit, with options to continue editing or discard. Continuing preserves your inputs and locates the problem; a failed save keeps you in the current module.</p>
 <div class="notice">This is a reagent development tool. Validate measurement methods and quality control before relying on actual test results; a smooth fitting plot alone does not establish validity.</div>
 </section>
 <section id="quickstart"><h2>02 Quick start</h2>
@@ -45,7 +45,8 @@ code{background:var(--bg);padding:2px 5px;border-radius:4px}table{border-collaps
 <h3>Basic parameters</h3><p>Enter batch number, name and code. Set instrument type, expiration date, number of collection points, incubation time, and peak analysis parameters as required.</p>
 <h3>Detection items and samples</h3><p>One reagent may contain multiple items and sample types. Curves can be shared while reference ranges may differ by item/sample combination.</p>
 <h3>Peak regions</h3><p>Keep the start and end of each region within the collected sample count. Verify them against actual measurement signals.</p>
-<h3>Saving</h3><p>Use <strong>Preferences → Save changes</strong> or <code>Ctrl+S</code>. All reagent-related pages share the same working document; saving commits the entire reagent.</p>
+<h3>Text length</h3><p>Item and test item names allow 30 characters, including “/”. Reference range labels allow 30 characters; item codes and units allow 10; batch numbers allow 20. Chinese and English text are counted as characters. An overlong input reports how many characters to remove.</p>
+<h3>Saving</h3><p>Use <strong>Preferences → Save changes</strong> or <code>Ctrl+S</code> to validate and save changes in the current module. Saving directly keeps the module open, preserves experiment selections and does not stop continuous card operations. Resolve changes before entering another module.</p>
 </section>
 <section id="experiment"><h2>04 Experiments and data collection</h2>
 <p>Use the Experiment page to collect and organize measurement signals. Before collecting data, confirm the active reagent, sample type and instrument connection.</p>
@@ -64,7 +65,8 @@ code{background:var(--bg);padding:2px 5px;border-radius:4px}table{border-collaps
 </section>
 <section id="output"><h2>07 QR codes and reagent cards</h2>
 <p>The Generate page creates identifier and calibration QR codes and reagent card content. Before export, verify the batch number, item name, curve parameters, reference groups and bindings.</p>
-<p>QR codes may be saved as images or a grouped set. Confirm filenames, QR code type and contents. When writing a card, check serial port, card type and available capacity; read the card back to verify it.</p>
+<p>Grouped QR export replaces “/” with “_” in filenames. The QR contents retain the original item name.</p>
+<p>QR codes may be saved as images or a grouped set. Confirm filenames, QR code type and contents. When writing a card, check serial port, card type and available capacity; read the card back to verify it. Attempting to leave the generation module stops continuous card operations. If you continue editing, restart them manually. Discarding software changes does not undo data already written to a physical card.</p>
 <p>The reagent package/database format is V2; the desktop application version is 4.0.x. These are separate version numbers.</p>
 </section>
 <section id="devices"><h2>08 Device connection and debugging</h2>

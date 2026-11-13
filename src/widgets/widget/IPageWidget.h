@@ -37,8 +37,10 @@ public:
 
   virtual void onEnter(EPageModel) {}
   virtual bool onLeave(EPageModel) { return true; }
-  virtual void onLeaveCancelled() {}
-  virtual void save() { setItemDirty(false); }
+  virtual bool save() {
+    setItemDirty(false);
+    return true;
+  }
   virtual void giveUp() { setItemDirty(false); }
   virtual void applyTheme(ThemeMode) {}
 

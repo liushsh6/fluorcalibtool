@@ -1,3 +1,4 @@
+#include "database/item/ItemValidation.h"
 #include <QApplication>
 #include <QDialogButtonBox>
 #include <QFileDialog>
@@ -23,9 +24,63 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "Unexpected cancel: %s\n", qPrintable(cancel));
     return 3;
   }
-  if (english &&
-      QCoreApplication::translate("MainWindow", "包含日志") != "Include logs")
+  if (english && QCoreApplication::translate("MainWindow", "保存成功") !=
+                     "Saved successfully")
     return 4;
+  auto item = makeDefaultItemPo();
+  item.name = QString::fromUtf8("一").repeated(31);
+  item.code = QStringLiteral("CODE");
+  item.batchNumber = QStringLiteral("20261112");
+  const auto validation = validateProjectMetadata(item);
+  const QString message = validation.userMessage();
+  if (validation.errors.size() != 1 ||
+      validation.errors.first().path != "name" ||
+      message != (english
+                      ? QStringLiteral("Item name is 1 character(s) too long.")
+                      : QString::fromUtf8("项目名称超出1个字符。"))) {
+    std::fprintf(stderr, "Unexpected validation message: %s\n",
+                 qPrintable(message));
+    return 9;
+  }
+  item.name = QStringLiteral("CRP");
+  item.subItems[0].unit = QString::fromUtf8("一").repeated(11);
+  const QString unitMessage =
+      validateModuleInputs(item, ValidationModule::Project).userMessage();
+  if (unitMessage != (english
+                          ? QStringLiteral("Unit is 1 character(s) too long.")
+                          : QString::fromUtf8("单位超出1个字符。"))) {
+    std::fprintf(stderr, "Unexpected unit message: %s\n",
+                 qPrintable(unitMessage));
+    return 10;
+  }
+  struct ButtonText {
+    const char *source;
+    const char *english;
+  };
+  const ButtonText moduleButtons[] = {{"提示", "Notice"},
+                                      {"是否保存更改？", "Save changes?"},
+                                      {"保存更改", "Save changes"},
+                                      {"放弃更改", "Discard changes"},
+                                      {"继续编辑", "Continue editing"}};
+  for (const auto &button : moduleButtons) {
+    const QString actual =
+        QCoreApplication::translate("ModuleEditGuard", button.source);
+    const QString expected =
+        QString::fromUtf8(english ? button.english : button.source);
+    if (actual != expected) {
+      std::fprintf(stderr, "Unexpected module button: %s\n",
+                   qPrintable(actual));
+      return 11;
+    }
+  }
+  if (QCoreApplication::translate("CalibPageWgt", "继续拟合") !=
+      (english ? QStringLiteral("Continue fitting")
+               : QString::fromUtf8("继续拟合")))
+    return 12;
+  if (QCoreApplication::translate("MeasPageWgt", "继续实验") !=
+      (english ? QStringLiteral("Continue experiment")
+               : QString::fromUtf8("继续实验")))
+    return 13;
   QFileDialog dialog;
   dialog.setAcceptMode(QFileDialog::AcceptSave);
   auto *fileButtons = dialog.findChild<QDialogButtonBox *>();

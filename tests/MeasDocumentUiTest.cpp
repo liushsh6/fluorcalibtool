@@ -26,6 +26,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QSpinBox>
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QTextBrowser>
@@ -33,10 +34,40 @@
 #include <QtEndian>
 #include <QtTest>
 #include <algorithm>
+#include <memory>
 
 class MeasDocumentUiTest : public QObject {
   Q_OBJECT
   QTemporaryDir directory;
+  std::unique_ptr<QTimer>
+  answerPrompts(QVector<QMessageBox::StandardButton> answers,
+                QStringList &observed) {
+    auto timer = std::make_unique<QTimer>();
+    connect(timer.get(), &QTimer::timeout, this,
+            [answers, &observed]() mutable {
+              if (answers.isEmpty())
+                return;
+              for (auto *widget : QApplication::topLevelWidgets()) {
+                auto *box = qobject_cast<QMessageBox *>(widget);
+                if (!box || !box->isVisible())
+                  continue;
+                observed.append(box->text());
+                const auto answer = answers.takeFirst();
+                if (auto *button = box->button(answer))
+                  button->click();
+                else
+                  box->reject();
+                return;
+              }
+            });
+    timer->start(0);
+    return timer;
+  }
+  void discardAndLeave(IPageWidget &page) {
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Discard}, observed);
+    QVERIFY(page.onLeave(EHome));
+  }
   static QByteArray signal() {
     QByteArray bytes(600 * 2, 0);
     for (int i = 0; i < 6; ++i)
@@ -132,7 +163,7 @@ private slots:
     const auto selectedPen = wave->pen();
     QString error;
     if (pageSave)
-      page.save();
+      QVERIFY(page.save());
     else
       QVERIFY2(session.commit(&error), qPrintable(error));
     QVERIFY(!session.isDirty());
@@ -184,7 +215,7 @@ private slots:
     QCOMPARE(session.current().measurements[0].sampleTypeId,
              session.current().sampleTypes[1].id);
     QCOMPARE(session.current().measurements[0].solutionIndex, 2);
-    page.onLeave(EHome);
+    discardAndLeave(page);
   }
   void initTestCase() {
     QString error;
@@ -212,8 +243,7 @@ private slots:
     for (int i = 0; i < 5; ++i)
       QCOMPARE(result->model()->index(0, i).data().toDouble(), 50.0);
     for (int i = 0; i < 6; ++i) {
-      const QString peak = i == 0 ? QStringLiteral("C")
-                                   : QString("T%1").arg(i);
+      const QString peak = i == 0 ? QStringLiteral("C") : QString("T%1").arg(i);
       const QString header = peak + QStringLiteral("信号");
       QCOMPARE(result->model()->headerData(i + 5, Qt::Horizontal).toString(),
                header);
@@ -222,7 +252,7 @@ private slots:
       QCOMPARE(result->model()->index(0, i + 5).data().toDouble(),
                50.0 + i * 10);
     }
-    page.onLeave(EHome);
+    discardAndLeave(page);
   }
   void resultColumnsFollowConfiguredProjectsAndPeaks() {
     auto &session = ItemEditSession::instance();
@@ -257,7 +287,7 @@ private slots:
     QCOMPARE(result->model()->index(0, 1).data().toDouble(), 70.0 / 50.0);
     QCOMPARE(result->model()->index(0, 2).data().toDouble(), 50.0);
     QCOMPARE(result->model()->index(0, 4).data().toDouble(), 70.0);
-    page.onLeave(EHome);
+    discardAndLeave(page);
   }
   void csvUsesSameColumnsAndOmitsConcentrationsAndConclusions() {
     auto &session = ItemEditSession::instance();
@@ -288,7 +318,7 @@ private slots:
     QVERIFY(!csv.contains(QString::fromUtf8("结论")));
     QVERIFY(!csv.contains(QString::fromUtf8("浓度")));
     QVERIFY(!csv.contains(QString::fromUtf8("原始峰高")));
-    page.onLeave(EHome);
+    discardAndLeave(page);
   }
   void signalResultsDoNotRequireCurveBindings() {
     auto &session = ItemEditSession::instance();
@@ -305,7 +335,7 @@ private slots:
     QCOMPARE(result->model()->columnCount(), 11);
     QCOMPARE(result->model()->index(0, 0).data().toDouble(), 50.0);
     QCOMPARE(result->model()->index(0, 5).data().toDouble(), 50.0);
-    page.onLeave(EHome);
+    discardAndLeave(page);
   }
 
   void sampleRecordBelongsToSampleAndDiscardKeepsStoredWaveform() {
@@ -349,7 +379,7 @@ private slots:
     QVERIFY(ItemRepository::instance().readWaveform(
         reloaded.measurements.last().id, payload, &error));
     QCOMPARE(payload, QByteArray(4, 0) + signal());
-    page.onLeave(EHome);
+    discardAndLeave(page);
   }
   void cancelledLeaveRestoresSamplingWithoutResettingSelection() {
     auto &session = ItemEditSession::instance();
@@ -362,11 +392,21 @@ private slots:
     samples->setCurrentRow(1);
     solutions->setCurrentRow(3);
     const auto count = session.current().measurements.size();
-    page.onLeave(EHome);
-    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
-                                                         {});
+    QStringList observed;
+    {
+      // A frame already queued before disconnect must also be rejected while
+      // the modal leave question is processing events.
+      QTimer::singleShot(0, [&page] {
+        QMetaObject::invokeMethod(
+            &page, "onSignalAcqReceived", Qt::DirectConnection,
+            Q_ARG(QByteArray, signal()), Q_ARG(uint32_t, uint32_t(600)),
+            Q_ARG(bool, false), Q_ARG(QString, QString()));
+      });
+      auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+      QVERIFY(!page.onLeave(EHome));
+    }
+    QCOMPARE(observed.size(), 1);
     QCOMPARE(session.current().measurements.size(), count);
-    page.onLeaveCancelled();
     QCOMPARE(samples->currentRow(), 1);
     QCOMPARE(solutions->currentRow(), 3);
     DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
@@ -375,7 +415,185 @@ private slots:
     QCOMPARE(session.current().measurements.last().sampleTypeId,
              session.current().sampleTypes[1].id);
     QCOMPARE(session.current().measurements.last().solutionIndex, 2);
-    page.onLeave(EHome);
+    discardAndLeave(page);
+  }
+  void successfulMeasurementLeaveRejectsLateFrames() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.name = doc.code = "LateFrame";
+    QVERIFY(session.replaceWorking(doc));
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    QVERIFY(solutions);
+    solutions->setCurrentRow(1);
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Save}, observed);
+      QVERIFY(page.onLeave(EItem));
+    }
+    QCOMPARE(observed.size(), 1);
+    QVERIFY(!session.isDirty());
+    const auto count = session.current().measurements.size();
+    QVERIFY(QMetaObject::invokeMethod(
+        &page, "onSignalAcqReceived", Qt::DirectConnection,
+        Q_ARG(QByteArray, signal()), Q_ARG(uint32_t, uint32_t(600)),
+        Q_ARG(bool, false), Q_ARG(QString, QString())));
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    QCOMPARE(session.current().measurements.size(), count);
+  }
+  void failedMeasurementLeaveSaveRestoresSamplingAndSelection() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.name = doc.code = "MeasFail";
+    QVERIFY(session.replaceWorking(doc));
+    QString error;
+    QVERIFY2(session.commit(&error), qPrintable(error));
+    auto other = fixture();
+    other.name = "OtherMeas";
+    other.code = "Duplicate";
+    SaveResult saved;
+    QVERIFY2(ItemRepository::instance().save({}, other, saved, &error),
+             qPrintable(error));
+    doc = session.current();
+    doc.code = other.code;
+    QVERIFY(session.replaceWorking(doc));
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *samples = page.findChild<QListWidget *>("listSampType");
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    QVERIFY(samples && solutions);
+    samples->setCurrentRow(1);
+    solutions->setCurrentRow(4);
+    QStringList observed;
+    {
+      auto answers =
+          answerPrompts({QMessageBox::Save, QMessageBox::Ok}, observed);
+      QVERIFY(!page.onLeave(EItem));
+    }
+    QCOMPARE(observed.size(), 2);
+    QVERIFY(session.isDirty());
+    QCOMPARE(samples->currentRow(), 1);
+    QCOMPARE(solutions->currentRow(), 4);
+    const auto count = session.current().measurements.size();
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    QCOMPARE(session.current().measurements.size(), count + 1);
+    QCOMPARE(session.current().measurements.last().solutionIndex, 3);
+    discardAndLeave(page);
+  }
+  void cancelledCardLeaveStopsContinuousIo_data() {
+    QTest::addColumn<bool>("writing");
+    QTest::newRow("continuous-read") << false;
+    QTest::newRow("continuous-write") << true;
+  }
+  void cancelledCardLeaveStopsContinuousIo() {
+    QFETCH(bool, writing);
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.name = doc.code = writing ? "CardLoopW" : "CardLoopR";
+    QVERIFY(session.replaceWorking(doc));
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    auto *serial = page.findChild<QPushButton *>("btnOpenSerial");
+    auto *read = page.findChild<QPushButton *>("btnReadCard");
+    auto *write = page.findChild<QPushButton *>("btnWriteCard");
+    auto *timer = page.findChild<QTimer *>();
+    auto *messages = page.findChild<QTextBrowser *>("textBrowser");
+    QVERIFY(serial && read && write && timer && messages);
+    // Exercise the page's open-port controls without a physical card reader.
+    serial->setText(QString::fromUtf8("关闭"));
+    read->setEnabled(true);
+    write->setEnabled(true);
+    const char *toggle =
+        writing ? "on_btnWriteCard_clicked" : "on_btnReadCard_clicked";
+    QVERIFY(QMetaObject::invokeMethod(&page, toggle));
+    QVERIFY(timer->isActive());
+    QVERIFY(!serial->isEnabled());
+    QVERIFY(page.save());
+    QVERIFY(!session.isDirty());
+    QVERIFY(timer->isActive());
+    QVERIFY(!serial->isEnabled());
+    doc = session.current();
+    ++doc.serialNumber;
+    QVERIFY(session.replaceWorking(doc));
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+      QVERIFY(!page.onLeave(EItem));
+    }
+    QCOMPARE(observed.size(), 1);
+    QCOMPARE(serial->text(), QString::fromUtf8("关闭"));
+    QVERIFY(serial->isEnabled());
+    QVERIFY(read->isEnabled());
+    QVERIFY(write->isEnabled());
+    QCOMPARE(read->text(), QString::fromUtf8("开始连续验卡"));
+    QCOMPARE(write->text(), QString::fromUtf8("开始连续写卡"));
+    QVERIFY(!timer->isActive());
+    const auto before = session.current();
+    const auto log = messages->toPlainText();
+    emit CardReader::instance().errorStatus(CardReader::ES_CheckErr);
+    emit CardReader::instance().cardStatus(HXW523::ECS_Success);
+    emit CardReader::instance().readReady("late invalid card data");
+    QCOMPARE(messages->toPlainText(), log);
+    QVERIFY(session.current() == before);
+    QVERIFY(!timer->isActive());
+    // Continuing editing requires an explicit user restart of the card loop.
+    QVERIFY(QMetaObject::invokeMethod(&page, toggle));
+    QVERIFY(timer->isActive());
+    discardAndLeave(page);
+    QVERIFY(!timer->isActive());
+  }
+  void cardSerialNumberChangesCanBeSavedAndDiscarded() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.name = doc.code = "CardDirty";
+    QVERIFY(session.replaceWorking(doc));
+    QString error;
+    QVERIFY2(session.commit(&error), qPrintable(error));
+    const auto original = session.current().serialNumber;
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    auto *serial = page.findChild<QSpinBox *>("sbxSerial");
+    auto *category = page.findChild<QComboBox *>("cbbQrType");
+    QVERIFY(serial && category);
+    doc = session.current();
+    ++doc.serialNumber;
+    QVERIFY(session.replaceWorking(doc));
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Save}, observed);
+      QVERIFY(page.onLeave(EItem));
+    }
+    QCOMPARE(observed.size(), 1);
+    QVERIFY(!session.isDirty());
+    QCOMPARE(session.current().serialNumber, original + 1);
+    doc = session.current();
+    ++doc.serialNumber;
+    QVERIFY(session.replaceWorking(doc));
+    page.onEnter(EGenerate);
+    category->setCurrentIndex(1);
+    {
+      auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+      QVERIFY(!page.onLeave(EItem));
+    }
+    QCOMPARE(serial->value(), int(original + 2));
+    QCOMPARE(category->currentIndex(), 1);
+    page.giveUp();
+    QVERIFY(!session.isDirty());
+    QCOMPARE(session.current().serialNumber, original + 1);
+    QCOMPARE(serial->value(), int(original + 1));
+    QCOMPARE(category->currentIndex(), 0);
+
+    doc = session.current();
+    ++doc.serialNumber;
+    QVERIFY(session.replaceWorking(doc));
+    category->setCurrentIndex(1);
+    discardAndLeave(page);
+    QVERIFY(!session.isDirty());
+    QCOMPARE(session.current().serialNumber, original + 1);
+    QCOMPARE(category->currentIndex(), 1);
   }
   void noDetectionItemRejectsSampleWithoutAllocatingRecord() {
     auto &session = ItemEditSession::instance();
@@ -402,7 +620,7 @@ private slots:
     QVERIFY(session.current().measurements.isEmpty());
     QVERIFY(enabled.count() > 0);
     QVERIFY(enabled.last()[0].toBool());
-    page.onLeave(EHome);
+    discardAndLeave(page);
   }
   void qrPreviewKeeps300PixelsAndMessagesShrinkFirst() {
     CardPageWgt page;
@@ -419,7 +637,8 @@ private slots:
     QVERIFY(preview && card && messages && qrArea && right);
     QCOMPARE(card->sizePolicy().verticalPolicy(), QSizePolicy::Fixed);
     QVERIFY2(card->height() <= card->sizeHint().height() + 8,
-             "Card reader controls should not be separated by extra vertical space.");
+             "Card reader controls should not be separated by extra vertical "
+             "space.");
     // The left column should only be slightly wider than the 300px QR.
     // All extra horizontal space belongs to the right preview.
     auto *layout = page.findChild<QGridLayout *>("gridLayout_2");
@@ -475,7 +694,20 @@ private slots:
     QVERIFY2(page.exportQrGroup(saved, false, &error), qPrintable(error));
     QVERIFY(QFileInfo::exists(
         QDir(saved).filePath(QString::fromUtf8("标识-B-Measure.png"))));
-    page.onLeave(EHome);
+    discardAndLeave(page);
+  }
+  void qrExportReportsOnlyTheShortInputError() {
+    auto &session = ItemEditSession::instance();
+    auto document = session.current();
+    document.name = QString(31, QChar(0x4e00));
+    QVERIFY(session.replaceWorking(document));
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    QTemporaryDir output;
+    QString error;
+    QVERIFY(!page.exportQrGroup(output.path(), false, &error));
+    QCOMPARE(error, QString::fromUtf8("项目名称超出1个字符。"));
+    QCOMPARE(QDir(output.path()).entryList(QDir::Files).size(), 0);
   }
   void qrPreviewDoesNotWriteToWorkingDirectory_data() {
     QTest::addColumn<int>("mode");
@@ -539,9 +771,23 @@ private slots:
       QVERIFY(existing.open(QIODevice::ReadOnly));
       QCOMPARE(existing.readAll(), QByteArray("keep-existing-file"));
     }
-    page.onLeave(EHome);
+    dialogs.stop();
+    discardAndLeave(page);
+  }
+  void qrGroupExportCreatesBothNamedCodes_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QString>("fileName");
+    QTest::newRow("plain") << QString("Measure") << QString("Measure");
+    QTest::newRow("slash") << QString("Measure/Ratio")
+                           << QString("Measure_Ratio");
   }
   void qrGroupExportCreatesBothNamedCodes() {
+    QFETCH(QString, name);
+    QFETCH(QString, fileName);
+    auto &session = ItemEditSession::instance();
+    auto document = session.current();
+    document.name = name;
+    QVERIFY(session.replaceWorking(document));
     CardPageWgt page;
     page.onEnter(EGenerate);
     auto *category = page.findChild<QComboBox *>("cbbQrType");
@@ -549,29 +795,33 @@ private slots:
     auto *saveGroup = page.findChild<QPushButton *>("btnSaveQRGroup");
     auto *generate = page.findChild<QPushButton *>("btnGenerateQRcode");
     auto *generateFile = page.findChild<QPushButton *>("btnExportReagent");
-    QVERIFY(category && image && saveGroup && generate && generateFile);
+    auto *projectName = page.findChild<QLineEdit *>("letName");
+    QVERIFY(category && image && saveGroup && generate && generateFile &&
+            projectName);
+    QCOMPARE(projectName->text(), name);
     QCOMPARE(category->itemText(0), QString::fromUtf8("标识码"));
     QCOMPARE(category->itemText(1), QString::fromUtf8("标曲码"));
     QCOMPARE(saveGroup->text(), QString::fromUtf8("二维码组另存为"));
     QCOMPARE(generate->text(), QString::fromUtf8("生成二维码"));
     QCOMPARE(generateFile->text(), QString::fromUtf8("生成文件"));
 
-    category->setCurrentIndex(1); // The selected preview need not be the first QR.
+    category->setCurrentIndex(
+        1); // The selected preview need not be the first QR.
     const auto previewKey = image->pixmap(Qt::ReturnByValue).cacheKey();
-    const auto output = directory.filePath("qr-pair");
-    QVERIFY(QDir().mkpath(output));
+    QTemporaryDir output;
+    QVERIFY(output.isValid());
     QString error;
-    QVERIFY2(page.exportQrGroup(output, false, &error), qPrintable(error));
+    QVERIFY2(page.exportQrGroup(output.path(), false, &error), qPrintable(error));
     QCOMPARE(category->currentIndex(), 1);
     QCOMPARE(image->pixmap(Qt::ReturnByValue).cacheKey(), previewKey);
 
-    const auto identityFile = QDir(output).filePath(
-        QString::fromUtf8("标识-B-Measure.png"));
-    const auto calibrationFile = QDir(output).filePath(
-        QString::fromUtf8("标曲--B-Measure.png"));
+    const auto identityFile =
+        output.filePath(QString::fromUtf8("标识-B-%1.png").arg(fileName));
+    const auto calibrationFile =
+        output.filePath(QString::fromUtf8("标曲--B-%1.png").arg(fileName));
     QVERIFY(QFileInfo::exists(identityFile));
     QVERIFY(QFileInfo::exists(calibrationFile));
-    QCOMPARE(QDir(output).entryList({"*.png"}, QDir::Files).size(), 2);
+    QCOMPARE(QDir(output.path()).entryList({"*.png"}, QDir::Files).size(), 2);
 
     const auto identity = QrCodeSrv::decodeQrImageFile(identityFile, &error);
     QVERIFY2(identity.has_value(), qPrintable(error));
@@ -585,26 +835,44 @@ private slots:
         QrCodeSrv::decodeQrImageFile(calibrationFile, &error);
     QVERIFY2(calibration.has_value(), qPrintable(error));
     QCOMPARE(QByteArray::fromStdString(*calibration), originalPackage);
-    page.onLeave(EHome);
+    ItemPo decoded;
+    QVERIFY2(ItemPackageCodec::decodeQr(QByteArray::fromStdString(*calibration),
+                                        decoded, &error),
+             qPrintable(error));
+    QCOMPARE(decoded.name, name);
+    QCOMPARE(session.current().name, name);
+    discardAndLeave(page);
+  }
+  void qrGroupExportRequiresExplicitOverwrite_data() {
+    qrGroupExportCreatesBothNamedCodes_data();
   }
   void qrGroupExportRequiresExplicitOverwrite() {
+    QFETCH(QString, name);
+    QFETCH(QString, fileName);
+    auto &session = ItemEditSession::instance();
+    auto document = session.current();
+    document.name = fileName;
+    QVERIFY(session.replaceWorking(document));
     CardPageWgt page;
     page.onEnter(EGenerate);
-    const auto output = directory.filePath("qr-pair-collision");
-    QVERIFY(QDir().mkpath(output));
+    QTemporaryDir output;
+    QVERIFY(output.isValid());
     QString error;
-    QVERIFY2(page.exportQrGroup(output, false, &error), qPrintable(error));
+    QVERIFY2(page.exportQrGroup(output.path(), false, &error), qPrintable(error));
 
-    const auto identityFile = QDir(output).filePath(
-        QString::fromUtf8("标识-B-Measure.png"));
-    const auto calibrationFile = QDir(output).filePath(
-        QString::fromUtf8("标曲--B-Measure.png"));
+    const auto identityFile =
+        output.filePath(QString::fromUtf8("标识-B-%1.png").arg(fileName));
+    const auto calibrationFile =
+        output.filePath(QString::fromUtf8("标曲--B-%1.png").arg(fileName));
     QFile existing(identityFile);
     QVERIFY(existing.open(QIODevice::WriteOnly | QIODevice::Truncate));
     QCOMPARE(existing.write("keep-original"), qint64(13));
     existing.close();
 
-    QVERIFY(!page.exportQrGroup(output, false, &error));
+    // A slash name also collides with the corresponding literal underscore.
+    document.name = name;
+    QVERIFY(session.replaceWorking(document));
+    QVERIFY(!page.exportQrGroup(output.path(), false, &error));
     QVERIFY(!error.isEmpty());
     QVERIFY(existing.open(QIODevice::ReadOnly));
     QCOMPARE(existing.readAll(), QByteArray("keep-original"));
@@ -612,16 +880,55 @@ private slots:
     QVERIFY(QFileInfo::exists(calibrationFile));
 
     // Explicitly allowing replacement restores both valid QR images.
-    QVERIFY2(page.exportQrGroup(output, true, &error), qPrintable(error));
+    QVERIFY2(page.exportQrGroup(output.path(), true, &error), qPrintable(error));
     const auto identity = QrCodeSrv::decodeQrImageFile(identityFile, &error);
     QVERIFY2(identity.has_value(), qPrintable(error));
     QCOMPARE(*identity, std::string("M B"));
     const auto calibration =
         QrCodeSrv::decodeQrImageFile(calibrationFile, &error);
     QVERIFY2(calibration.has_value(), qPrintable(error));
-    page.onLeave(EHome);
+    ItemPo decoded;
+    QVERIFY2(ItemPackageCodec::decodeQr(QByteArray::fromStdString(*calibration),
+                                        decoded, &error),
+             qPrintable(error));
+    QCOMPARE(decoded.name, name);
+    discardAndLeave(page);
+  }
+  void qrGroupExportRejectsInvalidFileNameParts_data() {
+    QTest::addColumn<bool>("batch");
+    QTest::addColumn<QString>("value");
+    QTest::newRow("batch-slash") << true << QString("B/1");
+    QTest::newRow("name-backslash") << false << QString("Measure\\Ratio");
+    QTest::newRow("name-colon") << false << QString("Measure:Ratio");
+    QTest::newRow("name-trailing-period") << false << QString("Measure.");
+  }
+  void qrGroupExportRejectsInvalidFileNameParts() {
+    QFETCH(bool, batch);
+    QFETCH(QString, value);
+    auto &session = ItemEditSession::instance();
+    auto document = session.current();
+    (batch ? document.batchNumber : document.name) = value;
+    QVERIFY(session.replaceWorking(document));
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    QTemporaryDir output;
+    QVERIFY(output.isValid());
+    QString error;
+    QVERIFY(!page.exportQrGroup(output.path(), false, &error));
+    QCOMPARE(error,
+             QString::fromUtf8("试剂批号或项目名称不能用于文件名，请修改后重试。"));
+    QVERIFY(QDir(output.path()).entryList(QDir::Files).isEmpty());
+  }
+  void qrGroupSaveDialogChoosesDirectory_data() {
+    qrGroupExportCreatesBothNamedCodes_data();
   }
   void qrGroupSaveDialogChoosesDirectory() {
+    QFETCH(QString, name);
+    QFETCH(QString, fileName);
+    auto &session = ItemEditSession::instance();
+    auto document = session.current();
+    document.name = name;
+    QVERIFY(session.replaceWorking(document));
     const bool usedNative =
         !QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
@@ -630,7 +937,16 @@ private slots:
     });
     CardPageWgt page;
     page.onEnter(EGenerate);
+    QTemporaryDir output;
+    QVERIFY(output.isValid());
+    const auto identityFile =
+        output.filePath(QString::fromUtf8("标识-B-%1.png").arg(fileName));
+    QFile existing(identityFile);
+    QVERIFY(existing.open(QIODevice::WriteOnly));
+    QCOMPARE(existing.write("keep-original"), qint64(13));
+    existing.close();
     bool sawDirectoryPicker = false;
+    bool sawOverwritePrompt = false;
     QTimer dialogs;
     connect(&dialogs, &QTimer::timeout, &page, [&] {
       QWidget *modal = QApplication::activeModalWidget();
@@ -653,7 +969,16 @@ private slots:
         sawDirectoryPicker = directoryMode &&
                              picker->testOption(QFileDialog::ShowDirsOnly) &&
                              picker->acceptMode() == QFileDialog::AcceptOpen;
-        picker->reject();
+        picker->setDirectory(output.path());
+        picker->selectFile(output.path());
+        QMetaObject::invokeMethod(picker, "accept", Qt::DirectConnection);
+      } else if (auto *box = qobject_cast<QMessageBox *>(modal)) {
+        sawOverwritePrompt =
+            box->standardButtons() == (QMessageBox::Yes | QMessageBox::No);
+        if (auto *no = box->button(QMessageBox::No))
+          no->click();
+        else
+          box->reject();
       }
     });
     dialogs.start(0);
@@ -661,7 +986,11 @@ private slots:
                                       Qt::DirectConnection));
     dialogs.stop();
     QVERIFY(sawDirectoryPicker);
-    page.onLeave(EHome);
+    QVERIFY(sawOverwritePrompt);
+    QVERIFY(existing.open(QIODevice::ReadOnly));
+    QCOMPARE(existing.readAll(), QByteArray("keep-original"));
+    QCOMPARE(QDir(output.path()).entryList(QDir::Files).size(), 1);
+    discardAndLeave(page);
   }
   void qrImageRoundTripPreservesV2Payload() {
     QByteArray encoded;
@@ -697,6 +1026,7 @@ private slots:
     const auto count = ItemRepository::instance().count();
     CardPageWgt page;
     page.onEnter(EGenerate);
+    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnReadCard_clicked"));
     QVERIFY(QMetaObject::invokeMethod(&page, "readData", Qt::DirectConnection,
                                       Q_ARG(QByteArray, bytes)));
     auto *preview = page.findChild<QTextBrowser *>("textBrowser_2");
@@ -707,7 +1037,7 @@ private slots:
     QVERIFY(!page.findChild<QPushButton *>("btnReview_2"));
     QCOMPARE(ItemRepository::instance().count(), count);
     QVERIFY(ItemEditSession::instance().current() == working);
-    page.onLeave(EHome);
+    discardAndLeave(page);
   }
   void homeImportCreatesAndSelectsItem() {
     auto &session = ItemEditSession::instance();
@@ -794,8 +1124,9 @@ private slots:
     QCOMPARE(session.current().incubationTime, qint64(333));
     QVERIFY(session.current().measurements.isEmpty());
     ItemPo reloaded;
-    QVERIFY2(ItemRepository::instance().load(first.document.id, reloaded, &error),
-             qPrintable(error));
+    QVERIFY2(
+        ItemRepository::instance().load(first.document.id, reloaded, &error),
+        qPrintable(error));
     QCOMPARE(reloaded.name, QString("AfterImp"));
     QCOMPARE(reloaded.measurements.size(), 0);
   }
@@ -868,8 +1199,9 @@ private slots:
     QCOMPARE(session.current().curves.size(), first.document.curves.size());
     QVERIFY(session.current().id != first.document.id);
     ItemPo unchanged;
-    QVERIFY2(ItemRepository::instance().load(first.document.id, unchanged, &error),
-             qPrintable(error));
+    QVERIFY2(
+        ItemRepository::instance().load(first.document.id, unchanged, &error),
+        qPrintable(error));
     QCOMPARE(unchanged.name, QString("CopyOrig"));
   }
   void htmlUsesOnlyProvidedDocumentAndEscapesText() {

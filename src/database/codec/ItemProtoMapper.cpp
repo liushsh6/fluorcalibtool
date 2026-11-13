@@ -30,7 +30,7 @@ bool ItemProtoMapper::toProto(const ItemPo &d, fluor::ItemPackage &out,
                               QString *error) {
   const auto validation = validateItem(d, ValidationMode::Export);
   if (!validation)
-    return fail(error, validation.message());
+    return fail(error, validation.userMessage());
   fluor::ItemPackage p;
   auto *m = p.mutable_item();
   m->set_devicetype(int(d.deviceType));
@@ -220,7 +220,7 @@ bool ItemProtoMapper::fromProto(const fluor::ItemPackage &p, ItemPo &out,
   }
   const auto valid = validateItem(d, ValidationMode::Export);
   if (!valid)
-    return fail(error, valid.message());
+    return fail(error, valid.userMessage());
   out = std::move(d);
   if (error)
     error->clear();

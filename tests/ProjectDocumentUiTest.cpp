@@ -24,6 +24,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
@@ -355,59 +356,64 @@ private slots:
     QVERIFY(ItemEditSession::instance().current() == before);
     QVERIFY(page.onLeave(EHome));
   }
-  void sharedDirtyNavigationCancelDiscardAndSave() {
+  void moduleNavigationCancelDiscardAndSave_data() {
+    QTest::addColumn<int>("source");
+    QTest::addColumn<int>("target");
+    QTest::newRow("project") << int(EItem) << int(ETest);
+    QTest::newRow("measurement") << int(ETest) << int(EFitting);
+    QTest::newRow("calibration") << int(EFitting) << int(EGenerate);
+    QTest::newRow("generation") << int(EGenerate) << int(EItem);
+  }
+  void moduleNavigationCancelDiscardAndSave() {
+    QFETCH(int, source);
+    QFETCH(int, target);
     MainWindow window(nullptr, databaseDirectory.path());
     QVERIFY(savedFixture());
     auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
     QVERIFY(stack);
-    navigate(window, EItem);
+    navigate(window, EPageModel(source));
     auto &session = ItemEditSession::instance();
     const auto base = session.current();
     auto next = base;
-    next.peaks[0].startPos = 20;
+    ++next.serialNumber;
     QVERIFY(session.replaceWorking(next));
-    for (const auto *name :
-         {"tbtnItem", "tbtnTest", "tbtnFitting", "tbtnGenerate"}) {
-      auto *button = window.findChild<QToolButton *>(name);
+    for (int page = EItem; page <= EGenerate; ++page) {
+      const char *buttons[] = {"tbtnItem", "tbtnTest", "tbtnFitting",
+                               "tbtnGenerate"};
+      auto *button = window.findChild<QToolButton *>(buttons[page - EItem]);
       QVERIFY(button);
-      QVERIFY(button->text().startsWith('*'));
+      QCOMPARE(button->text().startsWith('*'), page == source);
     }
-    navigate(window, EGenerate);
-    QCOMPARE(stack->currentIndex(), int(EGenerate));
-    navigate(window, ETest);
-    QCOMPARE(stack->currentIndex(), int(ETest));
-    navigate(window, EFitting);
-    QCOMPARE(stack->currentIndex(), int(EFitting));
-    QVERIFY(session.current() == next);
     QStringList observed;
     {
       auto answers = answerPrompts({QMessageBox::Cancel}, observed);
-      navigate(window, EHome);
+      navigate(window, EPageModel(target));
     }
     QCOMPARE(observed.size(), 1);
-    QCOMPARE(stack->currentIndex(), int(EFitting));
-    QVERIFY(session.isDirty());
+    QCOMPARE(stack->currentIndex(), source);
+    QVERIFY(session.current() == next);
     {
       auto answers = answerPrompts({QMessageBox::Discard}, observed);
-      navigate(window, EHome);
+      navigate(window, EPageModel(target));
     }
-    QCOMPARE(stack->currentIndex(), int(EHome));
+    QCOMPARE(observed.size(), 2);
+    QCOMPARE(stack->currentIndex(), target);
     QVERIFY(session.current() == base);
     QVERIFY(!session.isDirty());
-    navigate(window, EItem);
-    next = base;
-    next.peaks[0].startPos = 30;
+    navigate(window, EPageModel(source));
+    next.serialNumber += 1;
     QVERIFY(session.replaceWorking(next));
     {
       auto answers = answerPrompts({QMessageBox::Save}, observed);
-      navigate(window, EDebug);
+      navigate(window, EPageModel(target));
     }
-    QCOMPARE(stack->currentIndex(), int(EDebug));
+    QCOMPARE(observed.size(), 3);
+    QCOMPARE(stack->currentIndex(), target);
     QVERIFY(!session.isDirty());
     ItemPo loaded;
     QString error;
     QVERIFY(ItemRepository::instance().load(base.id, loaded, &error));
-    QCOMPARE(loaded.peaks[0].startPos, 30);
+    QCOMPARE(loaded.serialNumber, next.serialNumber);
   }
   void failedSaveKeepsWorkingAndCurrentPage() {
     MainWindow window(nullptr, databaseDirectory.path());
@@ -439,7 +445,7 @@ private slots:
     QVERIFY(session.current() == next);
     QVERIFY(session.isDirty());
   }
-  void closingCardPageUsesSharedDirtyPrompt() {
+  void closingCardPageUsesOneModulePrompt() {
     MainWindow window(nullptr, databaseDirectory.path());
     QVERIFY(savedFixture());
     navigate(window, EGenerate);
@@ -576,26 +582,204 @@ private slots:
     QCOMPARE(session.current().measurements.size(), 1);
     QCOMPARE(session.current().measurements[0].solutionIndex, 3);
   }
-  void invalidUnfinishedEditorBlocksBeforeSharedPrompt() {
+  void invalidTextCanContinueOrDiscardInItsModule() {
     MainWindow window(nullptr, databaseDirectory.path());
     QVERIFY(savedFixture());
     navigate(window, EItem);
+    window.show();
     auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
     QVERIFY(stack);
     auto *page = qobject_cast<ItemPageWgt *>(stack->currentWidget());
     QVERIFY(page);
     auto *name = page->findChild<QLineEdit *>("letName");
     QVERIFY(name);
-    name->clear();
-    QMetaObject::invokeMethod(name, "textEdited", Q_ARG(QString, QString()));
+    const auto base = ItemEditSession::instance().current();
+    const auto invalid = QString(31, QChar(0x4e00));
+    name->setText(invalid);
+    QMetaObject::invokeMethod(name, "textEdited", Q_ARG(QString, invalid));
+    QVERIFY(page->isChangeData());
+    auto *other = window.findChild<QToolButton *>("tbtnFitting");
+    QVERIFY(!other->text().startsWith('*'));
     QStringList observed;
     {
-      auto answers = answerPrompts({QMessageBox::Ok}, observed);
-      navigate(window, EHome);
+      auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+      navigate(window, ETest);
     }
     QCOMPARE(observed.size(), 1);
     QCOMPARE(stack->currentIndex(), int(EItem));
-    QCOMPARE(observed[0], QString::fromUtf8("试剂批号、项目名称和项目代号不能为空。"));
+    QVERIFY(observed.first().contains(QString::fromUtf8("项目名称")));
+    QCOMPARE(observed.first(), QString::fromUtf8("项目名称超出1个字符。"));
+    QVERIFY(!observed.first().startsWith("name:"));
+    QCOMPARE(name->text(), invalid);
+    QCOMPARE(name->selectedText(), invalid);
+    QCOMPARE(window.focusWidget(), static_cast<QWidget *>(name));
+    {
+      auto answers = answerPrompts({QMessageBox::Discard}, observed);
+      navigate(window, ETest);
+    }
+    QCOMPARE(observed.size(), 2);
+    QCOMPARE(stack->currentIndex(), int(ETest));
+    QVERIFY(ItemEditSession::instance().current() == base);
+    QVERIFY(!ItemEditSession::instance().isDirty());
+  }
+  void sameModuleClickPreservesPendingTextWithoutPrompt() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    QVERIFY(savedFixture());
+    navigate(window, EItem);
+    auto *name =
+        window.findChild<ItemPageWgt *>()->findChild<QLineEdit *>("letName");
+    name->clear();
+    QMetaObject::invokeMethod(name, "textEdited", Q_ARG(QString, QString()));
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+    navigate(window, EItem);
+    QVERIFY(observed.isEmpty());
+    QVERIFY(name->text().isEmpty());
+  }
+  void discardedNewItemReturnsHomeInsteadOfEmptyDocumentPage() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    navigate(window, EItem);
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Discard}, observed);
+    navigate(window, ETest);
+    QCOMPARE(observed.size(), 1);
+    QCOMPARE(
+        window.findChild<QStackedWidget *>("stackedWidget")->currentIndex(),
+        int(EHome));
+    QVERIFY(!ItemEditSession::instance().hasItem());
+  }
+  void toolbarProjectSaveValidatesWithoutLeavePrompt() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    const auto id = savedFixture();
+    QVERIFY(id);
+    navigate(window, EItem);
+    auto *page = window.findChild<ItemPageWgt *>();
+    auto *name = page->findChild<QLineEdit *>("letName");
+    window.show();
+    name->setFocus();
+    QTRY_VERIFY(name->hasFocus());
+    name->selectAll();
+    QTest::keyClicks(name, "ValidName");
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+    QVERIFY(QMetaObject::invokeMethod(&window, "on_actionSave_triggered"));
+    QVERIFY(observed.isEmpty());
+    QVERIFY(!ItemEditSession::instance().isDirty());
+    QVERIFY(!page->isChangeData());
+    ItemPo loaded;
+    QString error;
+    QVERIFY(ItemRepository::instance().load(id, loaded, &error));
+    QCOMPARE(loaded.name, QString("ValidName"));
+    QCOMPARE(
+        window.findChild<QStackedWidget *>("stackedWidget")->currentIndex(),
+        int(EItem));
+    name->setText(QString(31, QChar(0x4e00)));
+    QMetaObject::invokeMethod(name, "textEdited", Q_ARG(QString, name->text()));
+    QVERIFY(QMetaObject::invokeMethod(&window, "on_actionSave_triggered"));
+    QCOMPARE(observed.size(), 1);
+    QCOMPARE(name->text(), QString(31, QChar(0x4e00)));
+    QVERIFY(page->isChangeData());
+    QVERIFY(window.statusBar()->currentMessage() !=
+            QString::fromUtf8("保存成功"));
+  }
+  void legacyOverlongUnitIsDisplayedWithoutTruncation() {
+    QVERIFY(savedFixture());
+    auto &session = ItemEditSession::instance();
+    auto document = session.current();
+    document.subItems[0].unit = "12345678901";
+    QVERIFY(session.replaceWorking(document));
+    ItemPageWgt page;
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget");
+    auto *unit = tabs->currentWidget()->findChild<QLineEdit *>("letUnit");
+    QCOMPARE(unit->text(), document.subItems[0].unit);
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+    QVERIFY(!page.onLeave(ETest));
+    QCOMPARE(unit->selectedText(), document.subItems[0].unit);
+    QCOMPARE(observed.first(), QString::fromUtf8("单位超出1个字符。"));
+  }
+  void projectSubItemErrorSelectsItsTabAndUnit() {
+    QVERIFY(savedFixture());
+    auto &session = ItemEditSession::instance();
+    auto next = session.current();
+    TemporaryIdAllocator ids(next);
+    next.subItems.append(
+        SubItemPo{ids.next(), "second", QString(11, QChar(0x4e00))});
+    QVERIFY(session.replaceWorking(next));
+    ItemPageWgt page;
+    page.onEnter(EHome);
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+    QVERIFY(!page.onLeave(ETest));
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget");
+    QCOMPARE(tabs->currentIndex(), 1);
+    QCOMPARE(tabs->currentWidget()
+                 ->findChild<QLineEdit *>("letUnit")
+                 ->selectedText(),
+             QString(11, QChar(0x4e00)));
+    QVERIFY(observed.first().contains(QString::fromUtf8("单位")));
+  }
+  void newDialogChecksMetadataAndLeavesImportedConfigurationAlone() {
+    NewItemDlg dialog;
+    auto imported = makeDefaultItemPo();
+    imported.name = QString(31, QChar(0x4e00));
+    imported.code = "imported";
+    imported.batchNumber = QString("meta%1").arg(++serial);
+    imported.subItems[0].unit = QString::fromUtf8("不能在这个窗口修改的单位");
+    dialog.setImportedItem(imported);
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Ok}, observed);
+    QVERIFY(QMetaObject::invokeMethod(&dialog, "on_btnOk_clicked"));
+    QCOMPARE(observed.size(), 1);
+    QVERIFY(observed.first().contains(QString::fromUtf8("项目名称")));
+    auto *name = dialog.findChild<QLineEdit *>("letName");
+    QCOMPARE(name->selectedText(), imported.name);
+    name->setText("Short");
+    QVERIFY(QMetaObject::invokeMethod(&dialog, "on_btnOk_clicked"));
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    QCOMPARE(dialog.document().subItems[0].unit, imported.subItems[0].unit);
+  }
+  void namesAcceptThirtyCharactersAndSlash_data() {
+    QTest::addColumn<QString>("text");
+    QTest::newRow("ascii") << QString(30, QLatin1Char('a'));
+    QTest::newRow("chinese") << QString(30, QChar(0x4e00));
+    QTest::newRow("slash") << QString(25, QChar(0x4e00)) +
+                                  QString::fromUtf8("检测/项目");
+    const uint extended = 0x20000;
+    QTest::newRow("extended-chinese")
+        << QString::fromUcs4(&extended, 1).repeated(30);
+  }
+  void namesAcceptThirtyCharactersAndSlash() {
+    QFETCH(QString, text);
+    QCOMPARE(text.toUcs4().size(), 30);
+    QVERIFY(savedFixture());
+    QStringList observed;
+    auto answers = answerPrompts({QMessageBox::Ok}, observed);
+    NewItemDlg dialog;
+    auto *newName = dialog.findChild<QLineEdit *>("letName");
+    newName->setText(text);
+    dialog.findChild<QLineEdit *>("letCode")->setText(
+        QString("n%1").arg(++serial));
+    dialog.findChild<QLineEdit *>("letBatch")
+        ->setText(QString("chars%1").arg(serial));
+    QCOMPARE(newName->text(), text);
+    QVERIFY(newName->hasAcceptableInput());
+    QVERIFY(QMetaObject::invokeMethod(&dialog, "on_btnOk_clicked"));
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    ItemPageWgt page;
+    auto *name = page.findChild<QLineEdit *>("letName");
+    name->setText(text);
+    QVERIFY(name->hasAcceptableInput());
+    QMetaObject::invokeMethod(name, "textEdited", Q_ARG(QString, text));
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget");
+    auto *subName = tabs->currentWidget()->findChild<QLineEdit *>("letName");
+    subName->setText(text);
+    QCOMPARE(subName->text(), text);
+    QVERIFY(subName->hasAcceptableInput());
+    QVERIFY(page.save());
+    QVERIFY(observed.isEmpty());
+    QCOMPARE(ItemEditSession::instance().current().name, text);
+    QCOMPARE(ItemEditSession::instance().current().subItems[0].name, text);
   }
   void paginationDoesNotMutateCurrentDocument() {
     QString error;
