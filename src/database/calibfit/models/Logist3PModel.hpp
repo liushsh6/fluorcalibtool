@@ -133,9 +133,11 @@ public:
     return scalars_valid(c, 3);
   }
   bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
-    return ICalibModel::valid_on_domain(c, d) && d.low >= 0.0 &&
-           c.scalars[0] > 0.0f && c.scalars[1] > 0.0f &&
-           c.scalars[2] > 0.0f;
+    // The fitted calibrators are nonnegative, but previously stored curves
+    // may intentionally be evaluated over a negative concentration domain.
+    // Logistic3P is algebraically defined on the whole real x axis.
+    return ICalibModel::valid_on_domain(c, d) && c.scalars[0] > 0.0f &&
+           c.scalars[1] > 0.0f && c.scalars[2] > 0.0f;
   }
 
 private:
