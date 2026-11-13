@@ -20,4 +20,4 @@ g++ -std=c++11 -pedantic-errors -Wall -Wextra -O2 -fno-exceptions -fno-rtti \
     "$lib/solvers/Dense.cpp" "$lib/solvers/LevenbergMarquardt.cpp" \
     "$lib/solvers/Piecewise.cpp" -o "$work/real-data-audit"
 python3 "$root/tools/audit-real-data.py" --cases 4000 \
-    | "$work/real-data-audit"
+    | "$work/real-data-audit" "$@"
