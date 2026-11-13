@@ -29,4 +29,4 @@ jobs:
       - name: Portable regression suite (ASan and UBSan)
         run: bash tools/check-hill.sh
       - name: Independent fitting oracles
-        run: python tools/verify-fit-oracles.py
+        run: python tools/verify-fit-oracles.py --strict
