@@ -1,51 +1,100 @@
 #pragma once
 
 #include <algorithm>
-#include <cfloat>
 #include <cmath>
 #include <limits>
 
 #include "../iface/ICalibModel.hpp"
 #include "../core/StableMath.hpp"
-#include "../solvers/LineFit.hpp"
+#include "../solvers/LeastSquaresQR.hpp"
+#include "../solvers/SortSamples.hpp"
 
 namespace calibfit {
 
-// y = a / (1 + b*exp(-c*x)). Scalars: a, b, c.
+// y = a / (1 + b*exp(-c*x)). Scalars and wire order: a, b, c.
+// The production model intentionally represents increasing curves (c>0).
 class Logist3PModel final : public ICalibModel {
 public:
   constexpr Logist3PModel() {}
-
   std::size_t min_points(const FitOptions &) const override { return 3; }
 
-  // Two rounds of linearization with a closed-form a.
-  bool fit(const double *x, const double *y, std::size_t n, const FitOptions &,
-           Coefficients &out) const override {
-    double ymax = -DBL_MAX, xmin = DBL_MAX, xmax = -DBL_MAX;
-    for (std::size_t i = 0; i < n; ++i) {
-      ymax = std::max(ymax, y[i]);
-      if (x[i] > 0.0) {
-        xmin = std::min(xmin, x[i]);
-        xmax = std::max(xmax, x[i]);
-      }
-    }
-    if (!(ymax > 0.0) || !(xmin < xmax))
-      return false;
+  bool fit(const double *x, const double *y, std::size_t n,
+           const FitOptions &options, Coefficients &out) const override {
+    FitDiagnostics diagnostics;
+    return fit_with_diagnostics(x, y, n, options, out, diagnostics);
+  }
 
-    // Slightly above the largest response so log(a-y) stays defined.
-    double a = std::nextafter(std::max(ymax, 1e-12),
-                              std::numeric_limits<double>::infinity());
-    double b = 1.0, c = 1.0;
-    for (int round = 0; round < 2; ++round) {
-      if (!linearize(x, y, n, a, b, c))
+  bool fit_with_diagnostics(const double *x, const double *y, std::size_t n,
+                            const FitOptions &, Coefficients &out,
+                            FitDiagnostics &diagnostics) const override {
+    diagnostics = FitDiagnostics();
+    diagnostics.status = FitStatus::InvalidInput;
+    if (!x || !y || n < 3 || n > Limits::max_points)
+      return false;
+    double X[Limits::max_points], Y[Limits::max_points];
+    solvers::sort_samples(x, y, n, X, Y);
+    for (std::size_t i = 0; i < n; ++i) {
+      if (!std::isfinite(X[i]) || !std::isfinite(Y[i]) || X[i] < 0.0 ||
+          (i && !(X[i] > X[i - 1])))
         return false;
-      const double next = closed_form_a(x, y, n, ymax, b, c);
-      if (!(next > 0.0) || !std::isfinite(next))
-        return false;
-      a = next;
     }
-    const double scalars[] = {a, b, c};
-    set_scalars(out, scalars, 3);
+    const double xmin = X[0], span = X[n - 1] - xmin;
+    const double ymax = *std::max_element(Y, Y + n);
+    if (!(span > 0) || !(ymax > 0))
+      return false;
+    const double yscale = std::max(ymax, 1e-12);
+    const Residual evaluator = {X, Y, n, xmin, span, yscale};
+    diagnostics.status = FitStatus::NumericalFailure;
+    const double amplitude[] = {1.05, 1.5, 4.0};
+    double best[3] = {};
+    double bestCost = std::numeric_limits<double>::infinity();
+    bool solved = false;
+    for (unsigned seed = 0; seed < 3; ++seed) {
+      const double a = ymax * amplitude[seed];
+      const double first = clamp_value(Y[0] / a, 1e-5, 1.0 - 1e-5);
+      const double last = clamp_value(Y[n - 1] / a, 1e-5, 1.0 - 1e-5);
+      const double firstLogit = std::log(first) - std::log(1 - first);
+      const double lastLogit = std::log(last) - std::log(1 - last);
+      const double slope = std::max(1e-4, lastLogit - firstLogit);
+      double p[5] = {std::log(a / yscale), firstLogit,
+                     std::log(seed == 2 ? 0.5 * slope : slope), 0, 0};
+      const solvers::QrLmResult result =
+          solvers::least_squares_qr(evaluator, p, n, 3);
+      diagnostics.iterations += result.iterations;
+      if (result.status == solvers::QrLmStatus::MaxIterations)
+        diagnostics.status = FitStatus::IterationLimit;
+      else if (result.status == solvers::QrLmStatus::NoProgress &&
+               diagnostics.status != FitStatus::IterationLimit)
+        diagnostics.status = FitStatus::Stalled;
+      if (result.status != solvers::QrLmStatus::Converged)
+        continue;
+      const double fittedA = yscale * std::exp(p[0]);
+      const double fittedC = std::exp(p[2]) / span;
+      const double logB = fittedC * xmin - p[1];
+      if (!(fittedA > 0 && fittedC > 0) || !std::isfinite(logB) ||
+          std::fabs(logB) > 80.0)
+        continue;
+      const double fittedB = std::exp(logB);
+      const double candidate[] = {fittedA, fittedB, fittedC};
+      bool finite = true;
+      for (int j = 0; j < 3; ++j) {
+        const float stored = static_cast<float>(candidate[j]);
+        if (!(stored > 0) || !std::isfinite(stored))
+          finite = false;
+      }
+      if (finite && result.cost < bestCost) {
+        bestCost = result.cost;
+        for (int j = 0; j < 3; ++j)
+          best[j] = candidate[j];
+        solved = true;
+      }
+      if (bestCost < 1e-24)
+        break;
+    }
+    if (!solved)
+      return false;
+    set_scalars(out, best, 3);
+    diagnostics.status = FitStatus::Success;
     return true;
   }
 
@@ -56,7 +105,6 @@ public:
     return a * logistic_fraction(std::log(b) - c * x);
   }
 
-  // x = (ln b - ln(a/y - 1)) / c, for 0 < y < a.
   double inverse(const Coefficients &p, double y,
                  const Domain &d) const override {
     if (!std::isfinite(y))
@@ -68,77 +116,54 @@ public:
       return d.low;
     if (y >= a)
       return d.high;
-
     const double v = std::log(a - y) - std::log(y);
     const double x = (v - std::log(b)) / (-c);
-    return std::isfinite(x) ? x : std::numeric_limits<double>::quiet_NaN();
+    return std::isfinite(x) ? x
+                            : std::numeric_limits<double>::quiet_NaN();
   }
 
   bool valid(const Coefficients &c) const override {
     return scalars_valid(c, 3);
   }
-
   bool valid_on_domain(const Coefficients &c, const Domain &d) const override {
-    return ICalibModel::valid_on_domain(c, d) && c.scalars[0] > 0.0f &&
-           c.scalars[1] > 0.0f && c.scalars[2] > 0.0f;
+    return ICalibModel::valid_on_domain(c, d) && d.low >= 0.0 &&
+           c.scalars[0] > 0.0f && c.scalars[1] > 0.0f &&
+           c.scalars[2] > 0.0f;
   }
 
 private:
-  // s(x) = 1/(1 + b*exp(-c*x))
-  static double stable_s(double b, double c, double x) {
-    if (!(x >= 0.0) || !(b > 0.0) || !(c > 0.0))
-      return std::numeric_limits<double>::quiet_NaN();
-    const double u = clamp_value(std::log(b) - c * x, -50.0, 50.0);
-    return 1.0 / (1.0 + std::exp(u));
-  }
-
-  // For fixed b and c: a = sum(s*y) / sum(s^2), never below the largest y.
-  static double closed_form_a(const double *x, const double *y, std::size_t n,
-                              double ymax, double b, double c) {
-    double num = 0.0, den = 0.0;
-    for (std::size_t i = 0; i < n; ++i) {
-      const double si = stable_s(b, c, x[i]);
-      num += si * y[i];
-      den += si * si;
-    }
-    if (!(den > 0.0))
-      return std::numeric_limits<double>::quiet_NaN();
-    const double a = num / den;
-    return a > ymax
-               ? a
-               : std::nextafter(ymax, std::numeric_limits<double>::infinity());
-  }
-
-  // v = ln(a/y - 1) = ln b - c*x for a fixed a.
-  static bool linearize(const double *x, const double *y, std::size_t n,
-                        double a, double &b, double &c) {
-    const double eps = 1e-12 * a;
-    double X[Limits::max_points], V[Limits::max_points];
-    std::size_t m = 0;
-    for (std::size_t i = 0; i < n; ++i) {
-      if (x[i] >= 0.0 && y[i] > eps && y[i] < a - eps) {
-        X[m] = x[i];
-        V[m] = std::log(a - y[i]) - std::log(y[i]);
-        ++m;
+  struct Residual {
+    const double *x;
+    const double *y;
+    std::size_t n;
+    double xmin, span, yscale;
+    // p=(ln(a/yscale), logit(xmin), ln(c*span)).
+    bool operator()(const double p[5], double *residual,
+                    double (*jac)[5]) const {
+      if (!std::isfinite(p[0]) || !std::isfinite(p[1]) ||
+          !std::isfinite(p[2]) || std::fabs(p[0]) > 30 ||
+          std::fabs(p[1]) > 80 || std::fabs(p[2]) > 20)
+        return false;
+      const double a = std::exp(p[0]);
+      const double slope = std::exp(p[2]);
+      for (std::size_t i = 0; i < n; ++i) {
+        const double t = (x[i] - xmin) / span;
+        const double s = logistic_fraction(-p[1] - slope * t);
+        const double predicted = a * s;
+        residual[i] = predicted - y[i] / yscale;
+        if (!std::isfinite(residual[i]))
+          return false;
+        if (jac) {
+          const double derivative = predicted * (1.0 - s);
+          jac[i][0] = predicted;
+          jac[i][1] = derivative;
+          jac[i][2] = derivative * slope * t;
+          jac[i][3] = jac[i][4] = 0;
+        }
       }
+      return true;
     }
-    if (m < 2)
-      return false;
-
-    double line[2] = {0.0, 0.0};
-    if (!solvers::line_fit(line, X, V, int(m)))
-      return false;
-
-    // LineFit returns slope first and intercept second.
-    if (!std::isfinite(line[0]) || !std::isfinite(line[1]))
-      return false;
-    const double exponential = std::exp(line[1]);
-    if (!std::isfinite(exponential))
-      return false;
-    b = clamp_value(exponential, 1e-12, 1e12);
-    c = clamp_value(-line[0], 1e-6, 1e6);
-    return true;
-  }
+  };
 };
 
 } // namespace calibfit
