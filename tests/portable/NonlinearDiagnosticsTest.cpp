@@ -28,6 +28,35 @@ void check(bool value, const char *description) {
   }
 }
 
+void mmfOrderDoesNotChangeConvergence() {
+  // Original twelve measurements of ChickWeight subject 11.
+  // Previously forward order converged in 34 iterations but reversed order
+  // stalled at iteration 52, even though least squares is order-invariant.
+  const double x[] = {0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 21};
+  const double y[] = {43, 51, 63, 84, 112, 139, 168, 177, 182, 184, 181, 175};
+  double rx[12], ry[12];
+  for (int i = 0; i < 12; ++i) {
+    rx[i] = x[11 - i];
+    ry[i] = y[11 - i];
+  }
+  const MMFModel model;
+  Coefficients first = {}, reverse = {};
+  FitDiagnostics report1, report2;
+  const bool fitted = model.fit_with_diagnostics(x, y, 12, FitOptions(),
+                                                 first, report1);
+  const bool mirrored = model.fit_with_diagnostics(rx, ry, 12, FitOptions(),
+                                                   reverse, report2);
+  check(fitted && mirrored, "MMF converges for original and reversed rows");
+  check(report1.status == report2.status &&
+            report1.iterations == report2.iterations,
+        "MMF order-independent solver diagnostics");
+  if (fitted && mirrored) {
+    for (unsigned i = 0; i < 4; ++i)
+      check(first.scalars[i] == reverse.scalars[i],
+            "MMF row order cannot alter fitted coefficients");
+  }
+}
+
 void hillReportsActualWork() {
   const HillModel model;
   const double x[] = {1, 2, 3, 4, 5};
@@ -180,6 +209,7 @@ void mathematicalDomainsRemainDistinctFromStoredShape() {
 } // namespace
 
 int main() {
+  mmfOrderDoesNotChangeConvergence();
   hillReportsActualWork();
   mmfReportsTheStoppingCondition();
   hillClampsResponsesAtTheConfiguredEndpoints();
