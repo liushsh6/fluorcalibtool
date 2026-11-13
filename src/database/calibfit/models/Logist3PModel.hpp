@@ -42,6 +42,13 @@ public:
     const double ymax = *std::max_element(Y, Y + n);
     if (!(span > 0) || !(ymax > 0))
       return false;
+    // The stored c is strictly positive: this model cannot fit a falling
+    // response. Reject a decreasing overall trend instead of publishing a
+    // superficially converged, nearly-flat increasing calibration.
+    if (!(Y[n - 1] > Y[0])) {
+      diagnostics.status = FitStatus::Failure;
+      return false;
+    }
     const double yscale = std::max(ymax, 1e-12);
     const Residual evaluator = {X, Y, n, xmin, span, yscale};
     diagnostics.status = FitStatus::NumericalFailure;
