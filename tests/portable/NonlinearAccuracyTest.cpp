@@ -102,6 +102,36 @@ void plantedExp5P() {
   check(std::fabs(double(fit.coefficients().scalars[4]) - 2.0) < .1,
         "Exp5P recovers the true baseline instead of fixing the first sample");
 }
+void exp5PRecoverableMonotoneMeasuredCase() {
+  // Orange Tree 1 measured ages/circumferences from pinned Rdatasets.
+  // An unconstrained 5P solution can have an amplitude smaller than float32,
+  // while a monotone, representable log-quadratic subfamily fits well.
+  const double x[] = {118, 484, 664, 1004, 1231, 1372, 1582};
+  const double y[] = {30, 58, 87, 115, 120, 142, 145};
+  CalibEngine fit;
+  FitDiagnostics report;
+  const bool ok =
+      fit.fit(FittingAlgo::Exp5P, x, y, 7, FitOptions(), &report);
+  check(ok, "Exp5P recovers a representable monotone measured curve");
+  if (!ok) {
+    std::printf("Exp5P Orange status=%d iterations=%u\\n",
+                int(report.status), report.iterations);
+    return;
+  }
+  double sse = 0;
+  for (int i = 0; i < 7; ++i) {
+    const double predicted = fit.forward(x[i]);
+    const double error = predicted - y[i];
+    sse += error * error;
+    check(std::isfinite(predicted), "Orange Exp5P finite predictions");
+  }
+  std::printf("Exp5P Orange original SSE=%.12g\\n", sse);
+  check(sse < 180.0, "Orange Exp5P improves within the tested model family");
+  const double recovered = fit.inverse(fit.forward(1004));
+  check(std::isfinite(recovered) && std::fabs(recovered-1004.0) < .02,
+        "Orange Exp5P retains an unambiguous inverse");
+}
+
 } // namespace
 
 int main() {
@@ -109,6 +139,7 @@ int main() {
   exactModel(FittingAlgo::Exp5P, "Exp5P_exact");
   exactModel(FittingAlgo::Logist5P, "Logist5P_exact");
   plantedExp5P();
+  exp5PRecoverableMonotoneMeasuredCase();
   if (!failures)
     std::puts("PASS: nonlinear accuracy fixtures");
   return failures ? 1 : 0;
