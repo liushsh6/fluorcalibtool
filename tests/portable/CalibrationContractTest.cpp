@@ -269,8 +269,92 @@ void invalidBisectionInputsDoNotBecomeEndpoints() {
   check(std::isnan(solvers::bisect(undefined, 1, 0, 10, 1)),
         "an undefined curve is not converted into an endpoint");
 }
+void cubicSplineSupportsOneAndMultipleSegments() {
+  // A strictly monotone cubic with nonzero quadratic and cubic terms.
+  const double x[] = {0, 1, 2, 3, 4, 5, 6, 7};
+  double y[8];
+  for (int i = 0; i < 8; ++i)
+    y[i] = 2.0 + 3.0 * x[i] + 0.2 * x[i] * x[i] +
+           0.05 * x[i] * x[i] * x[i];
+
+  CalibEngine spline;
+  FitOptions options;
+  check(spline.fit(FittingAlgo::SplineCubic, x, y, 8, options),
+        "single-segment cubic spline fits");
+  if (!spline.ready())
+    return;
+  const Coefficients one = spline.coefficients();
+  check(one.segment_count == 1 && one.coeff_count == 4 && one.degree == 0,
+        "single-segment spline keeps the wire format");
+  check(std::fabs(one.segments[0].coeffs[2] - 0.2f) < 1e-4 &&
+            std::fabs(one.segments[0].coeffs[3] - 0.05f) < 1e-4,
+        "single-segment spline retains nonzero curved terms");
+
+  const double xMid = 3.25;
+  const double expected = 2 + 3 * xMid + .2 * xMid * xMid +
+                          .05 * xMid * xMid * xMid;
+  check(std::fabs(spline.forward(xMid) - expected) < 1e-4,
+        "single-segment cubic evaluates the expected curve");
+  check(std::fabs(spline.inverse(expected) - xMid) < 1e-4,
+        "single-segment cubic inverts the expected curve");
+
+  FitOptions polyOptions;
+  polyOptions.degree = 3;
+  CalibEngine polynomial;
+  check(polynomial.fit(FittingAlgo::Poly, x, y, 8, polyOptions),
+        "one global degree-three polynomial fits");
+  if (polynomial.ready())
+    check(std::fabs(polynomial.forward(xMid) - spline.forward(xMid)) < 1e-4,
+          "single spline segment equals global degree-three polynomial");
+
+  // Add a genuine cubic hinge beyond x=3, so the two pieces differ
+  // in third derivative while retaining C0/C1/C2 continuity.
+  const double cut[] = {3};
+  double pieceY[8];
+  for (int i = 0; i < 8; ++i) {
+    const double h = x[i] > cut[0] ? x[i] - cut[0] : 0.0;
+    pieceY[i] = y[i] + 0.08 * h * h * h;
+  }
+  FitOptions piecewise;
+  piecewise.knots = cut;
+  piecewise.knot_count = 1;
+  check(spline.fit(FittingAlgo::SplineCubic, x, pieceY, 8, piecewise),
+        "two-segment cubic regression spline fits");
+  if (spline.ready() && spline.coefficients().segment_count == 2) {
+    const Coefficients &parts = spline.coefficients();
+    const Segment &a = parts.segments[0], &b = parts.segments[1];
+    const double h = double(b.x0) - double(a.x0);
+    const double leftValue =
+        a.coeffs[0] + h * (a.coeffs[1] + h * (a.coeffs[2] + h * a.coeffs[3]));
+    const double leftSlope =
+        a.coeffs[1] + h * (2 * a.coeffs[2] + 3 * h * a.coeffs[3]);
+    const double leftCurvature = 2 * a.coeffs[2] + 6 * h * a.coeffs[3];
+    check(std::fabs(leftValue - b.coeffs[0]) < 1e-3,
+          "spline pieces are C0 continuous");
+    check(std::fabs(leftSlope - b.coeffs[1]) < 1e-3,
+          "spline pieces are C1 continuous");
+    check(std::fabs(leftCurvature - 2 * b.coeffs[2]) < 1e-3,
+          "spline pieces are C2 continuous");
+    check(std::fabs(a.coeffs[3] - b.coeffs[3]) > 0.02,
+          "the interior knot changes the third derivative");
+    const double probe = 5.5;
+    const double hPiece = probe - cut[0];
+    const double expectedPiece =
+        2 + 3 * probe + .2 * probe * probe + .05 * probe * probe * probe +
+        .08 * hPiece * hPiece * hPiece;
+    check(std::fabs(spline.forward(probe) - expectedPiece) < 1e-3,
+          "two-segment spline preserves the truncated-power curve");
+  }
+
+  check(!spline.fit(FittingAlgo::SplineCubic, x, y, 3, options),
+        "single-segment cubic requires four points");
+  check(!spline.fit(FittingAlgo::SplineCubic, x, y, 4, piecewise),
+        "two-segment cubic requires five points");
+}
+
 } // namespace
 int main() {
+  cubicSplineSupportsOneAndMultipleSegments();
   inverseRequiresOneContinuousBranch();
   declaredRangeDoesNotPreventDraftFitting();
   flatFitsDoNotReplaceUsefulCalibrations();

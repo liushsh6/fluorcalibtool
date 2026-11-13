@@ -30,7 +30,6 @@ public:
   unsigned degree() const;
 
 private:
-  void resetToDefault();
   void setEvenlySpacedBreakpoints(int segments);
   void resetBreakpoints();
   void rebuildSelectors();

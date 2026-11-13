@@ -23,6 +23,7 @@ private slots:
   void changesSegmentCountAndBreakpoints();
   void supportsTwelveSegmentsWithEnoughPoints();
   void cubicSplineIsPiecewiseCubic();
+  void splineCanUseOneCubicSegment();
   void polynomialDegreeAndGlobalMode();
   void restoresManualSplineBreakpoints();
   void splineManualPreviewMatchesFittedModel();
@@ -63,6 +64,9 @@ void SegmentConfigDlgTest::changesSegmentCountAndBreakpoints() {
     QVERIFY(breakpoints);
     QVERIFY(ranges);
     QVERIFY(buttons);
+    QVERIFY(buttons->button(QDialogButtonBox::Ok));
+    QVERIFY(buttons->button(QDialogButtonBox::Cancel));
+    QVERIFY(!buttons->button(QDialogButtonBox::RestoreDefaults));
 
     QCOMPARE(count->count(), 12);
     QCOMPARE(count->itemText(0), QStringLiteral("1"));
@@ -169,6 +173,46 @@ void SegmentConfigDlgTest::splineManualPreviewMatchesFittedModel() {
   QVERIFY(std::abs(sampled.y() - expected.forward(sampled.x())) < 1e-5);
 }
 
+void SegmentConfigDlgTest::splineCanUseOneCubicSegment() {
+  const std::vector<double> x{0, 1, 2, 3, 4, 5};
+  std::vector<double> y;
+  for (double v : x)
+    y.push_back(1 + 2 * v + .3 * v * v + .01 * v * v * v);
+  SegmentConfigDlg dlg(calibfit::FittingAlgo::SplineCubic, x, y, {}, false,
+                       ThemeMode::VsLight);
+  auto *count = dlg.findChild<QComboBox *>("comboSegmentCount");
+  auto *breaks = dlg.findChild<QTableWidget *>("tableBreakpoints");
+  auto *ranges = dlg.findChild<QTableWidget *>("tableRanges");
+  auto *buttons = dlg.findChild<QDialogButtonBox *>("buttonBox");
+  QVERIFY(count && breaks && ranges && buttons);
+  const int one = count->findText(QStringLiteral("1"));
+  QVERIFY(one >= 0);
+  QVERIFY(count->model()->index(one, 0).flags().testFlag(Qt::ItemIsEnabled));
+  QCOMPARE(count->currentText(), QStringLiteral("1"));
+  QVERIFY(dlg.breakpoints().empty());
+  QCOMPARE(breaks->rowCount(), 0);
+  QCOMPARE(ranges->rowCount(), 1);
+  QVERIFY(buttons->button(QDialogButtonBox::Ok)->isEnabled());
+
+  count->setCurrentIndex(count->findText(QStringLiteral("2")));
+  QCOMPARE(dlg.breakpoints().size(), size_t(1));
+  count->setCurrentIndex(one);
+  QVERIFY(dlg.breakpoints().empty());
+  QCOMPARE(ranges->rowCount(), 1);
+
+  // A cubic with four points permits one span but not two.
+  SegmentConfigDlg four(calibfit::FittingAlgo::SplineCubic, {0, 1, 2, 3},
+                        {1, 3, 6, 10}, {}, false, ThemeMode::VsLight);
+  auto *shortCount = four.findChild<QComboBox *>("comboSegmentCount");
+  QVERIFY(shortCount);
+  const int two = shortCount->findText(QStringLiteral("2"));
+  QVERIFY(two >= 0);
+  QVERIFY(!shortCount->model()
+               ->index(two, 0)
+               .flags()
+               .testFlag(Qt::ItemIsEnabled));
+}
+
 void SegmentConfigDlgTest::cubicSplineIsPiecewiseCubic() {
   const std::vector<double> x{0, 10, 20, 30, 40};
   const std::vector<double> y{1, 11, 21, 31, 41};
@@ -176,7 +220,7 @@ void SegmentConfigDlgTest::cubicSplineIsPiecewiseCubic() {
                        ThemeMode::VsLight);
   const auto *description = dlg.findChild<QLabel *>("lblDescription");
   QVERIFY(description);
-  QVERIFY(description->text().contains(QStringLiteral("分段三次多项式")));
+  QVERIFY(description->text().contains(QStringLiteral("三次回归样条")));
 }
 
 QTEST_MAIN(SegmentConfigDlgTest)

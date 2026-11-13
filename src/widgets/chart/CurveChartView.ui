@@ -85,7 +85,7 @@
      <item>
       <widget class="QPushButton" name="btnResetRange">
        <property name="enabled"><bool>false</bool></property>
-       <property name="toolTip"><string>恢复定标点的默认显示范围</string></property>
+       <property name="toolTip"><string>恢复线性范围的默认显示区间</string></property>
        <property name="text"><string>重置</string></property>
       </widget>
      </item>

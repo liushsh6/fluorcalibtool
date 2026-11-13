@@ -84,8 +84,10 @@ CurveChartView::CurveChartView(QWidget *parent)
   connect(ui->btnResetRange, &QPushButton::clicked, this, [this] {
     if (!m_model)
       return;
-    m_viewMin = m_sampleMin;
-    m_viewMax = m_sampleMax;
+    const bool valid = std::isfinite(m_rangeMin) && std::isfinite(m_rangeMax) &&
+                       m_rangeMax > m_rangeMin;
+    m_viewMin = valid ? m_rangeMin : m_sampleMin;
+    m_viewMax = valid ? m_rangeMax : m_sampleMax;
     m_customRange = false;
     m_dragTimer->stop();
     syncRangeControls();
@@ -360,13 +362,19 @@ void CurveChartView::setCurve(const FittingPo &curve) {
       [](const QPointF &a, const QPointF &b) { return a.y() < b.y(); });
 
   const double newXMin = minX->x(), newXMax = maxX->x();
+  const bool linearValid = std::isfinite(curve.lineMin) &&
+                           std::isfinite(curve.lineMax) &&
+                           curve.lineMax > curve.lineMin;
   const bool reset =
       curve.id != m_lastCurveId || !m_rangeReady || m_pointsData != points;
   m_lastCurveId = curve.id;
   m_model = std::move(model);
-  if (reset) {
-    m_viewMin = newXMin;
-    m_viewMax = newXMax;
+  // Default to the configured linear range instead of the calibrator extrema.
+  // Keep a manually adjusted preview only while the same point set is active.
+  // When the linear range changes, an automatic preview follows the new range.
+  if (reset || !m_customRange) {
+    m_viewMin = linearValid ? curve.lineMin : newXMin;
+    m_viewMax = linearValid ? curve.lineMax : newXMax;
     m_customRange = false;
   }
   m_sampleMin = newXMin;
@@ -378,9 +386,7 @@ void CurveChartView::setCurve(const FittingPo &curve) {
   m_rangeMin = curve.lineMin;
   m_rangeMax = curve.lineMax;
   m_rangeReady = true;
-  const bool valid = std::isfinite(m_rangeMin) && std::isfinite(m_rangeMax) &&
-                     m_rangeMax > m_rangeMin;
-  ui->rangeSlider->setEnabled(valid);
+  ui->rangeSlider->setEnabled(linearValid);
   ui->spinXMin->setEnabled(true);
   ui->spinXMax->setEnabled(true);
   ui->btnResetRange->setEnabled(true);
@@ -475,28 +481,21 @@ void CurveChartView::updatePlot() {
   auto *axisY = qobject_cast<QValueAxis *>(chart->axes(Qt::Vertical).first());
   axisX->setRange(viewMin - width * 0.04, viewMax + width * 0.04);
 
-  if (!m_customRange) {
-    const double dy = (m_sampleYMax - m_sampleYMin) / 50.0;
-    if (dy > 0)
-      axisY->setRange(m_sampleYMin - 5 * dy, m_sampleYMax + 5 * dy);
-    else
-      axisY->setRange(m_sampleYMin - 1, m_sampleYMax + 1);
+  // Use the visible fitted curve, not the full calibrator Y extent:
+  // the configured linear range may extend beyond the calibration points.
+  for (const QPointF &p : m_pointsData) {
+    if (p.x() >= viewMin && p.x() <= viewMax) {
+      plotYMin = std::min(plotYMin, p.y());
+      plotYMax = std::max(plotYMax, p.y());
+    }
+  }
+  if (std::isfinite(plotYMin) && std::isfinite(plotYMax)) {
+    const double margin = std::max(1e-6, (plotYMax - plotYMin) * 0.10);
+    axisY->setRange(plotYMin - margin, plotYMax + margin);
   } else {
-    // Keep calibration points visible in Y even if outside the chosen X view.
-    for (const QPointF &p : m_pointsData) {
-      if (p.x() >= viewMin && p.x() <= viewMax) {
-        plotYMin = std::min(plotYMin, p.y());
-        plotYMax = std::max(plotYMax, p.y());
-      }
-    }
-    if (std::isfinite(plotYMin) && std::isfinite(plotYMax)) {
-      const double margin = std::max(1e-6, (plotYMax - plotYMin) * 0.10);
-      axisY->setRange(plotYMin - margin, plotYMax + margin);
-    } else {
-      // Do not leave the previous preview's Y scale behind.
-      const double span = std::max(1.0, m_sampleYMax - m_sampleYMin);
-      axisY->setRange(m_sampleYMin - 0.1 * span, m_sampleYMax + 0.1 * span);
-    }
+    // Do not leave the previous preview's Y scale behind.
+    const double span = std::max(1.0, m_sampleYMax - m_sampleYMin);
+    axisY->setRange(m_sampleYMin - 0.1 * span, m_sampleYMax + 0.1 * span);
   }
   const bool emptyRange =
       m_customRange && !std::isfinite(plotYMin) && !std::isfinite(plotYMax);

@@ -32,41 +32,42 @@ const ScalarLayout kScalarLayouts[] = {
     {FittingAlgo::Hill, "Hill", {"a", "b", "c"}},
     {FittingAlgo::Logist3P, "Logistic3P", {"a", "b", "c"}},
     {FittingAlgo::Logist4P, "Logistic4P", {"a", "b", "c", "d"}},
-    {FittingAlgo::Logist5P, "Logistic5P", {"k", "a", "b", "c", "r"}},
+    {FittingAlgo::Logist5P, "ExtendedLogistic5P", {"k", "a", "b", "c", "r"}},
     {FittingAlgo::Exp5P, "Exp5P", {"a", "b", "c", "d", "e"}},
     {FittingAlgo::MMF, "MMF", {"a", "b", "c", "d"}},
 };
 
+// Display parameters in ascending powers of (x-x_i). Their stored
+// numerical order is unchanged; symbols are presentation-only.
 void spline_text(std::string &text, const Coefficients &c) {
-  append(text, "Natural cubic spline: %d spans", int(c.segment_count));
+  append(text, "Cubic regression spline: %d spans", int(c.segment_count));
   for (int i = 0; i < c.segment_count; ++i) {
     const Segment &s = c.segments[i];
-    append(text, "\nseg%d at %g: c=%g b=%g a=%g d=%g", i + 1, double(s.x0),
-           double(s.coeffs[0]), double(s.coeffs[1]), double(s.coeffs[2]),
-           double(s.coeffs[3]));
+    append(text, "\nseg%d at %.6g: a=%.6g b=%.6g c=%.6g d=%.6g",
+           i + 1, double(s.x0), double(s.coeffs[0]), double(s.coeffs[1]),
+           double(s.coeffs[2]), double(s.coeffs[3]));
   }
 }
 
 void multiline_text(std::string &text, const Coefficients &c, const Domain &d) {
-  append(text, "Continuous segmented linear [%g, %g] (%d pieces)", d.low,
-         d.high, int(c.segment_count));
+  append(text, "Continuous segmented linear [%.6g, %.6g] (%d pieces)",
+         d.low, d.high, int(c.segment_count));
   for (int i = 0; i < c.segment_count; ++i) {
     const Segment &s = c.segments[i];
-    const double right =
-        i + 1 < c.segment_count ? double(c.segments[i + 1].x0) : d.high;
-    append(text, "\nseg%d[%g, %g]: k=%g, b=%g", i + 1, double(s.x0), right,
-           double(s.coeffs[0]), double(s.coeffs[1]));
+    append(text, "\nseg%d at %.6g: k=%.6g b=%.6g", i + 1,
+           double(s.x0), double(s.coeffs[0]), double(s.coeffs[1]));
   }
 }
 
 void poly_text(std::string &text, const Coefficients &c) {
   append(text, "Polynomial degree %d: %d segments", int(c.degree),
          int(c.segment_count));
+  static const char *const names[] = {"a", "b", "c", "d", "e", "f"};
   for (int i = 0; i < c.segment_count; ++i) {
     const Segment &s = c.segments[i];
-    append(text, "\nseg%d at %g: ", i + 1, double(s.x0));
-    for (int j = 0; j < c.coeff_count; ++j)
-      append(text, "%s%g*dx^%d", j ? " + " : "", double(s.coeffs[j]), j);
+    append(text, "\nseg%d at %.6g:", i + 1, double(s.x0));
+    for (int j = 0; j < c.coeff_count && j < 6; ++j)
+      append(text, " %s=%.6g", names[j], double(s.coeffs[j]));
   }
 }
 

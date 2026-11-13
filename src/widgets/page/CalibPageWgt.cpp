@@ -736,9 +736,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
                          algo == calibfit::FittingAlgo::SplineCubic;
   const auto knots =
       segmented ? currentSegmentBreakpoints(x) : std::vector<double>{};
-  if ((algo == calibfit::FittingAlgo::MultiLine ||
-       algo == calibfit::FittingAlgo::SplineCubic) &&
-      knots.empty()) {
+  if (algo == calibfit::FittingAlgo::MultiLine && knots.empty()) {
     QMessageBox::warning(this, tr("分段设置"),
                          tr("至少需要 2 段及足够的校准点，请先配置分段。"));
     return;
@@ -991,9 +989,7 @@ CalibPageWgt::currentSegmentBreakpoints(const std::vector<double> &x) const {
   auto knots = curve->breakpoints;
   const auto algo = m_algoOptions[ui->cbbFittingAlgo->currentIndex()].algo;
   if (knots.isEmpty() && !curve->coefficients &&
-      (algo == calibfit::FittingAlgo::MultiLine ||
-       algo == calibfit::FittingAlgo::SplineCubic) &&
-      x.size() >= (algo == calibfit::FittingAlgo::SplineCubic ? 4u : 3u)) {
+      algo == calibfit::FittingAlgo::MultiLine && x.size() >= 3u) {
     auto sorted = x;
     std::sort(sorted.begin(), sorted.end());
     knots.append(sorted[sorted.size() / 2]);

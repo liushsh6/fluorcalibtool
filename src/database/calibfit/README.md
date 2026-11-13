@@ -96,3 +96,39 @@ tools/verify-calibfit.sh           # 全部 proto、完整包互操作、Cortex-
 - 链接后的 flash 和 RAM 占用，`McuModelAdapter` 对象约 950 B。
 - 13 个模型 `inverse` 的耗时。
 - 用同一批校准点比较 PC 和设备的反算结果。
+
+## PC 端数学公式与系数展示约定
+
+SVG 展示公式使用常见数学记法，但必须与已有求值模型一致；不修改算法、系数存储次序或设备协议。
+
+| 模型 | 数学表达式 | 特别说明 |
+|---|---|---|
+| Linear | y = kx + b | k 为斜率 |
+| Log | y = a + b ln(x) | x > 0 |
+| Exp | y = a exp(bx) | 对 ln(y) 进行线性拟合 |
+| Power | y = ax^b | 双对数线性拟合 |
+| Hill | y = ax^b/(c^b + x^b) | 零基线 Hill |
+| Logistic3P | y = a/(1 + b exp(-cx)) | Logistic 3P 并非唯一参数化 |
+| Logistic4P | y = d + (a-d)/(1 + (x/c)^b) | 常见 4PL |
+| ExtendedLogistic5P | y = r + k/(1 + exp(-(a + b ln(x) + cx))) | **不同于常见 Richards 5PL** |
+| Exp5P | y = e + a exp(bL + cL^2 + dL^3), L = ln(x) | x=0 处的空白值另定义为 e |
+| MMF | y = (ab + cx^d)/(b + x^d) | Morgan–Mercer–Flodin |
+| SplineCubic | S_i(x) = a_i + b_i(x-x_i) + c_i(x-x_i)^2 + d_i(x-x_i)^3 | 最小二乘 C² 三次回归样条；支持 1 段 |
+| MultiLine | y = k_i x + b_i | 分段线性 |
+| Poly | P_i(x) = sum[k=0..n] a_(i,k)(x-x_i)^k | n=2..5，文本中 a/b/c/d/e/f 依次对应 a_(i,0)..a_(i,5) |
+
+三次样条统一采用截断幂基的最小二乘回归：`S(x) = a + bx + cx² + dx³ + Σ γⱼ(x-ξⱼ)₊³`。
+内部分段点 K=0 时为单段完整三次曲线；K≥1 时各段维持函数值、一阶、二阶导数连续（C²）。
+K 个内部分段点有 K+4 个待求参数，需要至少 K+4 个不同浓度的校准点。
+与旧版不同，**不再要求自然样条的端点二阶导数为零**，因此多段重新拟合的系数及数值可能发生变化。
+已保存的分段系数仍按原公式求值，拟合算法枚举、序列化结构和设备协议不变；如果固件也执行拟合，应同步更新模型源码。
+
+分段结果只输出段起点与系数，例如 `seg1 at 0: a=1 b=2 c=3 d=4`。Spline 的 `coeffs[0..3]` 对应 a/b/c/d；MultiLine 为 k/b；Poly 依次为 a..f。此处仅重命名显示符号。
+
+参考资料：
+- Casio 回归数学形式：https://support.casio.com/global/en/calc/manual/fx-95MS_500MS_en/using_calculation_modes/statistical_calculations/regression_calculations.html
+- Timothy Sauer, Numerical Analysis §3.4（三次样条）：https://eclass.aueb.gr/modules/document/file.php/MISC249/Sauer%20-%20Numerical%20Analysis%202e.pdf
+- Quantitative ligand binding calibration（4PL/5PL）：https://link.springer.com/article/10.1208/s12248-017-0159-4
+- MMF 模型：https://search.r-project.org/CRAN/refmans/growthmodels/html/mmf.html
+
+三次回归样条的数学定义与最小二乘基函数参考：*An Introduction to Statistical Learning*, Chapter 7，https://www.statlearning.com/ 。

@@ -51,7 +51,7 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
 
   if (m_algorithm == calibfit::FittingAlgo::SplineCubic)
     ui->lblDescription->setText(
-        tr("三次样条（分段三次多项式） · 函数值及一、二阶导数连续"));
+        tr("三次回归样条 · 支持单段三次曲线，多段函数值及一、二阶导数连续"));
   else if (m_algorithm == calibfit::FittingAlgo::MultiLine)
     ui->lblDescription->setText(
         tr("分段线性回归 · 各段连续，所有校准点参与拟合"));
@@ -92,16 +92,11 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
 
   ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("应用拟合"));
   ui->buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("取消"));
-  ui->buttonBox->button(QDialogButtonBox::RestoreDefaults)
-      ->setText(tr("恢复默认"));
-
   connect(ui->buttonBox, &QDialogButtonBox::accepted, this, [this] {
     if (m_ready)
       accept();
   });
   connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
-  connect(ui->buttonBox->button(QDialogButtonBox::RestoreDefaults),
-          &QPushButton::clicked, this, &SegmentConfigDlg::resetToDefault);
   connect(ui->comboDegree, qOverload<int>(&QComboBox::currentIndexChanged),
           this, [this](int) {
             updateAvailableSegmentCounts();
@@ -115,7 +110,8 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
           });
 
   // Recover saved knot locations only if they still match current samples.
-  const int minimum = isPolynomial ? 1 : 2;
+  const int minimum =
+      m_algorithm == calibfit::FittingAlgo::MultiLine ? 2 : 1;
   const int desired =
       hasExisting
           ? std::max(minimum, std::min(int(saved.size()) + 1, maxSegments()))
@@ -162,32 +158,35 @@ unsigned SegmentConfigDlg::degree() const {
 int SegmentConfigDlg::maxSegments() const {
   const int n = int(m_x.size());
   const int maxAllowed = int(calibfit::Limits::max_multiline_segments);
-  return std::max(
-      0, std::min(maxAllowed, n - (m_algorithm == calibfit::FittingAlgo::Poly
-                                       ? int(degree())
-                                       : 1)));
+  const int parameterOffset =
+      m_algorithm == calibfit::FittingAlgo::Poly
+          ? int(degree())
+          : (m_algorithm == calibfit::FittingAlgo::SplineCubic ? 3 : 1);
+  // Each new spline knot requires one more independent regression parameter.
+  return std::max(0, std::min(maxAllowed, n - parameterOffset));
 }
 
 void SegmentConfigDlg::updateAvailableSegmentCounts() {
-  const bool isPolynomial = m_algorithm == calibfit::FittingAlgo::Poly;
+  const int minimum =
+      m_algorithm == calibfit::FittingAlgo::MultiLine ? 2 : 1;
   auto *countModel =
       qobject_cast<QStandardItemModel *>(ui->comboSegmentCount->model());
   const int available = maxSegments();
   for (int row = 0; row < ui->comboSegmentCount->count(); ++row) {
     const int count = ui->comboSegmentCount->itemText(row).toInt();
     if (countModel && countModel->item(row))
-      countModel->item(row)->setEnabled(count >= (isPolynomial ? 1 : 2) &&
+      countModel->item(row)->setEnabled(count >= minimum &&
                                         count <= available);
   }
   const int current = ui->comboSegmentCount->currentText().toInt();
-  if (current > available || (!isPolynomial && current < 2)) {
+  if (current > available || current < minimum) {
     const QSignalBlocker blocker(ui->comboSegmentCount);
     const int idx = ui->comboSegmentCount->findText(
-        QString::number(std::max(isPolynomial ? 1 : 2, available)));
+        QString::number(std::max(minimum, available)));
     if (idx >= 0)
       ui->comboSegmentCount->setCurrentIndex(idx);
   }
-  ui->comboSegmentCount->setEnabled(available >= (isPolynomial ? 1 : 2));
+  ui->comboSegmentCount->setEnabled(available >= minimum);
 }
 
 void SegmentConfigDlg::setEvenlySpacedBreakpoints(int segments) {
@@ -202,20 +201,6 @@ void SegmentConfigDlg::resetBreakpoints() {
   setEvenlySpacedBreakpoints(ui->comboSegmentCount->currentText().toInt());
   rebuildSelectors();
   refreshPreview();
-}
-
-void SegmentConfigDlg::resetToDefault() {
-  {
-    const QSignalBlocker block(ui->comboDegree);
-    ui->comboDegree->setCurrentIndex(0);
-  }
-  updateAvailableSegmentCounts();
-  {
-    const QSignalBlocker block(ui->comboSegmentCount);
-    ui->comboSegmentCount->setCurrentIndex(ui->comboSegmentCount->findText(
-        QString::number(m_algorithm == calibfit::FittingAlgo::Poly ? 1 : 2)));
-  }
-  resetBreakpoints();
 }
 
 std::vector<double> SegmentConfigDlg::breakpoints() const {
@@ -233,9 +218,11 @@ void SegmentConfigDlg::rebuildSelectors() {
   table->setRowCount(0);
   table->setVisible(!m_indices.isEmpty());
   ui->lblBreakpointHint->setText(
-      m_algorithm == calibfit::FittingAlgo::Poly && m_indices.isEmpty()
+      m_indices.isEmpty() && m_algorithm == calibfit::FittingAlgo::SplineCubic
+          ? tr("1 段即完整三次多项式，无需设置分段点（至少 4 个校准点）。")
+      : m_indices.isEmpty() && m_algorithm == calibfit::FittingAlgo::Poly
           ? tr("1 段即全局多项式，无需设置分段点。")
-      : maxSegments() < 2 ? tr("校准点不足，至少需要 2 段拟合的有效点数。")
+      : maxSegments() < 2 ? tr("校准点不足，无法进行多段拟合。")
                           : tr("选择浓度，或将鼠标移到橙色虚线上拖动调整。"));
   if (m_indices.isEmpty())
     return;

@@ -1,22 +1,4 @@
-<?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
-  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="245.25pt" height="115.5pt" viewBox="0 0 245.25 115.5" xmlns="http://www.w3.org/2000/svg" version="1.1">
- 
- <defs>
-  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
- </defs>
- <g id="figure_1">
-  <g id="patch_1">
-   <path d="M 0 115.5 
-L 245.25 115.5 
-L 245.25 0 
-L 0 0 
-L 0 115.5 
-z
-" style="fill: none"/>
-  </g>
-  
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="221.25pt" height="115.5pt" viewBox="12 0 221.25 115.5">
   <g id="text_1">
    
    <g style="fill: #252525" transform="translate(17.3575 47.67) scale(0.205 -0.205)">
@@ -820,5 +802,4 @@ z
     <use xlink:href="#Cmex10-aa" transform="translate(555.761719 94)"/>
    </g>
   </g>
- </g>
 </svg>
