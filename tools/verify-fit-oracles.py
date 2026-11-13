@@ -480,7 +480,7 @@ def main():
                    production_sse/max(benchmark,1e-15),iters))
     print("MATCHED_CONSTRAINTS (same source formula; raw-response SSE)")
     for case in cases:
-        if case.model not in ("Logist3P", "Exp5P"):
+        if case.model not in ("Logist3P", "Exp5P", "Logist5P"):
             continue
         if not (case.name.endswith("_exact") or
                 case.name in ("Indometh_Subject1_3p",
@@ -500,7 +500,7 @@ def main():
                   " | c=%.9g" %
                   (case.name, "%.9g"%production_sse if ok else
                    "REJECT(%d)"%status, ref_sse, q[2]))
-        else:
+        elif case.model == "Exp5P":
             candidate = exp5_nonnegative_baseline_reference(case.x, case.y)
             if candidate is None:
                 continue
@@ -509,6 +509,17 @@ def main():
                   " | e=%.9g | monotone=%d" %
                   (case.name, "%.9g"%production_sse if ok else
                    "REJECT(%d)"%status, ref_sse, q[4], int(monotone)))
+        else:
+            reference = other_nonlinear_reference(case)
+            if reference is None:
+                continue
+            ref_sse, q = reference
+            slope = q[2]+q[3]*case.x
+            monotone = bool(np.all(slope >= 0) or np.all(slope <= 0))
+            print("%s | production=%s | same-5P SciPy SSE=%.9g"
+                  " | monotone=%d" %
+                  (case.name, "%.9g"%production_sse if ok else
+                   "REJECT(%d)"%status, ref_sse, int(monotone)))
     print("ILL_CONDITIONED_POLYNOMIAL (diagnostic, rejection allowed)")
     for case in conditioning_cases():
         ok,status,iters,coeff,pred = results[case.name]
