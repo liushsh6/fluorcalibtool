@@ -12,6 +12,18 @@ g++ -std=c++11 -pedantic-errors -Wall -Wextra -O1 -g \
     "$lib/solvers/Piecewise.cpp" -o "$work/hill-test"
 "$work/hill-test"
 
+# Run the two standalone portable contracts (no Qt or protobuf needed).
+# They cover measured MMF row-order invariance and float-quantized line joins.
+for suite in CalibrationContractTest NonlinearDiagnosticsTest; do
+    g++ -std=c++11 -pedantic-errors -Wall -Wextra -O1 -g \
+        -fno-exceptions -fno-rtti -fsanitize=address,undefined \
+        -I"$root/src" "$root/tests/portable/$suite.cpp" \
+        "$lib/iface/CalibEngine.cpp" "$lib/iface/ModelFactory.cpp" \
+        "$lib/solvers/Dense.cpp" "$lib/solvers/LevenbergMarquardt.cpp" \
+        "$lib/solvers/Piecewise.cpp" -o "$work/$suite"
+    "$work/$suite"
+done
+
 # Reproduce thousands of unique subsets from pinned, real-world measurements
 # against every production fitting model (24 configurations for 13 enums).
 g++ -std=c++11 -pedantic-errors -Wall -Wextra -O2 -fno-exceptions -fno-rtti \
