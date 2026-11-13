@@ -13,6 +13,7 @@ Unlike check-hill.sh, this is an accuracy INVESTIGATION, not a green/red
 production acceptance test. Fit rejection and an SSE gap are reported rather
 than automatically called bugs: model domain/constraints may differ.
 """
+import argparse
 import math
 import subprocess
 import tempfile
@@ -400,6 +401,10 @@ def exp5_nonnegative_baseline_reference(x, y):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--strict", action="store_true",
+                        help="enforce nonlinear accuracy gates after production refit")
+    args = parser.parse_args()
     cases = generated_cases()+measured_cases()+adversarial_cases()+conditioning_cases()
     with tempfile.TemporaryDirectory(prefix="fit-oracles-") as temporary:
         probe = compile_probe(temporary)
@@ -536,6 +541,44 @@ def main():
           (matched,len(generated_cases()),model_rejections))
     print("Interpret GAP or REJECT per model assumptions; do not merge a new"
           " fitting implementation based on this diagnostic alone.")
+    if args.strict:
+        failures = []
+        for name in ("Logist3P_exact", "Logist5P_exact", "Exp5P_exact",
+                     "Exp5P_planted_12"):
+            case = next(c for c in cases if c.name == name)
+            ok, status, _, _, pred = results[name]
+            if not ok:
+                failures.append("%s rejected, status=%d" % (name, status))
+                continue
+            span = max(float(np.ptp(case.y)), 1e-12)
+            diff = float(np.max(np.abs(pred-case.y)))
+            if diff > 1e-4 * span:
+                failures.append("%s: max difference %.9g > 0.0001*span" %
+                                (name, diff))
+        thresholds = {
+            "Puromycin_treated": 50.0,
+            "Puromycin_treated_Logist5P": 40.0,
+            "Orange_Tree1_exp5": 180.0,
+            "Orange_Tree1_Logist5P": 175.0,
+            "Orange_Tree1_3p": 200.0,
+        }
+        for name, maximum_sse in thresholds.items():
+            case = next(c for c in cases if c.name == name)
+            ok, status, _, _, pred = results[name]
+            if not ok:
+                failures.append("%s rejected, status=%d" % (name, status))
+                continue
+            sse = float(np.dot(pred-case.y, pred-case.y))
+            if not sse < maximum_sse:
+                failures.append("%s SSE %.9g >= %.9g" %
+                                (name, sse, maximum_sse))
+        print("STRICT_ACCURACY %s" %
+              ("PASS" if not failures else "FAIL"))
+        for failure in failures:
+            print("  FAIL: "+failure)
+        if failures:
+            raise SystemExit(1)
+
 
 
 if __name__ == "__main__":
