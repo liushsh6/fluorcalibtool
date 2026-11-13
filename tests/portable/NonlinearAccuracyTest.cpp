@@ -114,7 +114,7 @@ void exp5PRecoverableMonotoneMeasuredCase() {
       fit.fit(FittingAlgo::Exp5P, x, y, 7, FitOptions(), &report);
   check(ok, "Exp5P recovers a representable monotone measured curve");
   if (!ok) {
-    std::printf("Exp5P Orange status=%d iterations=%u\\n",
+    std::printf("Exp5P Orange status=%d iterations=%u\n",
                 int(report.status), report.iterations);
     return;
   }
@@ -125,7 +125,7 @@ void exp5PRecoverableMonotoneMeasuredCase() {
     sse += error * error;
     check(std::isfinite(predicted), "Orange Exp5P finite predictions");
   }
-  std::printf("Exp5P Orange original SSE=%.12g\\n", sse);
+  std::printf("Exp5P Orange original SSE=%.12g\n", sse);
   check(sse < 180.0, "Orange Exp5P improves within the tested model family");
   const double recovered = fit.inverse(fit.forward(1004));
   check(std::isfinite(recovered) && std::fabs(recovered-1004.0) < .02,
