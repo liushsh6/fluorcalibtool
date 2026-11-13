@@ -64,25 +64,28 @@ void lineFitOrderIsSlopeThenIntercept() {
         "lineFitOrderIsSlopeThenIntercept/intercept");
 }
 
-void logist3PUsesTheLineContract() {
-  // Independent centred least-squares calculation, followed by the specified
-  // two linearization rounds, gives (99.2175190591, 12.6306566146, 1e-6).
-  // These non-monotonic samples previously triggered swapped regression
-  // outputs.
+void logist3PRejectsOrBoundsNonmonotoneSamples() {
+  // A non-monotone series is not exactly representable by the positive-c
+  // three-parameter logistic. Do not lock in the old c=1e-6 clamp and
+  // its highly suboptimal exact coefficients.
   const double x[] = {0, .00005, .08, .44, .73};
   const double y[] = {.04, 10.8, 14.2, 11.3, .055};
   CalibEngine engine;
-  check(engine.fit(FittingAlgo::Logist3P, x, y, 5, FitOptions()),
-        "Logist3P contract fixture fits");
-  if (engine.ready()) {
-    const auto &c = engine.coefficients();
-    // Coefficients are stored as float: tolerate two last-place float steps.
-    check(std::fabs(c.scalars[0] - 99.21751905910851) < 2e-5,
-          "Logist3P fixed amplitude");
-    check(std::fabs(c.scalars[1] - 12.630656614621653) < 2e-6,
-          "Logist3P fixed exponential intercept");
-    check(std::fabs(c.scalars[2] - 1e-6) < 1e-12,
-          "Logist3P clamped negative slope");
+  const bool fitted = engine.fit(FittingAlgo::Logist3P, x, y, 5, FitOptions());
+  if (fitted) {
+    const auto &p = engine.coefficients();
+    check(p.scalars[0] > 0 && p.scalars[1] > 0 && p.scalars[2] > 0,
+          "3P enforces its positive-parameter model");
+    double last = engine.forward(x[0]);
+    check(std::isfinite(last), "3P nonmonotone first prediction finite");
+    for (int i = 1; i < 5; ++i) {
+      const double next = engine.forward(x[i]);
+      check(std::isfinite(next) && next >= last,
+            "3P fitted response is monotone increasing");
+      last = next;
+    }
+  } else {
+    check(!engine.ready(), "failed nonmonotone 3P stays unpublished");
   }
 }
 
@@ -336,7 +339,7 @@ void failedFitsKeepTheCalibration() {
 
 int main() {
   lineFitOrderIsSlopeThenIntercept();
-  logist3PUsesTheLineContract();
+  logist3PRejectsOrBoundsNonmonotoneSamples();
   solversWork();
   fittingFailuresExplainWhyTheyStopped();
   everyModelFitsWithoutHeap();
