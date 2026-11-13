@@ -8,6 +8,7 @@
 #include "../iface/ICalibModel.hpp"
 #include "../core/StableMath.hpp"
 #include "../solvers/TrustRegionLM.hpp"
+#include "../solvers/SortSamples.hpp"
 
 namespace calibfit {
 
@@ -43,6 +44,15 @@ public:
     }
     if (!(xmin < xmax) || !(ymax > 0.0))
       return false;
+
+    // Trust-region QR and residual-cost reductions are floating-point
+    // order-sensitive. A calibration is an unordered set of measured pairs;
+    // use one canonical order for every initialization and LM iteration.
+    double sortedX[Limits::max_points], sortedY[Limits::max_points];
+    solvers::sort_samples(x, y, n, sortedX, sortedY);
+    x = sortedX;
+    y = sortedY;
+
     diagnostics.status = FitStatus::NumericalFailure;
     const double logXscale = 0.5 * (std::log(xmin) + std::log(xmax));
     const HillResidual function = {x, y, n, ymax, logXscale};
