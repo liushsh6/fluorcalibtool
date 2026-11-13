@@ -8,6 +8,7 @@
 #include "../iface/ICalibModel.hpp"
 #include "../core/StableMath.hpp"
 #include "../solvers/Dense.hpp"
+#include "../solvers/SortSamples.hpp"
 
 namespace calibfit {
 
@@ -35,6 +36,14 @@ public:
     for (std::size_t i = 0; i < n; ++i)
       if (!std::isfinite(x[i]) || !std::isfinite(y[i]) || !(x[i] >= 0.0))
         return false;
+
+    // Sum-of-squares and normal-equation accumulation otherwise depend on
+    // table row order. Canonicalize once, including replicated x values, so
+    // forward and reverse input reach identical solver states.
+    double orderedX[Limits::max_points], orderedY[Limits::max_points];
+    solvers::sort_samples(x, y, n, orderedX, orderedY);
+    x = orderedX;
+    y = orderedY;
 
     // Blank calibrators join the regression but not the starting point.
     double xmin = DBL_MAX, xmax = -DBL_MAX;
