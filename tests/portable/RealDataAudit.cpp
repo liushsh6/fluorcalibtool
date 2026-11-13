@@ -89,7 +89,14 @@ bool certifiedNorris() {
          std::fabs(sse - 26.6173985294224) < 1e-10;
 }
 
-int main() {
+int main(int argc, char** argv) {
+  std::string diagnose;
+  if (argc == 3 && std::string(argv[1]) == "--diagnose")
+    diagnose = argv[2];
+  else if (argc != 1) {
+    std::fprintf(stderr, "usage: RealDataAudit [--diagnose case_id]\n");
+    return 2;
+  }
   if (!certifiedNorris()) {
     std::fprintf(stderr, "NIST Norris certified regression mismatch\n");
     return 3;
@@ -110,7 +117,14 @@ int main() {
         std::fprintf(stderr, "truncated case %s\n", caseId.c_str());
         return 2;
       }
+    if (!diagnose.empty() && caseId != diagnose)
+      continue;
     ++cases;
+    if (!diagnose.empty()) {
+      std::printf("REPRODUCING %s n=%d\n", caseId.c_str(), n);
+      for (int i = 0; i < n; ++i)
+        std::printf("  RAW[%d] x=%.17g y=%.17g\n", i, x[i], y[i]);
+    }
     for (int i = 0; i < n; ++i) {
       rx[i] = x[n - 1 - i];
       ry[i] = y[n - 1 - i];
@@ -145,6 +159,9 @@ int main() {
       CalibEngine first;
       FitDiagnostics diag;
       if (!first.fit(spec.algo, x, y, std::size_t(n), opt, &diag)) {
+        if (!diagnose.empty())
+          std::printf("  FIT %s rejected status=%d iterations=%u\n", spec.name,
+                      int(diag.status), diag.iterations);
         ++s.rejected;
         switch (diag.status) {
           case FitStatus::InvalidInput: ++s.invalidInput; break;
@@ -157,6 +174,23 @@ int main() {
         continue;
       }
       ++s.accepted;
+      if (!diagnose.empty()) {
+        const Coefficients &c = first.coefficients();
+        std::printf("  FIT %s accepted iterations=%u scalars=%u segments=%u\n",
+                    spec.name, diag.iterations, unsigned(c.scalar_count),
+                    unsigned(c.segment_count));
+        if (c.scalar_count) {
+          for (unsigned a = 0; a < c.scalar_count; ++a)
+            std::printf("    COEFF %u = %.9g\n", a, double(c.scalars[a]));
+        } else {
+          for (unsigned a = 0; a < c.segment_count; ++a) {
+            std::printf("    SEG %u x0=%.9g", a, double(c.segments[a].x0));
+            for (unsigned b = 0; b < c.coeff_count; ++b)
+              std::printf(" a%u=%.9g", b, double(c.segments[a].coeffs[b]));
+            std::puts("");
+          }
+        }
+      }
       const double lo = x[0], hi = x[n - 1];
       // A successful fit that reverses a strongly trending observed series
       // is suspicious even if its parameters happen to be invertible.
@@ -193,8 +227,13 @@ int main() {
         const double relativeError = std::fabs(at - recovered) /
                                      std::max(span, 1e-200);
         worstInverse = std::max(worstInverse, relativeError);
-        if (relativeError > 1e-4)
+        if (relativeError > 1e-4) {
           inverseOk = false;
+          if (!diagnose.empty())
+            std::printf("    INVERSE_FAIL probe=%d x=%.17g y=%.17g "
+                        "inverse=%.17g relErr=%.9g\n",
+                        k, at, response, recovered, relativeError);
+        }
       }
       s.maxInverseRelative = std::max(s.maxInverseRelative, worstInverse);
       if (!finiteOk) {
@@ -208,6 +247,9 @@ int main() {
       CalibEngine reversed;
       FitDiagnostics rdiag;
       const bool reverseOk = reversed.fit(spec.algo, rx, ry, std::size_t(n), opt, &rdiag);
+      if (!diagnose.empty())
+        std::printf("    REVERSE %s accepted=%d status=%d iterations=%u\n",
+                    spec.name, int(reverseOk), int(rdiag.status), rdiag.iterations);
       double maxOrderDifference = 0;
       if (reverseOk) {
         for (int k = 0; k <= 10; ++k) {
