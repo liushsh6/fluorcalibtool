@@ -51,6 +51,20 @@ C++11 编译器 `g++` 必须可用。脚本运行时生成临时可执行文件�
 4. `SplineCubic` 是以截断幂为基、在节点处具有 `C²` 连续性的三次回归样条，无**自然端点**边界约束；当前已更正枚举里的误导性注释。
 5. Logistic4P 与 MMF 当 4P 的 `B>0` 时是同一个函数族：`(a,b,c,d)_MMF=(A,C^B,D,B)_4P`。同一数据的最优 SSE 应一致；实际求解可能因初值、条件数与停止规则不同而不同。
 
+## 2026-11-13 Linux 端完整首轮实测
+
+用户在 `audit/independent-fit-oracles-20261113` 分支执行了 `bash tools/check-hill.sh` 和 `python tools/verify-fit-oracles.py`：
+
+- 原有 96,000 次真实数据审计的 `CONTRACT_NONFINITE`、`CONTRACT_ORDER_FAILURES`、`CONTRACT_INVERSE_RESPONSE_MISMATCH` 全部为 0。
+- 24 组无噪声数学基准：21 CLOSE、2 GAP、1 REJECT。Logist3P_exact SSE=19.1544872，Exp5P_exact SSE=2.02160563，Logist5P_exact SSE=0.0363360201。
+- Poly5-2 原测试采用接近浓度域左端的 `x=8` 节点，在 `[1,128]` 范围构成条件数约 `2.0021943e7` 的病态截断幂设计矩阵；`REJECT(2)` 来自秩保护，不能归因为拟合公式失效。新增更新将普通精度测试该节点移到 `x=32`（条件数约 `6.8022e4`），并单列旧节点作为允许拒绝的病态矩阵诊断。这项更新**尚未本机复测**。
+- 实测 Puromycin treated：Exp5P SSE 155.214502，SciPy 全五参数候选解 SSE 29.1252448（后者 e=-51.61142，可能不满足业务基线约束）；4P/MMF SSE 同为 48.4030835，与 SciPy 一致；Hill SSE 56.1807677，亦与 SciPy 一致。
+- 实测 Indometh Subject 1：3P 的 `c=1e-6` 正斜率钳制 SSE 2.77580921，允许下降的 SciPy 参考 `c=-1.3562712` SSE 0.048899729。
+- Logist5P 在 Puromycin treated 和 Orange Tree 1 上均达到 200 次迭代上限（status=4）；独立 SciPy 同一五参数方程可找到单调候选曲线，SSE 分别约 25.77、151.68。此处属于值得继续调查的求解器收敛风险，但候选解尚不是全局最优证明。
+- Orange Tree1 Exp5P 返回 `NonInvertible`（status=7）；SciPy 不固定基线的候选解 SSE≈113.015，可在测量范围保持单调。
+
+首轮结论：数值契约通过不代表精度合格；3P 与 Exp5P 的准确性缺口已得到无噪声反例支持，5P 的迭代拒绝也有独立可行候选解。以上修复需求**不授权擅自改写用户实际定标的参数语义与系数协议**。
+
 ## 结果判定
 
 - `CLOSE`：生成的无噪声曲线相对于独立数学参考值的最大响应差小于观测响应跨度的 `0.1%`。这是探索性数值阈值，**不是医疗仪器的定量准确度验收标准**。
