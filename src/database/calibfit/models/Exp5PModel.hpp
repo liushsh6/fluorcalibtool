@@ -5,7 +5,9 @@
 #include <limits>
 
 #include "../iface/ICalibModel.hpp"
-#include "../solvers/Dense.hpp"
+#include "../core/StableMath.hpp"
+#include "../solvers/LeastSquaresQR.hpp"
+#include "../solvers/Piecewise.hpp"
 #include "../solvers/Inverse.hpp"
 #include "../solvers/SortSamples.hpp"
 
@@ -18,21 +20,103 @@ public:
 
   std::size_t min_points(const FitOptions &) const override { return 5; }
 
-  // A baseline plus a cubic in ln(x), not a free five-parameter regression.
-  bool fit(const double *x, const double *y, std::size_t n, const FitOptions &,
-           Coefficients &out) const override {
-    // The first concentration sets the baseline, so results must not depend
-    // on the table row order.
-    double X[Limits::max_points], Y[Limits::max_points];
-    solvers::sort_samples(x, y, n, X, Y);
-    for (std::size_t i = 1; i < n; ++i)
-      if (X[i] <= X[i - 1] || !(X[i] > 0))
-        return false;
+  // Jointly optimize all five parameters against untransformed response SSE.
+  // Solve in the centered log-concentration basis for conditioning; convert to
+  // the original five scalar coefficients only when publishing a fit.
+  bool fit(const double *x, const double *y, std::size_t n,
+           const FitOptions &options, Coefficients &out) const override {
+    FitDiagnostics diagnostics;
+    return fit_with_diagnostics(x, y, n, options, out, diagnostics);
+  }
 
-    double para[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
-    if (!fit_log_cubic(para, X, Y, int(n)))
+  bool fit_with_diagnostics(const double *x, const double *y, std::size_t n,
+                            const FitOptions &, Coefficients &out,
+                            FitDiagnostics &diagnostics) const override {
+    diagnostics = FitDiagnostics();
+    diagnostics.status = FitStatus::InvalidInput;
+    if (!x || !y || n < 5 || n > Limits::max_points)
       return false;
-    set_scalars(out, para, 5);
+    double X[Limits::max_points] = {}, Y[Limits::max_points] = {};
+    solvers::sort_samples(x, y, n, X, Y);
+    double ymin = std::numeric_limits<double>::infinity(), scale = 1e-12;
+    double lmin = std::numeric_limits<double>::infinity(), lmax = -lmin;
+    std::size_t positiveCount = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+      if (!std::isfinite(X[i]) || !std::isfinite(Y[i]) || X[i] < 0 ||
+          (i && !(X[i] > X[i - 1])))
+        return false;
+      ymin = std::min(ymin, Y[i]);
+      scale = std::max(scale, std::fabs(Y[i]));
+      if (X[i] > 0) {
+        lmin = std::min(lmin, std::log(X[i]));
+        lmax = std::max(lmax, std::log(X[i]));
+        ++positiveCount;
+      }
+    }
+    if (positiveCount < 4 || !(lmax > lmin))
+      return false;
+    const double mid = (lmin + lmax) / 2.0;
+    const double half = (lmax - lmin) / 2.0;
+    const bool nonnegative = ymin >= 0;
+    const Residual evaluator = {X, Y, n, mid, half, scale, ymin, nonnegative};
+    const double fractions[] = {0.005, 0.25, 0.7, 0.95};
+    double best[5] = {};
+    double bestSSE = std::numeric_limits<double>::infinity();
+    bool found = false;
+    diagnostics.status = FitStatus::NumericalFailure;
+    for (unsigned seed = 0; seed < 4; ++seed) {
+      const double f = fractions[seed];
+      const double baseline = nonnegative ? ymin * f :
+                                 ymin - scale * (0.05 + f);
+      solvers::Design design{};
+      std::array<double, solvers::MaxPoint> logY{};
+      std::size_t rows = 0;
+      for (std::size_t i = 0; i < n; ++i) {
+        if (X[i] == 0) continue;
+        if (!(Y[i] > baseline)) break;
+        const double t = (std::log(X[i]) - mid) / half;
+        design[rows][0] = 1;
+        design[rows][1] = t;
+        design[rows][2] = t * t;
+        design[rows][3] = t * t * t;
+        logY[rows++] = std::log(Y[i] - baseline);
+      }
+      if (rows != positiveCount)
+        continue;
+      std::array<double, solvers::MaxDimension> coeff{};
+      if (!solvers::least_squares_inplace(design, logY, rows, 4, coeff))
+        continue;
+      double p[5] = {coeff[0], coeff[1], coeff[2], coeff[3],
+                     nonnegative ? std::log(f / (1.0 - f))
+                                 : std::log(scale * (0.05 + f))};
+      const solvers::QrLmResult result =
+          solvers::least_squares_qr(evaluator, p, n, 5);
+      diagnostics.iterations += result.iterations;
+      if (result.status == solvers::QrLmStatus::MaxIterations)
+        diagnostics.status = FitStatus::IterationLimit;
+      else if (result.status == solvers::QrLmStatus::NoProgress &&
+               diagnostics.status != FitStatus::IterationLimit)
+        diagnostics.status = FitStatus::Stalled;
+      if (result.status != solvers::QrLmStatus::Converged)
+        continue;
+      double values[5];
+      if (!to_wire(p, mid, half, ymin, nonnegative, values))
+        continue;
+      Coefficients candidate{};
+      set_scalars(candidate, values, 5);
+      if (!valid_on_domain(candidate, Domain(X[0], X[n - 1])))
+        continue;
+      if (result.cost < bestSSE) {
+        bestSSE = result.cost;
+        std::copy(values, values + 5, best);
+        found = true;
+      }
+      if (bestSSE < 1e-24) break;
+    }
+    if (!found)
+      return false;
+    set_scalars(out, best, 5);
+    diagnostics.status = FitStatus::Success;
     return true;
   }
 
@@ -114,44 +198,61 @@ public:
   }
 
 private:
-  // The first calibrator fixes the baseline a[4] and stays out of the
-  // regression; the rest solve the normal equations of ln(y-e).
-  static bool fit_log_cubic(double *a, const double *x, const double *y,
-                            int count) {
-    constexpr int Columns = 4;
-    constexpr std::size_t Rows = Limits::max_points - 1;
-    const int rows = count - 1;
-    const int inc = (y[1] - y[0]) * (x[1] - x[0]) > 0 ? 1 : -1;
-    a[4] = inc > 0 ? y[0] : 0.5 * y[count - 1];
-
-    double A[Rows * Columns], At[Rows * Columns], B[Rows];
-    for (int i = 0; i < rows; ++i) {
-      const double L = std::log(x[i + 1]);
-      A[Columns * i + 0] = 1;
-      A[Columns * i + 1] = L;
-      A[Columns * i + 2] = L * L;
-      A[Columns * i + 3] = L * L * L;
-      if ((y[i + 1] - a[4]) <= 0 || !std::isfinite(L))
-        return false;
-      B[i] = std::log(y[i + 1] - a[4]);
-    }
-
-    double AtA[Columns * Columns], inverse[Columns * Columns];
-    double Atb[Columns], solution[Columns];
-    solvers::transpose(At, A, rows, Columns);
-    solvers::multiply(AtA, At, A, Columns, Columns, rows);
-    solvers::multiply(Atb, At, B, Columns, 1, rows);
-    if (!solvers::invert4(inverse, AtA))
+  // p0..p3 are the cubic's coefficients in t=(ln(x)-mid)/half.
+  // p4 parameterizes the free baseline without violating y-e>0 seeds.
+  static bool to_wire(const double p[5], double mid, double half, double ymin,
+                      bool nonnegative, double out[5]) {
+    if (!(half > 0) || !std::isfinite(p[4]) || std::fabs(p[4]) > 45)
       return false;
-    solvers::multiply(solution, inverse, Atb, Columns, 1, Columns);
-
-    a[0] = std::exp(solution[0]);
-    a[1] = solution[1];
-    a[2] = solution[2];
-    a[3] = solution[3];
-    return std::isfinite(a[0]) && std::isfinite(a[1]) && std::isfinite(a[2]) &&
-           std::isfinite(a[3]) && std::isfinite(a[4]);
+    const double q3 = p[3] / (half * half * half);
+    const double q2 = p[2] / (half * half);
+    const double q1 = p[1] / half;
+    out[3] = q3;
+    out[2] = q2 - 3 * mid * q3;
+    out[1] = q1 - 2 * mid * q2 + 3 * mid * mid * q3;
+    const double loga = p[0] - mid * q1 + mid * mid * q2 -
+                        mid * mid * mid * q3;
+    out[0] = std::exp(loga);
+    out[4] = nonnegative ? ymin * logistic_fraction(-p[4]) :
+                           ymin - std::exp(p[4]);
+    for (int i = 0; i < 5; ++i)
+      if (!std::isfinite(static_cast<float>(out[i])))
+        return false;
+    return out[0] > 0;
   }
+  struct Residual {
+    const double *x, *y;
+    std::size_t n;
+    double mid, half, scale, ymin;
+    bool nonnegative;
+    bool operator()(const double p[5], double *r, double (*jac)[5]) const {
+      for (int k = 0; k < 5; ++k)
+        if (!std::isfinite(p[k]) || std::fabs(p[k]) > 80)
+          return false;
+      const double s = logistic_fraction(-p[4]);
+      const double e = nonnegative ? ymin * s : ymin - std::exp(p[4]);
+      const double de = nonnegative ? ymin * s * (1.0 - s) : -std::exp(p[4]);
+      for (std::size_t i = 0; i < n; ++i) {
+        const double t = x[i] > 0 ? (std::log(x[i]) - mid) / half : 0;
+        const double t2 = t * t;
+        const double exponent = p[0]+p[1]*t+p[2]*t2+p[3]*t2*t;
+        if (x[i] > 0 && std::fabs(exponent) > 80)
+          return false;
+        const double expValue = x[i] > 0 ? std::exp(exponent) : 0.0;
+        r[i] = (e + expValue - y[i]) / scale;
+        if (!std::isfinite(r[i])) return false;
+        if (jac) {
+          jac[i][0] = expValue / scale;
+          jac[i][1] = expValue * t / scale;
+          jac[i][2] = expValue * t2 / scale;
+          jac[i][3] = expValue * t2 * t / scale;
+          jac[i][4] = de / scale;
+        }
+      }
+      return true;
+    }
+  };
+
 };
 
 } // namespace calibfit
