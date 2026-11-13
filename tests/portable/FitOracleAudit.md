@@ -24,7 +24,7 @@ C++11 编译器 `g++` 必须可用。脚本运行时生成临时可执行文件�
 ## 数据覆盖
 
 - 24 组由各自数学模型独立产生的可复现无噪声样例：覆盖全部 13 个枚举、样条 1–3 段、多段线性 1–3 段以及多项式 2–5 次（含 1/2 段）。
-- 12 组真实测量对比：Puromycin treated、Orange Tree 1、Indometh Subject 1（包括同一组数据对应不同候选模型）。
+- 12 组真实测量对比：Puromycin treated、Orange Tree 1、Indometh Subject 1（包括同一组数据对应不同候选模型）；另有 1 组完全无噪声、自由基线非零的 Exp5P 对抗性测试（12 点）。
 - 真实测量来自 [Rdatasets 固定提交](https://github.com/vincentarelbundock/Rdatasets/tree/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/datasets)。Puromycin 同浓度双次测量按均值合并。
 - 解析与可线性化算法使用 NumPy 最小二乘；非线性族使用 SciPy 的多初值 `least_squares` 作为参考。**数值最小值不保证是全局最优**，尤其在五参数模型中。
 
