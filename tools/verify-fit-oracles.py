@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Independent fit-accuracy audit for the production C++ calibration engine.
+
+Run from the repository root:
+    python3 tools/verify-fit-oracles.py
+
+Dependencies: g++, numpy, scipy. No internet access required: original measured
+samples below are reproduced from Rdatasets commit
+1dcc2bf5f955cc1224a3e1307256e1fe86b68dae:
+  csv/datasets/{Puromycin,Orange,Indometh}.csv
+
+Unlike check-hill.sh, this is an accuracy INVESTIGATION, not a green/red
+production acceptance test. Fit rejection and an SSE gap are reported rather
+than automatically called bugs: model domain/constraints may differ.
+"""
+import math
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import least_squares
+from scipy.special import expit
+
+ROOT = Path(__file__).resolve().parents[1]
+LIB = ROOT / "src/database/calibfit"
+
+ALGOS = {
+    "Linear": 1, "Log": 2, "Exp": 3, "Power": 4, "Hill": 5,
+    "Logist3P": 6, "Logist4P": 7, "Logist5P": 8, "Exp5P": 9,
+    "MMF": 10, "SplineCubic": 11, "MultiLine": 12, "Poly": 13,
+}
+
+
+@dataclass
+class Case:
+    name: str
+    model: str
+    x: np.ndarray
+    y: np.ndarray
+    degree: int = 2
+    cuts: tuple = ()
+
+
+def c(name, model, x, y, degree=2, cuts=()):
+    return Case(name, model, np.asarray(x, dtype=float),
+                np.asarray(y, dtype=float), degree, tuple(cuts))
+
+
+def generated_cases():
+    # Measured X coordinates are independent of the model. Reference Y values
+    # come from each mathematical formula, not from the C++ implementation.
+    x = np.array([1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 40, 48, 64, 96, 128.])
+    L = np.log(x)
+    with np.errstate(over="raise", invalid="raise"):
+        data = [
+            c("Linear_exact", "Linear", x, 4 + 1.2*x),
+            c("Log_exact", "Log", x, 3 + 2*L),
+            c("Exp_exact", "Exp", x, 2*np.exp(.012*x)),
+            c("Power_exact", "Power", x, 3*x**.6),
+            c("Hill_exact", "Hill", x, 160*x**1.4/(20**1.4+x**1.4)),
+            c("Logist3P_exact", "Logist3P", x,
+              180*expit(.045*x-math.log(5))),
+            c("Logist4P_exact", "Logist4P", x,
+              4+146/(1+(x/20)**1.5)),
+            c("Logist5P_exact", "Logist5P", x,
+              4+150*expit(-2+L+.01*x)),
+            c("Exp5P_exact", "Exp5P", x,
+              2+1.2*np.exp(.7*L+.02*L*L+.002*L**3)),
+            c("MMF_exact", "MMF", x,
+              (500+150*x**1.2)/(100+x**1.2)),
+        ]
+    t = (x-x[0])/(x[-1]-x[0])
+    for knots in [(), (8.,), (8., 32.)]:
+        cuts = np.array(knots, dtype=float)
+        kt = (cuts-x[0])/(x[-1]-x[0])
+        spline = 2+4*t+.2*t*t+.05*t**3
+        for j, q in enumerate(kt):
+            spline = spline+(0.2/(j+1))*np.maximum(t-q, 0)**3
+        data.append(c("SplineCubic-%d_exact"%(len(knots)+1),
+                      "SplineCubic", x, spline, cuts=knots))
+        linear = 4+x+.5*np.maximum(x-8, 0)
+        if len(knots) == 0:
+            linear = 4+x
+        elif len(knots) == 2:
+            linear = linear+.2*np.maximum(x-32, 0)
+        data.append(c("MultiLine-%d_exact"%(len(knots)+1),
+                      "MultiLine", x, linear, cuts=knots))
+    for degree in (2, 3, 4, 5):
+        for knots in ((), (8.,)):
+            polynomial = 2+3*t
+            for k in range(2, degree+1):
+                polynomial += (0.2/(k-1))*t**k
+            for cut in knots:
+                q = (cut-x[0])/(x[-1]-x[0])
+                polynomial += .08*np.maximum(t-q, 0)**degree
+            data.append(c("Poly%d-%d_exact"%(degree, len(knots)+1),
+                          "Poly", x, polynomial, degree, knots))
+    assert len(data) == 24
+    return data
+
+
+def measured_cases():
+    # Exact data rows/replicate means from cited pinned Rdatasets CSVs.
+    return [
+        c("Puromycin_treated", "Exp5P",
+          [.02,.06,.11,.22,.56,1.1], [61.5,102,131,155.5,196,203.5]),
+        c("Orange_Tree1_exp5", "Exp5P",
+          [118,484,664,1004,1231,1372,1582],
+          [30,58,87,115,120,142,145]),
+        c("Indometh_Subject1_3p", "Logist3P",
+          [.25,.5,.75,1,1.25,2,3,4,5,6,8],
+          [1.5,.94,.78,.48,.37,.19,.12,.11,.08,.07,.05]),
+        c("Orange_Tree1_3p", "Logist3P",
+          [118,484,664,1004,1231,1372,1582],
+          [30,58,87,115,120,142,145]),
+    ]
+
+
+def compile_probe(directory):
+    dest = Path(directory)/"fit-oracle-bridge"
+    cmd = ["g++", "-std=c++11", "-O2", "-Wall", "-Wextra",
+           "-pedantic-errors", "-fno-exceptions", "-fno-rtti",
+           "-I"+str(ROOT/"src"),
+           str(ROOT/"tests/portable/FitOracleBridge.cpp")]
+    cmd += [str(LIB/p) for p in
+            ["iface/CalibEngine.cpp", "iface/ModelFactory.cpp",
+             "solvers/Dense.cpp", "solvers/LevenbergMarquardt.cpp",
+             "solvers/Piecewise.cpp"]]
+    subprocess.run(cmd+["-o", str(dest)], check=True)
+    return dest
+
+
+def production_results(probe, cases):
+    inputs = []
+    for case in cases:
+        args = [case.name, ALGOS[case.model], len(case.x),
+                case.degree, len(case.cuts)]
+        args += list(case.cuts)
+        for x, y in zip(case.x, case.y):
+            args += [float(x), float(y)]
+        inputs.append(" ".join(map(str, args)))
+    proc = subprocess.run([str(probe)], input="\n".join(inputs)+"\n",
+                          text=True, capture_output=True, check=True)
+    result = {}
+    for line in proc.stdout.splitlines():
+        a = line.split()
+        if len(a) < 7 or a[0] != "RESULT":
+            raise RuntimeError("invalid C++ probe output: "+line)
+        name, ok, status, iterations, count = (
+            a[1], int(a[2]), int(a[3]), int(a[4]), int(a[5]))
+        i = 6
+        coeff = np.array([float(v) for v in a[i:i+count]])
+        i += count
+        n = int(a[i])
+        pred = np.array([float(v) for v in a[i+1:]])
+        if len(pred) != n:
+            raise RuntimeError("truncated C++ prediction for "+name)
+        result[name] = (bool(ok), status, iterations, coeff, pred)
+    if set(result) != {case.name for case in cases}:
+        raise RuntimeError("the C++ probe omitted or duplicated a case")
+    return result
+
+
+def linear_oracle(case):
+    x, y = case.x, case.y
+    if case.model == "Linear":
+        A = np.column_stack([x, np.ones_like(x)])
+        return A @ np.linalg.lstsq(A, y, rcond=None)[0]
+    if case.model == "Log":
+        A = np.column_stack([np.ones_like(x), np.log(x)])
+        return A @ np.linalg.lstsq(A, y, rcond=None)[0]
+    if case.model in ("Exp", "Power"):
+        A = np.column_stack([np.ones_like(x),
+                             x if case.model=="Exp" else np.log(x)])
+        z = np.linalg.lstsq(A, np.log(y), rcond=None)[0]
+        return np.exp(A @ z)
+    if case.model in ("MultiLine", "SplineCubic", "Poly"):
+        t = (x-x.min())/(x.max()-x.min())
+        degree = (1 if case.model=="MultiLine"
+                  else 3 if case.model=="SplineCubic" else case.degree)
+        knots = [(k-x.min())/(x.max()-x.min()) for k in case.cuts]
+        A = np.column_stack(
+            [t**k for k in range(degree+1)] +
+            [np.maximum(t-k, 0)**degree for k in knots])
+        return A @ np.linalg.lstsq(A, y, rcond=None)[0]
+    return None
+
+
+def exp5_curve(x, p):
+    L = np.log(x)
+    with np.errstate(over="ignore", invalid="ignore"):
+        return p[4]+np.exp(p[0]+p[1]*L+p[2]*L*L+p[3]*L**3)
+
+
+def exp5_reference(x, y):
+    baseline = min(y)-.1*(max(y)-min(y))
+    starts = [
+        [math.log(max(y[-1]-baseline, .001)), .5, 0, 0, baseline],
+        [math.log(max(np.median(y)-baseline, .001)), 1., 0, 0, baseline],
+        [math.log(max(y[0]-baseline, .001)), .2, 0, 0, baseline],
+    ]
+    best = None
+    for guess in starts:
+        try:
+            r = least_squares(lambda p: exp5_curve(x,p)-y, guess,
+                              max_nfev=9000, xtol=1e-12, ftol=1e-12,
+                              gtol=1e-12)
+            if np.all(np.isfinite(r.fun)) and (
+                best is None or r.cost < best.cost):
+                best = r
+        except ValueError:
+            continue
+    if best is None:
+        raise RuntimeError("SciPy Exp5P reference did not produce a finite fit")
+    return 2*best.cost, best.x
+
+
+def logistic3_reference(x, y):
+    # Reference permits signed c; C++ currently forces c >= 1e-6.
+    # A, b remain positive. This is a different MODEL FAMILY when c < 0,
+    # and therefore a diagnostic comparison, not an automatic bug verdict.
+    best = None
+    for c0 in (-2., -.1, .1, 2.):
+        for b0 in (.3, 10.):
+            for a0 in (max(y)*1.5, max(y)*10.):
+                seed = [a0, math.log(b0), c0]
+                try:
+                    r = least_squares(
+                        lambda p: p[0]*expit(p[2]*x-p[1])-y, seed,
+                        bounds=([max(y),-35,-30],[max(y)*1e6,35,30]),
+                        max_nfev=5000)
+                    if np.all(np.isfinite(r.fun)) and (
+                        best is None or r.cost < best.cost):
+                        best = r
+                except ValueError:
+                    continue
+    if best is None:
+        raise RuntimeError("SciPy logistic reference failed")
+    return 2*best.cost, best.x
+
+
+def main():
+    cases = generated_cases()+measured_cases()
+    with tempfile.TemporaryDirectory(prefix="fit-oracles-") as temporary:
+        probe = compile_probe(temporary)
+        results = production_results(probe, cases)
+
+    print("NUMPY / SCIPY INDEPENDENT FIT ACCURACY AUDIT")
+    print("SOURCE pinned Rdatasets commit 1dcc2bf5f955cc1224a3e1307256e1fe86b68dae")
+    print("EXACT_CASES 24; MEASURED_CASES 4; model enums 13")
+    print("NAME | STATUS | ORIGINAL_SSE | ORACLE_SSE | MAX_RESPONSE_DIFF | NOTE")
+    matched = 0
+    model_rejections = 0
+    for case in generated_cases():
+        ok, status, iterations, coeff, pred = results[case.name]
+        if not ok:
+            model_rejections += 1
+            print("%s | REJECT(%d) | -- | -- | -- | model/optimizer rejected" %
+                  (case.name,status))
+            continue
+        actual = float(np.dot(pred-case.y,pred-case.y))
+        expected = linear_oracle(case)
+        if expected is None:
+            # The planted mathematical parameters are a valid independent
+            # candidate with zero raw SSE on these noiseless samples.
+            expected = case.y
+        ideal = float(np.dot(expected-case.y,expected-case.y))
+        gap = float(np.max(np.abs(pred-expected)))
+        span = max(np.ptp(case.y), 1e-12)
+        good = gap <= 1e-3*span
+        if good:
+            matched += 1
+        print("%s | %s | %.9g | %.9g | %.9g | nrmse %.6g" %
+              (case.name, "CLOSE" if good else "GAP",
+               actual, ideal, gap, math.sqrt(actual/len(pred))/span))
+
+    print("REFERENCE_DIVERGENCES (original-response SSE, not transformed loss)")
+    for case in measured_cases():
+        ok,status,iters,coeff,pred = results[case.name]
+        if not ok:
+            print("%s | REJECTED status=%d" % (case.name,status))
+            continue
+        production_sse = float(np.dot(pred-case.y,pred-case.y))
+        if case.model == "Exp5P":
+            benchmark, q = exp5_reference(case.x,case.y)
+            print("%s | production SSE=%.9g | SciPy free-5P SSE=%.9g"
+                  " | ratio=%.6g | fixed_e=%.8g reference_e=%.8g" %
+                  (case.name,production_sse,benchmark,
+                   production_sse/max(benchmark,1e-15),coeff[4],q[4]))
+        else:
+            benchmark, q = logistic3_reference(case.x,case.y)
+            print("%s | production SSE=%.9g | SciPy signed-slope SSE=%.9g"
+                  " | ratio=%.6g | production_c=%.8g reference_c=%.8g" %
+                  (case.name,production_sse,benchmark,
+                   production_sse/max(benchmark,1e-15),coeff[2],q[2]))
+    print("SUMMARY close_exact=%d/%d rejected_exact=%d" %
+          (matched,len(generated_cases()),model_rejections))
+    print("Interpret GAP or REJECT per model assumptions; do not merge a new"
+          " fitting implementation based on this diagnostic alone.")
+
+
+if __name__ == "__main__":
+    main()
