@@ -53,7 +53,7 @@ struct Stats {
   unsigned long attempts = 0, accepted = 0, rejected = 0;
   unsigned long invalidInput = 0, iterationLimit = 0, stalled = 0;
   unsigned long numericalFailure = 0, nonInvertible = 0, other = 0;
-  unsigned long inverseBad = 0, inverseFlat = 0, inverseMismatch = 0;
+  unsigned long inverseBad = 0, inverseEquivalent = 0, inverseMismatch = 0;
   unsigned long orderBad = 0, reverseRejected = 0, reverseDrift = 0;
   unsigned long finiteBad = 0, highSSE = 0;
   unsigned long wrongTrend = 0, negativeR2 = 0;
@@ -216,7 +216,7 @@ int main(int argc, char** argv) {
         ++s.negativeR2;
         if (s.firstNegativeR2.empty()) s.firstNegativeR2 = caseId;
       }
-      bool finiteOk = true, inverseOk = true, flatInverse = false, mismatchedInverse = false;
+      bool finiteOk = true, inverseOk = true, equivalentInverse = false, mismatchedInverse = false;
       const double fittedSpan = std::fabs(first.forward(hi) - first.forward(lo));
       double worstInverse = 0;
       for (int k = 0; k <= 10; ++k) {
@@ -234,13 +234,12 @@ int main(int argc, char** argv) {
           inverseOk = false;
           const double recoveredResponse = first.forward(recovered);
           const double responseError = std::fabs(recoveredResponse - response);
-          // If concentration error is large while the response error is
-          // negligible relative to the observed curve span, the inverse is
-          // ill-conditioned (e.g. a saturated plateau), not necessarily a
-          // wrong bisection result.
-          const bool flat = std::isfinite(responseError) &&
+          // Equal forward responses at different concentrations may mean either
+          // a saturated plateau or a discontinuous piecewise curve with
+          // overlapping response ranges. Do not assume ill-conditioning.
+          const bool responseEquivalent = std::isfinite(responseError) &&
               responseError <= 1e-8 * fittedSpan;
-          if (flat) flatInverse = true;
+          if (responseEquivalent) equivalentInverse = true;
           else mismatchedInverse = true;
           if (!diagnose.empty())
             std::printf("    INVERSE_FAIL probe=%d x=%.17g y=%.17g "
@@ -248,7 +247,7 @@ int main(int argc, char** argv) {
                         "fittedSpan=%.9g kind=%s\n",
                         k, at, response, recovered, relativeError,
                         responseError, fittedSpan,
-                        flat ? "ILL_CONDITIONED" : "MISMATCH");
+                        responseEquivalent ? "RESPONSE_EQUIVALENT" : "MISMATCH");
         }
       }
       s.maxInverseRelative = std::max(s.maxInverseRelative, worstInverse);
@@ -258,7 +257,7 @@ int main(int argc, char** argv) {
       }
       if (!inverseOk) {
         ++s.inverseBad;
-        if (flatInverse) ++s.inverseFlat;
+        if (equivalentInverse) ++s.inverseEquivalent;
         if (mismatchedInverse) ++s.inverseMismatch;
         if (s.firstInverse.empty()) s.firstInverse = caseId;
       }
@@ -319,14 +318,14 @@ int main(int argc, char** argv) {
     return 2;
   }
   std::printf("CASES %lu; variants %zu; fits %lu\n", cases, count, cases * count);
-  std::puts("VARIANT | ATTEMPTS | SUCCESS | FAIL | INVALID | ITER_LIMIT | STALLED | NUMERICAL | NONINVERTIBLE | INVERSE_BAD | INV_FLAT | INV_MISMATCH | ORDER_BAD | REV_REJECT | REV_DRIFT | NONFINITE | WRONG_TREND | NEGATIVE_R2 | SSE_GT_2X_LINEAR | MAX_REL_INVERSE | MAX_REL_ORDER | MAX_SSE_RATIO");
+  std::puts("VARIANT | ATTEMPTS | SUCCESS | FAIL | INVALID | ITER_LIMIT | STALLED | NUMERICAL | NONINVERTIBLE | INVERSE_BAD | INV_EQUIV | INV_MISMATCH | ORDER_BAD | REV_REJECT | REV_DRIFT | NONFINITE | WRONG_TREND | NEGATIVE_R2 | SSE_GT_2X_LINEAR | MAX_REL_INVERSE | MAX_REL_ORDER | MAX_SSE_RATIO");
   unsigned long critical = 0;
   for (std::size_t j = 0; j < count; ++j) {
     const Stats& s = stats[j];
     std::printf("%s | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %.7g | %.7g | %.7g\n",
       kSpecs[j].name, s.attempts, s.accepted, s.rejected, s.invalidInput,
       s.iterationLimit, s.stalled, s.numericalFailure, s.nonInvertible,
-      s.inverseBad, s.inverseFlat, s.inverseMismatch,
+      s.inverseBad, s.inverseEquivalent, s.inverseMismatch,
       s.orderBad, s.reverseRejected, s.reverseDrift,
       s.finiteBad, s.wrongTrend, s.negativeR2, s.highSSE,
       s.maxInverseRelative, s.maxOrderRelative, s.worstSSEOverLine);
