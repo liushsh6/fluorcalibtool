@@ -269,6 +269,25 @@ void invalidBisectionInputsDoNotBecomeEndpoints() {
   check(std::isnan(solvers::bisect(undefined, 1, 0, 10, 1)),
         "an undefined curve is not converted into an endpoint");
 }
+void narrowSpanMultiLineCannotInvertAFloatJoinJump() {
+  // Six real monthly CO2 readings (Rdatasets CO2, 1987). The wide x offset
+  // and narrow x range amplify loss from float global [slope, intercept].
+  const double x[] = {1987.33333333576, 1987.4166666691001,
+                      1987.5000000024399, 1987.58333333578,
+                      1987.6666666691201, 1987.75000000246};
+  const double y[] = {351.66, 351.07, 349.33, 347.92, 346.27, 346.18};
+  const double cuts[] = {x[2], x[4]};
+  FitOptions options;
+  options.knots = cuts;
+  options.knot_count = 2;
+  CalibEngine e;
+  FitDiagnostics diag;
+  check(!e.fit(FittingAlgo::MultiLine, x, y, 6, options, &diag),
+        "float-quantized multiline jump cannot be accepted as invertible");
+  check(diag.status == FitStatus::NonInvertible,
+        "multiline float join failure is reported as noninvertible");
+}
+
 void cubicSplineSupportsOneAndMultipleSegments() {
   // A strictly monotone cubic with nonzero quadratic and cubic terms.
   const double x[] = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -363,6 +382,7 @@ int main() {
   onlyTheActiveLinearBranchIsInverted();
   multilineReferenceBoundariesKeepTheirClassification();
   multilineInverseKeepsExtrapolationAndRoundedJoins();
+  narrowSpanMultiLineCannotInvertAFloatJoinJump();
   stationaryPointsCanStillHaveUniqueInverses();
   smallResponseScalesRemainInvertible();
   nonfiniteInputsRemainDistinctFromArithmeticOverflow();

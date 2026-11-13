@@ -1,4 +1,5 @@
 // Real nonlinear fits and bounded inverses, without Qt or a wire codec.
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -6,6 +7,7 @@
 
 #include "database/calibfit/codec/ModelCodec.hpp"
 #include "database/calibfit/models/HillModel.hpp"
+#include "database/calibfit/models/Logist4PModel.hpp"
 #include "database/calibfit/models/MMFModel.hpp"
 
 // The portable target deliberately links no stored coefficient format.
@@ -25,6 +27,99 @@ void check(bool value, const char *description) {
   if (!value) {
     std::printf("FAILED: %s\n", description);
     ++failures;
+  }
+}
+
+void fourParameterLogisticAndMMFAreAlgebraicallyEquivalent() {
+  // 4P: (A-D)/(1+(x/C)^B)+D
+  // MMF: (a*b+c*x^d)/(b+x^d)
+  // For B>0, the same exact function has
+  // (a,b,c,d) = (A, C^B, D, B).
+  const double A = 12.0, B = 1.4, C = 8.0, D = 170.0;
+  Coefficients logistic = {}, mmf = {};
+  const double p4[] = {A, B, C, D};
+  const double pm[] = {A, std::pow(C, B), D, B};
+  set_scalars(logistic, p4, 4);
+  set_scalars(mmf, pm, 4);
+  const Logist4PModel model4;
+  const MMFModel modelM;
+  const Domain range(0, 40);
+  check(model4.valid_on_domain(logistic, range) &&
+            modelM.valid_on_domain(mmf, range),
+        "4P and MMF equivalent parameters are invertible on their domain");
+  const double probes[] = {0, .1, 1, 2, 4, 8, 16, 32, 40};
+  for (double x : probes) {
+    const double a = model4.forward(logistic, x);
+    const double b = modelM.forward(mmf, x);
+    check(std::isfinite(a) && std::isfinite(b) &&
+              std::fabs(a - b) <= 1e-5 * std::max(1.0, std::fabs(a)),
+          "4P and MMF represent the same response curve");
+    if (x > 0 && x < 40) {
+      check(std::fabs(model4.inverse(logistic, a, range) - x) < 1e-5,
+            "4P equivalent-curve analytic/numeric inverse");
+      check(std::fabs(modelM.inverse(mmf, b, range) - x) < 1e-5,
+            "MMF equivalent-curve analytic inverse");
+    }
+  }
+}
+
+void mmfOrderDoesNotChangeConvergence() {
+  // Original twelve measurements of ChickWeight subject 11.
+  // Previously forward order converged in 34 iterations but reversed order
+  // stalled at iteration 52, even though least squares is order-invariant.
+  const double x[] = {0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 21};
+  const double y[] = {43, 51, 63, 84, 112, 139, 168, 177, 182, 184, 181, 175};
+  double rx[12], ry[12];
+  for (int i = 0; i < 12; ++i) {
+    rx[i] = x[11 - i];
+    ry[i] = y[11 - i];
+  }
+  const MMFModel model;
+  Coefficients first = {}, reverse = {};
+  FitDiagnostics report1, report2;
+  const bool fitted = model.fit_with_diagnostics(x, y, 12, FitOptions(),
+                                                 first, report1);
+  const bool mirrored = model.fit_with_diagnostics(rx, ry, 12, FitOptions(),
+                                                   reverse, report2);
+  check(fitted && mirrored, "MMF converges for original and reversed rows");
+  check(report1.status == report2.status &&
+            report1.iterations == report2.iterations,
+        "MMF order-independent solver diagnostics");
+  if (fitted && mirrored) {
+    for (unsigned i = 0; i < 4; ++i)
+      check(first.scalars[i] == reverse.scalars[i],
+            "MMF row order cannot alter fitted coefficients");
+  }
+}
+
+void hillOrderDoesNotChangeConvergence() {
+  // Real Theoph Subject 11 measurements, including the response peak.
+  // Sorting must not discard non-monotone measurements; it only fixes
+  // floating-point reduction order during multistart trust-region LM.
+  const double x[] = {0, .25, .5, .98, 1.98, 3.6, 5.02,
+                      7.03, 9.03, 12.12, 24.08};
+  const double y[] = {0, 4.86, 7.24, 8, 6.81, 5.87,
+                      5.22, 4.45, 3.62, 2.69, .86};
+  double rx[11], ry[11];
+  for (int i = 0; i < 11; ++i) {
+    rx[i] = x[10 - i];
+    ry[i] = y[10 - i];
+  }
+  const HillModel model;
+  Coefficients a = {}, b = {};
+  FitDiagnostics first, reversed;
+  const bool forwardOk =
+      model.fit_with_diagnostics(x, y, 11, FitOptions(), a, first);
+  const bool reverseOk =
+      model.fit_with_diagnostics(rx, ry, 11, FitOptions(), b, reversed);
+  check(forwardOk == reverseOk, "Hill original and reversed rows agree");
+  check(first.status == reversed.status &&
+            first.iterations == reversed.iterations,
+        "Hill reversed samples preserve optimizer diagnostics");
+  if (forwardOk && reverseOk) {
+    for (unsigned i = 0; i < 3; ++i)
+      check(a.scalars[i] == b.scalars[i],
+            "Hill reversed samples preserve fitted coefficients");
   }
 }
 
@@ -180,6 +275,9 @@ void mathematicalDomainsRemainDistinctFromStoredShape() {
 } // namespace
 
 int main() {
+  fourParameterLogisticAndMMFAreAlgebraicallyEquivalent();
+  mmfOrderDoesNotChangeConvergence();
+  hillOrderDoesNotChangeConvergence();
   hillReportsActualWork();
   mmfReportsTheStoppingCondition();
   hillClampsResponsesAtTheConfiguredEndpoints();
