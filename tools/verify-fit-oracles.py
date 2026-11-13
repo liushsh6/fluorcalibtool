@@ -366,7 +366,22 @@ def main():
     for case in measured_cases()+adversarial_cases():
         ok,status,iters,coeff,pred = results[case.name]
         if not ok:
-            print("%s | REJECTED status=%d" % (case.name,status))
+            # A rejected production fit can still have a good independent
+            # mathematical solution. Do not hide the most useful comparison.
+            if case.model == "Exp5P":
+                candidate, params = exp5_reference(case.x, case.y)
+                detail = "free-5P candidate SSE=%.9g, e=%.9g" % (
+                    candidate,params[4])
+            elif case.model == "Logist3P":
+                candidate, params = logistic3_reference(case.x, case.y)
+                detail = "signed-slope candidate SSE=%.9g, c=%.9g" % (
+                    candidate,params[2])
+            else:
+                reference = other_nonlinear_reference(case)
+                detail = ("no finite SciPy candidate" if reference is None
+                          else "SciPy candidate SSE=%.9g" % reference[0])
+            print("%s | REJECTED status=%d | %s" %
+                  (case.name,status,detail))
             continue
         production_sse = float(np.dot(pred-case.y,pred-case.y))
         if case.model == "Exp5P":
