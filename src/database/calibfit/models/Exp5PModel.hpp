@@ -113,6 +113,65 @@ public:
       }
       if (bestSSE < 1e-24) break;
     }
+    // A cubic in ln(x) may have its best unconstrained minimum outside the
+    // float32 wire representation (the global amplitude 'a' underflows) or
+    // its fitted derivative may reverse direction near an endpoint. In this
+    // case, attempt a deterministic monotone log-quadratic *subfamily* of the
+    // same Exp5P equation (d=0), rather than publish a noninvertible curve
+    // or drop the dataset without considering a representable solution.
+    //
+    // This is a fallback only; all converged, representable five-parameter
+    // fits above take priority and retain their full optimization.
+    if (!found && X[0] > 0 && ymin > 0) {
+      const double fractions[] = {0.97, 0.95, 0.93, 0.90, 0.75, 0.50, 0.25};
+      double mean = 0;
+      for (std::size_t i = 0; i < n; ++i)
+        mean += Y[i] / double(n);
+      double nullCost = 0;
+      for (std::size_t i = 0; i < n; ++i) {
+        const double err = (Y[i] - mean) / scale;
+        nullCost += err * err;
+      }
+      for (double f : fractions) {
+        const double baseline = ymin * f;
+        solvers::Design design{};
+        std::array<double, solvers::MaxPoint> logY{};
+        for (std::size_t i = 0; i < n; ++i) {
+          if (!(Y[i] > baseline))
+            break;
+          const double t = (std::log(X[i]) - mid) / half;
+          design[i][0] = 1;
+          design[i][1] = t;
+          design[i][2] = t * t;
+          logY[i] = std::log(Y[i] - baseline);
+        }
+        // All samples are positive and baseline < minimum positive response.
+        std::array<double, solvers::MaxDimension> q{};
+        if (!solvers::least_squares_inplace(design, logY, n, 3, q))
+          continue;
+        const double c = q[2] / (half * half);
+        const double b = q[1] / half - 2 * mid * c;
+        const double loga =
+            q[0] - mid * q[1] / half + mid * mid * c;
+        const double values[] = {std::exp(loga), b, c, 0.0, baseline};
+        Coefficients stored{};
+        set_scalars(stored, values, 5);
+        if (!(stored.scalars[0] > 0) ||
+            !valid_on_domain(stored, Domain(X[0], X[n - 1])))
+          continue;
+        double cost = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+          const double err = (forward(stored, X[i]) - Y[i]) / scale;
+          cost += err * err;
+        }
+        if (std::isfinite(cost) && cost < nullCost && cost < bestSSE) {
+          bestSSE = cost;
+          for (int j = 0; j < 5; ++j)
+            best[j] = values[j];
+          found = true;
+        }
+      }
+    }
     if (!found)
       return false;
     set_scalars(out, best, 5);
