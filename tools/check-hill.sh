@@ -14,7 +14,7 @@ g++ -std=c++11 -pedantic-errors -Wall -Wextra -O1 -g \
 
 # Run the two standalone portable contracts (no Qt or protobuf needed).
 # They cover measured MMF row-order invariance and float-quantized line joins.
-for suite in CalibrationContractTest NonlinearDiagnosticsTest; do
+for suite in CalibrationContractTest NonlinearDiagnosticsTest NonlinearAccuracyTest; do
     g++ -std=c++11 -pedantic-errors -Wall -Wextra -O1 -g \
         -fno-exceptions -fno-rtti -fsanitize=address,undefined \
         -I"$root/src" "$root/tests/portable/$suite.cpp" \
