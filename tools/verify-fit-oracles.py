@@ -127,6 +127,17 @@ def measured_cases():
     ]
 
 
+
+def adversarial_cases():
+    # A strictly monotone, perfectly noiseless member of the five-parameter
+    # Exp5P family, with e=2 but y(x_min)=5. Fixing e=y(x_min) is not generally
+    # compatible with these five-parameter equations.
+    x = np.arange(1, 13, dtype=float)
+    L = np.log(x)
+    y = 2+3*np.exp(.55*L+.025*L*L-.005*L**3)
+    return [c("Exp5P_planted_12", "Exp5P", x, y)]
+
+
 def compile_probe(directory):
     dest = Path(directory)/"fit-oracle-bridge"
     cmd = ["g++", "-std=c++11", "-O2", "-Wall", "-Wextra",
@@ -303,14 +314,14 @@ def other_nonlinear_reference(case):
 
 
 def main():
-    cases = generated_cases()+measured_cases()
+    cases = generated_cases()+measured_cases()+adversarial_cases()
     with tempfile.TemporaryDirectory(prefix="fit-oracles-") as temporary:
         probe = compile_probe(temporary)
         results = production_results(probe, cases)
 
     print("NUMPY / SCIPY INDEPENDENT FIT ACCURACY AUDIT")
     print("SOURCE pinned Rdatasets commit 1dcc2bf5f955cc1224a3e1307256e1fe86b68dae")
-    print("EXACT_CASES 24; MEASURED_CASES %d; model enums 13" % len(measured_cases()))
+    print("EXACT_CASES 24; MEASURED_CASES %d; ADVERSARIAL_CASES 1; model enums 13" % len(measured_cases()))
     print("NAME | STATUS | ORIGINAL_SSE | ORACLE_SSE | MAX_RESPONSE_DIFF | NOTE")
     matched = 0
     model_rejections = 0
@@ -338,7 +349,7 @@ def main():
                actual, ideal, gap, math.sqrt(actual/len(pred))/span))
 
     print("REFERENCE_DIVERGENCES (original-response SSE, not transformed loss)")
-    for case in measured_cases():
+    for case in measured_cases()+adversarial_cases():
         ok,status,iters,coeff,pred = results[case.name]
         if not ok:
             print("%s | REJECTED status=%d" % (case.name,status))
