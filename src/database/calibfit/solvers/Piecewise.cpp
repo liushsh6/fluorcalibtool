@@ -354,9 +354,26 @@ bool valid_segment_domain(const Coefficients &c, const Domain &domain) {
           before = before * (left - previous.x0) + previous.coeffs[power];
         after = segment.coeffs[0];
       }
+      // A jump much smaller than the absolute response can still make a
+      // calibration non-injective. This is common for global [k,b] stored as
+      // float when x has a large offset and a very narrow span (e.g. calendar
+      // dates). Bound the allowed jump by the concentration error it would
+      // introduce under the smaller adjacent slope, not just response size.
+      double tolerance =
+          1e-4 * std::max(1.0, std::max(std::abs(before), std::abs(after)));
+      if (linear) {
+        const double span = domain.high - domain.low;
+        const double smallestSlope =
+            std::min(std::abs(double(previous.coeffs[0])),
+                     std::abs(double(segment.coeffs[0])));
+        if (std::isfinite(span) && std::isfinite(smallestSlope)) {
+          const double inversionTolerance = 1e-5 * span * smallestSlope;
+          if (std::isfinite(inversionTolerance))
+            tolerance = std::min(tolerance, inversionTolerance);
+        }
+      }
       if (!std::isfinite(before) || !std::isfinite(after) ||
-          std::abs(before - after) >
-              1e-4 * std::max(1.0, std::max(std::abs(before), std::abs(after))))
+          std::abs(before - after) > tolerance)
         return false;
     }
     if (left >= right)
