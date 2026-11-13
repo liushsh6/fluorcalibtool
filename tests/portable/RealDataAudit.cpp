@@ -54,8 +54,10 @@ struct Stats {
   unsigned long invalidInput = 0, iterationLimit = 0, stalled = 0;
   unsigned long numericalFailure = 0, nonInvertible = 0, other = 0;
   unsigned long inverseBad = 0, orderBad = 0, finiteBad = 0, highSSE = 0;
+  unsigned long wrongTrend = 0, negativeR2 = 0;
   double maxInverseRelative = 0, maxOrderRelative = 0, worstSSEOverLine = 0;
   std::string firstInverse, firstOrder, firstFinite, firstHighSSE;
+  std::string firstWrongTrend, firstNegativeR2;
 };
 
 
@@ -156,6 +158,28 @@ int main() {
       }
       ++s.accepted;
       const double lo = x[0], hi = x[n - 1];
+      // A successful fit that reverses a strongly trending observed series
+      // is suspicious even if its parameters happen to be invertible.
+      double line[2] = {};
+      if (solvers::line_fit(line, x, y, n) &&
+          std::fabs(line[0] * span) > 0.25 * responseScale &&
+          line[0] * (first.forward(hi) - first.forward(lo)) < 0) {
+        ++s.wrongTrend;
+        if (s.firstWrongTrend.empty()) s.firstWrongTrend = caseId;
+      }
+      // R^2 below zero means worse than predicting the sample mean.
+      double meanY = 0, sst = 0, sseFit = 0;
+      for (int i = 0; i < n; ++i) meanY += y[i] / double(n);
+      for (int i = 0; i < n; ++i) {
+        const double d = y[i] - meanY;
+        const double residual = y[i] - first.forward(x[i]);
+        sst += d * d;
+        sseFit += residual * residual;
+      }
+      if (sst > 0 && sseFit > sst) {
+        ++s.negativeR2;
+        if (s.firstNegativeR2.empty()) s.firstNegativeR2 = caseId;
+      }
       bool finiteOk = true, inverseOk = true;
       double worstInverse = 0;
       for (int k = 0; k <= 10; ++k) {
@@ -200,7 +224,8 @@ int main() {
       // This compares ORIGINAL RESPONSE SSE against the linear baseline.
       // A poor comparison is a warning, not proof of incorrect fitting:
       // Log/Exp/Power use transformed response objectives by design.
-      if (spec.algo == FittingAlgo::Hill ||
+      if (spec.algo == FittingAlgo::Logist3P ||
+          spec.algo == FittingAlgo::Hill ||
           spec.algo == FittingAlgo::Logist4P ||
           spec.algo == FittingAlgo::Logist5P ||
           spec.algo == FittingAlgo::MMF) {
@@ -232,18 +257,20 @@ int main() {
     return 2;
   }
   std::printf("CASES %lu; variants %zu; fits %lu\n", cases, count, cases * count);
-  std::puts("VARIANT | ATTEMPTS | SUCCESS | FAIL | INVALID | ITER_LIMIT | STALLED | NUMERICAL | NONINVERTIBLE | INVERSE_BAD | ORDER_BAD | NONFINITE | SSE_GT_2X_LINEAR | MAX_REL_INVERSE | MAX_REL_ORDER | MAX_SSE_RATIO");
+  std::puts("VARIANT | ATTEMPTS | SUCCESS | FAIL | INVALID | ITER_LIMIT | STALLED | NUMERICAL | NONINVERTIBLE | INVERSE_BAD | ORDER_BAD | NONFINITE | WRONG_TREND | NEGATIVE_R2 | SSE_GT_2X_LINEAR | MAX_REL_INVERSE | MAX_REL_ORDER | MAX_SSE_RATIO");
   unsigned long critical = 0;
   for (std::size_t j = 0; j < count; ++j) {
     const Stats& s = stats[j];
-    std::printf("%s | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %.7g | %.7g | %.7g\n",
+    std::printf("%s | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %lu | %.7g | %.7g | %.7g\n",
       kSpecs[j].name, s.attempts, s.accepted, s.rejected, s.invalidInput,
       s.iterationLimit, s.stalled, s.numericalFailure, s.nonInvertible,
-      s.inverseBad, s.orderBad, s.finiteBad, s.highSSE,
+      s.inverseBad, s.orderBad, s.finiteBad, s.wrongTrend, s.negativeR2, s.highSSE,
       s.maxInverseRelative, s.maxOrderRelative, s.worstSSEOverLine);
     if (!s.firstInverse.empty()) std::printf("  INVERSE_EXAMPLE %s\n", s.firstInverse.c_str());
     if (!s.firstOrder.empty()) std::printf("  ORDER_EXAMPLE %s\n", s.firstOrder.c_str());
     if (!s.firstFinite.empty()) std::printf("  NONFINITE_EXAMPLE %s\n", s.firstFinite.c_str());
+    if (!s.firstWrongTrend.empty()) std::printf("  WRONG_TREND_EXAMPLE %s\n", s.firstWrongTrend.c_str());
+    if (!s.firstNegativeR2.empty()) std::printf("  NEGATIVE_R2_EXAMPLE %s\n", s.firstNegativeR2.c_str());
     if (!s.firstHighSSE.empty()) std::printf("  SSE_EXAMPLE %s\n", s.firstHighSSE.c_str());
     critical += s.finiteBad;
   }
