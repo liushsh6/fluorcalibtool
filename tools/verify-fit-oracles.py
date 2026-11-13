@@ -88,7 +88,7 @@ def generated_cases():
         data.append(c("MultiLine-%d_exact"%(len(knots)+1),
                       "MultiLine", x, linear, cuts=knots))
     for degree in (2, 3, 4, 5):
-        for knots in ((), (8.,)):
+        for knots in ((), (32.,) if degree == 5 else (8.,)):
             polynomial = 2+3*t
             for k in range(2, degree+1):
                 polynomial += (0.2/(k-1))*t**k
@@ -136,6 +136,20 @@ def adversarial_cases():
     L = np.log(x)
     y = 2+3*np.exp(.55*L+.025*L*L-.005*L**3)
     return [c("Exp5P_planted_12", "Exp5P", x, y)]
+
+
+def conditioning_cases():
+    # Deliberately ill-conditioned 5th-degree truncated-power basis.
+    # The near-left knot 8 generates a nearly dependent x^5 basis column
+    # over a [1,128] range. It is not a failed math/oracle accuracy case.
+    x = np.array([1,2,3,4,6,8,12,16,24,32,40,48,64,96,128.])
+    t = (x-x.min())/(x.max()-x.min())
+    cut = (8.-x.min())/(x.max()-x.min())
+    y = 2+3*t
+    for k in range(2,6):
+        y += (.2/(k-1))*t**k
+    y += .08*np.maximum(t-cut,0)**5
+    return [c("Poly5-2_ill_conditioned", "Poly", x, y, 5, (8.,))]
 
 
 def compile_probe(directory):
@@ -314,14 +328,14 @@ def other_nonlinear_reference(case):
 
 
 def main():
-    cases = generated_cases()+measured_cases()+adversarial_cases()
+    cases = generated_cases()+measured_cases()+adversarial_cases()+conditioning_cases()
     with tempfile.TemporaryDirectory(prefix="fit-oracles-") as temporary:
         probe = compile_probe(temporary)
         results = production_results(probe, cases)
 
     print("NUMPY / SCIPY INDEPENDENT FIT ACCURACY AUDIT")
     print("SOURCE pinned Rdatasets commit 1dcc2bf5f955cc1224a3e1307256e1fe86b68dae")
-    print("EXACT_CASES 24; MEASURED_CASES %d; ADVERSARIAL_CASES 1; model enums 13" % len(measured_cases()))
+    print("EXACT_CASES 24; MEASURED_CASES %d; ADVERSARIAL_CASES 1; ILL_CONDITIONED_CASES 1; model enums 13" % len(measured_cases()))
     print("NAME | STATUS | ORIGINAL_SSE | ORACLE_SSE | MAX_RESPONSE_DIFF | NOTE")
     matched = 0
     model_rejections = 0
@@ -377,6 +391,18 @@ def main():
                   " | ratio=%.6g | iterations=%d" %
                   (case.name,production_sse,benchmark,
                    production_sse/max(benchmark,1e-15),iters))
+    print("ILL_CONDITIONED_POLYNOMIAL (diagnostic, rejection allowed)")
+    for case in conditioning_cases():
+        ok,status,iters,coeff,pred = results[case.name]
+        t = (case.x-case.x.min())/(case.x.max()-case.x.min())
+        q = (case.cuts[0]-case.x.min())/(case.x.max()-case.x.min())
+        matrix = np.column_stack([t**k for k in range(case.degree+1)]
+                                 + [np.maximum(t-q,0)**case.degree])
+        print("%s | status=%s | condition=%.6g | production SSE=%s" %
+              (case.name, "ACCEPT" if ok else "REJECT(%d)"%status,
+               np.linalg.cond(matrix),
+               "%.9g"%float(np.dot(pred-case.y,pred-case.y))
+               if ok else "--"))
     print("SUMMARY close_exact=%d/%d rejected_exact=%d" %
           (matched,len(generated_cases()),model_rejections))
     print("Interpret GAP or REJECT per model assumptions; do not merge a new"
