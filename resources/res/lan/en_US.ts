@@ -195,8 +195,8 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>8.逻辑斯蒂5参数</source>
-        <translation>8. Logistic 5-parameter</translation>
+        <source>8.标准五参数Logistic（5PL）</source>
+        <translation>8. Standard five-parameter logistic (5PL)</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1594,8 +1594,8 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>逻辑斯蒂5参数</source>
-        <translation>Logistic 5P</translation>
+        <source>标准五参数Logistic（5PL）</source>
+        <translation>Standard five-parameter logistic (5PL)</translation>
     </message>
     <message>
         <location line="+2"/>

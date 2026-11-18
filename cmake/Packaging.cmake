@@ -28,6 +28,19 @@ else()
     )
 endif()
 
+if(APPLE)
+    set(_dmath_notices "FluorCalibTool.app/Contents/Resources/licenses")
+elseif(UNIX)
+    set(_dmath_notices "/opt/FluorCalibTool/licenses")
+else()
+    set(_dmath_notices "licenses")
+endif()
+install(FILES
+    "${PROJECT_SOURCE_DIR}/third_party/licenses/DMath-NOTICE.md"
+    "${PROJECT_SOURCE_DIR}/third_party/licenses/DMath-LGPL-2.0.txt"
+    "${PROJECT_SOURCE_DIR}/third_party/licenses/DMath-GPL-2.0.txt"
+    DESTINATION "${_dmath_notices}" COMPONENT ThirdPartyNotices)
+
 if(UNIX AND NOT APPLE)
     configure_file(
         "${PROJECT_SOURCE_DIR}/packaging/fluorcalibtool.desktop.in"

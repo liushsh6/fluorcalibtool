@@ -122,8 +122,8 @@ void fittingFailuresExplainWhyTheyStopped() {
         "initial calibration succeeds");
   const double before = engine.forward(3.0);
   const std::size_t allocations = g_allocations;
-  const bool logisticFit = engine.fit(FittingAlgo::Logist5P, x, y, 5,
-                                      FitOptions(), &diagnostics);
+  const bool logisticFit =
+      engine.fit(FittingAlgo::Logist5P, x, y, 5, FitOptions(), &diagnostics);
   if (logisticFit) {
     check(diagnostics.status == FitStatus::Success &&
               std::isfinite(engine.forward(3.0)),
@@ -134,8 +134,7 @@ void fittingFailuresExplainWhyTheyStopped() {
               diagnostics.status == FitStatus::NonInvertible ||
               diagnostics.status == FitStatus::NumericalFailure,
           "5P nonconvergence supplies a meaningful diagnostic");
-    check(engine.forward(3.0) == before &&
-              engine.algo() == FittingAlgo::Linear,
+    check(engine.forward(3.0) == before && engine.algo() == FittingAlgo::Linear,
           "unconverged fit preserves the previous calibration");
   }
   check(g_allocations == allocations, "fit diagnostics allocate no heap");
@@ -182,7 +181,7 @@ double reference(FittingAlgo algo, double x) {
   case FittingAlgo::Logist4P:
     return 4. + 146. / (1. + std::pow(x / 20., 1.5));
   case FittingAlgo::Logist5P:
-    return 4. + 150. / (1. + std::exp(-(-2. + l + .01 * x)));
+    return 4. + 150. / std::pow(1. + std::pow(x / 20., 1.3), .7);
   case FittingAlgo::Exp5P:
     return 2. + 1.2 * std::exp(.7 * l + .02 * l * l + .002 * l * l * l);
   case FittingAlgo::MMF:

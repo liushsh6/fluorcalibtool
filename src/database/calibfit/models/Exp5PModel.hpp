@@ -106,23 +106,91 @@ public:
       set_scalars(candidate, values, 5);
       if (!valid_on_domain(candidate, Domain(X[0], X[n - 1])))
         continue;
-      if (result.cost < bestSSE) {
-        bestSSE = result.cost;
+      // The published coefficients are float32. In particular a subnormal
+      // amplitude can make their response error much larger than the solver's
+      // double-precision cost, so rank and check the actual stored curve.
+      double cost = 0;
+      for (std::size_t i = 0; i < n; ++i) {
+        const double err = (forward(candidate, X[i]) - Y[i]) / scale;
+        cost += err * err;
+      }
+      if (std::isfinite(cost) && cost < bestSSE) {
+        bestSSE = cost;
         std::copy(values, values + 5, best);
         found = true;
       }
       if (bestSSE < 1e-24) break;
     }
+    // The full centered cubic has a weak extrapolation direction: a small
+    // change over the measured interval can move its value at ln(x)=0 by
+    // hundreds of log units. Its unconstrained minimum can therefore lose
+    // the amplitude when converted to float32. Search four-dimensional
+    // slices with a fixed, normally representable amplitude as well. Each
+    // slice still optimizes the three shape terms and the free baseline
+    // against raw response SSE; no observations or fitted values are clipped.
+    if (bestSSE > 1e-12 && X[0] > 0 && ymin > 0) {
+      const double ratio = mid / half;
+      const double ratio2 = ratio * ratio, ratio3 = ratio2 * ratio;
+      const double logMin = std::log(double(std::numeric_limits<float>::min()));
+      const double logMax = std::log(double(std::numeric_limits<float>::max()));
+      const double baselineFractions[] = {0.25, 0.95};
+      for (unsigned amplitudeSeed = 0; amplitudeSeed < 5; ++amplitudeSeed) {
+        const double logAmplitude =
+            logMin + (logMax - logMin) * (double(amplitudeSeed) / 4.0);
+        const FixedAmplitudeResidual profile = {evaluator, logAmplitude, ratio};
+        for (double f : baselineFractions) {
+          const double baseline = ymin * f;
+          solvers::Design design{};
+          std::array<double, solvers::MaxPoint> logY{};
+          for (std::size_t i = 0; i < n; ++i) {
+            const double t = (std::log(X[i]) - mid) / half;
+            design[i][0] = t + ratio;
+            design[i][1] = t * t - ratio2;
+            design[i][2] = t * t * t + ratio3;
+            logY[i] = std::log(Y[i] - baseline) - logAmplitude;
+          }
+          std::array<double, solvers::MaxDimension> coeff{};
+          if (!solvers::least_squares_inplace(design, logY, n, 3, coeff))
+            continue;
+          double p[5] = {coeff[0], coeff[1], coeff[2],
+                         std::log(f / (1.0 - f)), 0.0};
+          const solvers::QrLmResult result =
+              solvers::least_squares_qr(profile, p, n, 4);
+          diagnostics.iterations += result.iterations;
+          if (result.status != solvers::QrLmStatus::Converged)
+            continue;
+          double centered[5], values[5];
+          profile.expand(p, centered);
+          if (!to_wire(centered, mid, half, ymin, nonnegative, values))
+            continue;
+          Coefficients stored{};
+          set_scalars(stored, values, 5);
+          if (!(stored.scalars[0] > 0) ||
+              !valid_on_domain(stored, Domain(X[0], X[n - 1])))
+            continue;
+          double cost = 0;
+          for (std::size_t i = 0; i < n; ++i) {
+            const double error = (forward(stored, X[i]) - Y[i]) / scale;
+            cost += error * error;
+          }
+          if (std::isfinite(cost) && cost < bestSSE) {
+            bestSSE = cost;
+            std::copy(values, values + 5, best);
+            found = true;
+          }
+        }
+      }
+    }
     // A cubic in ln(x) may have its best unconstrained minimum outside the
     // float32 wire representation (the global amplitude 'a' underflows) or
     // its fitted derivative may reverse direction near an endpoint. In this
-    // case, attempt a deterministic monotone log-quadratic *subfamily* of the
-    // same Exp5P equation (d=0), rather than publish a noninvertible curve
-    // or drop the dataset without considering a representable solution.
+    // case, a deterministic monotone log-quadratic *subfamily* of the same
+    // Exp5P equation (d=0) may provide a representable solution.
     //
-    // This is a fallback only; all converged, representable five-parameter
-    // fits above take priority and retain their full optimization.
-    if (!found && X[0] > 0 && ymin > 0) {
+    // Compare these legal candidates with the full five-parameter fits by
+    // stored response SSE as well: a converged cubic can be a poorer local
+    // minimum and must not suppress a better representable subfamily curve.
+    if (bestSSE >= 1e-24 && X[0] > 0 && ymin > 0) {
       const double fractions[] = {0.97, 0.95, 0.93, 0.90, 0.75, 0.50, 0.25};
       double mean = 0;
       for (std::size_t i = 0; i < n; ++i)
@@ -154,6 +222,8 @@ public:
         const double loga =
             q[0] - mid * q[1] / half + mid * mid * c;
         const double values[] = {std::exp(loga), b, c, 0.0, baseline};
+        if (!representable(values))
+          continue;
         Coefficients stored{};
         set_scalars(stored, values, 5);
         if (!(stored.scalars[0] > 0) ||
@@ -257,11 +327,25 @@ public:
   }
 
 private:
+  // Check before narrowing: out-of-range double-to-float conversions are not
+  // a portable way to detect coefficients that the wire format cannot store.
+  static bool representable(const double values[5]) {
+    for (int i = 0; i < 5; ++i)
+      if (!std::isfinite(values[i]) ||
+          std::fabs(values[i]) > double(std::numeric_limits<float>::max()))
+        return false;
+    return true;
+  }
+
   // p0..p3 are the cubic's coefficients in t=(ln(x)-mid)/half.
   // p4 parameterizes the free baseline without violating y-e>0 seeds.
   static bool to_wire(const double p[5], double mid, double half, double ymin,
                       bool nonnegative, double out[5]) {
-    if (!(half > 0) || !std::isfinite(p[4]) || std::fabs(p[4]) > 45)
+    // The residual callback permits |p4|<=80. Near a baseline bound the
+    // logistic coordinate may legitimately cross 45 while its represented
+    // baseline stays finite and feasible; publishing must accept the same
+    // parameter domain as optimization.
+    if (!(half > 0) || !std::isfinite(p[4]) || std::fabs(p[4]) > 80)
       return false;
     const double q3 = p[3] / (half * half * half);
     const double q2 = p[2] / (half * half);
@@ -274,10 +358,7 @@ private:
     out[0] = std::exp(loga);
     out[4] = nonnegative ? ymin * logistic_fraction(-p[4]) :
                            ymin - std::exp(p[4]);
-    for (int i = 0; i < 5; ++i)
-      if (!std::isfinite(static_cast<float>(out[i])))
-        return false;
-    return out[0] > 0;
+    return out[0] > 0 && representable(out);
   }
   struct Residual {
     const double *x, *y;
@@ -307,6 +388,41 @@ private:
           jac[i][3] = expValue * t2 * t / scale;
           jac[i][4] = de / scale;
         }
+      }
+      return true;
+    }
+  };
+
+  struct FixedAmplitudeResidual {
+    const Residual &full;
+    double logAmplitude, ratio;
+
+    void expand(const double p[5], double centered[5]) const {
+      const double ratio2 = ratio * ratio;
+      centered[0] = logAmplitude + ratio * p[0] - ratio2 * p[1] +
+                    ratio2 * ratio * p[2];
+      centered[1] = p[0];
+      centered[2] = p[1];
+      centered[3] = p[2];
+      centered[4] = p[3];
+    }
+
+    bool operator()(const double p[5], double *residual,
+                    double (*jac)[5]) const {
+      double centered[5];
+      expand(p, centered);
+      if (!jac)
+        return full(centered, residual, nullptr);
+      double fullJacobian[Limits::max_points][5] = {};
+      if (!full(centered, residual, fullJacobian))
+        return false;
+      const double ratio2 = ratio * ratio;
+      for (std::size_t i = 0; i < full.n; ++i) {
+        jac[i][0] = fullJacobian[i][1] + ratio * fullJacobian[i][0];
+        jac[i][1] = fullJacobian[i][2] - ratio2 * fullJacobian[i][0];
+        jac[i][2] = fullJacobian[i][3] + ratio2 * ratio * fullJacobian[i][0];
+        jac[i][3] = fullJacobian[i][4];
+        jac[i][4] = 0.0;
       }
       return true;
     }

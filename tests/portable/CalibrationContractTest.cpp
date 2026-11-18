@@ -250,7 +250,7 @@ void evaluatorsDoNotIntroduceArtificialPlateaus() {
   check(e.forward(1e6) < 0 && std::abs(e.inverse(e.forward(1e4)) - 1e4) < 1e-3,
         "MMF evaluation retains the finite tail near a zero asymptote");
 
-  const double tinyX[] = {100, 0, 1, 0, 0};
+  const double tinyX[] = {100, 1, 1e-30, 0, 1.5};
   set_scalars(c, tinyX, 5);
   e.setDomain(1e-30, 1e-29);
   check(e.load(FittingAlgo::Logist5P, c), "small-concentration logistic loads");
@@ -272,9 +272,8 @@ void invalidBisectionInputsDoNotBecomeEndpoints() {
 void narrowSpanMultiLineCannotInvertAFloatJoinJump() {
   // Six real monthly CO2 readings (Rdatasets CO2, 1987). The wide x offset
   // and narrow x range amplify loss from float global [slope, intercept].
-  const double x[] = {1987.33333333576, 1987.4166666691001,
-                      1987.5000000024399, 1987.58333333578,
-                      1987.6666666691201, 1987.75000000246};
+  const double x[] = {1987.33333333576, 1987.4166666691001, 1987.5000000024399,
+                      1987.58333333578, 1987.6666666691201, 1987.75000000246};
   const double y[] = {351.66, 351.07, 349.33, 347.92, 346.27, 346.18};
   const double cuts[] = {x[2], x[4]};
   FitOptions options;
@@ -293,8 +292,7 @@ void cubicSplineSupportsOneAndMultipleSegments() {
   const double x[] = {0, 1, 2, 3, 4, 5, 6, 7};
   double y[8];
   for (int i = 0; i < 8; ++i)
-    y[i] = 2.0 + 3.0 * x[i] + 0.2 * x[i] * x[i] +
-           0.05 * x[i] * x[i] * x[i];
+    y[i] = 2.0 + 3.0 * x[i] + 0.2 * x[i] * x[i] + 0.05 * x[i] * x[i] * x[i];
 
   CalibEngine spline;
   FitOptions options;
@@ -310,8 +308,8 @@ void cubicSplineSupportsOneAndMultipleSegments() {
         "single-segment spline retains nonzero curved terms");
 
   const double xMid = 3.25;
-  const double expected = 2 + 3 * xMid + .2 * xMid * xMid +
-                          .05 * xMid * xMid * xMid;
+  const double expected =
+      2 + 3 * xMid + .2 * xMid * xMid + .05 * xMid * xMid * xMid;
   check(std::fabs(spline.forward(xMid) - expected) < 1e-4,
         "single-segment cubic evaluates the expected curve");
   check(std::fabs(spline.inverse(expected) - xMid) < 1e-4,
@@ -358,9 +356,9 @@ void cubicSplineSupportsOneAndMultipleSegments() {
           "the interior knot changes the third derivative");
     const double probe = 5.5;
     const double hPiece = probe - cut[0];
-    const double expectedPiece =
-        2 + 3 * probe + .2 * probe * probe + .05 * probe * probe * probe +
-        .08 * hPiece * hPiece * hPiece;
+    const double expectedPiece = 2 + 3 * probe + .2 * probe * probe +
+                                 .05 * probe * probe * probe +
+                                 .08 * hPiece * hPiece * hPiece;
     check(std::fabs(spline.forward(probe) - expectedPiece) < 1e-3,
           "two-segment spline preserves the truncated-power curve");
   }

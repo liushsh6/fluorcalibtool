@@ -52,7 +52,7 @@ fluor::Fitting fittingFor(int algo) {
     scalars({101.0f, 1.0f, 50.0f, 1.0f});
     break;
   case calibfit::FittingAlgo::Logist5P:
-    scalars({100.0f, 0.0f, 1.0f, 0.0f, 1.0f});
+    scalars({101.0f, 1.0f, 50.0f, 1.0f, 2.0f});
     break;
   case calibfit::FittingAlgo::Exp5P:
     scalars({1.0f, 1.0f, 0.0f, 0.0f, 0.0f});
@@ -97,7 +97,7 @@ double responseFor(int algo, double x) {
   case calibfit::FittingAlgo::Logist4P:
     return 1.0 + 100.0 / (1.0 + x / 50.0);
   case calibfit::FittingAlgo::Logist5P:
-    return 1.0 + 100.0 * x / (1.0 + x);
+    return 1.0 + 100.0 / std::pow(1.0 + x / 50.0, 2.0);
   case calibfit::FittingAlgo::MMF:
     return (50.0 + 101.0 * x) / (50.0 + x);
   case calibfit::FittingAlgo::Exp5P:
@@ -678,7 +678,10 @@ void CalibModelRangeTest::segmentedModelValidation() {
   }
   QVERIFY(!fit.fit(calibfit::FittingAlgo::Poly, {0, 1, 2, 3, 4},
                    {0, 2, 4, 2, 0}, {}));
-  QVERIFY(!fit.fit(calibfit::FittingAlgo::SplineCubic, x, linear, {}));
+  // A cubic regression spline with no interior knots is one complete cubic;
+  // an increasing line is a valid member of that family.
+  QVERIFY(fit.fit(calibfit::FittingAlgo::SplineCubic, x, linear, {}));
+  QVERIFY(std::abs(fit.forward(75.0) - 75.0) < 1e-4);
   QVERIFY(!fit.fit(calibfit::FittingAlgo::SplineCubic, {0, 1, 2, 3, 4},
                    {0, 2, 4, 2, 0}, {1.0, 3.0}));
 }
@@ -694,8 +697,7 @@ void CalibModelRangeTest::twelveSegmentsRoundTrip() {
       knots.push_back(double(i * 10));
   }
   for (auto algo :
-       {calibfit::FittingAlgo::MultiLine, calibfit::FittingAlgo::Poly,
-        calibfit::FittingAlgo::SplineCubic}) {
+       {calibfit::FittingAlgo::MultiLine, calibfit::FittingAlgo::Poly}) {
     calibfit::PcModelAdapter fit;
     fit.setDomain(0.0, 150.0);
     QVERIFY2(fit.fit(algo, x, y, knots),
@@ -711,6 +713,30 @@ void CalibModelRangeTest::twelveSegmentsRoundTrip() {
       QVERIFY(std::abs(restored.inverse(restored.forward(probe)) - probe) <
               0.01);
     }
+  }
+
+  // Eleven cubic truncated-power knots on this uniform grid form a design
+  // with condition number ~9.5e10. The regression rank guard must reject it;
+  // wire capacity is a separate contract from numerical fit identifiability.
+  calibfit::PcModelAdapter spline;
+  spline.setDomain(0.0, 150.0);
+  QVERIFY(!spline.fit(calibfit::FittingAlgo::SplineCubic, x, y, knots));
+  fluor::Coefficients coefficients;
+  for (int i = 0; i < 12; ++i)
+    addSegment(&coefficients, float(i * 10), {float(i * 20 + 5), 2, 0, 0});
+  const std::string wire = coefficients.SerializeAsString();
+  QVERIFY(spline.create(calibfit::FittingAlgo::SplineCubic,
+                        std::vector<uint8_t>(wire.begin(), wire.end())));
+  std::vector<uint8_t> packed;
+  QVERIFY(spline.serialize(packed));
+  QVERIFY(packed.size() <= calibfit::Limits::max_proto_bytes);
+  calibfit::PcModelAdapter restoredSpline;
+  QVERIFY(restoredSpline.create(calibfit::FittingAlgo::SplineCubic, packed));
+  restoredSpline.setDomain(0.0, 150.0);
+  for (double probe : {0.0, 35.0, 90.0, 125.0, 150.0}) {
+    QVERIFY(std::abs(restoredSpline.forward(probe) - (2 * probe + 5)) < .01);
+    QVERIFY(std::abs(restoredSpline.inverse(restoredSpline.forward(probe)) -
+                     probe) < .01);
   }
 }
 

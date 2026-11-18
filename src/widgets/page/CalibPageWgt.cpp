@@ -92,7 +92,7 @@ static const AlgoMeta kAlgoMeta[] = {
      calibfit::FittingAlgo::Logist3P, true},
     {QT_TRANSLATE_NOOP("CalibPageWgt", "7.逻辑斯蒂4参数"), "7.Logist4P.svg",
      calibfit::FittingAlgo::Logist4P, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "8.逻辑斯蒂5参数"), "8.Logist5P.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "8.标准五参数Logistic（5PL）"), "8.Logist5P.svg",
      calibfit::FittingAlgo::Logist5P, false},
     {QT_TRANSLATE_NOOP("CalibPageWgt", "9.指数5参数"), "9.Exp5P.svg",
      calibfit::FittingAlgo::Exp5P, false},

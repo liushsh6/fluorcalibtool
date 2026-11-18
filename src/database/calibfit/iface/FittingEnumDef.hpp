@@ -10,7 +10,7 @@ enum class FittingAlgo : int {
   Hill = 5,
   Logist3P = 6,
   Logist4P = 7,
-  Logist5P = 8,
+  Logist5P = 8, // Standard 5PL: d + (a-d) / (1 + (x/c)^b)^e
   Exp5P = 9,
   MMF = 10,
   SplineCubic = 11, // C2 cubic regression spline; no natural-end constraints

@@ -70,7 +70,11 @@ if(NOT MSVC)
 endif()
 add_test(NAME CalibPortableTest COMMAND CalibPortableTest)
 
-foreach(contract ModelDomainContractTest NonlinearDiagnosticsTest CalibrationContractTest)
+foreach(contract ModelDomainContractTest NonlinearDiagnosticsTest CalibrationContractTest
+                 NonlinearAccuracyTest FourParameterRegressionTest Exp5PRegressionTest
+                 ELISASigmoidRegressionTest ELISAHillRegressionTest
+                 ELISA4CompatibilityTest ELISAPolynomialRegressionTest
+                 ConcentrationResolutionRegressionTest Richards5PRegressionTest)
     add_executable(${contract} portable/${contract}.cpp ${CALIBFIT_PORTABLE_SOURCES})
     set_target_properties(${contract} PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
     target_include_directories(${contract} PRIVATE "${PROJECT_SOURCE_DIR}/src")

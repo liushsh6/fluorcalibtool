@@ -51,8 +51,10 @@ int main() {
     scalar.scalars[i] = float(i + 1);
   const std::string logistic =
       model_text(FittingAlgo::Logist5P, scalar, Domain(1.0, 10.0));
-  if (!contains(logistic, "ExtendedLogistic5P") ||
-      !contains(logistic, "k=1") || !contains(logistic, "r=5"))
+  if (!contains(logistic, "StandardLogistic5P") ||
+      !contains(logistic, "a=1") || !contains(logistic, "b=2") ||
+      !contains(logistic, "c=3") || !contains(logistic, "d=4") ||
+      !contains(logistic, "e=5"))
     return 1;
 
   std::puts("PASS");

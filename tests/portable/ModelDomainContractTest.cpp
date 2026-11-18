@@ -79,28 +79,37 @@ void fourParameterSlopeDirection() {
 
 void fiveParameterWholeDomain() {
   calibfit::Logist5PModel model;
-  const auto turning = scalars({100, 0, 1, -0.1, 1});
-  check(std::isnan(model.inverse(turning, 70, calibfit::Domain(1, 20))),
-        "5P inverse rejects a reversal inside the declared domain");
-  // x=16: sigmoid(ln(16)-1.6) = 16/(16+exp(1.6)).
-  const double at16 = 1 + 1600 / (16 + std::exp(1.6));
-  check(near(model.inverse(turning, at16, calibfit::Domain(12, 20)), 16),
-        "5P uses slope within its actual domain, above the turning point");
-  check(std::isnan(model.inverse(scalars({100, 0, -1, 0, 1}), 50,
-                                 calibfit::Domain(0, 20))),
-        "5P cannot invert across a discontinuous blank");
-  check(std::isnan(model.inverse(scalars({100, 0, 0, 1, 1}), 50,
-                                 calibfit::Domain(0, 20))),
-        "5P blank also requires continuity when the log coefficient is zero");
-  check(near(model.inverse(scalars({-100, 0, 1, 0, 101}), 51,
-                           calibfit::Domain(0, 10)),
-             1),
-        "5P continuous blank supports a negative response amplitude");
-  check(!model.valid_on_domain(scalars({100, 0, 0, 0, 1}),
-                               calibfit::Domain(1, 20)),
-        "5P flat curves have no unique inverse");
-  check(std::isnan(model.inverse(turning, 70, calibfit::Domain(20, 1))),
-        "5P bisection requires a finite ordered domain");
+  const auto falling = scalars({101, 1, 10, 1, 2});
+  const calibfit::Domain domain(0, 20);
+  // Independently specified standard 5PL: 1+100/(1+x/10)^2.
+  const double at16 = 1 + 100 / (2.6 * 2.6);
+  check(near(model.forward(falling, 16), at16),
+        "5PL uses the standard denominator exponent");
+  check(near(model.inverse(falling, at16, domain), 16),
+        "5PL inverts an independent standard response");
+  check(model.valid_on_domain(falling, domain) &&
+            model.forward(falling, 0) == 101,
+        "positive-exponent 5PL has a continuous upper blank");
+  const auto rising = scalars({101, -1, 10, 1, 2});
+  check(model.valid_on_domain(rising, domain) && model.forward(rising, 0) == 1,
+        "negative-exponent 5PL has a continuous lower blank");
+  check(near(model.inverse(rising, 1 + 100 / 4., domain), 10),
+        "negative-exponent 5PL follows its increasing response");
+  check(model.inverse(falling, 1000, domain) == 0 &&
+            model.inverse(falling, -1000, domain) == 20 &&
+            model.inverse(rising, -1000, domain) == 0 &&
+            model.inverse(rising, 1000, domain) == 20,
+        "5PL clamps outside responses in the correct direction");
+  for (const auto &invalid :
+       {scalars({101, 0, 10, 1, 2}), scalars({101, 1, 0, 1, 2}),
+        scalars({101, 1, 10, 1, 0}), scalars({1, 1, 10, 1, 2})})
+    check(!model.valid_on_domain(invalid, domain),
+          "5PL rejects singular or constant parameter combinations");
+  check(!model.valid_on_domain(falling, calibfit::Domain(-1, 20)),
+        "5PL concentration domain excludes negative inputs");
+  check(std::isnan(model.inverse(
+            falling, std::numeric_limits<double>::quiet_NaN(), domain)),
+        "5PL undefined response cannot become an endpoint");
 }
 
 void exponentialWholeDomain() {

@@ -6,8 +6,7 @@
 
 #include "../iface/ICalibModel.hpp"
 #include "../solvers/Inverse.hpp"
-#include "../solvers/LevenbergMarquardt.hpp"
-#include "../solvers/SortSamples.hpp"
+#include "../solvers/Sigmoid4Fit.hpp"
 
 namespace calibfit {
 
@@ -27,21 +26,7 @@ public:
   bool fit_with_diagnostics(const double *x, const double *y, std::size_t n,
                             const FitOptions &, Coefficients &out,
                             FitDiagnostics &diagnostics) const override {
-    double X[Limits::max_points], Y[Limits::max_points];
-    solvers::sort_samples(x, y, n, X, Y);
-
-    // The iteration works on a, c, b, d.
-    double para[4];
-    para[0] = X[0] >= 0.00001 ? Y[0] - (Y[1] - Y[0]) * 0.5 : Y[0];
-    para[1] = X[n - 1];
-    para[2] = 1.0;
-    para[3] = 2 * Y[n - 1] - para[0];
-    if (!solvers::levenberg_marquardt(curve, para, 4, X, Y, int(n),
-                                      &diagnostics))
-      return false;
-    const double scalars[] = {para[0], para[2], para[1], para[3]};
-    set_scalars(out, scalars, 4);
-    return true;
+    return solvers::fit_sigmoid4(*this, false, x, y, n, out, diagnostics);
   }
 
   double forward(const Coefficients &p, double x) const override {
@@ -103,9 +88,12 @@ public:
 
 private:
   static double curve(const double *a, int, double x) {
-    if (a[1] < DBL_EPSILON)
-      return 0;
-    return (a[0] - a[3]) / (1.0 + std::pow(x / a[1], a[2])) + a[3];
+    if (!(a[1] > 0.0) || !(x >= 0.0))
+      return std::numeric_limits<double>::quiet_NaN();
+    if (x == 0.0)
+      return a[2] > 0.0 ? a[0] : std::numeric_limits<double>::quiet_NaN();
+    return logistic_blend(a[0], a[3],
+                          a[2] * (std::log(a[1]) - std::log(x)));
   }
 };
 

@@ -66,7 +66,7 @@ def generated_cases():
             c("Logist4P_exact", "Logist4P", x,
               4+146/(1+(x/20)**1.5)),
             c("Logist5P_exact", "Logist5P", x,
-              4+150*expit(-2+L+.01*x)),
+              4+150/(1+(x/20)**1.3)**.7),
             c("Exp5P_exact", "Exp5P", x,
               2+1.2*np.exp(.7*L+.02*L*L+.002*L**3)),
             c("MMF_exact", "MMF", x,
@@ -153,18 +153,83 @@ def conditioning_cases():
     return [c("Poly5-2_ill_conditioned", "Poly", x, y, 5, (8.,))]
 
 
-def compile_probe(directory):
-    dest = Path(directory)/"fit-oracle-bridge"
+def _compile_bridge(directory, source, name):
+    dest = Path(directory)/name
     cmd = ["g++", "-std=c++11", "-O2", "-Wall", "-Wextra",
            "-pedantic-errors", "-fno-exceptions", "-fno-rtti",
            "-I"+str(ROOT/"src"),
-           str(ROOT/"tests/portable/FitOracleBridge.cpp")]
+           str(ROOT/"tests/portable"/source)]
     cmd += [str(LIB/p) for p in
             ["iface/CalibEngine.cpp", "iface/ModelFactory.cpp",
              "solvers/Dense.cpp", "solvers/LevenbergMarquardt.cpp",
              "solvers/Piecewise.cpp"]]
     subprocess.run(cmd+["-o", str(dest)], check=True)
     return dest
+
+
+def compile_probe(directory):
+    return _compile_bridge(directory, "FitOracleBridge.cpp", "fit-oracle-bridge")
+
+
+def compile_candidate_probe(directory):
+    """Compile the production float32 coefficient/domain validation bridge."""
+    return _compile_bridge(directory, "FitCandidateBridge.cpp",
+                           "fit-candidate-bridge")
+
+
+def candidate_results(probe, candidates):
+    """Validate [(Case, wire_values)] in production without re-fitting.
+
+    Rejected coefficients/domains are diagnostic results, not process errors.
+    Inputs must name one of the ten scalar model families; the C++ bridge
+    stores coefficients as float32 and checks 1025 points across the full
+    sample domain in addition to the model's analytic domain contract.
+    """
+    candidates = list(candidates)
+    expected = {}
+    inputs = []
+    for case, values in candidates:
+        if case.name in expected or not case.name or any(
+                char.isspace() for char in case.name):
+            raise ValueError("duplicate or invalid candidate id: "+case.name)
+        values = list(map(float, values))
+        if not 1 <= ALGOS[case.model] <= 10:
+            raise ValueError("candidate bridge requires a scalar model")
+        args = [case.name, ALGOS[case.model], len(case.x), len(values), *values]
+        for x, y in zip(case.x, case.y):
+            args.extend((float(x), float(y)))
+        inputs.append(" ".join(map(str, args)))
+        expected[case.name] = case
+    proc = subprocess.run([str(probe)], input="\n".join(inputs)+
+                          ("\n" if inputs else ""), text=True,
+                          capture_output=True, check=True)
+    results = {}
+    for line in proc.stdout.splitlines():
+        fields = line.split()
+        if len(fields) < 7 or fields[0] != "CANDIDATE":
+            raise RuntimeError("invalid C++ candidate output: "+line)
+        name = fields[1]
+        if name not in expected or name in results:
+            raise RuntimeError("unexpected or duplicated candidate: "+name)
+        flags = tuple(map(int, fields[2:5]))
+        if any(value not in (0, 1) for value in flags):
+            raise RuntimeError("invalid C++ candidate flags: "+line)
+        loaded, domain_valid, finite = map(bool, flags)
+        sse = float(fields[5])
+        count = int(fields[6])
+        pred = np.array([float(value) for value in fields[7:]])
+        if len(pred) != count or count != (len(expected[name].x) if loaded else 0):
+            raise RuntimeError("truncated C++ candidate prediction: "+name)
+        if (domain_valid or finite) and not loaded:
+            raise RuntimeError("invalid C++ candidate readiness: "+name)
+        if finite and (not np.all(np.isfinite(pred)) or not math.isfinite(sse)):
+            raise RuntimeError("invalid C++ candidate finite result: "+name)
+        results[name] = dict(loaded=loaded, domain_valid=domain_valid,
+                             finite=finite, sse=sse if math.isfinite(sse) else None,
+                             pred=pred)
+    if set(results) != set(expected):
+        raise RuntimeError("the C++ candidate probe omitted a case")
+    return results
 
 
 def production_results(probe, cases):
@@ -253,7 +318,8 @@ def exp5_reference(x, y):
 
 
 def logistic3_reference(x, y):
-    # Reference permits signed c; C++ currently forces c >= 1e-6.
+    # Reference permits signed c; production intentionally requires c > 0
+    # and rejects decreasing measurements rather than fitting a falling 3P.
     # A, b remain positive. This is a different MODEL FAMILY when c < 0,
     # and therefore a diagnostic comparison, not an automatic bug verdict.
     best = None
@@ -279,20 +345,21 @@ def logistic3_reference(x, y):
 def other_nonlinear_reference(case):
     """Raw-response SciPy least squares for the source model's actual formula.
 
-    Constraints match source-model shape where practical: Hill b/c>0, 4P c>0,
-    MMF b/d>0. For 5P, discard stationary/reversing intervals (invalid for
-    a unique calibration inverse). Multiple initializations reduce local
-    minimum artifacts but do not certify a global optimum.
+    Constraints match source-model shape where practical: Hill a/c>0 and
+    signed nonzero b, 4P c>0, MMF b/d>0, standard 5PL C/E>0 and B!=0.
+    Multiple initializations reduce local-minimum artifacts but do not
+    certify a global optimum.
     """
     x, y = case.x, case.y
     logx = np.log(x)
     middle = float(np.median(x))
     maximum = float(np.max(y))
     if case.model == "Hill":
-        starts = [[math.log(maximum*1.5),math.log(1.5),math.log(middle)],
-                  [math.log(maximum*3),math.log(.6),math.log(middle)]]
+        starts = [[math.log(maximum*scale), sign*slope, math.log(middle)]
+                  for scale, slope in ((1.5, 1.5), (3., .6))
+                  for sign in (1., -1.)]
         def f(p):
-            return np.exp(p[0])*expit(np.exp(p[1])*(logx-p[2]))
+            return np.exp(p[0])*expit(p[1]*(logx-p[2]))
     elif case.model == "Logist4P":
         starts = [[y[0],1.5,math.log(middle),y[-1]],
                   [y[-1],-1.5,math.log(middle),y[0]]]
@@ -304,10 +371,15 @@ def other_nonlinear_reference(case):
         def f(p):
             return p[0]+(p[1]-p[0])*expit(np.exp(p[3])*logx-p[2])
     elif case.model == "Logist5P":
-        starts = [[y[-1]-y[0],-2,1,.001,y[0]],
-                  [y[-1]-y[0],-1,.3,0,y[0]]]
+        # Coordinates A, signed B, log(C), D, log(E). These independent
+        # five-parameter residuals do not profile out A/D like production.
+        starts = [[a, sign*slope, math.log(middle), d, math.log(shape)]
+                  for sign,a,d in ((1.,y[0],y[-1]),(-1.,y[-1],y[0]))
+                  for slope in (.5,1.5)
+                  for shape in (.5,1.,2.)]
         def f(p):
-            return p[4]+p[0]*expit(p[1]+p[2]*logx+p[3]*x)
+            return p[3]+(p[0]-p[3])*np.exp(
+                -np.exp(p[4])*np.logaddexp(0.,p[1]*(logx-p[2])))
     else:
         raise ValueError(case.model)
     best = None
@@ -318,9 +390,10 @@ def other_nonlinear_reference(case):
             if not np.all(np.isfinite(r.fun)):
                 continue
             if case.model == "Logist5P":
-                b, d = r.x[2], r.x[3]
-                if (b+d*x.min())*(b+d*x.max()) < 0:
+                if r.x[1] == 0 or r.x[0] == r.x[3]:
                     continue
+            if case.model == "Hill" and r.x[1] == 0:
+                continue
             if best is None or r.cost < best.cost:
                 best = r
         except (ValueError,OverflowError):
@@ -464,7 +537,7 @@ def main():
         if case.model == "Exp5P":
             benchmark, q = exp5_reference(case.x,case.y)
             print("%s | production SSE=%.9g | SciPy free-5P SSE=%.9g"
-                  " | ratio=%.6g | fixed_e=%.8g reference_e=%.8g" %
+                  " | ratio=%.6g | production_e=%.8g reference_e=%.8g" %
                   (case.name,production_sse,benchmark,
                    production_sse/max(benchmark,1e-15),coeff[4],q[4]))
         elif case.model == "Logist3P":
@@ -519,8 +592,7 @@ def main():
             if reference is None:
                 continue
             ref_sse, q = reference
-            slope = q[2]+q[3]*case.x
-            monotone = bool(np.all(slope >= 0) or np.all(slope <= 0))
+            monotone = bool(q[1] != 0 and q[0] != q[3])
             print("%s | production=%s | same-5P SciPy SSE=%.9g"
                   " | monotone=%d" %
                   (case.name, "%.9g"%production_sse if ok else

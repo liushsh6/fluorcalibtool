@@ -334,19 +334,22 @@ private slots:
     QTest::addColumn<double>("low");
     QTest::addColumn<bool>("accepted");
     QTest::newRow("turning-interval") << .01 << false;
-    QTest::newRow("float-crosses-turning-point") << .0400000001 << false;
-    QTest::newRow("monotone-branch") << .041 << true;
+    QTest::newRow("float-crosses-turning-point")
+        << (std::exp(-3.0) + 1e-10) << false;
+    QTest::newRow("monotone-branch") << .051 << true;
   }
   void scalarExportValidatesTheTransmittedDomain() {
     QFETCH(double, low);
     QFETCH(bool, accepted);
     auto d = completeFixture();
     auto &curve = d.curves[0];
-    curve.method = qint64(calibfit::FittingAlgo::Logist5P);
+    curve.method = qint64(calibfit::FittingAlgo::Exp5P);
     curve.lineMin = low;
     curve.lineMax = .1;
     calibfit::Coefficients c{};
-    const double values[] = {100, 0, 1, -25, 1};
+    // The log-polynomial exponent has a stationary point at x=exp(-3).
+    // Its float32 lower bound rounds across that point in the middle case.
+    const double values[] = {1, -3, -.5, 0, 1};
     calibfit::set_scalars(c, values, 5);
     curve.coefficients = c;
     QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
@@ -693,7 +696,8 @@ private slots:
         << QStringLiteral("参考范围标签超出1个字符。");
     QTest::newRow("label-chinese")
         << QString("rangeProfiles[0].ranges[0].label")
-        << int(ValidationModule::Calibration) << QStringLiteral("中").repeated(30)
+        << int(ValidationModule::Calibration)
+        << QStringLiteral("中").repeated(30)
         << QStringLiteral("参考范围标签超出1个字符。");
     QTest::newRow("label-supplementary")
         << QString("rangeProfiles[0].ranges[0].label")

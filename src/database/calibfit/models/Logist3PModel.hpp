@@ -6,6 +6,8 @@
 
 #include "../iface/ICalibModel.hpp"
 #include "../core/StableMath.hpp"
+#include "../solvers/ConcentrationResolution.hpp"
+#include "../solvers/ElisaLogistic3Fit.hpp"
 #include "../solvers/LeastSquaresQR.hpp"
 #include "../solvers/SortSamples.hpp"
 
@@ -31,13 +33,14 @@ public:
     diagnostics.status = FitStatus::InvalidInput;
     if (!x || !y || n < 3 || n > Limits::max_points)
       return false;
+    for (std::size_t i = 0; i < n; ++i)
+      if (!std::isfinite(x[i]) || !std::isfinite(y[i]) || x[i] < 0.0)
+        return false;
     double X[Limits::max_points], Y[Limits::max_points];
     solvers::sort_samples(x, y, n, X, Y);
-    for (std::size_t i = 0; i < n; ++i) {
-      if (!std::isfinite(X[i]) || !std::isfinite(Y[i]) || X[i] < 0.0 ||
-          (i && !(X[i] > X[i - 1])))
+    for (std::size_t i = 1; i < n; ++i)
+      if (!(X[i] > X[i - 1]))
         return false;
-    }
     const double xmin = X[0], span = X[n - 1] - xmin;
     const double ymax = *std::max_element(Y, Y + n);
     if (!(span > 0) || !(ymax > 0))
@@ -49,6 +52,24 @@ public:
       diagnostics.status = FitStatus::Failure;
       return false;
     }
+    solvers::ElisaLogistic3Fit compatibility;
+    const solvers::ElisaFitResult<3> standard = compatibility.solve(X, Y, n);
+    diagnostics.iterations = standard.iterations;
+    if (standard.status == 0 && std::fabs(standard.parameters[2]) <= 80.0) {
+      const double scalars[] = {standard.parameters[0],
+                                std::exp(standard.parameters[2]),
+                                standard.parameters[1]};
+      if (representable(scalars)) {
+        Coefficients candidate{};
+        set_scalars(candidate, scalars, 3);
+        if (solvers::resolves_concentration(*this, candidate,
+                                            Domain(xmin, X[n - 1]), X, n)) {
+          out = candidate;
+          diagnostics.status = FitStatus::Success;
+          return true;
+        }
+      }
+    }
     const double yscale = std::max(ymax, 1e-12);
     const Residual evaluator = {X, Y, n, xmin, span, yscale};
     diagnostics.status = FitStatus::NumericalFailure;
@@ -56,6 +77,7 @@ public:
     double best[3] = {};
     double bestCost = std::numeric_limits<double>::infinity();
     bool solved = false;
+    bool unresolved = false;
     for (unsigned seed = 0; seed < 3; ++seed) {
       const double a = ymax * amplitude[seed];
       const double first = clamp_value(Y[0] / a, 1e-5, 1.0 - 1e-5);
@@ -83,14 +105,22 @@ public:
         continue;
       const double fittedB = std::exp(logB);
       const double candidate[] = {fittedA, fittedB, fittedC};
-      bool finite = true;
-      for (int j = 0; j < 3; ++j) {
-        const float stored = static_cast<float>(candidate[j]);
-        if (!(stored > 0) || !std::isfinite(stored))
-          finite = false;
+      if (!representable(candidate))
+        continue;
+      Coefficients stored{};
+      set_scalars(stored, candidate, 3);
+      double storedCost = 0.0;
+      for (std::size_t i = 0; i < n; ++i) {
+        const double residual = (forward(stored, X[i]) - Y[i]) / yscale;
+        storedCost += residual * residual;
       }
-      if (finite && result.cost < bestCost) {
-        bestCost = result.cost;
+      if (storedCost < bestCost) {
+        if (!solvers::resolves_concentration(*this, stored,
+                                            Domain(xmin, X[n - 1]), X, n)) {
+          unresolved = true;
+          continue;
+        }
+        bestCost = storedCost;
         for (int j = 0; j < 3; ++j)
           best[j] = candidate[j];
         solved = true;
@@ -98,8 +128,11 @@ public:
       if (bestCost < 1e-24)
         break;
     }
-    if (!solved)
+    if (!solved) {
+      if (unresolved)
+        diagnostics.status = FitStatus::NonInvertible;
       return false;
+    }
     set_scalars(out, best, 3);
     diagnostics.status = FitStatus::Success;
     return true;
@@ -141,6 +174,14 @@ public:
   }
 
 private:
+  static bool representable(const double (&scalars)[3]) {
+    for (double value : scalars)
+      if (!(value > 0.0 && value <= std::numeric_limits<float>::max()) ||
+          static_cast<float>(value) == 0.0f)
+        return false;
+    return true;
+  }
+
   struct Residual {
     const double *x;
     const double *y;

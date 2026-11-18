@@ -468,9 +468,12 @@ private slots:
     QCOMPARE(result.coefficients->scalars[1],
              original.coefficients().scalars[1]);
   }
-  void logisticIterationLimitExplainsFailure() {
+  void standardFiveParameterLogisticFitsFromTheUi() {
     auto input = fixture();
-    input.curves[0].points = {{1, 2}, {2, 3}, {3, 4}, {4, 6}, {5, 9}};
+    const double concentrations[] = {1, 2, 4, 8, 16, 32, 64, 128};
+    for (double x : concentrations)
+      input.curves[0].points.append(
+          {x, 4.0 + 150.0 / std::pow(1.0 + std::pow(x / 20.0, 1.3), .7)});
     auto &session = ItemEditSession::instance();
     QVERIFY(session.create(input));
     CalibPageWgt page;
@@ -478,23 +481,27 @@ private slots:
     auto *algorithms = page.findChild<QComboBox *>("cbbFittingAlgo");
     QVERIFY(algorithms);
     const int logistic5P =
-        algorithms->findText(QStringLiteral("8.逻辑斯蒂5参数"));
+        algorithms->findText(QStringLiteral("8.标准五参数Logistic（5PL）"));
     QVERIFY(logistic5P >= 0);
     algorithms->setCurrentIndex(logistic5P);
     QString failureMessage;
-    QTimer::singleShot(0, [&failureMessage] {
-      if (auto *box =
-              qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-        failureMessage = box->text();
-        box->accept();
-      }
-    });
+    const auto prompt = answerPrompt(QMessageBox::Ok, &failureMessage);
     page.findChild<QPushButton *>("btnFitting")->click();
-    QVERIFY2(failureMessage.contains(QStringLiteral("迭代次数上限")),
-             qPrintable(failureMessage));
-    QVERIFY2(failureMessage.contains(QStringLiteral("尚未收敛")),
-             qPrintable(failureMessage));
-    QVERIFY(!session.current().curves.first().coefficients.has_value());
+    QVERIFY2(failureMessage.isEmpty(), qPrintable(failureMessage));
+    const auto &curve = session.current().curves.first();
+    QCOMPARE(curve.method, qint64(calibfit::FittingAlgo::Logist5P));
+    QCOMPARE(curve.method, qint64(8));
+    QVERIFY(curve.coefficients.has_value());
+    QCOMPARE(curve.coefficients->scalar_count, std::uint8_t(5));
+    calibfit::PcModelAdapter fitted;
+    QVERIFY(fitted.create(calibfit::FittingAlgo::Logist5P,
+                          *curve.coefficients));
+    const double responseSpan =
+        input.curves[0].points.first().response -
+        input.curves[0].points.last().response;
+    for (const auto &point : input.curves[0].points)
+      QVERIFY(std::fabs(fitted.forward(point.concentration) - point.response) <
+              1e-4 * responseSpan);
   }
   void detectionItemEditsDoNotMutateInput() {
     SubItemPo input;

@@ -5,6 +5,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <limits>
 #include <string>
@@ -62,6 +65,36 @@ struct Stats {
   std::string firstWrongTrend, firstNegativeR2;
 };
 
+struct Detail {
+  const std::string& caseId;
+  const Spec& spec;
+  int n;
+  FitDiagnostics diagnostics;
+  bool accepted = false, finiteBad = false, orderBad = false;
+  bool inverseMismatch = false, wrongTrend = false, negativeR2 = false;
+  bool inverseEquivalent = false, reverseAccepted = false;
+  FitDiagnostics reverseDiagnostics;
+  double sse = std::numeric_limits<double>::quiet_NaN();
+  double r2 = std::numeric_limits<double>::quiet_NaN();
+  double inverseRelative = std::numeric_limits<double>::quiet_NaN();
+  double orderRelative = std::numeric_limits<double>::quiet_NaN();
+
+  Detail(const std::string& id, const Spec& variant, int points)
+      : caseId(id), spec(variant), n(points) {}
+
+  void write(std::ostream& out) const {
+    out << caseId << '\t' << spec.name << '\t' << n << '\t'
+        << int(diagnostics.status) << '\t' << diagnostics.iterations << '\t'
+        << int(accepted) << '\t' << sse << '\t' << r2 << '\t'
+        << inverseRelative << '\t' << orderRelative << '\t'
+        << int(finiteBad) << '\t' << int(orderBad) << '\t'
+        << int(inverseMismatch) << '\t' << int(wrongTrend) << '\t'
+        << int(negativeR2) << '\t' << int(inverseEquivalent) << '\t'
+        << int(reverseAccepted) << '\t' << int(reverseDiagnostics.status)
+        << '\t' << reverseDiagnostics.iterations << '\n';
+  }
+};
+
 
 // Independent certified benchmark: NIST StRD Norris, 36 measured ozone-monitor
 // calibration samples. Engine fits at most 16 points, but the underlying
@@ -92,12 +125,46 @@ bool certifiedNorris() {
 }
 
 int main(int argc, char** argv) {
-  std::string diagnose;
-  if (argc == 3 && std::string(argv[1]) == "--diagnose")
-    diagnose = argv[2];
-  else if (argc != 1) {
-    std::fprintf(stderr, "usage: RealDataAudit [--diagnose case_id]\n");
-    return 2;
+  std::string diagnose, detailsPath;
+  bool progress = false;
+  int probeCount = 65;
+  for (int arg = 1; arg < argc; ++arg) {
+    const std::string option(argv[arg]);
+    if (option == "--progress") {
+      progress = true;
+    } else if ((option == "--diagnose" || option == "--details" ||
+                option == "--probes") && arg + 1 < argc) {
+      const char* value = argv[++arg];
+      if (option == "--diagnose") diagnose = value;
+      else if (option == "--details") detailsPath = value;
+      else {
+        char* end = nullptr;
+        const long count = std::strtol(value, &end, 10);
+        if (!end || *end || count < 2 || count > 10001) {
+          std::fprintf(stderr, "--probes must be an integer in [2,10001]\n");
+          return 2;
+        }
+        probeCount = int(count);
+      }
+    } else {
+      std::fprintf(stderr, "usage: RealDataAudit [--diagnose case_id] "
+                   "[--details path.tsv] [--progress] [--probes 2..10001]\n");
+      return 2;
+    }
+  }
+  std::ofstream details;
+  if (!detailsPath.empty()) {
+    details.open(detailsPath.c_str());
+    if (!details) {
+      std::fprintf(stderr, "cannot open detail output: %s\n", detailsPath.c_str());
+      return 2;
+    }
+    details << std::setprecision(17)
+            << "case\tvariant\tn\tstatus\titerations\taccepted\tsse\tr2"
+               "\tinverse_relative\torder_relative\tcontract_nonfinite"
+               "\torder_failure\tinverse_response_mismatch\twrong_trend"
+               "\tnegative_r2\tinverse_response_equivalent\treverse_accepted"
+               "\treverse_status\treverse_iterations\n";
   }
   if (!certifiedNorris()) {
     std::fprintf(stderr, "NIST Norris certified regression mismatch\n");
@@ -122,6 +189,8 @@ int main(int argc, char** argv) {
     if (!diagnose.empty() && caseId != diagnose)
       continue;
     ++cases;
+    if (progress && cases % 500 == 0)
+      std::fprintf(stderr, "PROGRESS cases=%lu fits=%lu\n", cases, cases * count);
     if (!diagnose.empty()) {
       std::printf("REPRODUCING %s n=%d\n", caseId.c_str(), n);
       for (int i = 0; i < n; ++i)
@@ -141,6 +210,7 @@ int main(int argc, char** argv) {
     for (std::size_t j = 0; j < count; ++j) {
       const Spec& spec = kSpecs[j];
       Stats& s = stats[j];
+      Detail detail(caseId, spec, n);
       ++s.attempts;
       FitOptions opt;
       opt.degree = spec.degree;
@@ -153,6 +223,8 @@ int main(int argc, char** argv) {
             (spec.knots == 2 && cuts[0] >= cuts[1])) {
           ++s.invalidInput;
           ++s.rejected;
+          detail.diagnostics.status = FitStatus::InvalidInput;
+          if (details.is_open()) detail.write(details);
           continue;
         }
         opt.knots = cuts;
@@ -161,6 +233,8 @@ int main(int argc, char** argv) {
       CalibEngine first;
       FitDiagnostics diag;
       if (!first.fit(spec.algo, x, y, std::size_t(n), opt, &diag)) {
+        detail.diagnostics = diag;
+        if (details.is_open()) detail.write(details);
         if (!diagnose.empty())
           std::printf("  FIT %s rejected status=%d iterations=%u\n", spec.name,
                       int(diag.status), diag.iterations);
@@ -176,6 +250,8 @@ int main(int argc, char** argv) {
         continue;
       }
       ++s.accepted;
+      detail.accepted = true;
+      detail.diagnostics = diag;
       if (!diagnose.empty()) {
         const Coefficients &c = first.coefficients();
         std::printf("  FIT %s accepted iterations=%u scalars=%u segments=%u\n",
@@ -201,6 +277,7 @@ int main(int argc, char** argv) {
           std::fabs(line[0] * span) > 0.25 * responseScale &&
           line[0] * (first.forward(hi) - first.forward(lo)) < 0) {
         ++s.wrongTrend;
+        detail.wrongTrend = true;
         if (s.firstWrongTrend.empty()) s.firstWrongTrend = caseId;
       }
       // R^2 below zero means worse than predicting the sample mean.
@@ -212,15 +289,35 @@ int main(int argc, char** argv) {
         sst += d * d;
         sseFit += residual * residual;
       }
+      detail.sse = sseFit;
+      if (sst > 0) detail.r2 = 1 - sseFit / sst;
       if (sst > 0 && sseFit > sst) {
         ++s.negativeR2;
+        detail.negativeR2 = true;
         if (s.firstNegativeR2.empty()) s.firstNegativeR2 = caseId;
       }
       bool finiteOk = true, inverseOk = true, equivalentInverse = false, mismatchedInverse = false;
       const double fittedSpan = std::fabs(first.forward(hi) - first.forward(lo));
       double worstInverse = 0;
-      for (int k = 0; k <= 10; ++k) {
-        const double at = lo + span * double(k) / 10.0;
+      std::vector<double> probes;
+      for (int k = 0; k < probeCount; ++k)
+        probes.push_back(lo + span * double(k) / double(probeCount - 1));
+      // Uniform grids can miss a discontinuity at a float-quantized segment
+      // join. Probe the requested and stored knots, and both adjacent sides.
+      const Coefficients& fitted = first.coefficients();
+      for (unsigned k = 0; k < spec.knots + fitted.segment_count; ++k) {
+        const double knot = k < spec.knots ? cuts[k] :
+            double(fitted.segments[k - spec.knots].x0);
+        const double neighbors[] = {knot, std::nextafter(knot, lo),
+            std::nextafter(knot, hi), knot - span * 1e-7,
+            knot + span * 1e-7};
+        for (double at : neighbors)
+          if (at >= lo && at <= hi) probes.push_back(at);
+      }
+      std::sort(probes.begin(), probes.end());
+      probes.erase(std::unique(probes.begin(), probes.end()), probes.end());
+      for (std::size_t k = 0; k < probes.size(); ++k) {
+        const double at = probes[k];
         const double response = first.forward(at);
         const double recovered = first.inverse(response);
         if (!std::isfinite(response) || !std::isfinite(recovered)) {
@@ -237,19 +334,33 @@ int main(int argc, char** argv) {
           // Equal forward responses at different concentrations may mean either
           // a saturated plateau or a discontinuous piecewise curve with
           // overlapping response ranges. Do not assume ill-conditioning.
+          // A nearly constant fitted curve can have a span only a few ULPs
+          // wide. A fraction of that span falls below double resolution and
+          // would classify a one-ULP round trip as a response-contract bug.
+          // Keep the concentration-error warning, but allow ordinary rounding
+          // at the actual response magnitude (no unit-dependent absolute 1).
+          const double responseMagnitude =
+              std::max(std::fabs(response), std::fabs(recoveredResponse));
+          const double responseTolerance = std::max(
+              1e-8 * fittedSpan,
+              16 * std::numeric_limits<double>::epsilon() * responseMagnitude);
           const bool responseEquivalent = std::isfinite(responseError) &&
-              responseError <= 1e-8 * fittedSpan;
+              responseError <= responseTolerance;
           if (responseEquivalent) equivalentInverse = true;
           else mismatchedInverse = true;
           if (!diagnose.empty())
-            std::printf("    INVERSE_FAIL probe=%d x=%.17g y=%.17g "
+            std::printf("    INVERSE_FAIL probe=%zu x=%.17g y=%.17g "
                         "inverse=%.17g relErr=%.9g responseErr=%.9g "
-                        "fittedSpan=%.9g kind=%s\n",
+                        "fittedSpan=%.9g responseTolerance=%.9g kind=%s\n",
                         k, at, response, recovered, relativeError,
-                        responseError, fittedSpan,
+                        responseError, fittedSpan, responseTolerance,
                         responseEquivalent ? "RESPONSE_EQUIVALENT" : "MISMATCH");
         }
       }
+      detail.inverseRelative = worstInverse;
+      detail.finiteBad = !finiteOk;
+      detail.inverseMismatch = mismatchedInverse;
+      detail.inverseEquivalent = equivalentInverse;
       s.maxInverseRelative = std::max(s.maxInverseRelative, worstInverse);
       if (!finiteOk) {
         ++s.finiteBad;
@@ -264,24 +375,28 @@ int main(int argc, char** argv) {
       CalibEngine reversed;
       FitDiagnostics rdiag;
       const bool reverseOk = reversed.fit(spec.algo, rx, ry, std::size_t(n), opt, &rdiag);
+      detail.reverseAccepted = reverseOk;
+      detail.reverseDiagnostics = rdiag;
       if (!diagnose.empty())
         std::printf("    REVERSE %s accepted=%d status=%d iterations=%u\n",
                     spec.name, int(reverseOk), int(rdiag.status), rdiag.iterations);
       double maxOrderDifference = 0;
       if (reverseOk) {
-        for (int k = 0; k <= 10; ++k) {
-          const double at = lo + span * double(k) / 10.0;
+        for (double at : probes) {
           const double delta = std::fabs(first.forward(at) - reversed.forward(at));
           maxOrderDifference = std::max(maxOrderDifference, delta / responseScale);
         }
       }
+      if (reverseOk) detail.orderRelative = maxOrderDifference;
       s.maxOrderRelative = std::max(s.maxOrderRelative, maxOrderDifference);
       if (!reverseOk || maxOrderDifference > 1e-3) {
         ++s.orderBad;
+        detail.orderBad = true;
         if (!reverseOk) ++s.reverseRejected;
         else ++s.reverseDrift;
         if (s.firstOrder.empty()) s.firstOrder = caseId;
       }
+      if (details.is_open()) detail.write(details);
       // This compares ORIGINAL RESPONSE SSE against the linear baseline.
       // A poor comparison is a warning, not proof of incorrect fitting:
       // Log/Exp/Power use transformed response objectives by design.
@@ -316,6 +431,13 @@ int main(int argc, char** argv) {
   if (!cases) {
     std::fprintf(stderr, "no measured cases received\n");
     return 2;
+  }
+  if (details.is_open()) {
+    details.flush();
+    if (!details) {
+      std::fprintf(stderr, "failed writing detail output: %s\n", detailsPath.c_str());
+      return 2;
+    }
   }
   std::printf("CASES %lu; variants %zu; fits %lu\n", cases, count, cases * count);
   std::puts("VARIANT | ATTEMPTS | SUCCESS | FAIL | INVALID | ITER_LIMIT | STALLED | NUMERICAL | NONINVERTIBLE | INVERSE_BAD | INV_EQUIV | INV_MISMATCH | ORDER_BAD | REV_REJECT | REV_DRIFT | NONFINITE | WRONG_TREND | NEGATIVE_R2 | SSE_GT_2X_LINEAR | MAX_REL_INVERSE | MAX_REL_ORDER | MAX_SSE_RATIO");

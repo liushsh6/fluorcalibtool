@@ -34,7 +34,7 @@ public:
     FitOptions cubic = options;
     cubic.degree = 3;
     PolyModel model;
-    if (!model.fit(x, y, n, cubic, out))
+    if (!model.fit_regression(x, y, n, cubic, out))
       return false;
     // The SplineCubic wire type historically carries degree=0.
     out.degree = 0;

@@ -32,7 +32,7 @@ const ScalarLayout kScalarLayouts[] = {
     {FittingAlgo::Hill, "Hill", {"a", "b", "c"}},
     {FittingAlgo::Logist3P, "Logistic3P", {"a", "b", "c"}},
     {FittingAlgo::Logist4P, "Logistic4P", {"a", "b", "c", "d"}},
-    {FittingAlgo::Logist5P, "ExtendedLogistic5P", {"k", "a", "b", "c", "r"}},
+    {FittingAlgo::Logist5P, "StandardLogistic5P", {"a", "b", "c", "d", "e"}},
     {FittingAlgo::Exp5P, "Exp5P", {"a", "b", "c", "d", "e"}},
     {FittingAlgo::MMF, "MMF", {"a", "b", "c", "d"}},
 };

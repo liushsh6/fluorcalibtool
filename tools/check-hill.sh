@@ -12,9 +12,12 @@ g++ -std=c++11 -pedantic-errors -Wall -Wextra -O1 -g \
     "$lib/solvers/Piecewise.cpp" -o "$work/hill-test"
 "$work/hill-test"
 
-# Run the two standalone portable contracts (no Qt or protobuf needed).
-# They cover measured MMF row-order invariance and float-quantized line joins.
-for suite in CalibrationContractTest NonlinearDiagnosticsTest NonlinearAccuracyTest; do
+# Portable contracts and real-measurement regression gates (no Qt/protobuf).
+for suite in CalibrationContractTest ModelDomainContractTest NonlinearDiagnosticsTest \
+             NonlinearAccuracyTest FourParameterRegressionTest Exp5PRegressionTest \
+             ELISASigmoidRegressionTest ELISAHillRegressionTest \
+             ELISA4CompatibilityTest ELISAPolynomialRegressionTest \
+             ConcentrationResolutionRegressionTest Richards5PRegressionTest; do
     g++ -std=c++11 -pedantic-errors -Wall -Wextra -O1 -g \
         -fno-exceptions -fno-rtti -fsanitize=address,undefined \
         -I"$root/src" "$root/tests/portable/$suite.cpp" \

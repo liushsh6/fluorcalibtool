@@ -10,7 +10,7 @@
 namespace calibfit {
 namespace solvers {
 
-// Bounded-size, allocation-free nonlinear least squares for 3..5 transformed
+// Bounded-size, allocation-free nonlinear least squares for 2..5 transformed
 // parameters. The caller supplies residuals AND their analytic Jacobian.
 // Unlike normal equations, the LM subproblem uses a column-pivoted QR on
 // [J*D^-1; sqrt(lambda)*I], with D scaling each Jacobian column.
@@ -109,7 +109,7 @@ template <typename Evaluate>
 inline QrLmResult least_squares_qr(Evaluate evaluate, double p[5],
                                     std::size_t n, int m,
                                     unsigned maxIterations = 200) {
-  if (!p || n < std::size_t(m) || n > Limits::max_points || m < 3 || m > 5)
+  if (!p || n < std::size_t(m) || n > Limits::max_points || m < 2 || m > 5)
     return {QrLmStatus::Invalid, 0.0, 0};
   double residual[Limits::max_points] = {};
   double jac[Limits::max_points][5] = {};

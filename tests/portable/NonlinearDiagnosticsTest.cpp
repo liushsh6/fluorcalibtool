@@ -9,6 +9,7 @@
 #include "database/calibfit/models/HillModel.hpp"
 #include "database/calibfit/models/Logist4PModel.hpp"
 #include "database/calibfit/models/MMFModel.hpp"
+#include "database/calibfit/solvers/LeastSquaresQR.hpp"
 
 // The portable target deliberately links no stored coefficient format.
 namespace calibfit {
@@ -159,15 +160,24 @@ void mmfReportsTheStoppingCondition() {
   const double stalled[] = {509, -445, 697, 948, 891, -50};
   Coefficients c = {};
   FitDiagnostics report;
-  check(!model.fit_with_diagnostics(x, exhausted, 6, FitOptions(), c, report),
-        "MMF exhausted sample set fails");
-  check(report.status == FitStatus::IterationLimit && report.iterations == 100,
-        "MMF exhausted sample set reports all completed iterations");
-  check(!model.fit_with_diagnostics(x, stalled, 6, FitOptions(), c, report),
-        "MMF stalled sample set fails");
-  check(report.status == FitStatus::Stalled && report.iterations > 0 &&
-            report.iterations < 100,
-        "MMF damping exhaustion is distinct from iteration exhaustion");
+  // These measured-response shapes used to exercise one particular starting
+  // point in the old solver. A multistart solver may now converge: diagnostics
+  // must describe the actual outcome, rather than preserve the old path.
+  for (const double *samples : {exhausted, stalled}) {
+    const bool ok = model.fit_with_diagnostics(x, samples, 6, FitOptions(), c, report);
+    if (ok) {
+      check(report.status == FitStatus::Success && model.valid(c) &&
+                std::isfinite(model.forward(c, 4)),
+            "MMF convergence publishes finite coefficients and success");
+    } else {
+      check(report.iterations > 0 &&
+                (report.status == FitStatus::IterationLimit ||
+                 report.status == FitStatus::Stalled ||
+                 report.status == FitStatus::NumericalFailure ||
+                 report.status == FitStatus::NonInvertible),
+            "MMF failed search reports its actual stopping condition");
+    }
+  }
 
   const double invalidX[] = {-1, 1, 2, 4, 8, 16};
   check(!model.fit_with_diagnostics(invalidX, stalled, 6, FitOptions(), c,
@@ -187,6 +197,49 @@ void mmfReportsTheStoppingCondition() {
         "MMF exact initial curve needs no optimization");
   check(report.status == FitStatus::Success && report.iterations == 0,
         "MMF immediate success clears an earlier numerical failure");
+}
+
+void qrReportsBudgetAndUnavailableSteps() {
+  struct SquareResidual {
+    bool operator()(const double p[5], double *r, double (*jac)[5]) const {
+      for (int i = 0; i < 3; ++i) {
+        r[i] = p[i] * p[i] - 4;
+        if (jac) {
+          for (int j = 0; j < 5; ++j) jac[i][j] = 0;
+          jac[i][i] = 2 * p[i];
+        }
+      }
+      return true;
+    }
+  };
+  double p[5] = {1, 1, 1, 0, 0};
+  const auto zero = solvers::least_squares_qr(SquareResidual(), p, 3, 3, 0);
+  check(zero.status == solvers::QrLmStatus::MaxIterations &&
+            zero.iterations == 0 && zero.cost == 27 && p[0] == 1,
+        "QR zero budget reports exhaustion without taking a step");
+  const auto one = solvers::least_squares_qr(SquareResidual(), p, 3, 3, 1);
+  check(one.status == solvers::QrLmStatus::MaxIterations &&
+            one.iterations == 1 && one.cost < zero.cost && one.cost > 0,
+        "QR one-step budget reports the performed improving step as exhausted");
+  struct PositiveDomainResidual {
+    bool operator()(const double value[5], double *r, double (*jac)[5]) const {
+      for (int i = 0; i < 3; ++i) {
+        if (value[i] < 0) return false;
+        r[i] = 1 + value[i];
+        if (jac) {
+          for (int j = 0; j < 5; ++j) jac[i][j] = 0;
+          jac[i][i] = 1;
+        }
+      }
+      return true;
+    }
+  };
+  double boundary[5] = {};
+  const auto stalled = solvers::least_squares_qr(
+      PositiveDomainResidual(), boundary, 3, 3);
+  check(stalled.status == solvers::QrLmStatus::NoProgress &&
+            stalled.iterations == 1 && stalled.cost == 3 && boundary[0] == 0,
+        "QR rejected trial steps report no progress rather than convergence");
 }
 
 void hillClampsResponsesAtTheConfiguredEndpoints() {
@@ -232,6 +285,33 @@ void mmfClampsBeforeAnUnboundedInverseCanOverflow() {
   set_scalars(c, falling, 4);
   check(model.inverse(c, 25, Domain(0, 100)) == 100,
         "MMF decreasing response below range returns the upper endpoint");
+}
+
+void mmfChecksItsBoundedInverseAgainstTheStoredForwardCurve() {
+  // A real audit exposed cancellation in (y-a)/(c-y) with huge opposite
+  // asymptotes. Its log ratio is almost zero, then division by d amplifies
+  // the rounding. Validate the response contract even for loaded drafts.
+  const MMFModel model;
+  Coefficients c = {};
+  const double values[] = {1.60391359e13, 1, -1.60391359e13, 2.43934901e-14};
+  set_scalars(c, values, 4);
+  const Domain domain(.03125, .5);
+  check(model.valid_on_domain(c, domain), "cancellation regression curve loads on its domain");
+  for (int i = 1; i < 64; ++i) {
+    const double x = domain.low + (domain.high - domain.low) * i / 64;
+    const double response = model.forward(c, x);
+    const double inverse = model.inverse(c, response, domain);
+    check(std::isfinite(inverse) &&
+              std::fabs(model.forward(c, inverse) - response) < 1e-8,
+          "bounded MMF inverse reproduces its stored forward response under cancellation");
+  }
+  const double steep[] = {3, 1, 93, 2000};
+  set_scalars(c, steep, 4);
+  const Domain narrow(.99, 1.01);
+  const double target = model.forward(c, 1.00012);
+  const double recovered = model.inverse(c, target, narrow);
+  check(std::fabs(model.forward(c, recovered) - target) < 1e-9,
+        "bounded MMF verification retains the more accurate answer for steep curves");
 }
 
 void mathematicalDomainsRemainDistinctFromStoredShape() {
@@ -280,8 +360,10 @@ int main() {
   hillOrderDoesNotChangeConvergence();
   hillReportsActualWork();
   mmfReportsTheStoppingCondition();
+  qrReportsBudgetAndUnavailableSteps();
   hillClampsResponsesAtTheConfiguredEndpoints();
   mmfClampsBeforeAnUnboundedInverseCanOverflow();
+  mmfChecksItsBoundedInverseAgainstTheStoredForwardCurve();
   mathematicalDomainsRemainDistinctFromStoredShape();
   if (!failures)
     std::puts("PASS");

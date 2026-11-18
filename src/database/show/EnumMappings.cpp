@@ -138,7 +138,7 @@ QString EnumMappings::toText(calibfit::FittingAlgo v) {
   case FittingAlgo::Logist4P:
     return tr("逻辑斯蒂4参数");
   case FittingAlgo::Logist5P:
-    return tr("逻辑斯蒂5参数");
+    return tr("标准五参数Logistic（5PL）");
   case FittingAlgo::Exp5P:
     return tr("指数5参数");
   case FittingAlgo::MultiLine:
@@ -175,7 +175,7 @@ QString EnumMappings::modelExpr(calibfit::FittingAlgo v) {
   case FittingAlgo::Logist4P:
     return QStringLiteral("y = (a - d) / (1 + (x / c)^b) + d");
   case FittingAlgo::Logist5P:
-    return QStringLiteral("y = R + K / (1 + exp(-(A + B ln x + C x)))");
+    return QStringLiteral("y = d + (a - d) / (1 + (x / c)^b)^e");
   case FittingAlgo::Exp5P:
     return QStringLiteral("y = e + a · exp(b·ln x + c·(ln x)^2 + d·(ln x)^3)");
   case FittingAlgo::MultiLine:
