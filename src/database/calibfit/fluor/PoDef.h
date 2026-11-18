@@ -14,7 +14,9 @@ enum class DeviceType : uint32_t {
 enum class PeakAlgor : uint32_t {
   PCM_Peak = 0,    // 峰值法
   PCM_Area = 1,    // 全面积法
-  PCM_HalfArea = 2 // 半高面积法
+  PCM_HalfArea = 2, // 半高面积法
+  PCM_LabexLinearArea = 3, // LABEx 9号：峰区线性基线净面积
+  PCM_LabexMeanArea = 4 // LABEx 13号：峰区两侧均值净面积
 };
 
 // 峰值类别

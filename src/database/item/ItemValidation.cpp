@@ -107,7 +107,7 @@ public:
 
   void project(const ItemPo &d) {
     require(d.peakAlgor >= qint64(PeakAlgor::PCM_Peak) &&
-                d.peakAlgor <= qint64(PeakAlgor::PCM_HalfArea),
+                d.peakAlgor <= qint64(PeakAlgor::PCM_LabexMeanArea),
             "peakAlgor", tr("峰值算法无效。"));
     require(validPeak(d.topPeakType), "topPeakType", tr("冲顶判断峰无效。"));
     require(validPeak(d.bottomPeakType), "bottomPeakType",

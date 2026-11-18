@@ -35,7 +35,7 @@ public:
   // 主线随去本底开关显示原始/去本底信号；面积与计算信号使用相同坐标。
   void appendRawData(const SignalAnalysis &analysis);
 
-  // 设置峰值算法显示效果：0 峰值法(斜线填充)，1/2 面积法(实色填充)。
+  // 设置峰值算法显示效果：0 峰值法(斜线)，1~4 面积法(实色)。
   void setPeakAlgor(int algor);
 
   // 5) 设置当前选中行（由外部表格选中行驱动）
@@ -93,7 +93,7 @@ private:
   void rebuildPeakFills(SerialDat &dat);
 
   ThemeMode m_themeMode = ThemeMode::VsDark;
-  int m_peakAlgor = 0;   // 0:峰值法 1:全面积 2:半高面积
+  int m_peakAlgor = 0;   // 0:峰值法 1:全面积 2:半高面积 3:线性基线 4:均值扣底
   int m_currentRow = -1; // 当前选中行
   bool m_showOnlySelectedArea = false;
 

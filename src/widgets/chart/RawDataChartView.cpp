@@ -203,8 +203,8 @@ void RawDataChartView::appendRawData(const SignalAnalysis &analysis) {
 void RawDataChartView::setPeakAlgor(int algor) {
   if (algor < 0)
     algor = 0;
-  if (algor > 2)
-    algor = 2;
+  if (algor > int(PeakAlgor::PCM_LabexMeanArea))
+    algor = int(PeakAlgor::PCM_LabexMeanArea);
   if (m_peakAlgor == algor)
     return;
   m_peakAlgor = algor;

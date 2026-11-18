@@ -21,6 +21,10 @@ QString EnumMappings::toText(PeakAlgor v) {
     return tr("全面积法"); // PCM_Area
   case (PeakAlgor)2:
     return tr("半高面积法"); // PCM_HalfArea
+  case PeakAlgor::PCM_LabexLinearArea:
+    return tr("9: 荧光最高峰面积");
+  case PeakAlgor::PCM_LabexMeanArea:
+    return tr("13: 荧光最高值求和减本底");
   }
   return QString();
 }
@@ -218,7 +222,9 @@ QVector<QPair<int, QString>> EnumMappings::allDeviceType() {
 QVector<QPair<int, QString>> EnumMappings::allPeakAlgor() {
   QVector<QPair<int, QString>> v;
   v << qMakePair(0, toText((PeakAlgor)0)) << qMakePair(1, toText((PeakAlgor)1))
-    << qMakePair(2, toText((PeakAlgor)2));
+    << qMakePair(2, toText((PeakAlgor)2))
+    << qMakePair(3, toText((PeakAlgor)3))
+    << qMakePair(4, toText((PeakAlgor)4));
   return v;
 }
 

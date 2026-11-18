@@ -21,6 +21,9 @@
 ItemPageWgt::ItemPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::ItemPageWgt) {
   ui->setupUi(this);
+  // Keep the original shared background option in the model, but hide it
+  // in the UI: the new LABEx peak methods own their baseline calculation.
+  ui->cbxIsRmBottom->hide();
   initUi();
   initTable();
   bindUiToItem();
@@ -295,7 +298,29 @@ void ItemPageWgt::bindUiToItem() {
   bindBool(ui->cbxIsTop, &ItemPo::isToTop);
   bindBool(ui->cbxIsBootom, &ItemPo::isToBottom);
   bindEnum(ui->cbbDevType, &ItemPo::deviceType);
-  bindEnum(ui->cbbPeakType, &ItemPo::peakAlgor);
+  connect(ui->cbbPeakType, qOverload<int>(&QComboBox::currentIndexChanged),
+          this, [this](int value) {
+            auto &session = ItemEditSession::instance();
+            if (m_loading || !session.hasItem())
+              return;
+            const bool builtInBaseline =
+                value == int(PeakAlgor::PCM_LabexLinearArea) ||
+                value == int(PeakAlgor::PCM_LabexMeanArea);
+            auto next = session.current();
+            next.peakAlgor = value;
+            if (builtInBaseline)
+              next.isRemoveBase = true;
+            if (!publish(std::move(next))) {
+              reload();
+              return;
+            }
+            {
+              QSignalBlocker blocker(ui->cbxIsRmBottom);
+              ui->cbxIsRmBottom->setChecked(
+                  builtInBaseline || session.current().isRemoveBase);
+            }
+            ui->cbxIsRmBottom->setEnabled(!builtInBaseline);
+          });
   bindEnum(ui->cbbTopType, &ItemPo::topPeakType);
   bindEnum(ui->cbbBottomType, &ItemPo::bottomPeakType);
   connect(ui->detExpire, &QDateEdit::dateChanged, this,
@@ -331,7 +356,11 @@ void ItemPageWgt::reload() {
   ui->sbxColle->setValue(p.collectingPoints);
   ui->cbbPeakType->setCurrentIndex(int(p.peakAlgor));
   ui->sbxHatch->setValue(int(p.incubationTime));
-  ui->cbxIsRmBottom->setChecked(p.isRemoveBase);
+  const bool builtInBaseline =
+      p.peakAlgor == qint64(PeakAlgor::PCM_LabexLinearArea) ||
+      p.peakAlgor == qint64(PeakAlgor::PCM_LabexMeanArea);
+  ui->cbxIsRmBottom->setChecked(builtInBaseline || p.isRemoveBase);
+  ui->cbxIsRmBottom->setEnabled(!builtInBaseline);
   ui->cbxIsTop->setChecked(p.isToTop);
   ui->sbxTopThreshold->setValue(int(p.topThreshold));
   ui->cbbTopType->setCurrentIndex(int(p.topPeakType));

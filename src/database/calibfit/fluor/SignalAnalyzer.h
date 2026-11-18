@@ -37,6 +37,7 @@ struct PeakAnalysis {
   std::size_t searchLeft = 0, searchRight = 0;
   std::size_t peakIndex = 0;
   uint16_t peakRaw = 0, peakCorrected = 0, baseline = 0;
+  double baselineSlope = 0, baselineIntercept = 0;
   PeakCalculation raw, corrected;
   bool calculated = false;
   std::string error;
@@ -96,6 +97,7 @@ private:
 
     // 每个区间自己的本底（Raw 基础上估计）
     uint16_t baseline = 0;
+    double baselineSlope = 0, baselineIntercept = 0;
     bool hasBaseline = false;
   };
 
@@ -134,7 +136,9 @@ private:
   bool loadAndFind(const uint8_t *samples, std::size_t count);
   bool loadAndFind(const uint16_t *samples, std::size_t count);
   bool computeOriginal(PeakAlgor algorithm, bool removeBaseline);
+  bool computeLabex(PeakAlgor algorithm);
   void capture(bool success, const std::string &error);
+  std::string m_errorDetail;
   PeakCalculation &calculationFor(const Window &window, bool corrected) const;
   std::vector<PeakInfo> m_config;
   SignalAnalysis m_analysis;

@@ -2,12 +2,16 @@
 #include "database/codec/PkgCodec.hpp"
 #include "widgets/page/DebugPageWgt.h"
 #include "widgets/widget/FormulaCfgWgt.h"
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QLabel>
 #include <QLineEdit>
 #include <QTableView>
 #include <QtTest>
+#include <cmath>
+#include <cstdlib>
+#include <vector>
 
 class PeakFormulaTest : public QObject {
   Q_OBJECT
@@ -73,6 +77,92 @@ private slots:
                analyzer.peakResultBy(PeakType::PT_T1) /
                    analyzer.peakResultBy(PeakType::PT_C));
     }
+  }
+
+  void labexAlgorithmSelectorState() {
+    DebugPageWgt page;
+    auto *selection = page.findChild<QComboBox *>("cbbCalcType");
+    auto *remove = page.findChild<QCheckBox *>("cbxIsRemove");
+    QVERIFY(selection && remove);
+    QCOMPARE(selection->count(), 5);
+    QCOMPARE(selection->itemText(3), QStringLiteral("9: 荧光最高峰面积"));
+    QCOMPARE(selection->itemText(4), QStringLiteral("13: 荧光最高值求和减本底"));
+    QVERIFY(remove->isHidden());
+    for (int method : {3, 4}) {
+      selection->setCurrentIndex(method);
+      QVERIFY(remove->isChecked());
+      QVERIFY(!remove->isEnabled());
+    }
+    selection->setCurrentIndex(1);
+    QVERIFY(remove->isEnabled());
+  }
+
+  void labexLocalBaselineIntegration() {
+    std::vector<uint16_t> samples(600, 100);
+    for (int d = -4; d <= 4; ++d)
+      samples[100 + d] += uint16_t((5 - std::abs(d)) * 20);
+    for (std::size_t i = 240; i <= 390; ++i)
+      samples[i] = 1000;
+    for (int d = -4; d <= 4; ++d)
+      samples[310 + d] += uint16_t((5 - std::abs(d)) * 15);
+
+    const PeakInfo peaks[] = {{PeakType::PT_C, 40, 160, 60},
+                              {PeakType::PT_T1, 240, 390, 60}};
+    SignalAnalyzer analyzer;
+    analyzer.setPeakInfo(peaks, 2);
+    for (const auto method : {PeakAlgor::PCM_LabexLinearArea,
+                              PeakAlgor::PCM_LabexMeanArea}) {
+      QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
+      // The independent background mode ignores the legacy shared switch.
+      QVERIFY(analyzer.calcPeaksResult(method, false));
+      const auto &analysis = analyzer.analysis();
+      QVERIFY(analysis.complete);
+      QVERIFY(analysis.removeBaseline);
+      QCOMPARE(analysis.raw.size(), size_t(600));
+      QCOMPARE(analysis.correctedSignal.size(), size_t(600));
+      QCOMPARE(analysis.peaks.size(), size_t(2));
+      const bool nine = method == PeakAlgor::PCM_LabexLinearArea;
+      const std::size_t actualWidth = nine ? 24 : 60;
+      QCOMPARE(analysis.peaks[0].corrected.samples.size(), actualWidth);
+      QCOMPARE(analysis.peaks[1].corrected.samples.size(), actualWidth);
+      const double expectedC = nine ? 500.0 / 24.0 : 500.0;
+      const double expectedT1 = nine ? 375.0 / 24.0 : 375.0;
+      QVERIFY(std::abs(analyzer.peakResultBy(PeakType::PT_C) -
+                       expectedC) < 1e-9);
+      QVERIFY(std::abs(analyzer.peakResultBy(PeakType::PT_T1) -
+                       expectedT1) < 1e-9);
+      QCOMPARE(analysis.peaks[0].peakIndex, size_t(100));
+      QCOMPARE(analysis.peaks[1].peakIndex, size_t(310));
+      QCOMPARE(analysis.peaks[0].baseline, uint16_t(100));
+      QCOMPARE(analysis.peaks[1].baseline, uint16_t(1000));
+      QCOMPARE(analysis.peaks[0].baselineSlope, 0.0);
+      QCOMPARE(analysis.peaks[1].baselineSlope, 0.0);
+    }
+  }
+
+  void labexInsufficientAreaReportsFailure() {
+    SignalAnalyzer analyzer;
+    const PeakInfo peak{PeakType::PT_C, 45, 55, 30};
+    std::vector<uint16_t> samples(600, 100);
+    samples[50] = 500;
+    analyzer.setPeakInfo(&peak, 1);
+    QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
+    QVERIFY(!analyzer.calcPeaksResult(PeakAlgor::PCM_LabexMeanArea, true));
+    QVERIFY(!analyzer.analysis().complete);
+    QCOMPARE(QString::fromStdString(analyzer.analysis().error),
+             QString("labex_insufficient_points"));
+  }
+
+  void labexUnqualifiedPeakHasZeroResponse() {
+    SignalAnalyzer analyzer;
+    const PeakInfo peak{PeakType::PT_C, 20, 80, 30};
+    std::vector<uint16_t> samples(600, 200);
+    analyzer.setPeakInfo(&peak, 1);
+    QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
+    QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_LabexMeanArea, true));
+    QCOMPARE(analyzer.peakResultBy(PeakType::PT_C), 0.0);
+    QVERIFY(analyzer.analysis().complete);
+    QVERIFY(analyzer.analysis().peaks.front().corrected.executed);
   }
 
   void originalPFormulaInteraction() {

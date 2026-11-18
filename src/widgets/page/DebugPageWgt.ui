@@ -142,6 +142,16 @@
                 <string>2. 半高面积法</string>
                </property>
               </item>
+              <item>
+               <property name="text">
+                <string>9: 荧光最高峰面积</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>13: 荧光最高值求和减本底</string>
+               </property>
+              </item>
              </widget>
             </item>
             <item row="0" column="0">

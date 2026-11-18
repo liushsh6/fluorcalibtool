@@ -70,6 +70,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME CalibPortableTest COMMAND CalibPortableTest)
 
+# Qt-free regression tests for LABExTool-inspired local baseline extraction.
+add_executable(LabexBaselineTest portable/LabexBaselineTest.cpp)
+set_target_properties(LabexBaselineTest PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+target_include_directories(LabexBaselineTest PRIVATE "${PROJECT_SOURCE_DIR}/src")
+if(NOT MSVC)
+    target_compile_options(LabexBaselineTest PRIVATE -pedantic-errors -Wall -Wextra)
+endif()
+add_test(NAME LabexBaselineTest COMMAND LabexBaselineTest)
+
 foreach(contract ModelDomainContractTest NonlinearDiagnosticsTest CalibrationContractTest
                  NonlinearAccuracyTest FourParameterRegressionTest Exp5PRegressionTest
                  ELISASigmoidRegressionTest ELISAHillRegressionTest

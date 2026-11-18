@@ -53,6 +53,9 @@ QList<QStandardItem *> defaultFormulaRow() {
 DebugPageWgt::DebugPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::DebugPageWgt) {
   ui->setupUi(this);
+  // Keep the original shared background option in the model, but hide it
+  // in the UI: the new LABEx peak methods own their baseline calculation.
+  ui->cbxIsRemove->hide();
   initPeak();
   initModel();
   initFormula();
@@ -177,7 +180,12 @@ void DebugPageWgt::loadConfig() {
 
   // 5) 算法 & 去本底
   ui->cbbCalcType->setCurrentIndex(static_cast<int>(cfg.m_peakAlgor));
-  ui->cbxIsRemove->setChecked(cfg.m_isRemoveBase);
+  const auto peakAlgorithm = static_cast<PeakAlgor>(ui->cbbCalcType->currentIndex());
+  const bool builtInBaseline =
+      peakAlgorithm == PeakAlgor::PCM_LabexLinearArea ||
+      peakAlgorithm == PeakAlgor::PCM_LabexMeanArea;
+  ui->cbxIsRemove->setChecked(builtInBaseline || cfg.m_isRemoveBase);
+  ui->cbxIsRemove->setEnabled(!builtInBaseline);
   ui->chartWgt->setPeakAlgor(ui->cbbCalcType->currentIndex());
 
   // 6) 公式表装载
@@ -639,8 +647,8 @@ void DebugPageWgt::initModel() {
 
   ui->tableViewData->setToolTip(tr("未处理的原始采样信号。"));
   ui->tableViewResult->setToolTip(
-      tr("信号列为所选峰值算法的结果；勾选去本底后显示扣除本底的信号，"
-         "未去本底时本底列显示0。"));
+      tr("信号列为所选峰值算法的结果；3/4号算法按峰区内置去本底，"
+         "其余算法由去本底开关控制。"));
 
   for (int i = 0; i < m_dataModel->columnCount(); ++i)
     m_dataModel->setHeaderData(i, Qt::Horizontal, QString::number(i));
@@ -1233,6 +1241,12 @@ void DebugPageWgt::onFormulaRowsChanged() {
 }
 
 void DebugPageWgt::on_cbbCalcType_currentIndexChanged(int index) {
+  const bool builtInBaseline =
+      index == int(PeakAlgor::PCM_LabexLinearArea) ||
+      index == int(PeakAlgor::PCM_LabexMeanArea);
+  if (builtInBaseline)
+    ui->cbxIsRemove->setChecked(true);
+  ui->cbxIsRemove->setEnabled(!builtInBaseline);
   ui->chartWgt->setPeakAlgor(index);
 
   setAnalyzerPeakInfo();

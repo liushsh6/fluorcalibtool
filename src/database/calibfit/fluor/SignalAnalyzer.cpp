@@ -1,4 +1,5 @@
 #include "SignalAnalyzer.h"
+#include "LabexBaseline.hpp"
 
 #include <algorithm>
 #include <array>
@@ -50,11 +51,10 @@ void SignalAnalyzer::setPeakInfo(const PeakInfo *peaks,
     w.end = static_cast<std::size_t>(p.endPos);
     w.width = (p.number == 0u) ? 1u : static_cast<std::size_t>(p.number);
 
-    // 保证 width >= 1 且为奇数，避免两侧不对称
+    // Preserve the user-specified width: LABEx methods integrate exactly N
+    // points. Legacy methods still use radius=N/2 (odd-sized windows).
     if (w.width == 0)
       w.width = 1;
-    if ((w.width % 2) == 0)
-      ++w.width;
   }
 
   // 统计有效峰数量（按类型去重）
@@ -221,10 +221,120 @@ bool SignalAnalyzer::loadAndFind(const uint16_t *samples, std::size_t count) {
   return anyPeak;
 }
 
+// LABExTool-inspired algorithms 9/13: independent peak-local processing.
+// The original constant percentile background stage is never combined with
+// these algorithms, even while isRemoveBase is retained for other modes.
+bool SignalAnalyzer::computeLabex(PeakAlgor algorithm) {
+  m_algo = algorithm;
+  m_hasBaseline = true;
+  m_baseline = 0;
+  std::fill(m_blBuffer.begin(), m_blBuffer.end(), 0);
+  const auto method = algorithm == PeakAlgor::PCM_LabexLinearArea
+                          ? labex_baseline::Method::LinearFit
+                          : labex_baseline::Method::SideMean;
+
+  const auto toAdc = [](double value) -> uint16_t {
+    return static_cast<uint16_t>(
+        std::max(0.0, std::min(65535.0, std::round(value))));
+  };
+
+  for (auto &w : m_windows) {
+    if (!w.valid)
+      continue;
+    w.hasBaseline = false;
+    w.baseline = 0;
+    w.baselineSlope = 0;
+    w.baselineIntercept = 0;
+    w.resultRaw = w.resultBL = 0;
+    w.peakValueBL = 0;
+
+    const std::size_t searchLeft = std::min(w.start, w.end);
+    const std::size_t configuredRight = std::max(w.start, w.end);
+    if (searchLeft >= m_rawSize) {
+      m_errorDetail = "labex_invalid_search_range";
+      return false;
+    }
+    const std::size_t searchRight =
+        std::min(configuredRight, m_rawSize - 1);
+    const auto result = labex_baseline::calculate(
+        m_rawBuffer.data(), m_rawSize, searchLeft, searchRight,
+        w.width, method);
+
+    if (result.status == labex_baseline::Status::NoValidPeak) {
+      // The original DLL returns a zero signal when no qualified peak can be
+      // selected. Keep the peak as calculated, rather than silently selecting
+      // the unconstrained raw maximum and computing a different algorithm.
+      w.peakIndex = result.peakIndex;
+      w.peakValueRaw = m_rawBuffer[result.peakIndex];
+      w.hasBaseline = true;
+      auto &raw = calculationFor(w, false);
+      auto &corrected = calculationFor(w, true);
+      raw = {};
+      corrected = {};
+      raw.executed = corrected.executed = true;
+      raw.left = raw.right = result.peakIndex;
+      corrected.left = corrected.right = result.peakIndex;
+      raw.samples.push_back(double(w.peakValueRaw));
+      corrected.samples.push_back(0.0);
+      raw.result = corrected.result = 0.0;
+      continue;
+    }
+    if (!result.ok()) {
+      switch (result.status) {
+      case labex_baseline::Status::InsufficientPoints:
+        m_errorDetail = "labex_insufficient_points";
+        break;
+      case labex_baseline::Status::FittingFailed:
+        m_errorDetail = "labex_baseline_fit_failed";
+        break;
+      default:
+        m_errorDetail = "labex_invalid_search_range";
+        break;
+      }
+      return false;
+    }
+
+    w.peakIndex = result.peakIndex;
+    w.peakValueRaw = m_rawBuffer[result.peakIndex];
+    PeakCalculation &raw = calculationFor(w, false);
+    PeakCalculation &corrected = calculationFor(w, true);
+    raw = {};
+    corrected = {};
+    raw.executed = corrected.executed = true;
+    raw.left = corrected.left = result.left;
+    raw.right = corrected.right = result.right;
+    raw.divisor = corrected.divisor = result.divisor;
+    raw.result = result.rawSum / result.divisor;
+    corrected.result = result.netSum;
+    raw.samples.reserve(result.right - result.left + 1);
+    corrected.samples = result.netSamples;
+
+    w.resultRaw = raw.result;
+    w.resultBL = result.netSum;
+    w.baselineSlope = result.slope;
+    w.baselineIntercept = result.intercept;
+    w.hasBaseline = true;
+    w.baseline = toAdc(result.baselineAt(w.peakIndex));
+    w.peakValueBL = toAdc(
+        double(w.peakValueRaw) - result.baselineAt(w.peakIndex));
+
+    // Plot/export remains unsigned. Mode 13's signed net values are retained
+    // at full precision in corrected.samples and corrected.result.
+    for (std::size_t i = result.left; i <= result.right; ++i) {
+      raw.samples.push_back(double(m_rawBuffer[i]));
+      m_blBuffer[i] = toAdc(result.netSamples[i - result.left]);
+    }
+  }
+  return true;
+}
+
 // === 计算峰结果 ===
 bool SignalAnalyzer::computeOriginal(PeakAlgor algo, bool removeBaseline) {
   if (m_rawSize == 0 || m_peakCount == 0)
     return false;
+  if (algo == PeakAlgor::PCM_LabexLinearArea ||
+      algo == PeakAlgor::PCM_LabexMeanArea)
+    return computeLabex(algo);
 
   switch (algo) {
   case PeakAlgor::PCM_Peak:
@@ -235,6 +345,12 @@ bool SignalAnalyzer::computeOriginal(PeakAlgor algo, bool removeBaseline) {
   default:
     m_algo = PeakAlgor::PCM_Peak;
     break;
+  }
+
+  // Reset the optional local-fit diagnostics when using legacy algorithms.
+  for (auto &w : m_windows) {
+    w.baselineSlope = 0;
+    w.baselineIntercept = 0;
   }
 
   // 1) 去本底缓冲：默认全部为 0（区间外显示为 0）
@@ -457,6 +573,8 @@ void SignalAnalyzer::resetWindowsRuntime() {
     w.peakValueBL = 0;
     w.resultRaw = 0.0;
     w.resultBL = 0.0;
+    w.baselineSlope = 0;
+    w.baselineIntercept = 0;
   }
 }
 
@@ -696,8 +814,11 @@ bool SignalAnalyzer::calcPeaksResult(PeakAlgor algorithm, bool removeBaseline) {
     }
     return false;
   }
+  m_errorDetail.clear();
   m_calculated = computeOriginal(algorithm, removeBaseline);
-  capture(m_calculated, m_calculated ? "" : "not_calculated");
+  capture(m_calculated, m_calculated ? "" :
+                                (m_errorDetail.empty() ? "not_calculated"
+                                                       : m_errorDetail));
   return m_calculated;
 }
 
@@ -726,6 +847,8 @@ void SignalAnalyzer::capture(bool success, const std::string &error) {
     p.peakRaw = w.peakValueRaw;
     p.peakCorrected = w.peakValueBL;
     p.baseline = m_calculated && w.hasBaseline ? w.baseline : 0;
+    p.baselineSlope = m_calculated && w.hasBaseline ? w.baselineSlope : 0;
+    p.baselineIntercept = m_calculated && w.hasBaseline ? w.baselineIntercept : 0;
     p.raw = m_rawCalculations[idxFrom(w.type)];
     p.corrected = m_correctedCalculations[idxFrom(w.type)];
     if (m_calculated && m_hasBaseline && !w.hasBaseline && p.raw.executed)
