@@ -214,7 +214,8 @@ private slots:
     QFETCH(bool, upper);
     auto d = complete();
     d.deviceType = qint64(upper ? DeviceType::DT_Animal : DeviceType::DT_Fluor);
-    d.peakAlgor = qint64(upper ? PeakAlgor::PCM_HalfArea : PeakAlgor::PCM_Peak);
+    d.peakAlgor = qint64(upper ? PeakAlgor::PCM_HighestSumMinusBaseline
+                              : PeakAlgor::PCM_FluorAverage);
     d.topPeakType = d.bottomPeakType =
         qint64(upper ? PeakType::PT_T5 : PeakType::PT_C);
     d.sampleTypes[0].sampleType =
@@ -453,7 +454,8 @@ private slots:
     auto d = complete();
     QByteArray card;
     QVERIFY(ItemPackageCodec::encodeCard(d, 4000, card));
-    for (int version : {0, 1, 3, 4, 7}) {
+    QCOMPARE(uint8_t(card[0]) >> 5, 2);
+    for (int version : {0, 1, 3, 4, 5, 6, 7}) {
       auto bad = card;
       bad[0] = char((uint8_t(bad[0]) & 31) | (version << 5));
       auto out = d;

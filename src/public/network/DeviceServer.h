@@ -10,6 +10,7 @@
 #include <QTimer>
 
 #include <cstdint>
+#include <optional>
 
 #include "utils/Singleton.h"
 
@@ -49,11 +50,14 @@ public:
 
   bool sendSignalAcq(QHostAddress client, uint32_t pointCount,
                      uint32_t repeatCount, uint32_t intervalMs);
+  bool isAcquiring() const { return m_acquisition.has_value(); }
+  void cancelAcquisition(const QString &serialNumber);
 
   QList<ClientInfo> clients() const;
 
 signals:
   void clientsChanged();
+  void acquisitionStateChanged(bool active);
 
   void deviceError(DeviceError err);
   void signalAcqReceivedFromDevice(QByteArray data, uint32_t sampleCount,
@@ -73,16 +77,16 @@ private:
     ClientInfo m_client;
   };
 
-  void onReadyRead(QTcpSocket *socket);
-  void onDisconnected(QTcpSocket *socket);
+  void onReadyRead(const QHostAddress &address, QTcpSocket *socket);
+  void onDisconnected(const QHostAddress &address, QTcpSocket *socket);
   void onSocketError(QTcpSocket *socket, QAbstractSocket::SocketError error);
-  void onSocketStateChanged(QTcpSocket *socket,
-                            QAbstractSocket::SocketState state);
   bool hasConnectedDevice(const QHostAddress &address) const;
   void removeDevice(const QHostAddress &address);
 
-  bool tryParseOneFrame(QTcpSocket *socket);
+  bool tryParseOneFrame(const QHostAddress &address, QTcpSocket *socket);
   bool sendPayload(QTcpSocket *socket, const QByteArray &payload);
+  void finishAcquisition();
+  void failAcquisition(QTcpSocket *socket, DeviceError error);
   void sendUdpPayload(const QByteArray &payload, const QHostAddress &address,
                       quint16 port);
 
@@ -90,6 +94,14 @@ private:
   QUdpSocket *m_udp = nullptr;
   QTcpServer *m_tcpServer = nullptr;
   QTimer m_requestTimer;
+  struct Acquisition {
+    QTcpSocket *socket;
+    QString serialNumber;
+    uint32_t pointCount;
+    uint32_t remaining;
+    int nextFrameTimeoutMs;
+  };
+  std::optional<Acquisition> m_acquisition;
 
   QHash<QString, QHostAddress> m_addrBySerial;
   QHash<QHostAddress, QPair<QString, QString>> m_serialByAddr;

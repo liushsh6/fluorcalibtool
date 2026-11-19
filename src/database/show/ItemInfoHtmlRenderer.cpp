@@ -96,7 +96,6 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
     QString r;
     r +=
         kv(tr("峰值算法"), EnumMappings::toText(PeakAlgor(document.peakAlgor)));
-    r += kv(tr("去除本底"), document.isRemoveBase ? tr("是") : tr("否"));
     r += kv(tr("判断冲顶"),
             document.isToTop
                 ? QString("%1 · %2")

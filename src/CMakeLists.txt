@@ -62,6 +62,7 @@ set(SRCS
     public/utils/HelpSupport.cpp
     widgets/dialog/AboutDlg.cpp
     widgets/widget/TableViewClipboard.cpp
+    widgets/model/MeasurementTableModel.cpp
     public/utils/Util.cpp
     widgets/widget/FormulaCfgWgt.cpp
     widgets/dialog/CalibrationConfigDlg.cpp
@@ -77,6 +78,7 @@ set(SRCS
     widgets/page/MeasPageWgt.cpp
     widgets/chart/CurveChartView.cpp
     widgets/chart/RawDataChartView.cpp
+    widgets/chart/RawDataPlotModel.cpp
     widgets/widget/StripRangeWgt.cpp
     widgets/widget/SubItemWgt.cpp
     app/main.cpp
@@ -114,6 +116,9 @@ set(HDRS
     database/calibfit/solvers/SortSamples.hpp
     database/calibfit/iface/FittingEnumDef.hpp
     database/calibfit/fluor/SignalAnalyzer.h
+    database/calibfit/fluor/PeakAlgorithms.hpp
+    database/calibfit/fluor/VendorFloat.hpp
+    database/calibfit/fluor/SignalSamples.hpp
     public/cardreader/CardReader.h
     public/cardreader/HXW523.h
     public/network/CmdFrame.h
@@ -129,6 +134,7 @@ set(HDRS
     public/utils/EnumString.h
     public/utils/Logger.h
     widgets/widget/TableViewClipboard.h
+    widgets/model/MeasurementTableModel.h
     public/utils/MacrosLog.h
     public/utils/Singleton.h
     public/utils/Util.h
@@ -161,6 +167,7 @@ set(HDRS
     widgets/widget/XRangeSlider.h
     widgets/widget/IPageWidget.h
     widgets/chart/RawDataChartView.h
+    widgets/chart/RawDataPlotModel.h
     widgets/chart/PeakRangeColors.h
     widgets/widget/StripRangeWgt.h
     widgets/widget/SubItemWgt.h

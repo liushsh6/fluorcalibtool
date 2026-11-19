@@ -1,9 +1,12 @@
 #include "DeviceServer.h"
 
 #include <QNetworkDatagram>
+#include <QPointer>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUdpSocket>
+#include <algorithm>
+#include <limits>
 
 #include "CmdFrame.h"
 #include "utils/MacrosLog.h"
@@ -50,7 +53,7 @@ bool DeviceServer::start() {
 }
 
 void DeviceServer::stop() {
-  m_requestTimer.stop();
+  finishAcquisition();
   m_udp->close();
   if (m_tcpServer->isListening())
     m_tcpServer->close();
@@ -109,6 +112,8 @@ QList<ClientInfo> DeviceServer::clients() const {
 
 bool DeviceServer::sendSignalAcq(QHostAddress client, uint32_t pointCount,
                                  uint32_t repeatCount, uint32_t intervalMs) {
+  if (m_acquisition || !pointCount || !repeatCount)
+    return false;
   auto it = m_deviceByAddr.find(client);
   if (it == m_deviceByAddr.end() || !it.value().m_socket ||
       it.value().m_socket->state() != QAbstractSocket::ConnectedState) {
@@ -132,9 +137,15 @@ bool DeviceServer::sendSignalAcq(QHostAddress client, uint32_t pointCount,
   if (!sendPayload(it.value().m_socket, payload))
     return false;
 
-  m_requestTimer.start(10 * 1000);
+  const auto timeout = int(std::min<quint64>(quint64(intervalMs) + 10 * 1000,
+                                             std::numeric_limits<int>::max()));
+  m_acquisition =
+      Acquisition{it.value().m_socket, it.value().m_client.serialNumber,
+                  pointCount, repeatCount, timeout};
+  m_requestTimer.start(timeout);
   LOG_INFO << "Device acquisition requested, points:" << pointCount
            << "repeat:" << repeatCount;
+  emit acquisitionStateChanged(true);
   return true;
 }
 
@@ -241,24 +252,42 @@ void DeviceServer::onNewConnection() {
     dInfo.m_client.serialNumber = discovery->first;
     dInfo.m_client.deviceType = discovery->second;
 
-    connect(socket, &QTcpSocket::readyRead, this,
-            [this, socket]() { onReadyRead(socket); });
-    connect(socket, &QTcpSocket::disconnected, this,
-            [this, socket]() { onDisconnected(socket); });
-    connect(socket, &QTcpSocket::stateChanged, this,
-            [this, socket](QAbstractSocket::SocketState state) {
-              onSocketStateChanged(socket, state);
-            });
-    connect(socket, &QAbstractSocket::errorOccurred, this,
-            [this, socket](QAbstractSocket::SocketError error) {
-              onSocketError(socket, error);
-            });
+    // Parse after Qt finishes its socket notification. A frame's UI handlers
+    // may open a dialog and process a disconnect in a nested event loop.
+    const QPointer<QTcpSocket> source(socket);
+    connect(
+        socket, &QTcpSocket::readyRead, this,
+        [this, source, address] {
+          if (source)
+            onReadyRead(address, source.data());
+        },
+        Qt::QueuedConnection);
+    connect(
+        socket, &QTcpSocket::disconnected, this,
+        [this, source, address] {
+          if (source)
+            onDisconnected(address, source.data());
+        },
+        Qt::QueuedConnection);
+    connect(
+        socket, &QAbstractSocket::errorOccurred, this,
+        [this, source](QAbstractSocket::SocketError error) {
+          if (source)
+            onSocketError(source.data(), error);
+        },
+        Qt::QueuedConnection);
 
     // Publish the new socket before retiring the old connection at this IP.
     if (previousSocket) {
+      const bool interrupted =
+          m_acquisition && m_acquisition->socket == previousSocket;
+      if (interrupted)
+        finishAcquisition();
       disconnect(previousSocket, nullptr, this, nullptr);
       previousSocket->abort();
       previousSocket->deleteLater();
+      if (interrupted)
+        emit deviceError(DeviceError::Other);
     }
 
     LOG_INFO << "Device TCP connected";
@@ -267,22 +296,52 @@ void DeviceServer::onNewConnection() {
 }
 
 void DeviceServer::onRequestTimeout() {
+  if (!m_acquisition)
+    return;
+  finishAcquisition();
   LOG_WARN << "Device acquisition request timed out";
   emit deviceError(DeviceError::Timeout);
 }
 
-void DeviceServer::onReadyRead(QTcpSocket *socket) {
-  while (tryParseOneFrame(socket)) {
+void DeviceServer::finishAcquisition() {
+  m_requestTimer.stop();
+  const bool active = m_acquisition.has_value();
+  m_acquisition.reset();
+  if (active)
+    emit acquisitionStateChanged(false);
+}
+
+void DeviceServer::cancelAcquisition(const QString &serialNumber) {
+  if (m_acquisition && m_acquisition->serialNumber == serialNumber)
+    finishAcquisition();
+}
+
+void DeviceServer::failAcquisition(QTcpSocket *socket, DeviceError error) {
+  if (m_acquisition && m_acquisition->socket == socket)
+    finishAcquisition();
+  emit deviceError(error);
+}
+
+void DeviceServer::onReadyRead(const QHostAddress &address,
+                               QTcpSocket *socket) {
+  // Frame delivery can enter a dialog's event loop and retire the connection.
+  QPointer<QTcpSocket> source(socket);
+  while (source && tryParseOneFrame(address, source.data())) {
   }
 }
 
-void DeviceServer::onDisconnected(QTcpSocket *socket) {
-  const auto address = socket->peerAddress();
+void DeviceServer::onDisconnected(const QHostAddress &address,
+                                  QTcpSocket *socket) {
   const auto it = m_deviceByAddr.constFind(address);
   if (it != m_deviceByAddr.cend() && it->m_socket == socket) {
+    const bool interrupted = m_acquisition && m_acquisition->socket == socket;
+    if (interrupted)
+      finishAcquisition();
     LOG_INFO << "Device TCP disconnected";
     removeDevice(address);
     emit clientsChanged();
+    if (interrupted)
+      emit deviceError(DeviceError::Other);
   } else {
     socket->deleteLater();
   }
@@ -293,16 +352,14 @@ void DeviceServer::onSocketError(QTcpSocket *socket,
   if (error != QAbstractSocket::RemoteHostClosedError)
     LOG_WARN << "Device TCP socket error:" << int(error)
              << socket->errorString();
+  if (error != QAbstractSocket::RemoteHostClosedError && m_acquisition &&
+      m_acquisition->socket == socket)
+    failAcquisition(socket, DeviceError::Other);
 }
 
-void DeviceServer::onSocketStateChanged(QTcpSocket *socket,
-                                        QAbstractSocket::SocketState state) {
-
-  emit clientsChanged();
-}
-
-bool DeviceServer::tryParseOneFrame(QTcpSocket *socket) {
-  const auto it = m_deviceByAddr.find(socket->peerAddress());
+bool DeviceServer::tryParseOneFrame(const QHostAddress &address,
+                                    QTcpSocket *socket) {
+  const auto it = m_deviceByAddr.find(address);
   if (it == m_deviceByAddr.end() || it->m_socket != socket)
     return false;
   DeviceInfo &info = it.value();
@@ -350,39 +407,48 @@ bool DeviceServer::tryParseOneFrame(QTcpSocket *socket) {
 
   // 处理具体的payload
   fluor::Client::Msg msg;
-  if (!msg.ParseFromArray(payloadBuf, payloadLen)) {
-    emit deviceError(DeviceError::ResponseError);
+  if (!msg.ParseFromArray(payloadBuf, payloadLen) || msg.version() != 1) {
+    failAcquisition(socket, DeviceError::ResponseError);
     return true;
   }
-
-  m_requestTimer.stop();
 
   switch (msg.body_case()) {
   case fluor::Client::Msg::kSignalAcq: {
     const fluor::Client::SignalAcq &acq = msg.signal_acq();
     if (acq.compressed()) {
-      emit deviceError(DeviceError::FrameError);
-      // emit deviceError(tr("暂不支持压缩采样数据"));
+      failAcquisition(socket, DeviceError::FrameError);
       return true;
     }
 
     const std::string &raw = acq.data_le();
+    if (raw.size() != quint64(acq.sample_count()) * sizeof(uint16_t) ||
+        (m_acquisition && m_acquisition->socket == socket &&
+         acq.sample_count() != m_acquisition->pointCount)) {
+      failAcquisition(socket, DeviceError::FrameError);
+      return true;
+    }
     const QByteArray rawData(raw.data(), static_cast<int>(raw.size()));
+    const auto serialNumber = info.m_client.serialNumber;
+    if (m_acquisition && m_acquisition->socket == socket) {
+      if (--m_acquisition->remaining == 0)
+        finishAcquisition();
+      else
+        m_requestTimer.start(m_acquisition->nextFrameTimeoutMs);
+    }
     emit signalAcqReceivedFromDevice(rawData, acq.sample_count(),
-                                     acq.compressed(),
-                                     info.m_client.serialNumber);
+                                     acq.compressed(), serialNumber);
     break;
   }
   case fluor::Client::Msg::kStatus: {
     if (msg.status() == fluor::busy)
-      emit deviceError(DeviceError::Busy);
+      failAcquisition(socket, DeviceError::Busy);
     else if (msg.status() == fluor::error)
-      emit deviceError(DeviceError::ResponseError);
+      failAcquisition(socket, DeviceError::ResponseError);
     break;
   }
   case fluor::Client::Msg::BODY_NOT_SET:
   default:
-    emit deviceError(DeviceError::ResponseError);
+    failAcquisition(socket, DeviceError::ResponseError);
     break;
   }
 
@@ -413,7 +479,8 @@ void DeviceServer::sendUdpPayload(const QByteArray &payload,
                                   const QHostAddress &address, quint16 port) {
   CmdFrame frame;
   if (!frame.setPayload(payload.constData(), payload.size())) {
-    LOG_WARN << "UDP response payload encoding failed, bytes:" << payload.size();
+    LOG_WARN << "UDP response payload encoding failed, bytes:"
+             << payload.size();
     return;
   }
 

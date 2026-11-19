@@ -14,19 +14,23 @@ QString EnumMappings::toText(DeviceType v) {
 }
 
 QString EnumMappings::toText(PeakAlgor v) {
-  switch (v) {
-  case (PeakAlgor)0:
-    return tr("峰值法"); // PCM_Peak
-  case (PeakAlgor)1:
-    return tr("全面积法"); // PCM_Area
-  case (PeakAlgor)2:
-    return tr("半高面积法"); // PCM_HalfArea
-  case PeakAlgor::PCM_LabexLinearArea:
-    return tr("9: 荧光最高峰面积");
-  case PeakAlgor::PCM_LabexMeanArea:
-    return tr("13: 荧光最高值求和减本底");
+  switch (static_cast<uint32_t>(v)) {
+  case 0: return tr("0: 荧光平均");
+  case 1: return tr("1: 荧光求和");
+  case 2: return tr("2: 荧光面积");
+  case 3: return tr("3: 胶体金平均");
+  case 4: return tr("4: 荧光最大值平均");
+  case 5: return tr("5: 荧光最大值求和");
+  case 6: return tr("6: 荧光最大值面积");
+  case 7: return tr("7: 荧光最高峰平均");
+  case 8: return tr("8: 荧光最高峰求和");
+  case 9: return tr("9: 荧光最高峰面积");
+  case 10: return tr("10: 荧光常规面积");
+  case 11: return tr("11: 峰谷差平均");
+  case 12: return tr("12: 荧光基准常规面积");
+  case 13: return tr("13: 荧光最高值求和减本底");
   }
-  return QString();
+  return {};
 }
 
 QString EnumMappings::toText(PeakType v) {
@@ -220,12 +224,10 @@ QVector<QPair<int, QString>> EnumMappings::allDeviceType() {
 }
 
 QVector<QPair<int, QString>> EnumMappings::allPeakAlgor() {
-  QVector<QPair<int, QString>> v;
-  v << qMakePair(0, toText((PeakAlgor)0)) << qMakePair(1, toText((PeakAlgor)1))
-    << qMakePair(2, toText((PeakAlgor)2))
-    << qMakePair(3, toText((PeakAlgor)3))
-    << qMakePair(4, toText((PeakAlgor)4));
-  return v;
+  QVector<QPair<int, QString>> values;
+  for (uint32_t id=0;id<kPeakAlgorithmCount;++id)
+    values.append(qMakePair(int(id),toText(PeakAlgor(id))));
+  return values;
 }
 
 QVector<QPair<int, QString>> EnumMappings::allPeakType() {

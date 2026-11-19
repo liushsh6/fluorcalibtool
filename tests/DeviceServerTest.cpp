@@ -74,15 +74,40 @@ class DeviceServerTest : public QObject {
     return QTest::qWaitFor(
         [&]() {
           const auto clients = m_server.clients();
-          return device.state() == QAbstractSocket::ConnectedState &&
-                 clients.size() == 1 &&
-                 clients.first().sendPort == device.localPort();
+          if (device.state() != QAbstractSocket::ConnectedState)
+            return false;
+          for (const auto &client : clients)
+            if (client.sendPort == device.localPort() && client.ip == address)
+              return true;
+          return false;
         },
         1000);
   }
 
+  bool sendMessage(QTcpSocket &device, const fluor::Client::Msg &message) {
+    const auto payload = message.SerializeAsString();
+    CmdFrame frame;
+    if (!frame.setPayload(payload.data(), int(payload.size())))
+      return false;
+    char bytes[CmdFrame::MAX_FRAME_LEN];
+    int size = sizeof(bytes);
+    return frame.cobsStream(bytes, &size) && device.write(bytes, size) == size;
+  }
+
+  bool sendScan(QTcpSocket &device, uint32_t pointCount = 600,
+                bool compressed = false) {
+    fluor::Client::Msg message;
+    message.set_version(1);
+    auto *scan = message.mutable_signal_acq();
+    scan->set_sample_count(pointCount);
+    scan->set_compressed(compressed);
+    scan->set_data_le(std::string(pointCount * sizeof(uint16_t), '\0'));
+    return sendMessage(device, message);
+  }
+
 private slots:
   void initTestCase() {
+    qRegisterMetaType<uint32_t>("uint32_t");
     // Loopback tests must not inherit an HTTP/SOCKS proxy from the host.
     QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
     m_udp = m_server.findChild<QUdpSocket *>();
@@ -284,6 +309,216 @@ private slots:
     QVERIFY(!device.hasPendingDatagrams());
     QVERIFY(m_errors.isEmpty());
     unknownTcpConnectionIsRejected();
+  }
+
+  void repeatedAcquisitionWaitsUntilEveryFrameAndThenCanRestart() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "repeat"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QSignalSpy frames(&m_server, &DeviceServer::signalAcqReceivedFromDevice);
+    QSignalSpy states(&m_server, &DeviceServer::acquisitionStateChanged);
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 3, 60000));
+    QVERIFY(m_server.isAcquiring());
+    // A second command must not overwrite the first command's remaining count.
+    QVERIFY(!m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    for (int frame = 1; frame <= 3; ++frame) {
+      QVERIFY(sendScan(device));
+      QTRY_COMPARE_WITH_TIMEOUT(frames.count(), frame, 1000);
+      QCOMPARE(m_server.isAcquiring(), frame < 3);
+    }
+    QCOMPARE(states.count(), 2);
+    QCOMPARE(states.at(0).at(0).toBool(), true);
+    QCOMPARE(states.at(1).at(0).toBool(), false);
+    QVERIFY(m_errors.isEmpty());
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    QVERIFY(sendScan(device));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 4, 1000);
+    QVERIFY(!m_server.isAcquiring());
+  }
+
+  void acknowledgementAndFirstFrameKeepTheTimeoutActive() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "timeout"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 2, 0));
+    fluor::Client::Msg acknowledgement;
+    acknowledgement.set_version(1);
+    acknowledgement.set_status(fluor::ok);
+    QVERIFY(sendMessage(device, acknowledgement));
+    QSignalSpy frames(&m_server, &DeviceServer::signalAcqReceivedFromDevice);
+    QVERIFY(sendScan(device));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
+    QVERIFY(m_server.isAcquiring());
+    QTRY_COMPARE_WITH_TIMEOUT(m_errors.size(), 1, 12000);
+    QCOMPARE(m_errors, QList<DeviceServer::DeviceError>{
+                           DeviceServer::DeviceError::Timeout});
+    QVERIFY(!m_server.isAcquiring());
+    // A queued timeout from the old request cannot finish a completed request.
+    QVERIFY(QMetaObject::invokeMethod(&m_server, "onRequestTimeout"));
+    QCOMPARE(m_errors.size(), 1);
+  }
+
+  void disconnectAfterOneFrameEndsTheWholeAcquisition() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "disconnect-mid-batch"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QSignalSpy frames(&m_server, &DeviceServer::signalAcqReceivedFromDevice);
+    QSignalSpy states(&m_server, &DeviceServer::acquisitionStateChanged);
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 2, 0));
+    QVERIFY(sendScan(device));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
+    device.abort();
+    QTRY_VERIFY_WITH_TIMEOUT(!m_server.isAcquiring(), 1000);
+    QCOMPARE(m_errors, QList<DeviceServer::DeviceError>{
+                           DeviceServer::DeviceError::Other});
+    QCOMPARE(states.count(), 2);
+  }
+
+  void wrongPointCountEndsRequestWithoutPublishingInvalidData() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "invalid-frame"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QSignalSpy frames(&m_server, &DeviceServer::signalAcqReceivedFromDevice);
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 2, 0));
+    QVERIFY(sendScan(device, 601));
+    QTRY_COMPARE_WITH_TIMEOUT(m_errors.size(), 1, 1000);
+    QCOMPARE(m_errors.first(), DeviceServer::DeviceError::FrameError);
+    QCOMPARE(frames.count(), 0);
+    QVERIFY(!m_server.isAcquiring());
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    QVERIFY(sendScan(device));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
+    QVERIFY(!m_server.isAcquiring());
+  }
+
+  void unrelatedInstrumentCannotConsumePendingFrames() {
+    QUdpSocket targetProbe, otherProbe;
+    QVERIFY(
+        targetProbe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    if (!otherProbe.bind(QHostAddress("127.0.0.2"), 0))
+      QSKIP("Host does not support a second IPv4 loopback address");
+    QVERIFY(discover(targetProbe, "target"));
+    QVERIFY(discover(otherProbe, "other"));
+    QTcpSocket target, other;
+    QVERIFY(connectDevice(target, QHostAddress::LocalHost));
+    QVERIFY(connectDevice(other, QHostAddress("127.0.0.2")));
+    QSignalSpy frames(&m_server, &DeviceServer::signalAcqReceivedFromDevice);
+    QSignalSpy states(&m_server, &DeviceServer::acquisitionStateChanged);
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    fluor::Client::Msg acknowledgement;
+    acknowledgement.set_version(1);
+    acknowledgement.set_status(fluor::ok);
+    QVERIFY(sendMessage(other, acknowledgement));
+    QVERIFY(sendScan(other));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
+    QCOMPARE(frames.first().at(3).toString(), QString("other"));
+    QVERIFY(m_server.isAcquiring());
+    QCOMPARE(states.count(), 1);
+    m_server.cancelAcquisition("other");
+    QVERIFY(m_server.isAcquiring());
+    QCOMPARE(states.count(), 1);
+    QVERIFY(sendScan(target));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 2, 1000);
+    QCOMPARE(frames.last().at(3).toString(), QString("target"));
+    QVERIFY(!m_server.isAcquiring());
+    QCOMPARE(states.count(), 2);
+  }
+
+  void businessRejectionCancelsOnlyItsInstrument() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "rejected"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QSignalSpy states(&m_server, &DeviceServer::acquisitionStateChanged);
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 2, 0));
+    m_server.cancelAcquisition("rejected");
+    QVERIFY(!m_server.isAcquiring());
+    QCOMPARE(states.count(), 2);
+    m_server.cancelAcquisition("rejected");
+    QCOMPARE(states.count(), 2);
+    QVERIFY(m_errors.isEmpty());
+  }
+
+  void completionSignalCanStopTheServerWithoutInvalidatingTheLastFrame() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "last-frame"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QSignalSpy frames(&m_server, &DeviceServer::signalAcqReceivedFromDevice);
+    const auto connection =
+        connect(&m_server, &DeviceServer::acquisitionStateChanged, this,
+                [this](bool active) {
+                  if (!active)
+                    m_server.stop();
+                });
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    QVERIFY(sendScan(device));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
+    QCOMPARE(frames.first().at(0).toByteArray().size(), 1200);
+    QCOMPARE(frames.first().at(3).toString(), QString("last-frame"));
+    QVERIFY(m_server.clients().isEmpty());
+    disconnect(connection);
+  }
+
+  void errorCallbackCanDeleteSocketInsideANestedEventLoop() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "nested-error"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QPointer<QTcpSocket> remote;
+    for (auto *socket : m_tcp->findChildren<QTcpSocket *>())
+      if (socket->peerPort() == device.localPort())
+        remote = socket;
+    QVERIFY(remote);
+    bool deletedInCallback = false;
+    const auto connection =
+        connect(&m_server, &DeviceServer::deviceError, this,
+                [&](DeviceServer::DeviceError) {
+                  device.abort();
+                  // A warning dialog runs the same nested event processing:
+                  // the disconnected socket is retired before parsing resumes.
+                  deletedInCallback = QTest::qWaitFor(
+                      [&] {
+                        QCoreApplication::sendPostedEvents(
+                            nullptr, QEvent::DeferredDelete);
+                        return remote.isNull();
+                      },
+                      1000);
+                });
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 2, 0));
+    QVERIFY(sendScan(device, 600, true));
+    QTRY_VERIFY_WITH_TIMEOUT(deletedInCallback, 1500);
+    QCOMPARE(m_errors, QList<DeviceServer::DeviceError>{
+                           DeviceServer::DeviceError::FrameError});
+    QVERIFY(!m_server.isAcquiring());
+    QVERIFY(m_server.clients().isEmpty());
+    disconnect(connection);
+  }
+  void finalFrameIsDeliveredBeforeAnOrderlyDisconnect() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "final-frame"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QSignalSpy frames(&m_server, &DeviceServer::signalAcqReceivedFromDevice);
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    QVERIFY(sendScan(device));
+    device.disconnectFromHost();
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
+    QTRY_VERIFY_WITH_TIMEOUT(m_server.clients().isEmpty(), 1000);
+    QVERIFY(!m_server.isAcquiring());
+    QVERIFY(m_errors.isEmpty());
   }
 };
 

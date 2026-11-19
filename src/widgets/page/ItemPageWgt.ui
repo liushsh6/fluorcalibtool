@@ -396,41 +396,6 @@
               <height>29</height>
              </size>
             </property>
-            <item>
-             <property name="text">
-              <string>0. 峰值法</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>1. 全面积法</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>2. 半高面积法</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>9: 荧光最高峰面积</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>13: 荧光最高值求和减本底</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="cbxIsRmBottom">
-            <property name="text">
-             <string>去本底</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
            </widget>
           </item>
          </layout>
@@ -871,7 +836,6 @@
   <tabstop>sbxSerial</tabstop>
   <tabstop>sbxColle</tabstop>
   <tabstop>cbbPeakType</tabstop>
-  <tabstop>cbxIsRmBottom</tabstop>
   <tabstop>sbxHatch</tabstop>
   <tabstop>cbxIsTop</tabstop>
   <tabstop>cbbTopType</tabstop>

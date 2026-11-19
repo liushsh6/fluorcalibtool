@@ -8,6 +8,31 @@ class ItemEditSessionTest : public QObject {
   Q_OBJECT
 private slots:
   void init() { qx::QxSqlDatabase::clearAllDatabases(); }
+  void signalChangesInvalidateCalibrationButHiddenBackgroundDoesNot() {
+    QTemporaryDir dir;
+    QString error;
+    QVERIFY(DatabaseInitializer::createTables(dir.filePath("invalidation.db"), &error));
+    auto item=makeDefaultItemPo();
+    FittingPo curve;
+    curve.id=-100; curve.name="fitted";
+    curve.coefficients=calibfit::Coefficients{};
+    curve.coefficients->scalar_count=2;
+    curve.coefficients->scalars[0]=1;
+    curve.coefficients->scalars[1]=0;
+    curve.points={{1,10},{2,20}};
+    item.curves.append(curve);
+    ItemRepository repo;
+    ItemEditSession session(repo);
+    QVERIFY2(session.create(item,&error),qPrintable(error));
+    auto next=session.current(); next.isRemoveBase=!next.isRemoveBase;
+    QVERIFY(session.replaceWorking(next,&error));
+    QVERIFY(session.current().curves[0].coefficients.has_value());
+    next=session.current(); next.peakAlgor=0;
+    QVERIFY2(session.replaceWorking(next,&error),qPrintable(error));
+    QVERIFY(!session.current().curves[0].coefficients.has_value());
+    QVERIFY(session.current().curves[0].points == curve.points);
+    QVERIFY(session.current().curves[0].coefficientBlob.isEmpty());
+  }
   void createRejectsDirtyWithoutNotifications() {
     QTemporaryDir dir;
     QString error;

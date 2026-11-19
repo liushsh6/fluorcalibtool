@@ -46,7 +46,6 @@ public:
 
 signals:
   void valueChange();
-  void changeEnable(bool on);
   void readyMessage(QString msg);
 
 private:

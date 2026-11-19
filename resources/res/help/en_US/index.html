@@ -48,6 +48,9 @@ code{background:var(--bg);padding:2px 5px;border-radius:4px}table{border-collaps
 <h3>Text length</h3><p>Item and test item names allow 30 characters, including “/”. Reference range labels allow 30 characters; item codes and units allow 10; batch numbers allow 20. Chinese and English text are counted as characters. An overlong input reports how many characters to remove.</p>
 <h3>Saving</h3><p>Use <strong>Preferences → Save changes</strong> or <code>Ctrl+S</code> to validate and save changes in the current module. Saving directly keeps the module open, preserves experiment selections and does not stop continuous card operations. Resolve changes before entering another module.</p>
 </section>
+<h3>Peak algorithms</h3><p>Methods0 through13 use the LABExTool IDs, including colloidal-gold average. Each method controls selection, normalization and its intrinsic baseline. The shared background field remains stored and hidden, and does not control computation. Width is1 to255.</p>
+<p>The current configuration uses full-scan reference localization and disables optional final shared subtraction. Intrinsic method baselines still run. Changing a method, peak window, width or response formula invalidates fitted coefficients; update the calibration points and fit again. Original scans remain unchanged.</p>
+<p>CSV exports include raw samples, method ID, execution status and computed values. Each peak trace records its evaluated sample positions and signed values in calculation order. A valid no-peak result can be zero; invalid or unsafe input displays N/A with a reason.</p>
 <section id="experiment"><h2>04 Experiments and data collection</h2>
 <p>Use the Experiment page to collect and organize measurement signals. Before collecting data, confirm the active reagent, sample type and instrument connection.</p>
 <ol><li>Select the reagent.</li><li>Collect or import the signal using the Experiment page.</li><li>Check its sampling point count, expected peak profile, and sample identifier.</li><li>Organize data by concentration and response before fitting.</li></ol>
@@ -67,7 +70,7 @@ code{background:var(--bg);padding:2px 5px;border-radius:4px}table{border-collaps
 <p>The Generate page creates identifier and calibration QR codes and reagent card content. Before export, verify the batch number, item name, curve parameters, reference groups and bindings.</p>
 <p>Grouped QR export replaces “/” with “_” in filenames. The QR contents retain the original item name.</p>
 <p>QR codes may be saved as images or a grouped set. Confirm filenames, QR code type and contents. When writing a card, check serial port, card type and available capacity; read the card back to verify it. Attempting to leave the generation module stops continuous card operations. If you continue editing, restart them manually. Discarding software changes does not undo data already written to a physical card.</p>
-<p>The reagent package/database format is V2; the desktop application version is 4.0.x. These are separate version numbers.</p>
+<p>QR codes and reagent cards use the V2 reagent package. The desktop application version is 4.0.x.</p>
 </section>
 <section id="devices"><h2>08 Device connection and debugging</h2>
 <p>Open <strong>Preferences → Instrument connection</strong> (<code>Ctrl+L</code>) to see and select nearby devices. The status bar also shows nearby device status.</p>
@@ -77,9 +80,10 @@ code{background:var(--bg);padding:2px 5px;border-radius:4px}table{border-collaps
 <section id="files"><h2>09 Data and upgrades</h2>
 <table><tr><th>Item</th><th>Details</th></tr>
 <tr><td>User data</td><td>Stored in the OS application data directory, not the installation directory. Includes config.ini and database_v2.db.</td></tr>
-<tr><td>Database</td><td>The current internal schema is V2. Make an independent backup before upgrading.</td></tr>
+<tr><td>Database</td><td>The software opens the existing V2 SQLite database directly. Back up the database before upgrading.</td></tr>
 <tr><td>Application version</td><td>See <strong>Help → About FluorCalibTool</strong>. Release installers use 4.0.x versions.</td></tr>
 <tr><td>Updates</td><td><strong>Help → Check for updates</strong> uses a publisher-configured HTTPS feed. If it is not configured, obtain installers from your distributor.</td></tr></table>
+<p>Saved peak algorithm IDs follow the current LABEx numbering. When using a project or reagent package created with the previous algorithms, confirm the peak method and recalibrate.</p>
 <p>Exit the application before installing updates. Never delete the database simply to bypass a startup error.</p>
 </section>
 <section id="faq"><h2>10 Frequently asked questions</h2>

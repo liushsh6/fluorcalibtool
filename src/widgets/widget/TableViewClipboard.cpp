@@ -58,7 +58,12 @@ QString TableViewClipboard::selectedText(QTableView *view) {
   if (!selection || !model || !selection->hasSelection())
     return {};
 
-  const QModelIndexList indexes = selection->selectedIndexes();
+  QModelIndexList indexes = selection->selectedIndexes();
+  indexes.erase(std::remove_if(indexes.begin(), indexes.end(),
+                               [view](const QModelIndex &index) {
+                                 return view->isColumnHidden(index.column());
+                               }),
+                indexes.end());
   if (indexes.isEmpty())
     return {};
 
@@ -77,6 +82,8 @@ QString TableViewClipboard::selectedText(QTableView *view) {
   for (int row = firstRow; row <= lastRow; ++row) {
     QStringList columns;
     for (int column = firstColumn; column <= lastColumn; ++column) {
+      if (view->isColumnHidden(column))
+        continue;
       const QModelIndex index = model->index(row, column);
       columns.append(selection->isSelected(index)
                          ? index.data(Qt::DisplayRole).toString()

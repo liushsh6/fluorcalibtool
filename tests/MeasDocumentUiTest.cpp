@@ -10,6 +10,8 @@
 #include "widgets/page/MeasPageWgt.h"
 #include "widgets/dialog/NewItemDlg.h"
 #include <QAbstractButton>
+#include <QAbstractItemModelTester>
+#include "widgets/model/MeasurementTableModel.h"
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
@@ -17,6 +19,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGroupBox>
+#include <QHeaderView>
 #include <QGridLayout>
 #include <QChartView>
 #include <QLabel>
@@ -26,6 +29,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QScrollBar>
 #include <QSpinBox>
 #include <QTableView>
 #include <QTemporaryDir>
@@ -35,6 +39,15 @@
 #include <QtTest>
 #include <algorithm>
 #include <memory>
+
+namespace {
+MeasurementTableModel *measurementModel(QTableView *view) {
+  return qobject_cast<MeasurementTableModel *>(view->model());
+}
+int resultColumn(QTableView *view, int column) {
+  return measurementModel(view)->resultColumn(column);
+}
+} // namespace
 
 class MeasDocumentUiTest : public QObject {
   Q_OBJECT
@@ -83,7 +96,7 @@ class MeasDocumentUiTest : public QObject {
     doc.code = "M";
     doc.batchNumber = "B";
     doc.collectingPoints = 600;
-    doc.peakAlgor = qint64(PeakAlgor::PCM_Peak);
+    doc.peakAlgor = qint64(PeakAlgor::PCM_FluorAverage);
     doc.isRemoveBase = false;
     doc.subItems.clear();
     doc.sampleTypes.clear();
@@ -92,7 +105,8 @@ class MeasDocumentUiTest : public QObject {
     doc.rangeProfiles.clear();
     doc.bindings.clear();
     for (int i = 0; i < 6; ++i)
-      doc.peaks.append({static_cast<PeakType>(i), i * 100, i * 100 + 90, 1});
+      doc.peaks.append(
+          {static_cast<PeakType>(i), i * 100 + 5, i * 100 + 75, 1});
     for (int i = 0; i < 2; ++i)
       doc.sampleTypes.append({ids.next(), static_cast<SampType>(i)});
     RangeProfilePo range;
@@ -145,6 +159,10 @@ private slots:
     auto *result = page.findChild<QTableView *>("tableViewResult");
     auto *chart = page.findChild<QtCharts::QChartView *>();
     QVERIFY(samples && solutions && data && result && chart);
+    QAbstractItemModelTester modelTester(
+        data->model(), QAbstractItemModelTester::FailureReportingMode::QtTest);
+    QCOMPARE(data->model(), result->model());
+    QCOMPARE(data->selectionModel(), result->selectionModel());
     samples->setCurrentRow(1);
     solutions->setCurrentRow(3);
     DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
@@ -186,8 +204,10 @@ private slots:
     doc.curves[0].coefficients->scalars[0] = 2;
     QVERIFY(session.replaceWorking(doc));
     QVERIFY(QMetaObject::invokeMethod(&page, "onSwitchRawData"));
-    QCOMPARE(result->model()->columnCount(), 11);
-    QCOMPARE(result->model()->index(0, 0).data().toDouble(), 50.0);
+    QCOMPARE(measurementModel(result)->resultColumnCount(), 11);
+    QCOMPARE(
+        result->model()->index(0, resultColumn(result, 0)).data().toDouble(),
+        50.0);
     QCOMPARE(data->model()->index(0, 0).data(Qt::UserRole).toLongLong(), saved);
     data->selectRow(0);
     QCOMPARE(data->selectionModel()->selectedRows().size(), 1);
@@ -231,25 +251,37 @@ private slots:
     auto *result = page.findChild<QTableView *>("tableViewResult");
     auto *stats = page.findChild<QTableView *>("tableViewStatis");
     QVERIFY(result && stats);
-    QCOMPARE(result->model()->columnCount(), 11); // 5 projects + 6 peaks
+    QCOMPARE(measurementModel(result)->resultColumnCount(),
+             11); // 5 projects + 6 peaks
     QCOMPARE(result->model()->rowCount(), 1);
     QCOMPARE(stats->model()->rowCount(), 11);
     for (int col = 0; col < 11; ++col)
-      QVERIFY(!result->isColumnHidden(col));
-    QCOMPARE(result->model()->headerData(0, Qt::Horizontal).toString(),
+      QVERIFY(!result->isColumnHidden(resultColumn(result, col)));
+    QCOMPARE(result->model()
+                 ->headerData(resultColumn(result, 0), Qt::Horizontal)
+                 .toString(),
              QStringLiteral("C"));
-    QCOMPARE(result->model()->headerData(1, Qt::Horizontal).toString(),
+    QCOMPARE(result->model()
+                 ->headerData(resultColumn(result, 1), Qt::Horizontal)
+                 .toString(),
              QStringLiteral("C"));
     for (int i = 0; i < 5; ++i)
-      QCOMPARE(result->model()->index(0, i).data().toDouble(), 50.0);
+      QCOMPARE(
+          result->model()->index(0, resultColumn(result, i)).data().toDouble(),
+          50.0);
     for (int i = 0; i < 6; ++i) {
       const QString peak = i == 0 ? QStringLiteral("C") : QString("T%1").arg(i);
       const QString header = peak + QStringLiteral("信号");
-      QCOMPARE(result->model()->headerData(i + 5, Qt::Horizontal).toString(),
+      QCOMPARE(result->model()
+                   ->headerData(resultColumn(result, i + 5), Qt::Horizontal)
+                   .toString(),
                header);
       QCOMPARE(stats->model()->headerData(i + 5, Qt::Vertical).toString(),
                header);
-      QCOMPARE(result->model()->index(0, i + 5).data().toDouble(),
+      QCOMPARE(result->model()
+                   ->index(0, resultColumn(result, i + 5))
+                   .data()
+                   .toDouble(),
                50.0 + i * 10);
     }
     discardAndLeave(page);
@@ -260,7 +292,10 @@ private slots:
     page.onEnter(ETest);
     auto *result = page.findChild<QTableView *>("tableViewResult");
     QVERIFY(result);
-    QCOMPARE(result->model()->columnCount(), 11);
+    QAbstractItemModelTester modelTester(
+        result->model(),
+        QAbstractItemModelTester::FailureReportingMode::QtTest);
+    QCOMPARE(measurementModel(result)->resultColumnCount(), 11);
 
     auto doc = session.current();
     doc.subItems.resize(2);
@@ -276,17 +311,130 @@ private slots:
     page.onEnter(ETest);
 
     const QStringList expected{"T1/C", "T2/C", "C信号", "T1信号", "T2信号"};
-    QCOMPARE(result->model()->columnCount(), expected.size());
+    QCOMPARE(measurementModel(result)->resultColumnCount(), expected.size());
     QCOMPARE(result->model()->rowCount(), 1);
     for (int column = 0; column < expected.size(); ++column) {
-      QCOMPARE(result->model()->headerData(column, Qt::Horizontal).toString(),
+      QCOMPARE(result->model()
+                   ->headerData(resultColumn(result, column), Qt::Horizontal)
+                   .toString(),
                expected[column]);
-      QVERIFY(!result->isColumnHidden(column));
+      QVERIFY(!result->isColumnHidden(resultColumn(result, column)));
     }
-    QCOMPARE(result->model()->index(0, 0).data().toDouble(), 60.0 / 50.0);
-    QCOMPARE(result->model()->index(0, 1).data().toDouble(), 70.0 / 50.0);
-    QCOMPARE(result->model()->index(0, 2).data().toDouble(), 50.0);
-    QCOMPARE(result->model()->index(0, 4).data().toDouble(), 70.0);
+    QCOMPARE(
+        result->model()->index(0, resultColumn(result, 0)).data().toDouble(),
+        60.0 / 50.0);
+    QCOMPARE(
+        result->model()->index(0, resultColumn(result, 1)).data().toDouble(),
+        70.0 / 50.0);
+    QCOMPARE(
+        result->model()->index(0, resultColumn(result, 2)).data().toDouble(),
+        50.0);
+    QCOMPARE(
+        result->model()->index(0, resultColumn(result, 4)).data().toDouble(),
+        70.0);
+    discardAndLeave(page);
+  }
+  void pairedViewsShareKeyboardSelectionAndScroll() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    TemporaryIdAllocator ids(doc);
+    const auto first = doc.measurements.first();
+    for (int i = 0; i < 35; ++i) {
+      auto record = first;
+      record.id = ids.next();
+      doc.measurements.append(record);
+    }
+    QVERIFY(session.replaceWorking(doc));
+    MeasPageWgt page;
+    page.resize(1100, 750);
+    page.onEnter(ETest);
+    page.show();
+    auto *raw = page.findChild<QTableView *>("tableViewData");
+    auto *result = page.findChild<QTableView *>("tableViewResult");
+    QVERIFY(raw && result);
+    QAbstractItemModelTester modelTester(
+        raw->model(), QAbstractItemModelTester::FailureReportingMode::QtTest);
+    QCOMPARE(raw->model(), result->model());
+    QCOMPARE(raw->selectionModel(), result->selectionModel());
+    const int resultCol = resultColumn(result, 0);
+    QTest::qWait(20);
+    QTest::mouseClick(raw->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      raw->visualRect(raw->model()->index(0, 0)).center());
+    QTest::mouseClick(
+        result->viewport(), Qt::LeftButton, Qt::ControlModifier,
+        result->visualRect(result->model()->index(2, resultCol)).center());
+    QCOMPARE(raw->selectionModel()->selectedRows().size(), 2);
+    QCOMPARE(raw->currentIndex().row(), 2);
+    QCOMPARE(result->currentIndex(), raw->currentIndex());
+    QTest::keyClick(result, Qt::Key_Up, Qt::ShiftModifier);
+    QCOMPARE(raw->currentIndex().row(), 1);
+    QCOMPARE(result->currentIndex(), raw->currentIndex());
+    QVERIFY(raw->selectionModel()->isRowSelected(1, {}));
+    QVERIFY(raw->selectionModel()->isRowSelected(2, {}));
+    QTest::mouseClick(raw->viewport(), Qt::LeftButton, Qt::ControlModifier,
+                      raw->visualRect(raw->model()->index(2, 0)).center());
+    QVERIFY(!result->selectionModel()->isRowSelected(2, {}));
+    QVERIFY(result->selectionModel()->isRowSelected(1, {}));
+    raw->setRowHeight(0, raw->rowHeight(0) + 15);
+    QCOMPARE(result->rowHeight(0), raw->rowHeight(0));
+    result->verticalScrollBar()->setValue(
+        result->verticalScrollBar()->maximum());
+    QTRY_COMPARE(raw->verticalScrollBar()->value(),
+                 result->verticalScrollBar()->value());
+    QCOMPARE(raw->rowAt(0), result->rowAt(0));
+    QCOMPARE(raw->rowViewportPosition(raw->rowAt(0)),
+             result->rowViewportPosition(result->rowAt(0)));
+    discardAndLeave(page);
+  }
+  void emptyPageCanLoadAnItemAndAcquireAgain() {
+    auto &session = ItemEditSession::instance();
+    session.clear();
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    QVERIFY(!page.isEnabled());
+    QVERIFY(session.create(fixture()));
+    page.onEnter(ETest);
+    QVERIFY(page.isEnabled());
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    auto *data = page.findChild<QTableView *>("tableViewData");
+    QVERIFY(solutions && data);
+    solutions->setCurrentRow(1);
+    const int previous = data->model()->rowCount();
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    QCOMPARE(data->model()->rowCount(), previous + 1);
+    discardAndLeave(page);
+  }
+  void savedRowKeysRemainUniqueWhenTemporaryIdsAreReused() {
+    auto &session = ItemEditSession::instance();
+    auto document = session.current();
+    document.name = document.code = "unique-row-keys";
+    QVERIFY(session.replaceWorking(document));
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    auto *data = page.findChild<QTableView *>("tableViewData");
+    QVERIFY(solutions && data);
+    solutions->setCurrentRow(1);
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    auto *model = measurementModel(data);
+    QAbstractItemModelTester modelTester(
+        model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+    const int savedRow = model->rowCount() - 1;
+    const auto key = model->rowKey(savedRow);
+    data->selectRow(savedRow);
+    QString error;
+    QVERIFY2(session.commit(&error), qPrintable(error));
+    QCOMPARE(model->rowKey(savedRow), key);
+    QVERIFY(model->recordId(savedRow) > 0);
+    DeviceServer::instance().signalAcqReceivedFromDevice(signal(), 600, false,
+                                                         {});
+    QCOMPARE(model->rowKey(savedRow), key);
+    QVERIFY(model->rowKey(model->rowCount() - 1) != key);
+    QVERIFY(model->recordId(model->rowCount() - 1) < 0);
+    QCOMPARE(data->selectionModel()->selectedRows().size(), 1);
+    QCOMPARE(data->selectionModel()->selectedRows().first().row(), savedRow);
     discardAndLeave(page);
   }
   void csvUsesSameColumnsAndOmitsConcentrationsAndConclusions() {
@@ -332,9 +480,13 @@ private slots:
     auto *result = page.findChild<QTableView *>("tableViewResult");
     QVERIFY(result);
     QCOMPARE(result->model()->rowCount(), 1);
-    QCOMPARE(result->model()->columnCount(), 11);
-    QCOMPARE(result->model()->index(0, 0).data().toDouble(), 50.0);
-    QCOMPARE(result->model()->index(0, 5).data().toDouble(), 50.0);
+    QCOMPARE(measurementModel(result)->resultColumnCount(), 11);
+    QCOMPARE(
+        result->model()->index(0, resultColumn(result, 0)).data().toDouble(),
+        50.0);
+    QCOMPARE(
+        result->model()->index(0, resultColumn(result, 5)).data().toDouble(),
+        50.0);
     discardAndLeave(page);
   }
 
@@ -612,14 +764,15 @@ private slots:
         if (auto *box = qobject_cast<QMessageBox *>(widget))
           box->accept();
     });
-    QSignalSpy enabled(&page, &MeasPageWgt::changeEnable);
+    QSignalSpy acquisition(&DeviceServer::instance(),
+                           &DeviceServer::acquisitionStateChanged);
     QVERIFY(QMetaObject::invokeMethod(
         &page, "onSignalAcqReceived", Qt::DirectConnection,
         Q_ARG(QByteArray, signal()), Q_ARG(uint32_t, uint32_t(600)),
         Q_ARG(bool, false), Q_ARG(QString, QString())));
     QVERIFY(session.current().measurements.isEmpty());
-    QVERIFY(enabled.count() > 0);
-    QVERIFY(enabled.last()[0].toBool());
+    QVERIFY(!DeviceServer::instance().isAcquiring());
+    QCOMPARE(acquisition.count(), 0);
     discardAndLeave(page);
   }
   void qrPreviewKeeps300PixelsAndMessagesShrinkFirst() {
@@ -811,7 +964,8 @@ private slots:
     QTemporaryDir output;
     QVERIFY(output.isValid());
     QString error;
-    QVERIFY2(page.exportQrGroup(output.path(), false, &error), qPrintable(error));
+    QVERIFY2(page.exportQrGroup(output.path(), false, &error),
+             qPrintable(error));
     QCOMPARE(category->currentIndex(), 1);
     QCOMPARE(image->pixmap(Qt::ReturnByValue).cacheKey(), previewKey);
 
@@ -858,7 +1012,8 @@ private slots:
     QTemporaryDir output;
     QVERIFY(output.isValid());
     QString error;
-    QVERIFY2(page.exportQrGroup(output.path(), false, &error), qPrintable(error));
+    QVERIFY2(page.exportQrGroup(output.path(), false, &error),
+             qPrintable(error));
 
     const auto identityFile =
         output.filePath(QString::fromUtf8("标识-B-%1.png").arg(fileName));
@@ -880,7 +1035,8 @@ private slots:
     QVERIFY(QFileInfo::exists(calibrationFile));
 
     // Explicitly allowing replacement restores both valid QR images.
-    QVERIFY2(page.exportQrGroup(output.path(), true, &error), qPrintable(error));
+    QVERIFY2(page.exportQrGroup(output.path(), true, &error),
+             qPrintable(error));
     const auto identity = QrCodeSrv::decodeQrImageFile(identityFile, &error);
     QVERIFY2(identity.has_value(), qPrintable(error));
     QCOMPARE(*identity, std::string("M B"));
@@ -915,8 +1071,8 @@ private slots:
     QVERIFY(output.isValid());
     QString error;
     QVERIFY(!page.exportQrGroup(output.path(), false, &error));
-    QCOMPARE(error,
-             QString::fromUtf8("试剂批号或项目名称不能用于文件名，请修改后重试。"));
+    QCOMPARE(error, QString::fromUtf8(
+                        "试剂批号或项目名称不能用于文件名，请修改后重试。"));
     QVERIFY(QDir(output.path()).entryList(QDir::Files).isEmpty());
   }
   void qrGroupSaveDialogChoosesDirectory_data() {

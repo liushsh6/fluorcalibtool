@@ -27,7 +27,7 @@ struct ItemPo {
   // 测试参数
   bool isRemoveBase = true;                       /** 是否去除本底 **/
   qint64 incubationTime = 100;                    /** 孵育时间 **/
-  qint64 peakAlgor = qint64(PeakAlgor::PCM_Area); /** 峰值算法 **/
+  qint64 peakAlgor = qint64(PeakAlgor::PCM_HighestPeakArea); /** 峰值算法 **/
   bool isToTop{};                                 /** 是否判断冲顶 **/
   qint64 topThreshold = 60000;                    /** 冲顶阈值 **/
   qint64 topPeakType{};                           /** 冲顶峰值类别 **/

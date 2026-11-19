@@ -70,14 +70,15 @@ if(NOT MSVC)
 endif()
 add_test(NAME CalibPortableTest COMMAND CalibPortableTest)
 
-# Qt-free regression tests for LABExTool-inspired local baseline extraction.
-add_executable(LabexBaselineTest portable/LabexBaselineTest.cpp)
-set_target_properties(LabexBaselineTest PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
-target_include_directories(LabexBaselineTest PRIVATE "${PROJECT_SOURCE_DIR}/src")
-if(NOT MSVC)
-    target_compile_options(LabexBaselineTest PRIVATE -pedantic-errors -Wall -Wextra)
-endif()
-add_test(NAME LabexBaselineTest COMMAND LabexBaselineTest)
+add_executable(PeakAlgorithmsTest portable/PeakAlgorithmsTest.cpp)
+set_target_properties(PeakAlgorithmsTest PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+target_include_directories(PeakAlgorithmsTest PRIVATE "${PROJECT_SOURCE_DIR}/src")
+add_test(NAME PeakAlgorithmsTest COMMAND PeakAlgorithmsTest)
+
+add_executable(VendorFloatTest portable/VendorFloatTest.cpp)
+set_target_properties(VendorFloatTest PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+target_include_directories(VendorFloatTest PRIVATE "${PROJECT_SOURCE_DIR}/src")
+add_test(NAME VendorFloatTest COMMAND VendorFloatTest)
 
 foreach(contract ModelDomainContractTest NonlinearDiagnosticsTest CalibrationContractTest
                  NonlinearAccuracyTest FourParameterRegressionTest Exp5PRegressionTest
@@ -107,6 +108,10 @@ target_link_libraries(HelpSupportTest PRIVATE Qt5::Core Qt5::Test ZLIB::ZLIB)
 add_test(NAME HelpSupportTest COMMAND HelpSupportTest)
 
 add_core_test(PeakFormulaTest PeakFormulaTest.cpp)
+add_core_test(RawDataChartViewTest RawDataChartViewTest.cpp)
+add_core_test(StripRangeWgtTest StripRangeWgtTest.cpp)
+add_core_test(MeasurementWorkflowTest MeasurementWorkflowTest.cpp)
+set_tests_properties(MeasurementWorkflowTest PROPERTIES TIMEOUT 90)
 add_core_test(ItemInfoHtmlRendererTest ItemInfoHtmlRendererTest.cpp)
 add_core_test(SegmentConfigDlgTest SegmentConfigDlgTest.cpp)
 add_core_test(CurveChartViewTest CurveChartViewTest.cpp)

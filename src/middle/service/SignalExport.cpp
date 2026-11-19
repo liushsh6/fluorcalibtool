@@ -1,4 +1,5 @@
 #include "SignalExport.h"
+#include "database/show/EnumMappings.h"
 
 #include <QCoreApplication>
 #include <QSaveFile>
@@ -54,7 +55,7 @@ void row(QTextStream &stream, const QStringList &cells) {
 }
 
 void signalTable(QTextStream &stream, const QString &title,
-                 const QVector<SignalAnalysis> &records, bool corrected) {
+                 const QVector<SignalAnalysis> &records) {
   row(stream, {title});
   int points = 0;
   for (const auto &record : records)
@@ -64,13 +65,43 @@ void signalTable(QTextStream &stream, const QString &title,
     header << QString::number(i);
   row(stream, header);
   for (int i = 0; i < records.size(); ++i) {
-    const auto &values =
-        corrected ? records[i].correctedSignal : records[i].raw;
     QStringList cells{QString::number(i + 1)};
+    const auto &record=records[i];
     for (int point = 0; point < points; ++point)
-      cells << (point < int(values.size()) ? QString::number(values[point])
-                                           : QString());
+      cells << (point < int(record.raw.size())
+                    ? QString::number(record.raw[size_t(point)])
+                    : QString());
     row(stream, cells);
+  }
+  row(stream, {});
+}
+
+void peakTraceTable(QTextStream &stream, const QVector<SignalAnalysis> &records) {
+  const auto hasTrace = [](const SignalAnalysis &record) {
+    return std::any_of(record.peaks.cbegin(), record.peaks.cend(),
+                       [](const PeakAnalysis &peak) {
+                         return peak.calculated && !peak.trace.samples.empty();
+                       });
+  };
+  if (std::none_of(records.cbegin(), records.cend(), hasTrace))
+    return;
+
+  row(stream, {tr("各峰计算轨迹")});
+  row(stream, {tr("测次"), tr("算法编号"), tr("峰"), tr("计算顺序"),
+               tr("采样位置"), tr("计算采样值")});
+  for (int recordIndex = 0; recordIndex < records.size(); ++recordIndex) {
+    const auto &record = records[recordIndex];
+    const auto method = QString::number(uint32_t(record.algorithm));
+    for (const auto &peak : record.peaks) {
+      if (!peak.calculated)
+        continue;
+      const auto type = EnumMappings::toText(peak.config.type);
+      for (std::size_t i = 0; i < peak.trace.samples.size() && i < peak.trace.sampleIndices.size(); ++i)
+        row(stream, {QString::number(recordIndex + 1), method, type,
+                     QString::number(qulonglong(i + 1)),
+                     QString::number(qulonglong(peak.trace.sampleIndices[i])),
+                     number(peak.trace.samples[i])});
+    }
   }
   row(stream, {});
 }
@@ -82,10 +113,22 @@ void results(QTextStream &stream, const QString &title,
   for (int i = 0; i < values.size(); ++i) {
     QStringList cells{QString::number(i + 1)};
     for (double value : values[i])
-      cells << decimal(value);
+      cells << number(value);
     row(stream, cells);
   }
   row(stream, {});
+}
+
+void algorithmTable(QTextStream &stream,const QVector<SignalAnalysis> &records) {
+  row(stream,{tr("算法信息")});
+  row(stream,{tr("测次"),tr("算法编号"),tr("峰值算法"),tr("状态")});
+  for (int i=0;i<records.size();++i) {
+    const auto &record=records[i];
+    row(stream,{QString::number(i+1),QString::number(uint32_t(record.algorithm)),
+                EnumMappings::toText(record.algorithm),
+                record.complete ? QStringLiteral("ok") : QString::fromStdString(record.error)});
+  }
+  row(stream,{});
 }
 
 void statisticsTable(QTextStream &stream, const QStringList &labels,

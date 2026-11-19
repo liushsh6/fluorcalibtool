@@ -40,8 +40,8 @@ ItemPo makeDefaultItemPo() {
   for (int i = 0; i < 6; ++i)
     profile.ranges.append({double(i * 10), double((i + 1) * 10), {}, i == 0});
   document.rangeProfiles.append(profile);
-  document.peaks = {{PeakType::PT_C, 0, 100, 20},
-                    {PeakType::PT_T1, 100, 200, 20}};
+  document.peaks = {{PeakType::PT_C, 40, 145, 60},
+                    {PeakType::PT_T1, 146, 300, 60}};
   return document;
 }
 

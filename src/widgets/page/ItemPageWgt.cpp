@@ -21,22 +21,43 @@
 ItemPageWgt::ItemPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::ItemPageWgt) {
   ui->setupUi(this);
-  // Keep the original shared background option in the model, but hide it
-  // in the UI: the new LABEx peak methods own their baseline calculation.
-  ui->cbxIsRmBottom->hide();
+  for (const auto &entry : EnumMappings::allPeakAlgor())
+    ui->cbbPeakType->addItem(entry.second, entry.first);
   initUi();
   initTable();
   bindUiToItem();
-  connect(&ItemEditSession::instance(), &ItemEditSession::itemChanged, this,
+  auto &session = ItemEditSession::instance();
+  connect(&session, &ItemEditSession::itemChanged, this,
           [this] {
             if (!m_publishing)
               reload();
           });
+  connect(&session, &ItemEditSession::signalDefinitionChanged, this,
+          [this] { m_unsavedSignalChanges = true; });
+  connect(&session, &ItemEditSession::committed, this, [this] {
+    m_savedSignalChanges = m_savedSignalChanges || m_unsavedSignalChanges;
+    m_unsavedSignalChanges = false;
+  });
   reload();
 }
 ItemPageWgt::~ItemPageWgt() { delete ui; }
-void ItemPageWgt::onEnter(EPageModel) { reload(); }
-bool ItemPageWgt::onLeave(EPageModel) { return finishEditing(true); }
+void ItemPageWgt::onEnter(EPageModel) {
+  m_unsavedSignalChanges = false;
+  m_savedSignalChanges = false;
+  reload();
+}
+bool ItemPageWgt::onLeave(EPageModel) {
+  if (!finishEditing(true))
+    return false;
+
+  const bool showRecalibrationNotice = m_savedSignalChanges;
+  m_savedSignalChanges = false;
+  m_unsavedSignalChanges = false;
+  if (showRecalibrationNotice && ItemEditSession::instance().hasItem())
+    QMessageBox::warning(this, tr("提示"),
+                         tr("信号算法或参数已改变，请重新定标。"));
+  return true;
+}
 bool ItemPageWgt::save() { return finishEditing(false); }
 bool ItemPageWgt::finishEditing(bool leaving) {
   auto &session = ItemEditSession::instance();
@@ -59,6 +80,7 @@ bool ItemPageWgt::finishEditing(bool leaving) {
 }
 void ItemPageWgt::giveUp() {
   m_pendingText = false;
+  m_unsavedSignalChanges = false;
   ItemEditSession::instance().discard();
   reload();
   IPageWidget::giveUp();
@@ -294,7 +316,6 @@ void ItemPageWgt::bindUiToItem() {
   bindNumber(ui->sbxHatch, &ItemPo::incubationTime);
   bindNumber(ui->sbxTopThreshold, &ItemPo::topThreshold);
   bindNumber(ui->sbxBottomThreshold, &ItemPo::bottomThreshold);
-  bindBool(ui->cbxIsRmBottom, &ItemPo::isRemoveBase);
   bindBool(ui->cbxIsTop, &ItemPo::isToTop);
   bindBool(ui->cbxIsBootom, &ItemPo::isToBottom);
   bindEnum(ui->cbbDevType, &ItemPo::deviceType);
@@ -303,23 +324,12 @@ void ItemPageWgt::bindUiToItem() {
             auto &session = ItemEditSession::instance();
             if (m_loading || !session.hasItem())
               return;
-            const bool builtInBaseline =
-                value == int(PeakAlgor::PCM_LabexLinearArea) ||
-                value == int(PeakAlgor::PCM_LabexMeanArea);
             auto next = session.current();
-            next.peakAlgor = value;
-            if (builtInBaseline)
-              next.isRemoveBase = true;
+            next.peakAlgor = ui->cbbPeakType->itemData(value).toLongLong();
             if (!publish(std::move(next))) {
               reload();
               return;
             }
-            {
-              QSignalBlocker blocker(ui->cbxIsRmBottom);
-              ui->cbxIsRmBottom->setChecked(
-                  builtInBaseline || session.current().isRemoveBase);
-            }
-            ui->cbxIsRmBottom->setEnabled(!builtInBaseline);
           });
   bindEnum(ui->cbbTopType, &ItemPo::topPeakType);
   bindEnum(ui->cbbBottomType, &ItemPo::bottomPeakType);
@@ -354,13 +364,8 @@ void ItemPageWgt::reload() {
   ui->sbxSerial->setValue(int(p.serialNumber));
   ui->detExpire->setDate(p.expiration);
   ui->sbxColle->setValue(p.collectingPoints);
-  ui->cbbPeakType->setCurrentIndex(int(p.peakAlgor));
+  ui->cbbPeakType->setCurrentIndex(ui->cbbPeakType->findData(int(p.peakAlgor)));
   ui->sbxHatch->setValue(int(p.incubationTime));
-  const bool builtInBaseline =
-      p.peakAlgor == qint64(PeakAlgor::PCM_LabexLinearArea) ||
-      p.peakAlgor == qint64(PeakAlgor::PCM_LabexMeanArea);
-  ui->cbxIsRmBottom->setChecked(builtInBaseline || p.isRemoveBase);
-  ui->cbxIsRmBottom->setEnabled(!builtInBaseline);
   ui->cbxIsTop->setChecked(p.isToTop);
   ui->sbxTopThreshold->setValue(int(p.topThreshold));
   ui->cbbTopType->setCurrentIndex(int(p.topPeakType));

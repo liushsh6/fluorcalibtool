@@ -10,6 +10,7 @@
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "database/po/ItemPo.h"
 #include "widgets/widget/IPageWidget.h"
+#include "widgets/model/MeasurementTableModel.h"
 
 QT_BEGIN_NAMESPACE
 
@@ -34,8 +35,7 @@ public:
 
 private slots:
   void onSwitchRawData();
-  void onSelectModel(const QItemSelection &selected,
-                     const QItemSelection &deselected);
+  void updateSelection();
 
   void onSignalAcqReceived(QByteArray data, uint32_t sampleCount,
                            bool compressed, QString serialNumber);
@@ -67,12 +67,10 @@ private:
   Ui::MeasPageWgt *ui;
 
   // 表格模型
-  QStandardItemModel *m_dataModel;
-  QStandardItemModel *m_resultModel;
+  MeasurementTableModel *m_measurementModel = nullptr;
   QStandardItemModel *m_statisModel;
 
   // 数据处理
-  int m_runTimes = 0;
   bool m_leaving = true;
   SignalAnalyzer m_signalAnalyzer;
 };

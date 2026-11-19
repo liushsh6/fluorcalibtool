@@ -227,7 +227,12 @@ void MainWindow::createPages() {
             ui->statusBar->showMessage(tr("新试剂已创建，已带入调试参数"),
                                        5000);
           });
-  connect(ui->stripRangeWgt, &StripRangeWgt::rangeEdited, this,
+  connect(ui->stripRangeWgt, &StripRangeWgt::rangePreviewed, this,
+          [this, debugPage](int index, int start, int end) {
+            if (ui->stackedWidget->currentIndex() == EDebug)
+              debugPage->previewPeakRange(index, start, end);
+          });
+  connect(ui->stripRangeWgt, &StripRangeWgt::rangeCommitted, this,
           [this, itemPage, debugPage](int index, int start, int end) {
             const int page = ui->stackedWidget->currentIndex();
             const bool applied =
@@ -237,10 +242,8 @@ void MainWindow::createPages() {
             if (!applied)
               refreshStrip();
           });
-  connect(measurePage, &IPageWidget::changeEnable, this,
-          [&](bool on) { this->setEnabled(on); });
-  connect(debugPage, &IPageWidget::changeEnable, this,
-          [&](bool on) { this->setEnabled(on); });
+  connect(&DeviceServer::instance(), &DeviceServer::acquisitionStateChanged,
+          this, [this](bool active) { setEnabled(!active); });
   connect(cardPage, &IPageWidget::readyMessage, this,
           [&](QString msg) { ui->statusBar->showMessage(msg); });
 
@@ -566,7 +569,7 @@ void MainWindow::onDeviceError(DeviceServer::DeviceError err) {
 
   m_deviceErrorQueuedKeys.remove((int)err);
 
-  this->setEnabled(true);
+  setEnabled(!DeviceServer::instance().isAcquiring());
 }
 
 void MainWindow::openHelpDocument(const QString &section) {

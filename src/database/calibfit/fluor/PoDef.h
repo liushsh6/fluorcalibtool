@@ -12,12 +12,24 @@ enum class DeviceType : uint32_t {
 
 // 峰值算法
 enum class PeakAlgor : uint32_t {
-  PCM_Peak = 0,    // 峰值法
-  PCM_Area = 1,    // 全面积法
-  PCM_HalfArea = 2, // 半高面积法
-  PCM_LabexLinearArea = 3, // LABEx 9号：峰区线性基线净面积
-  PCM_LabexMeanArea = 4 // LABEx 13号：峰区两侧均值净面积
+  PCM_FluorAverage = 0,
+  PCM_FluorSum = 1,
+  PCM_FluorArea = 2,
+  PCM_GoldAverage = 3,
+  PCM_MaxAverage = 4,
+  PCM_MaxSum = 5,
+  PCM_MaxArea = 6,
+  PCM_HighestPeakAverage = 7,
+  PCM_HighestPeakSum = 8,
+  PCM_HighestPeakArea = 9,
+  PCM_RegularArea = 10,
+  PCM_PeakValleyAverage = 11,
+  PCM_ReferenceRegularArea = 12,
+  PCM_HighestSumMinusBaseline = 13
 };
+
+constexpr uint32_t kPeakAlgorithmCount = 14;
+constexpr bool validPeakAlgorithm(uint32_t id) { return id < kPeakAlgorithmCount; }
 
 // 峰值类别
 enum class PeakType : uint32_t {

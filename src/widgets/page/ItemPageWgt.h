@@ -50,6 +50,8 @@ private:
   bool m_loading = false;
   bool m_publishing = false;
   bool m_pendingText = false;
+  bool m_unsavedSignalChanges = false;
+  bool m_savedSignalChanges = false;
   QString m_invalidPath;
   const int m_peakMax = static_cast<int>(kMaxPeaks);
   const int m_sampTypeMax = 6;

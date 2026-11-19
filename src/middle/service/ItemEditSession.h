@@ -23,6 +23,7 @@ public:
   void clear();
 signals:
   void itemChanged();
+  void signalDefinitionChanged();
   void dirtyChanged(bool dirty);
   void committed(IdMap assignedIds);
 

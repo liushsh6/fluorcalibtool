@@ -127,31 +127,6 @@
               <property name="sizeAdjustPolicy">
                <enum>QComboBox::AdjustToContentsOnFirstShow</enum>
               </property>
-              <item>
-               <property name="text">
-                <string>0. 峰值法</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string>1. 全面积法</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string>2. 半高面积法</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string>9: 荧光最高峰面积</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string>13: 荧光最高值求和减本底</string>
-               </property>
-              </item>
              </widget>
             </item>
             <item row="0" column="0">
@@ -170,13 +145,6 @@
             </item>
             <item row="4" column="0" colspan="4">
              <widget class="QTableView" name="tableViewPeak"/>
-            </item>
-            <item row="0" column="3">
-             <widget class="QCheckBox" name="cbxIsRemove">
-              <property name="text">
-               <string>去本底</string>
-              </property>
-             </widget>
             </item>
             <item row="1" column="0">
              <widget class="QLabel" name="label_6">

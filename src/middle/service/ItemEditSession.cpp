@@ -27,6 +27,21 @@ bool ItemEditSession::replaceWorking(ItemPo next, QString *error) {
     return false;
   }
   normalizeEmptyBindings(next);
+  bool signalChanged = next.peakAlgor != working->peakAlgor ||
+                       next.collectingPoints != working->collectingPoints ||
+                       next.peaks != working->peaks;
+  for (const auto &sub : next.subItems) {
+    const auto *previous = findEntityById(working->subItems, sub.id);
+    if (previous && (sub.p1 != previous->p1 || sub.p2 != previous->p2 ||
+                     sub.p3 != previous->p3 || sub.formulaType != previous->formulaType))
+      signalChanged = true;
+  }
+  if (signalChanged) {
+    for (auto &curve : next.curves) {
+      curve.coefficients.reset();
+      curve.coefficientBlob.clear();
+    }
+  }
   const auto validation = validateItem(next, ValidationMode::Draft);
   if (!validation) {
     if (error)
@@ -37,6 +52,8 @@ bool ItemEditSession::replaceWorking(ItemPo next, QString *error) {
     return true;
   const bool dirty = isDirty();
   working = std::move(next);
+  if (signalChanged)
+    emit signalDefinitionChanged();
   emit itemChanged();
   if (dirty != isDirty())
     emit dirtyChanged(isDirty());

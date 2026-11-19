@@ -1,8 +1,8 @@
 #include "database/calibfit/fluor/SignalAnalyzer.h"
+#include "database/calibfit/fluor/SignalSamples.hpp"
 #include "database/codec/PkgCodec.hpp"
 #include "widgets/page/DebugPageWgt.h"
 #include "widgets/widget/FormulaCfgWgt.h"
-#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QLabel>
@@ -13,9 +13,165 @@
 #include <cstdlib>
 #include <vector>
 
+#include "database/show/EnumMappings.h"
+#include "middle/service/ItemEditSession.h"
+#include "widgets/page/ItemPageWgt.h"
+#include "database/store/DatabaseInitializer.hpp"
+#include "middle/service/SignalExport.h"
+#include "settings/DbgCfg.h"
+#include <QTemporaryDir>
+
 class PeakFormulaTest : public QObject {
   Q_OBJECT
+  QTemporaryDir databaseDirectory;
+  static QStringList visibleHeaders(QTableView *table) {
+    QStringList labels;
+    for (int column = 0; column < table->model()->columnCount(); ++column)
+      if (!table->isColumnHidden(column))
+        labels.append(table->model()->headerData(column, Qt::Horizontal).toString());
+    return labels;
+  }
 private slots:
+  void initTestCase() {
+    QString error;
+    QVERIFY2(DatabaseInitializer::createTables(databaseDirectory.filePath("peaks.db"), &error),
+             qPrintable(error));
+    auto &app = cfg::App::instance();
+    app.setFileName(databaseDirectory.filePath("settings.ini"));
+    app.createSettings<DbgCfg>("Debug");
+  }
+  void cleanup() { ItemEditSession::instance().clear(); }
+  void rawSamplesAreLittleEndianAndNeverTruncated() {
+    const auto bytes=QByteArray::fromHex("3412cdab");
+    std::vector<uint16_t> decoded;
+    const auto *raw=reinterpret_cast<const uint8_t *>(bytes.constData());
+    QVERIFY(fluor_signal::decodeLittleEndian(raw,bytes.size(),2,1280,decoded));
+    QCOMPARE(decoded,std::vector<uint16_t>({0x1234,0xabcd}));
+    QVERIFY(!fluor_signal::decodeLittleEndian(raw,3,2,1280,decoded));
+    QVERIFY(decoded.empty());
+    QVERIFY(!fluor_signal::decodeLittleEndian(raw,4,3,1280,decoded));
+    QVERIFY(!fluor_signal::decodeLittleEndian(raw,4,0,1280,decoded));
+    QVERIFY(!fluor_signal::decodeLittleEndian(raw,4,2,1,decoded));
+  }
+  void separatePeakTracesPreserveOverlapsAndRepeats() {
+    SignalAnalysis analysis;
+    analysis.raw = {100, 120, 140, 125};
+    analysis.algorithm = PeakAlgor(9);
+    analysis.complete = true;
+    PeakAnalysis control, test;
+    control.config.type = PeakType::PT_C;
+    test.config.type = PeakType::PT_T1;
+    control.calculated = test.calculated = true;
+    control.trace.sampleIndices = {1, 2, 1};
+    control.trace.samples = {-12.5, 2, -12.5};
+    test.trace.sampleIndices = {1, 2};
+    test.trace.samples = {7.25, 20};
+    analysis.peaks = {control, test};
+
+    QString csv;
+    QTextStream stream(&csv);
+    SignalExport::signalTable(stream, "raw", {analysis});
+    SignalExport::peakTraceTable(stream, {analysis});
+    QVERIFY(csv.contains("\"1\",\"100\",\"120\",\"140\",\"125\""));
+    QVERIFY(csv.contains("\"1\",\"9\",\"C\",\"1\",\"1\",\"-12.5\""));
+    QVERIFY(csv.contains("\"1\",\"9\",\"C\",\"3\",\"1\",\"-12.5\""));
+    QVERIFY(csv.contains("\"1\",\"9\",\"T1\",\"1\",\"1\",\"7.25\""));
+
+  }
+  void completeCatalogUsesVendorIds() {
+    DebugPageWgt page;
+    auto *selection = page.findChild<QComboBox *>("cbbCalcType");
+    QVERIFY(selection);
+    QCOMPARE(selection->count(), 14);
+    for (int id=0; id<14; ++id) {
+      QCOMPARE(selection->itemData(id).toInt(), id);
+      QCOMPARE(selection->itemText(id), EnumMappings::toText(PeakAlgor(id)));
+      selection->setCurrentIndex(id);
+    }
+  }
+  void hiddenBackgroundValueIsNotRewritten() {
+    auto item=makeDefaultItemPo(); item.isRemoveBase=false;
+    auto &session=ItemEditSession::instance();
+    QVERIFY(session.create(item));
+    ItemPageWgt page;
+    auto *selection=page.findChild<QComboBox *>("cbbPeakType");
+    QVERIFY(selection);
+    QCOMPARE(selection->count(),14);
+    QVERIFY(!session.current().isRemoveBase);
+    for (int id=0;id<14;++id) {
+      selection->setCurrentIndex(selection->findData(id));
+      QCOMPARE(session.current().peakAlgor,qint64(id));
+      QVERIFY(!session.current().isRemoveBase);
+    }
+  }
+  void savingDebugSettingsPreservesHiddenBackground() {
+    auto &app = cfg::App::instance();
+    const DbgCfg original = app.read<DbgCfg>();
+    for (const bool stored : {false, true}) {
+      DbgCfg config = original;
+      config.m_isRemoveBase = stored;
+      config.m_peakAlgor = static_cast<PeakAlgor>(100);
+      app.write(config);
+
+      DebugPageWgt page;
+      page.onEnter(EDebug);
+      auto *selection = page.findChild<QComboBox *>("cbbCalcType");
+      QVERIFY(selection);
+      QCOMPARE(selection->currentData().toInt(),
+               int(PeakAlgor::PCM_HighestPeakArea));
+      selection->setCurrentIndex(selection->findData(13));
+      page.save();
+
+      QCOMPARE(app.read<DbgCfg>().m_peakAlgor, static_cast<PeakAlgor>(13));
+      QCOMPARE(app.read<DbgCfg>().m_isRemoveBase, stored);
+    }
+    app.write(original);
+  }
+  void originalDllGaussianNine() {
+    std::vector<uint16_t> raw(600);
+    for (int i=0;i<600;++i) raw[i]=uint16_t(100+std::lround(1000*std::exp(-std::pow((i-100)/15.0,2))));
+    SignalAnalyzer analyzer; const PeakInfo peak{PeakType::PT_C,40,145,60};
+    analyzer.setPeakInfo(&peak,1);
+    QVERIFY(analyzer.analyze(raw.data(),raw.size(),PeakAlgor(9)));
+    QCOMPARE(analyzer.peakResultBy(PeakType::PT_C),634.375);
+    const auto &p=analyzer.analysis().peaks.at(0);
+    QCOMPARE(p.peakIndex,100);
+    QCOMPARE(p.geometry.from,uint16_t(88));
+    QCOMPARE(p.geometry.to,uint16_t(111));
+    QCOMPARE(p.resultBits,uint32_t(0x441e9800));
+  }
+  void sixPeakIdentityAndFormulaErrors() {
+    std::vector<uint16_t> raw(600,0); std::vector<PeakInfo> peaks;
+    for (int i=0;i<6;++i) {
+      const int position=50+i*80; raw[position]=uint16_t((i+1)*100);
+      peaks.push_back({PeakType(i),uint32_t(position-5),uint32_t(position+5),1});
+    }
+    SignalAnalyzer analyzer; analyzer.setPeakInfo(peaks.data(),peaks.size());
+    QVERIFY(analyzer.analyze(raw.data(),raw.size(),PeakAlgor(0)));
+    for (int i=0;i<6;++i) QCOMPARE(analyzer.peakResultBy(PeakType(i)),double((i+1)*100));
+    const auto ratio=analyzer.evaluateFormula(PeakType::PT_T5,PeakType::PT_C,PeakType::PT_T1,FormulaType::P1OverP2);
+    QVERIFY(ratio.error.empty()); QCOMPARE(ratio.result,6.0);
+    const auto invalid=analyzer.evaluateFormula(PeakType(99),PeakType::PT_C,PeakType::PT_T1,FormulaType::P1Only);
+    QCOMPARE(QString::fromStdString(invalid.error),QString("missing_or_invalid_peak"));
+    QVERIFY(std::isnan(invalid.result));
+    raw[50]=0;
+    QVERIFY(analyzer.analyze(raw.data(),raw.size(),PeakAlgor(0)));
+    const auto zero=analyzer.evaluateFormula(PeakType::PT_T1,PeakType::PT_C,PeakType::PT_T2,FormulaType::P1OverP2);
+    QCOMPARE(QString::fromStdString(zero.error),QString("zero_denominator"));
+    QVERIFY(std::isnan(zero.result));
+    QVERIFY(!analyzer.analyze(raw.data(),raw.size(),PeakAlgor(14)));
+    QVERIFY(!analyzer.analysis().complete);
+    QVERIFY(std::isnan(analyzer.peakResultBy(PeakType::PT_C)));
+  }
+  void validNoPeakKeepsOriginalSentinelAndZero() {
+    std::vector<uint16_t> raw(600);
+    for (int i=0;i<600;++i) raw[i]=uint16_t(100+i);
+    SignalAnalyzer analyzer; const PeakInfo peak{PeakType::PT_C,40,145,60};
+    analyzer.setPeakInfo(&peak,1);
+    QVERIFY(analyzer.analyze(raw.data(),raw.size(),PeakAlgor(13)));
+    QCOMPARE(analyzer.analysis().peaks.at(0).peakIndex,-1);
+    QCOMPARE(analyzer.peakResultBy(PeakType::PT_C),0.0);
+  }
   void debugResultColumnsAndDefaultFormula() {
     DebugPageWgt page;
     auto *peakCount = page.findChild<QComboBox *>("cbbPeak");
@@ -28,141 +184,20 @@ private slots:
     const QStringList threePeaks{
         "T1/C", "C信号", "T1信号", "T2信号",
         "C本底", "T1本底", "T2本底"};
-    QCOMPARE(resultTable->model()->columnCount(), threePeaks.size());
-    for (int i = 0; i < threePeaks.size(); ++i)
-      QCOMPARE(resultTable->model()->headerData(i, Qt::Horizontal).toString(),
-               threePeaks.at(i));
+    QCOMPARE(visibleHeaders(resultTable), threePeaks);
 
     // Changing the user formula updates the first column without shifting peaks.
     QVERIFY(formulaTable->model()->setData(formulaTable->model()->index(0, 1),
                                            int(PeakType::PT_T2), Qt::EditRole));
-    QCOMPARE(resultTable->model()->headerData(0, Qt::Horizontal).toString(),
-             QString("T2/C"));
-    QCOMPARE(resultTable->model()->headerData(1, Qt::Horizontal).toString(),
-             QString("C信号"));
+    QCOMPARE(visibleHeaders(resultTable).at(0), QString("T2/C"));
+    QCOMPARE(visibleHeaders(resultTable).at(1), QString("C信号"));
 
     peakCount->setCurrentIndex(2); // Adds T3 signal and baseline.
-    QCOMPARE(resultTable->model()->columnCount(), 9);
-    QCOMPARE(resultTable->model()->headerData(4, Qt::Horizontal).toString(),
-             QString("T3信号"));
-    QCOMPARE(resultTable->model()->headerData(8, Qt::Horizontal).toString(),
-             QString("T3本底"));
+    QCOMPARE(visibleHeaders(resultTable).size(), 9);
+    QCOMPARE(visibleHeaders(resultTable).at(4), QString("T3信号"));
+    QCOMPARE(visibleHeaders(resultTable).at(8), QString("T3本底"));
     peakCount->setCurrentIndex(0); // Remove unconfigured peak columns.
-    QCOMPARE(resultTable->model()->columnCount(), 5);
-  }
-
-  void debugPeakSignalsAndBaselines() {
-    const PeakInfo windows[] = {{PeakType::PT_C, 0, 2, 1},
-                                {PeakType::PT_T1, 3, 5, 1},
-                                {PeakType::PT_T2, 6, 8, 1}};
-    const uint16_t samples[] = {10, 100, 10, 20, 220, 20, 30, 330, 30};
-    SignalAnalyzer analyzer;
-    analyzer.setPeakInfo(windows, 3);
-    for (bool removeBaseline : {false, true}) {
-      QVERIFY(analyzer.findPeaksPos(samples, 9));
-      QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_Peak, removeBaseline));
-      QCOMPARE(analyzer.peakResultBy(PeakType::PT_C),
-               removeBaseline ? 90.0 : 100.0);
-      QCOMPARE(analyzer.peakResultBy(PeakType::PT_T1),
-               removeBaseline ? 200.0 : 220.0);
-      QCOMPARE(analyzer.peakResultBy(PeakType::PT_T2),
-               removeBaseline ? 300.0 : 330.0);
-      const auto &peaks = analyzer.analysis().peaks;
-      QCOMPARE(peaks.size(), size_t(3));
-      QCOMPARE(peaks[0].baseline, uint16_t(removeBaseline ? 10 : 0));
-      QCOMPARE(peaks[1].baseline, uint16_t(removeBaseline ? 20 : 0));
-      QCOMPARE(peaks[2].baseline, uint16_t(removeBaseline ? 30 : 0));
-      QCOMPARE(analyzer.calcFinalResult(PeakType::PT_T1, PeakType::PT_C,
-                                        PeakType::PT_T2, FormulaType::P1OverP2),
-               analyzer.peakResultBy(PeakType::PT_T1) /
-                   analyzer.peakResultBy(PeakType::PT_C));
-    }
-  }
-
-  void labexAlgorithmSelectorState() {
-    DebugPageWgt page;
-    auto *selection = page.findChild<QComboBox *>("cbbCalcType");
-    auto *remove = page.findChild<QCheckBox *>("cbxIsRemove");
-    QVERIFY(selection && remove);
-    QCOMPARE(selection->count(), 5);
-    QCOMPARE(selection->itemText(3), QStringLiteral("9: 荧光最高峰面积"));
-    QCOMPARE(selection->itemText(4), QStringLiteral("13: 荧光最高值求和减本底"));
-    QVERIFY(remove->isHidden());
-    for (int method : {3, 4}) {
-      selection->setCurrentIndex(method);
-      QVERIFY(remove->isChecked());
-      QVERIFY(!remove->isEnabled());
-    }
-    selection->setCurrentIndex(1);
-    QVERIFY(remove->isEnabled());
-  }
-
-  void labexLocalBaselineIntegration() {
-    std::vector<uint16_t> samples(600, 100);
-    for (int d = -4; d <= 4; ++d)
-      samples[100 + d] += uint16_t((5 - std::abs(d)) * 20);
-    for (std::size_t i = 240; i <= 390; ++i)
-      samples[i] = 1000;
-    for (int d = -4; d <= 4; ++d)
-      samples[310 + d] += uint16_t((5 - std::abs(d)) * 15);
-
-    const PeakInfo peaks[] = {{PeakType::PT_C, 40, 160, 60},
-                              {PeakType::PT_T1, 240, 390, 60}};
-    SignalAnalyzer analyzer;
-    analyzer.setPeakInfo(peaks, 2);
-    for (const auto method : {PeakAlgor::PCM_LabexLinearArea,
-                              PeakAlgor::PCM_LabexMeanArea}) {
-      QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
-      // The independent background mode ignores the legacy shared switch.
-      QVERIFY(analyzer.calcPeaksResult(method, false));
-      const auto &analysis = analyzer.analysis();
-      QVERIFY(analysis.complete);
-      QVERIFY(analysis.removeBaseline);
-      QCOMPARE(analysis.raw.size(), size_t(600));
-      QCOMPARE(analysis.correctedSignal.size(), size_t(600));
-      QCOMPARE(analysis.peaks.size(), size_t(2));
-      const bool nine = method == PeakAlgor::PCM_LabexLinearArea;
-      const std::size_t actualWidth = nine ? 24 : 60;
-      QCOMPARE(analysis.peaks[0].corrected.samples.size(), actualWidth);
-      QCOMPARE(analysis.peaks[1].corrected.samples.size(), actualWidth);
-      const double expectedC = nine ? 500.0 / 24.0 : 500.0;
-      const double expectedT1 = nine ? 375.0 / 24.0 : 375.0;
-      QVERIFY(std::abs(analyzer.peakResultBy(PeakType::PT_C) -
-                       expectedC) < 1e-9);
-      QVERIFY(std::abs(analyzer.peakResultBy(PeakType::PT_T1) -
-                       expectedT1) < 1e-9);
-      QCOMPARE(analysis.peaks[0].peakIndex, size_t(100));
-      QCOMPARE(analysis.peaks[1].peakIndex, size_t(310));
-      QCOMPARE(analysis.peaks[0].baseline, uint16_t(100));
-      QCOMPARE(analysis.peaks[1].baseline, uint16_t(1000));
-      QCOMPARE(analysis.peaks[0].baselineSlope, 0.0);
-      QCOMPARE(analysis.peaks[1].baselineSlope, 0.0);
-    }
-  }
-
-  void labexInsufficientAreaReportsFailure() {
-    SignalAnalyzer analyzer;
-    const PeakInfo peak{PeakType::PT_C, 45, 55, 30};
-    std::vector<uint16_t> samples(600, 100);
-    samples[50] = 500;
-    analyzer.setPeakInfo(&peak, 1);
-    QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
-    QVERIFY(!analyzer.calcPeaksResult(PeakAlgor::PCM_LabexMeanArea, true));
-    QVERIFY(!analyzer.analysis().complete);
-    QCOMPARE(QString::fromStdString(analyzer.analysis().error),
-             QString("labex_insufficient_points"));
-  }
-
-  void labexUnqualifiedPeakHasZeroResponse() {
-    SignalAnalyzer analyzer;
-    const PeakInfo peak{PeakType::PT_C, 20, 80, 30};
-    std::vector<uint16_t> samples(600, 200);
-    analyzer.setPeakInfo(&peak, 1);
-    QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
-    QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_LabexMeanArea, true));
-    QCOMPARE(analyzer.peakResultBy(PeakType::PT_C), 0.0);
-    QVERIFY(analyzer.analysis().complete);
-    QVERIFY(analyzer.analysis().peaks.front().corrected.executed);
+    QCOMPARE(visibleHeaders(resultTable).size(), 5);
   }
 
   void originalPFormulaInteraction() {
@@ -331,254 +366,6 @@ private slots:
     widget.show();
     QCoreApplication::processEvents();
     QVERIFY(widget.grab().save(QDir::temp().filePath("peak-ct-formula.png")));
-  }
-  void savedNumericReferencesRemainStable() {
-    SignalAnalyzer analyzer;
-    // Deliberately unordered windows: first numbered peak is on the right.
-    PeakInfo peaks[] = {{static_cast<PeakType>(0), 6, 8, 1},
-                        {static_cast<PeakType>(1), 0, 2, 1},
-                        {static_cast<PeakType>(2), 3, 5, 1}};
-    uint16_t samples[] = {0, 12, 0, 0, 18, 0, 0, 6, 0};
-    analyzer.setPeakInfo(peaks, 3);
-    QVERIFY(analyzer.findPeaksPos(samples, 9));
-    QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_Peak, false));
-    QCOMPARE(analyzer.calcFinalResult(
-                 static_cast<PeakType>(0), static_cast<PeakType>(1),
-                 static_cast<PeakType>(2), FormulaType::P1OverP2),
-             0.5);
-    QCOMPARE(analyzer.calcFinalResult(
-                 static_cast<PeakType>(1), static_cast<PeakType>(2),
-                 static_cast<PeakType>(0), FormulaType::P1PlusP2OverP3),
-             5.0);
-    const std::array<double, 9> expected{{12.0 / 18, 12, 30, 36, 5, 12.0 / 36,
-                                          12.0 / 30, 12.0 / 24, 12.0 / 18 / 6}};
-    for (int i = 0; i < 9; ++i)
-      QCOMPARE(analyzer.calcFinalResult(PeakType::PT_T1, PeakType::PT_T2,
-                                        PeakType::PT_C,
-                                        static_cast<FormulaType>(i)),
-               expected[i]);
-  }
-  void fourthTargetCalculation_data() {
-    QTest::addColumn<int>("algorithm");
-    QTest::addColumn<bool>("removeBaseline");
-    QTest::addColumn<double>("cResult");
-    QTest::addColumn<double>("t4Result");
-    for (int algorithm = 0; algorithm < 3; ++algorithm)
-      for (bool remove : {false, true})
-        QTest::newRow(qPrintable(QString("%1-%2").arg(algorithm).arg(remove)))
-            // Half-area keeps only the height above the half-height threshold.
-            << algorithm << remove << (algorithm == 2 ? 5.0 : 10.0)
-            << (algorithm == 2 ? 25.0 : 50.0);
-  }
-  void fourthTargetCalculation() {
-    QFETCH(int, algorithm);
-    QFETCH(bool, removeBaseline);
-    QFETCH(double, cResult);
-    QFETCH(double, t4Result);
-    SignalAnalyzer analyzer;
-    const auto t4 = static_cast<PeakType>(4);
-    // Unordered peak IDs catch accidental indexing by vector position.
-    PeakInfo peaks[] = {{PeakType::PT_T2, 6, 8, 1},
-                        {PeakType::PT_C, 0, 2, 1},
-                        {PeakType::PT_T3, 9, 11, 1},
-                        {PeakType::PT_T1, 3, 5, 1},
-                        {t4, 12, 14, 1}};
-    uint16_t samples[] = {0, 10, 0, 0, 20, 0, 0, 30, 0, 0, 40, 0, 0, 50, 0};
-    analyzer.setPeakInfo(peaks, 5);
-    QVERIFY(analyzer.findPeaksPos(samples, 15));
-    QVERIFY(analyzer.calcPeaksResult(static_cast<PeakAlgor>(algorithm),
-                                     removeBaseline));
-    QCOMPARE(analyzer.analysis().peaks.size(), size_t(5));
-    QCOMPARE(analyzer.peakResultBy(PeakType::PT_C), cResult);
-    QCOMPARE(analyzer.peakResultBy(t4), t4Result);
-    QCOMPARE(analyzer.calcFinalResult(t4, PeakType::PT_C, PeakType::PT_T3,
-                                      FormulaType::P1OverP2),
-             5.0);
-  }
-  void fifthTargetCalculation() {
-    SignalAnalyzer analyzer;
-    // Peak windows are intentionally unordered: numeric identity must win.
-    const PeakInfo peaks[] = {
-        {PeakType::PT_T5, 15, 17, 1}, {PeakType::PT_T2, 6, 8, 1},
-        {PeakType::PT_C, 0, 2, 1},    {PeakType::PT_T4, 12, 14, 1},
-        {PeakType::PT_T1, 3, 5, 1},   {PeakType::PT_T3, 9, 11, 1}};
-    const uint16_t samples[] = {0, 10, 0, 0, 20, 0, 0, 30, 0,
-                                0, 40, 0, 0, 50, 0, 0, 60, 0};
-    analyzer.setPeakInfo(peaks, 6);
-    QVERIFY(analyzer.findPeaksPos(samples, 18));
-    QVERIFY(analyzer.calcPeaksResult(PeakAlgor::PCM_Peak, false));
-    QCOMPARE(analyzer.analysis().peaks.size(), size_t(6));
-    QCOMPARE(analyzer.peakResultBy(PeakType::PT_T5), 60.0);
-    QCOMPARE(analyzer.calcFinalResult(PeakType::PT_T5, PeakType::PT_C,
-                                      PeakType::PT_T1, FormulaType::P1OverP2),
-             6.0);
-  }
-  void originalWindowAndBaselineSemantics_data() {
-    QTest::addColumn<int>("algorithm");
-    QTest::addColumn<bool>("removeBaseline");
-    QTest::addColumn<unsigned>("start");
-    QTest::addColumn<unsigned>("end");
-    QTest::addColumn<unsigned>("number");
-    QTest::addColumn<unsigned>("peakIndex");
-    QTest::addColumn<unsigned>("left");
-    QTest::addColumn<unsigned>("right");
-    QTest::addColumn<QVector<quint16>>("values");
-    QTest::addColumn<unsigned>("baseline");
-    QTest::addColumn<double>("expected");
-    struct Case {
-      const char *name;
-      unsigned start, end, number, peakIndex, left, right;
-      QVector<quint16> values;
-      unsigned baseline;
-      std::array<double, 3> raw, corrected;
-    };
-    // Baseline: 7572c5e, the parent of 7f2c224 (numeric peak IDs unchanged).
-    // Historical semantics: the center window keeps its full point count;
-    // baseline removal leaves unconfigured samples zero in that window.
-    const Case cases[] = {{"right-edge",
-                           5,
-                           9,
-                           5,
-                           9,
-                           7,
-                           11,
-                           {10, 10, 10, 50, 100},
-                           10,
-                           {20032, 100160, 50000},
-                           {26, 130, 45}},
-                          {"left-edge",
-                           5,
-                           9,
-                           5,
-                           5,
-                           3,
-                           7,
-                           {100, 50, 10, 10, 10},
-                           10,
-                           {20032, 100160, 50000},
-                           {26, 130, 45}},
-                          {"oversized-even-width",
-                           5,
-                           9,
-                           20,
-                           9,
-                           0,
-                           19,
-                           {10, 10, 10, 50, 100},
-                           10,
-                           {37509, 750180, 125000},
-                           {6.5, 130, 45}},
-                          {"reversed-range",
-                           9,
-                           5,
-                           5,
-                           9,
-                           7,
-                           11,
-                           {10, 10, 10, 50, 100},
-                           10,
-                           {20032, 100160, 50000},
-                           {26, 130, 45}},
-                          {"signal-start",
-                           0,
-                           3,
-                           21,
-                           0,
-                           0,
-                           10,
-                           {100, 50, 10, 10},
-                           30,
-                           {350170.0 / 11, 350170, 175000},
-                           {90.0 / 11, 90, 35}},
-                          {"signal-end",
-                           16,
-                           25,
-                           21,
-                           19,
-                           9,
-                           19,
-                           {10, 10, 50, 100},
-                           30,
-                           {350170.0 / 11, 350170, 175000},
-                           {90.0 / 11, 90, 35}},
-                          {"single-point",
-                           8,
-                           8,
-                           21,
-                           8,
-                           0,
-                           18,
-                           {100},
-                           100,
-                           {900100.0 / 19, 900100, 200000},
-                           {0, 0, 0}},
-                          {"interior",
-                           5,
-                           9,
-                           3,
-                           7,
-                           6,
-                           8,
-                           {10, 50, 100, 50, 10},
-                           50,
-                           {200.0 / 3, 200, 50},
-                           {50.0 / 3, 50, 25}}};
-    for (const auto &c : cases)
-      for (int algorithm = 0; algorithm < 3; ++algorithm)
-        for (bool remove : {false, true})
-          QTest::newRow(qPrintable(
-              QString("%1-%2-%3").arg(c.name).arg(algorithm).arg(remove)))
-              << algorithm << remove << c.start << c.end << c.number
-              << c.peakIndex << c.left << c.right << c.values
-              << (remove ? c.baseline : 0u)
-              << (remove ? c.corrected[algorithm] : c.raw[algorithm]);
-  }
-  void originalWindowAndBaselineSemantics() {
-    QFETCH(int, algorithm);
-    QFETCH(bool, removeBaseline);
-    QFETCH(unsigned, start);
-    QFETCH(unsigned, end);
-    QFETCH(unsigned, number);
-    QFETCH(unsigned, peakIndex);
-    QFETCH(unsigned, left);
-    QFETCH(unsigned, right);
-    QFETCH(QVector<quint16>, values);
-    QFETCH(unsigned, baseline);
-    QFETCH(double, expected);
-    std::vector<uint16_t> samples(20, 50000);
-    const unsigned first = std::min(start, end);
-    for (int i = 0; i < values.size(); ++i)
-      samples[first + i] = values[i];
-    SignalAnalyzer analyzer;
-    const PeakInfo config{PeakType::PT_C, start, end, number};
-    analyzer.setPeakInfo(&config, 1);
-    QVERIFY(analyzer.findPeaksPos(samples.data(), samples.size()));
-    QVERIFY(analyzer.calcPeaksResult(static_cast<PeakAlgor>(algorithm),
-                                     removeBaseline));
-    QCOMPARE(analyzer.peakResultBy(PeakType::PT_C), expected);
-    const auto &peak = analyzer.analysis().peaks.front();
-    QCOMPARE(peak.peakIndex, size_t(peakIndex));
-    QCOMPARE(unsigned(peak.baseline), baseline);
-    QCOMPARE(peak.raw.left, size_t(left));
-    QCOMPARE(peak.raw.right, size_t(right));
-    const auto &calculation = removeBaseline ? peak.corrected : peak.raw;
-    QCOMPARE(calculation.left, size_t(left));
-    QCOMPARE(calculation.right, size_t(right));
-    QCOMPARE(calculation.samples.size(), size_t(right - left + 1));
-    if (algorithm == int(PeakAlgor::PCM_Peak))
-      QCOMPARE(calculation.divisor, double(right - left + 1));
-    if (removeBaseline) {
-      for (unsigned i = left; i <= right; ++i)
-        if (i < peak.searchLeft || i > peak.searchRight)
-          QCOMPARE(calculation.samples[i - left], 0.0);
-    }
-    if (algorithm == int(PeakAlgor::PCM_HalfArea) &&
-        calculation.hasHalfSegment) {
-      QVERIFY(calculation.segmentLeft >= left);
-      QVERIFY(calculation.segmentRight <= right);
-      QVERIFY(calculation.maximumIndex >= left &&
-              calculation.maximumIndex <= right);
-    }
   }
   void fifthTargetFormulaSurvivesQrAndCard() {
     fluor::ItemPackage original;

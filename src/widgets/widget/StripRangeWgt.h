@@ -15,7 +15,8 @@ public:
   void setData(int pointCount, const QVector<Range> &ranges);
   void setEditable(bool editable);
 signals:
-  void rangeEdited(int index, int start, int end);
+  void rangePreviewed(int index, int start, int end);
+  void rangeCommitted(int index, int start, int end);
 
 protected:
   void paintEvent(QPaintEvent *) override;
@@ -24,6 +25,8 @@ protected:
   void mouseReleaseEvent(QMouseEvent *) override;
   void keyPressEvent(QKeyEvent *) override;
   void leaveEvent(QEvent *) override;
+  void focusOutEvent(QFocusEvent *) override;
+  void hideEvent(QHideEvent *) override;
 
 private:
   enum class Drag { None, Move, Left, Right };
@@ -36,7 +39,9 @@ private:
   QRectF rangeRect(const Range &range) const;
   int pointAt(qreal x) const;
   Hit hitAt(const QPointF &pos) const;
+  Range draggedRange(qreal x) const;
   bool changeRange(int index, int start, int end);
+  void cancelDrag();
   QVector<Range> m_ranges;
   int m_pointCount = 0;
   bool m_editable = false;

@@ -8,6 +8,7 @@
 #include "settings/LogCfg.h"
 #include "settings/SysCfg.h"
 #include "widgets/dialog/NewItemDlg.h"
+#include "widgets/dialog/ClientOnlineDlg.h"
 #include "widgets/page/DebugPageWgt.h"
 #include "widgets/page/HomePageWgt.h"
 #include "widgets/page/ItemPageWgt.h"
@@ -38,12 +39,23 @@ class ProjectDocumentUiTest : public QObject {
   Q_OBJECT
   QTemporaryDir databaseDirectory;
   int serial = 0;
-  EntityId savedFixture() {
+  EntityId savedFixture(bool fitted = false) {
     auto &session = ItemEditSession::instance();
     session.clear();
     auto document = makeDefaultItemPo();
     document.name = document.code = QString("item%1").arg(++serial);
     document.batchNumber = "batch";
+    if (fitted) {
+      TemporaryIdAllocator ids(document);
+      FittingPo curve;
+      curve.id = ids.next();
+      curve.name = QStringLiteral("Fitted");
+      curve.points = {{1, 10}, {2, 20}};
+      curve.coefficients.emplace();
+      curve.coefficients->scalar_count = 2;
+      curve.coefficients->scalars[0] = 1;
+      document.curves.append(curve);
+    }
     SaveResult result;
     QString error;
     if (!ItemRepository::instance().save({}, document, result, &error)) {
@@ -98,9 +110,13 @@ private slots:
              qPrintable(error));
   }
   void init() {
+    DeviceServer::instance().stop();
     QVERIFY(ItemEditSession::instance().create(makeDefaultItemPo()));
   }
-  void cleanup() { ItemEditSession::instance().clear(); }
+  void cleanup() {
+    DeviceServer::instance().stop();
+    ItemEditSession::instance().clear();
+  }
   void peakDragPublishesAtomicDocument() {
     ItemPageWgt page;
     page.onEnter(EHome);
@@ -126,7 +142,8 @@ private slots:
     const auto before = ItemEditSession::instance().current();
     table->model()->setData(table->model()->index(0, 0), 200);
     QVERIFY(ItemEditSession::instance().current() == before);
-    QCOMPARE(table->model()->index(0, 0).data().toInt(), 0);
+    QCOMPARE(table->model()->index(0, 0).data().toInt(),
+             before.peaks[0].startPos);
   }
   void deletingItemKeepsWaveformsAndSampleDeletionRemovesThem() {
     auto &session = ItemEditSession::instance();
@@ -301,7 +318,7 @@ private slots:
     QVERIFY(page.setPeakRange(0, 10, 140));
     QCOMPARE(page.peakRanges()[0].startPos, 10);
     QVERIFY(!page.setPeakRange(0, -1, 140));
-    QVERIFY(!page.setPeakRange(0, 130, 140));
+    QVERIFY(!page.setPeakRange(0, 140, 130));
     auto *peakTable = page.findChild<QTableView *>("tableViewPeak");
     QVERIFY(peakTable);
     peakTable->model()->setData(peakTable->model()->index(0, 2), -1);
@@ -368,6 +385,8 @@ private slots:
     QFETCH(int, source);
     QFETCH(int, target);
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     QVERIFY(savedFixture());
     auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
     QVERIFY(stack);
@@ -417,6 +436,8 @@ private slots:
   }
   void failedSaveKeepsWorkingAndCurrentPage() {
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     QVERIFY(savedFixture());
     navigate(window, EGenerate);
     auto &session = ItemEditSession::instance();
@@ -445,8 +466,111 @@ private slots:
     QVERIFY(session.current() == next);
     QVERIFY(session.isDirty());
   }
+  void changedMethodWarnsOnSuccessfulLeave_data() {
+    QTest::addColumn<bool>("closeWindow");
+    QTest::addColumn<bool>("saveFromToolbar");
+    QTest::newRow("switch") << false << false;
+    QTest::newRow("close") << true << false;
+    QTest::newRow("save-before-switch") << false << true;
+  }
+  void changedMethodWarnsOnSuccessfulLeave() {
+    QFETCH(bool, closeWindow);
+    QFETCH(bool, saveFromToolbar);
+    MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
+    QVERIFY(savedFixture(true));
+    navigate(window, EItem);
+    auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
+    QVERIFY(stack);
+    auto *method =
+        stack->currentWidget()->findChild<QComboBox *>("cbbPeakType");
+    QVERIFY(method);
+    const auto &session = ItemEditSession::instance();
+    QVERIFY(session.current().curves.first().coefficients.has_value());
+    const int replacement = method->findData(0);
+    QVERIFY(replacement >= 0 && replacement != method->currentIndex());
+    method->setCurrentIndex(replacement);
+
+    QStringList observed;
+    {
+      auto answers =
+          answerPrompts({QMessageBox::Cancel, QMessageBox::Ok}, observed);
+      if (closeWindow)
+        QVERIFY(!window.close());
+      else
+        navigate(window, ETest);
+    }
+    QCOMPARE(observed.size(), 1);
+    QVERIFY(!observed.first().contains(QString::fromUtf8("重新定标")));
+    QCOMPARE(stack->currentIndex(), int(EItem));
+    QVERIFY(session.isDirty());
+    observed.clear();
+
+    if (saveFromToolbar) {
+      auto answers = answerPrompts({QMessageBox::Ok}, observed);
+      QVERIFY(QMetaObject::invokeMethod(&window, "on_actionSave_triggered"));
+      QVERIFY(observed.isEmpty());
+      QVERIFY(!session.isDirty());
+    }
+    {
+      QVector<QMessageBox::StandardButton> choices{QMessageBox::Ok,
+                                                   QMessageBox::Ok};
+      if (!saveFromToolbar)
+        choices.prepend(QMessageBox::Save);
+      auto answers = answerPrompts(choices, observed);
+      if (closeWindow)
+        QVERIFY(window.close());
+      else
+        navigate(window, ETest);
+    }
+    QCOMPARE(observed.size(), saveFromToolbar ? 1 : 2);
+    QVERIFY(observed.last().contains(QString::fromUtf8("重新定标")));
+    QVERIFY(!session.current().curves.first().coefficients.has_value());
+    QVERIFY(!session.isDirty());
+
+    if (!closeWindow) {
+      QCOMPARE(stack->currentIndex(), int(ETest));
+      observed.clear();
+      auto answers =
+          answerPrompts({QMessageBox::Ok, QMessageBox::Ok}, observed);
+      navigate(window, EItem);
+      navigate(window, ETest);
+      QVERIFY(observed.isEmpty());
+    }
+  }
+  void discardingChangedMethodSkipsRecalibrationWarning() {
+    MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
+    QVERIFY(savedFixture(true));
+    navigate(window, EItem);
+    auto *stack = window.findChild<QStackedWidget *>("stackedWidget");
+    QVERIFY(stack);
+    auto *method =
+        stack->currentWidget()->findChild<QComboBox *>("cbbPeakType");
+    QVERIFY(method);
+    const auto &session = ItemEditSession::instance();
+    const auto originalMethod = session.current().peakAlgor;
+    const int replacement = method->findData(0);
+    QVERIFY(replacement >= 0 && replacement != method->currentIndex());
+    method->setCurrentIndex(replacement);
+
+    QStringList observed;
+    auto answers =
+        answerPrompts({QMessageBox::Discard, QMessageBox::Ok}, observed);
+    navigate(window, ETest);
+    QCOMPARE(observed.size(), 1);
+    QVERIFY(!observed.first().contains(QString::fromUtf8("重新定标")));
+    QCOMPARE(stack->currentIndex(), int(ETest));
+    QCOMPARE(session.current().peakAlgor, originalMethod);
+    QVERIFY(session.current().curves.first().coefficients.has_value());
+    QVERIFY(!session.isDirty());
+  }
   void closingCardPageUsesOneModulePrompt() {
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     QVERIFY(savedFixture());
     navigate(window, EGenerate);
     auto &session = ItemEditSession::instance();
@@ -468,6 +592,8 @@ private slots:
   }
   void cancelledAndFailedLeaveKeepMeasurementAcquisitionConnected() {
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     QVERIFY(savedFixture());
     navigate(window, ETest);
     auto &session = ItemEditSession::instance();
@@ -497,7 +623,10 @@ private slots:
                                      i * 2);
       const int count = session.current().measurements.size();
       emit DeviceServer::instance().signalAcqReceivedFromDevice(
-          data, session.current().collectingPoints, false, QString());
+          data, session.current().collectingPoints, false,
+          ClientOnlineDlg::selectedClient()
+              .value_or(ClientInfo{})
+              .serialNumber);
       QCOMPARE(session.current().measurements.size(), count + 1);
       QCOMPARE(session.current().measurements.last().solutionIndex, 1);
     };
@@ -530,6 +659,8 @@ private slots:
   }
   void toolbarSaveKeepsMeasurementSelectionAndDeletePersists() {
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     const auto itemId = savedFixture();
     QVERIFY(itemId);
     navigate(window, ETest);
@@ -546,7 +677,8 @@ private slots:
     solutions->setCurrentRow(4);
     const QByteArray signal(session.current().collectingPoints * 2, '\0');
     DeviceServer::instance().signalAcqReceivedFromDevice(
-        signal, session.current().collectingPoints, false, {});
+        signal, session.current().collectingPoints, false,
+        ClientOnlineDlg::selectedClient().value_or(ClientInfo{}).serialNumber);
     QCOMPARE(session.current().measurements.size(), 1);
     QVERIFY(session.current().measurements[0].id < 0);
     data->setCurrentIndex(data->model()->index(0, 0));
@@ -578,12 +710,15 @@ private slots:
              qPrintable(error));
     QVERIFY(loaded.measurements.isEmpty());
     DeviceServer::instance().signalAcqReceivedFromDevice(
-        signal, session.current().collectingPoints, false, {});
+        signal, session.current().collectingPoints, false,
+        ClientOnlineDlg::selectedClient().value_or(ClientInfo{}).serialNumber);
     QCOMPARE(session.current().measurements.size(), 1);
     QCOMPARE(session.current().measurements[0].solutionIndex, 3);
   }
   void invalidTextCanContinueOrDiscardInItsModule() {
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     QVERIFY(savedFixture());
     navigate(window, EItem);
     window.show();
@@ -624,6 +759,8 @@ private slots:
   }
   void sameModuleClickPreservesPendingTextWithoutPrompt() {
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     QVERIFY(savedFixture());
     navigate(window, EItem);
     auto *name =
@@ -638,6 +775,8 @@ private slots:
   }
   void discardedNewItemReturnsHomeInsteadOfEmptyDocumentPage() {
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     navigate(window, EItem);
     QStringList observed;
     auto answers = answerPrompts({QMessageBox::Discard}, observed);
@@ -650,6 +789,8 @@ private slots:
   }
   void toolbarProjectSaveValidatesWithoutLeavePrompt() {
     MainWindow window(nullptr, databaseDirectory.path());
+    // These tests inject document frames; live instruments belong to the loopback workflow tests.
+    DeviceServer::instance().stop();
     const auto id = savedFixture();
     QVERIFY(id);
     navigate(window, EItem);

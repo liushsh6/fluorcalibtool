@@ -25,14 +25,11 @@ StripRangeWgt::StripRangeWgt(QWidget *parent) : QWidget(parent) {
 }
 QSize StripRangeWgt::sizeHint() const { return QSize(680, 96); }
 void StripRangeWgt::setData(int pointCount, const QVector<Range> &ranges) {
+  cancelDrag();
   m_pointCount = qMax(0, pointCount);
   m_ranges = ranges;
   if (m_selected >= m_ranges.size())
     m_selected = -1;
-  if (m_dragIndex >= m_ranges.size()) {
-    m_drag = Drag::None;
-    m_dragIndex = -1;
-  }
   update();
 }
 void StripRangeWgt::setEditable(bool editable) {
@@ -40,8 +37,7 @@ void StripRangeWgt::setEditable(bool editable) {
     return;
   m_editable = editable;
   if (!editable) {
-    m_drag = Drag::None;
-    m_dragIndex = -1;
+    cancelDrag();
     m_selected = -1;
     unsetCursor();
   }
@@ -201,8 +197,21 @@ bool StripRangeWgt::changeRange(int index, int start, int end) {
     return false;
   range = {start, end};
   update();
-  emit rangeEdited(index, start, end);
+  emit rangePreviewed(index, start, end);
   return true;
+}
+void StripRangeWgt::cancelDrag() {
+  if (m_drag == Drag::None)
+    return;
+  const int index = m_dragIndex;
+  const Range origin = m_dragOrigin;
+  const Range preview = m_ranges[index];
+  m_drag = Drag::None;
+  m_dragIndex = -1;
+  m_ranges[index] = origin;
+  update();
+  if (preview.start != origin.start || preview.end != origin.end)
+    emit rangePreviewed(index, origin.start, origin.end);
 }
 void StripRangeWgt::mousePressEvent(QMouseEvent *event) {
   if (event->button() != Qt::LeftButton) {
@@ -232,7 +241,12 @@ void StripRangeWgt::mouseMoveEvent(QMouseEvent *event) {
       setCursor(hit.mode == Drag::Move ? Qt::SizeAllCursor : Qt::SizeHorCursor);
     return;
   }
-  const int delta = pointAt(event->localPos().x()) - m_dragStartPoint;
+  const Range range = draggedRange(event->localPos().x());
+  changeRange(m_dragIndex, range.start, range.end);
+  event->accept();
+}
+StripRangeWgt::Range StripRangeWgt::draggedRange(qreal x) const {
+  const int delta = pointAt(x) - m_dragStartPoint;
   int start = m_dragOrigin.start, end = m_dragOrigin.end;
   if (m_drag == Drag::Move) {
     const int width = end - start;
@@ -242,38 +256,59 @@ void StripRangeWgt::mouseMoveEvent(QMouseEvent *event) {
     start = qBound(0, start + delta, end - 1);
   else if (m_drag == Drag::Right)
     end = qBound(start + 1, end + delta, m_pointCount);
-  changeRange(m_dragIndex, start, end);
-  event->accept();
+  return {start, end};
 }
 void StripRangeWgt::mouseReleaseEvent(QMouseEvent *event) {
   if (event->button() == Qt::LeftButton && m_drag != Drag::None) {
-    mouseMoveEvent(event);
+    const int index = m_dragIndex;
+    const Range range = draggedRange(event->localPos().x());
+    const Range preview = m_ranges[index];
+    const bool changed =
+        range.start != m_dragOrigin.start || range.end != m_dragOrigin.end;
+    m_ranges[index] = range;
     m_drag = Drag::None;
     m_dragIndex = -1;
+    update();
+    if (preview.start != range.start || preview.end != range.end)
+      emit rangePreviewed(index, range.start, range.end);
+    if (changed)
+      emit rangeCommitted(index, range.start, range.end);
     event->accept();
     return;
   }
   QWidget::mouseReleaseEvent(event);
 }
 void StripRangeWgt::keyPressEvent(QKeyEvent *event) {
+  if (event->key() == Qt::Key_Escape && m_drag != Drag::None) {
+    cancelDrag();
+    event->accept();
+    return;
+  }
   if (!m_editable || m_selected < 0 || m_selected >= m_ranges.size() ||
       (event->key() != Qt::Key_Left && event->key() != Qt::Key_Right)) {
     QWidget::keyPressEvent(event);
     return;
   }
+  cancelDrag();
   const int delta = (event->key() == Qt::Key_Right ? 1 : -1) *
                     ((event->modifiers() & Qt::ShiftModifier) ? 10 : 1);
   const Range range = m_ranges[m_selected];
+  bool changed = false;
   if (event->modifiers() & Qt::ControlModifier)
-    changeRange(m_selected, qBound(0, range.start + delta, range.end - 1),
-                range.end);
+    changed = changeRange(
+        m_selected, qBound(0, range.start + delta, range.end - 1), range.end);
   else if (event->modifiers() & Qt::AltModifier)
-    changeRange(m_selected, range.start,
-                qBound(range.start + 1, range.end + delta, m_pointCount));
+    changed =
+        changeRange(m_selected, range.start,
+                    qBound(range.start + 1, range.end + delta, m_pointCount));
   else {
     const int start = qBound(0, range.start + delta,
                              m_pointCount - (range.end - range.start));
-    changeRange(m_selected, start, start + (range.end - range.start));
+    changed = changeRange(m_selected, start, start + (range.end - range.start));
+  }
+  if (changed) {
+    const Range committed = m_ranges[m_selected];
+    emit rangeCommitted(m_selected, committed.start, committed.end);
   }
   event->accept();
 }
@@ -281,4 +316,12 @@ void StripRangeWgt::leaveEvent(QEvent *event) {
   if (m_drag == Drag::None)
     unsetCursor();
   QWidget::leaveEvent(event);
+}
+void StripRangeWgt::focusOutEvent(QFocusEvent *event) {
+  cancelDrag();
+  QWidget::focusOutEvent(event);
+}
+void StripRangeWgt::hideEvent(QHideEvent *event) {
+  cancelDrag();
+  QWidget::hideEvent(event);
 }

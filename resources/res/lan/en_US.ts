@@ -229,7 +229,7 @@
         <translation>Continue fitting</translation>
     </message>
     <message>
-        <location line="+474"/>
+        <location line="+472"/>
         <source>达到迭代次数上限，拟合尚未收敛。请检查校准数据或尝试其他拟合方法。</source>
         <translation>The iteration limit was reached before convergence. Check the calibration data or try another fitting method.</translation>
     </message>
@@ -260,7 +260,7 @@
         <translation>This curve is linked to test items and sample types. Remove the bindings first.</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+84"/>
         <source>已配置</source>
         <translation>Configured</translation>
     </message>
@@ -285,14 +285,14 @@
         <translation>Invalid configuration</translation>
     </message>
     <message>
-        <location line="-488"/>
-        <location line="+182"/>
+        <location line="-484"/>
+        <location line="+180"/>
         <location line="+158"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location line="-591"/>
+        <location line="-589"/>
         <location line="+16"/>
         <location line="+16"/>
         <location line="+18"/>
@@ -341,7 +341,7 @@
         <translation>Row %1: invalid %2.</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+148"/>
         <source>拟合失败！</source>
         <translation>Fit failed!</translation>
     </message>
@@ -372,7 +372,7 @@
     </message>
     <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-32"/>
-        <location line="+306"/>
+        <location line="+304"/>
         <location line="+7"/>
         <source>分段设置</source>
         <translation>Segment settings</translation>
@@ -400,13 +400,13 @@
         <translation>Configure...</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-283"/>
+        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-281"/>
         <source>至少需要 2 段及足够的校准点，请先配置分段。</source>
         <translation>At least 2 segments and sufficient calibration points are required. Configure the segments first.</translation>
     </message>
     <message>
-        <location line="-107"/>
-        <location line="+198"/>
+        <location line="-105"/>
+        <location line="+196"/>
         <source>校准数据</source>
         <translation>Calibration data</translation>
     </message>
@@ -981,7 +981,7 @@
 <context>
     <name>CurveChartView</name>
     <message>
-        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="+133"/>
+        <location filename="../../../src/widgets/chart/CurveChartView.cpp" line="+135"/>
         <source>浓度(X)</source>
         <translation>Conc. (X)</translation>
     </message>
@@ -992,12 +992,12 @@
     </message>
     <message>
         <location line="+17"/>
-        <location line="+304"/>
+        <location line="+308"/>
         <source>线性范围</source>
         <translation>Linear range</translation>
     </message>
     <message>
-        <location line="-303"/>
+        <location line="-307"/>
         <location line="+1"/>
         <source>外推计算</source>
         <translation>Extrapolation</translation>
@@ -1018,12 +1018,12 @@
         <translation>No valid curve in the current range</translation>
     </message>
     <message>
-        <location line="+268"/>
+        <location line="+272"/>
         <source>拟合曲线（线性范围无效）</source>
         <translation>Fit curve (invalid linear range)</translation>
     </message>
     <message>
-        <location line="+145"/>
+        <location line="+138"/>
         <source>浓度 X    %1
 反应度 Y  %2</source>
         <translation>Conc. X    %1
@@ -1047,8 +1047,8 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location line="+19"/>
-        <source>恢复定标点的默认显示范围</source>
-        <translation>Restore the default display range for calibration points</translation>
+        <source>恢复线性范围的默认显示区间</source>
+        <translation>Restore the default view of the linear range</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1059,7 +1059,7 @@ Resp. Y    %2</translation>
 <context>
     <name>DebugPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+970"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+954"/>
         <source>删除数据</source>
         <translation>Delete data</translation>
     </message>
@@ -1070,7 +1070,7 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location filename="../../../src/widgets/page/DebugPageWgt.ui" line="+26"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-347"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-341"/>
         <source>原始数据</source>
         <translation>Raw data</translation>
     </message>
@@ -1090,29 +1090,9 @@ Resp. Y    %2</translation>
         <translation>Peak params</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+42"/>
         <source>峰值算法：</source>
         <translation>Peak algo:</translation>
-    </message>
-    <message>
-        <location line="-18"/>
-        <source>0. 峰值法</source>
-        <translation>0. Peak height</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>1. 全面积法</source>
-        <translation>1. Full area</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>2. 半高面积法</source>
-        <translation>2. Half-height area</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>去本底</source>
-        <translation>Remove baseline</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -1130,7 +1110,7 @@ Resp. Y    %2</translation>
         <translation> s</translation>
     </message>
     <message>
-        <location line="-170"/>
+        <location line="-155"/>
         <source>间隔时间：</source>
         <translation>Interval:</translation>
     </message>
@@ -1165,7 +1145,7 @@ Resp. Y    %2</translation>
         <translation>5-test card</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+22"/>
         <source>检  测  卡：</source>
         <translation>Test card:</translation>
     </message>
@@ -1191,7 +1171,7 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+349"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="+343"/>
         <source>删除</source>
         <translation>Delete</translation>
     </message>
@@ -1201,7 +1181,7 @@ Resp. Y    %2</translation>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-66"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-65"/>
         <source>作为新试剂</source>
         <translation>Create new reagent</translation>
     </message>
@@ -1226,81 +1206,76 @@ Resp. Y    %2</translation>
         <translation>Export as table</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-581"/>
+        <location filename="../../../src/widgets/page/DebugPageWgt.cpp" line="-554"/>
         <location line="+56"/>
         <location line="+14"/>
         <location line="+15"/>
         <location line="+8"/>
-        <location line="+348"/>
+        <location line="+321"/>
         <location line="+12"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location line="-452"/>
+        <location line="-425"/>
         <source>峰值区间超出采样点数，无法修改采样点数！</source>
         <translation>A peak range exceeds the sample count. The sample count cannot be changed!</translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+121"/>
         <source>数据长度异常</source>
         <translation>Data length error</translation>
     </message>
     <message>
-        <location line="-56"/>
+        <location line="-51"/>
         <source>采样点数或数据长度不一致：请求 %1 点（%2 字节），返回 %3 点（%4 字节）。</source>
         <translation>Sample count or data length mismatch: requested %1 points (%2 bytes), returned %3 points (%4 bytes).</translation>
     </message>
     <message>
-        <location line="-300"/>
+        <location line="-301"/>
         <source>退出后数据不再保留，是否确定退出？</source>
         <translation>Data will not be retained after exiting. Are you sure you want to exit?</translation>
     </message>
     <message>
-        <location line="+541"/>
-        <location line="+562"/>
+        <location line="+522"/>
+        <location line="+554"/>
         <source>平均值</source>
         <translation>Mean</translation>
     </message>
     <message>
-        <location line="-562"/>
-        <location line="+562"/>
+        <location line="-554"/>
+        <location line="+554"/>
         <source>标准差</source>
         <translation>Standard deviation</translation>
     </message>
     <message>
-        <location line="-562"/>
-        <location line="+562"/>
+        <location line="-554"/>
+        <location line="+554"/>
         <source>变异系数</source>
         <translation>CV</translation>
     </message>
     <message>
-        <location line="-560"/>
+        <location line="-552"/>
         <source>未处理的原始采样信号。</source>
         <translation>Unprocessed raw sample signal.</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>信号列为所选峰值算法的结果；勾选去本底后显示扣除本底的信号，未去本底时本底列显示0。</source>
-        <translation>The signal column shows results from the selected peak algorithm. When background subtraction is enabled, the signal excludes background; otherwise the background column shows 0.</translation>
-    </message>
-    <message>
-        <location line="+55"/>
+        <location line="+56"/>
         <source>公式</source>
         <translation>Formula</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+64"/>
         <source>正在等待仪器主动连接...</source>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
     <message>
-        <location line="-385"/>
+        <location line="-358"/>
         <source>暂不支持压缩采样数据</source>
         <translation>Compressed sample data is not supported yet</translation>
     </message>
     <message>
-        <location line="-283"/>
+        <location line="-284"/>
         <source>退出</source>
         <translation>Exit</translation>
     </message>
@@ -1310,7 +1285,12 @@ Resp. Y    %2</translation>
         <translation>Continue using</translation>
     </message>
     <message>
-        <location line="+679"/>
+        <location line="+523"/>
+        <source>信号列为所选0至13号算法的结果；各算法按自身规则处理本底。</source>
+        <translation>Signal columns show results from the selected method (0–13). Each method applies its own baseline rules.</translation>
+    </message>
+    <message>
+        <location line="+130"/>
         <source>发送测量命令失败</source>
         <translation>Failed to send measurement command</translation>
     </message>
@@ -1355,7 +1335,7 @@ Resp. Y    %2</translation>
         <translation>Save or discard the changes to the current reagent first.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+25"/>
         <source>新试剂保存失败：%1</source>
         <translation>Failed to save the new reagent: %1</translation>
     </message>
@@ -1391,16 +1371,16 @@ Resp. Y    %2</translation>
         <translation>%1 background</translation>
     </message>
     <message>
-        <location line="-1099"/>
-        <location line="+757"/>
+        <location line="-1072"/>
+        <location line="+731"/>
         <location line="+9"/>
         <location line="+32"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location line="-289"/>
-        <location line="+414"/>
+        <location line="-284"/>
+        <location line="+408"/>
         <source>当前没有数据可以导出！</source>
         <translation>No data to export!</translation>
     </message>
@@ -1410,12 +1390,12 @@ Resp. Y    %2</translation>
         <translation>Export</translation>
     </message>
     <message>
-        <location line="-436"/>
+        <location line="-428"/>
         <source>结果</source>
         <translation>Result</translation>
     </message>
     <message>
-        <location line="+303"/>
+        <location line="+295"/>
         <source>保存失败</source>
         <translation>Save failed</translation>
     </message>
@@ -1433,19 +1413,74 @@ Resp. Y    %2</translation>
         <translation>Fluorescence Immunoassay Analyzer (Pet)</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>峰值法</source>
-        <translation>Peak height</translation>
+        <location line="+7"/>
+        <source>0: 荧光平均</source>
+        <translation>0: Fluorescence average</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>全面积法</source>
-        <translation>Full area</translation>
+        <location line="+1"/>
+        <source>1: 荧光求和</source>
+        <translation>1: Fluorescence sum</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>半高面积法</source>
-        <translation>Half-height area</translation>
+        <location line="+1"/>
+        <source>2: 荧光面积</source>
+        <translation>2: Fluorescence area</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>3: 胶体金平均</source>
+        <translation>3: Colloidal-gold average</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>4: 荧光最大值平均</source>
+        <translation>4: Fluorescence maximum average</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>5: 荧光最大值求和</source>
+        <translation>5: Fluorescence maximum sum</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>6: 荧光最大值面积</source>
+        <translation>6: Fluorescence maximum area</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>7: 荧光最高峰平均</source>
+        <translation>7: Fluorescence highest-peak average</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>8: 荧光最高峰求和</source>
+        <translation>8: Fluorescence highest-peak sum</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>9: 荧光最高峰面积</source>
+        <translation>9: Fluorescence highest-peak area</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>10: 荧光常规面积</source>
+        <translation>10: Fluorescence regular area</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>11: 峰谷差平均</source>
+        <translation>11: Peak-valley difference average</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>12: 荧光基准常规面积</source>
+        <translation>12: Fluorescence reference regular area</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>13: 荧光最高值求和减本底</source>
+        <translation>13: Fluorescence highest-value sum minus background</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -1912,7 +1947,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>The changes do not belong to the current reagent.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+39"/>
         <location line="+17"/>
         <source>请先保存或放弃当前修改。</source>
         <translation>Save or discard the current changes first.</translation>
@@ -1983,22 +2018,15 @@ This will replace the existing reagent and measurement data.</translation>
     <message>
         <location line="+4"/>
         <source>峰值算法</source>
-        <translation>Peak algorithm</translation>
+        <translation>Peak method</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>去除本底</source>
-        <translation>Remove baseline</translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <location line="+270"/>
         <source>是</source>
         <translation>Yes</translation>
     </message>
     <message>
-        <location line="-270"/>
-        <location line="+270"/>
+        <location line="+0"/>
         <source>否</source>
         <translation>No</translation>
     </message>
@@ -2317,26 +2345,6 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Peak algo:</translation>
     </message>
     <message>
-        <location line="+34"/>
-        <source>0. 峰值法</source>
-        <translation>0. Peak height</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>1. 全面积法</source>
-        <translation>1. Full area</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>2. 半高面积法</source>
-        <translation>2. Half-height area</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>去本底</source>
-        <translation>Remove baseline</translation>
-    </message>
-    <message>
         <location line="+12"/>
         <source>孵育时间：</source>
         <translation>Incubation time:</translation>
@@ -2403,7 +2411,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>5-test card</translation>
     </message>
     <message>
-        <location line="-760"/>
+        <location line="-745"/>
         <source>样本类型</source>
         <translation>Sample type</translation>
     </message>
@@ -2418,7 +2426,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Test params</translation>
     </message>
     <message>
-        <location line="+335"/>
+        <location line="+320"/>
         <source>检测项目配置</source>
         <translation>Test project configuration</translation>
     </message>
@@ -2428,12 +2436,22 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Test project count:</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="+112"/>
+        <location filename="../../../src/widgets/page/ItemPageWgt.cpp" line="+60"/>
+        <source>提示</source>
+        <translation>Notice</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>信号算法或参数已改变，请重新定标。</source>
+        <translation>The signal algorithm or parameters have changed. Please recalibrate.</translation>
+    </message>
+    <message>
+        <location line="+79"/>
         <source>同批号下已存在相同项目名称或代号，请修改项目名称或代号。</source>
         <translation>An item with this name or code already exists in the same lot. Please change the item name or code.</translation>
     </message>
     <message>
-        <location line="+304"/>
+        <location line="+314"/>
         <source>起点</source>
         <translation>Start</translation>
     </message>
@@ -2466,7 +2484,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Reagent lot</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+21"/>
         <source>孵育时间</source>
         <translation>Incubation time</translation>
     </message>
@@ -2506,7 +2524,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Response</translation>
     </message>
     <message>
-        <location line="-116"/>
+        <location line="-115"/>
         <source>项目名称</source>
         <translation>Item name</translation>
     </message>
@@ -2566,7 +2584,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Reagent sequence must be between 0 and 2147483647.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>冲顶判断峰无效。</source>
         <translation>Invalid saturation check peak.</translation>
     </message>
@@ -2591,7 +2609,12 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>Peak configurations exceed the limit by %1.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+40"/>
+        <source>取值数量必须为1至255，且不能超过采样点数。</source>
+        <translation>Width must be from 1 to 255 and must not exceed the sample count.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>曲线超出%1条。</source>
         <translation>Curves exceed the limit by %1.</translation>
     </message>
@@ -2746,12 +2769,7 @@ This will replace the existing reagent and measurement data.</translation>
         <translation>The peak end must be greater than the start and within the sampling point range.</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>取值数量必须处于峰区间长度范围内。</source>
-        <translation>The value count must be greater than zero and no greater than the peak interval length.</translation>
-    </message>
-    <message>
-        <location line="+13"/>
+        <location line="+16"/>
         <source>曲线名称不能为空或重复。</source>
         <translation>Curve names are required and must be unique.</translation>
     </message>
@@ -3214,7 +3232,7 @@ The package contains application logs. Please review its contents before sending
 <context>
     <name>MeasPageWgt</name>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="+568"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="+561"/>
         <location line="+35"/>
         <location line="+28"/>
         <source>删除数据</source>
@@ -3227,7 +3245,7 @@ The package contains application logs. Please review its contents before sending
     </message>
     <message>
         <location filename="../../../src/widgets/page/MeasPageWgt.ui" line="+26"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="+123"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="+117"/>
         <source>原始数据</source>
         <translation>Raw data</translation>
     </message>
@@ -3288,7 +3306,7 @@ The package contains application logs. Please review its contents before sending
     </message>
     <message>
         <location line="-154"/>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="-121"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="-115"/>
         <source>删除</source>
         <translation>Delete</translation>
     </message>
@@ -3308,39 +3326,39 @@ The package contains application logs. Please review its contents before sending
         <translation>Test</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="-312"/>
-        <location line="+241"/>
+        <location filename="../../../src/widgets/page/MeasPageWgt.cpp" line="-305"/>
+        <location line="+234"/>
         <source>提示</source>
         <translation>Notice</translation>
     </message>
     <message>
-        <location line="-277"/>
+        <location line="-270"/>
         <location line="+21"/>
-        <location line="+30"/>
-        <location line="+221"/>
+        <location line="+24"/>
+        <location line="+220"/>
         <location line="+19"/>
         <location line="+10"/>
         <source>警告</source>
         <translation>Warning</translation>
     </message>
     <message>
-        <location line="-264"/>
-        <location line="+241"/>
+        <location line="-257"/>
+        <location line="+234"/>
         <source>请先选择具体的溶液序号再进行测量。</source>
         <translation>Select a specific solution before measuring.</translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-183"/>
         <source>全部溶液</source>
         <translation>All solutions</translation>
     </message>
     <message>
-        <location line="-42"/>
+        <location line="-43"/>
         <source>数据长度异常</source>
         <translation>Data length error</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-143"/>
         <source>继续实验</source>
         <translation>Continue experiment</translation>
     </message>
@@ -3355,19 +3373,19 @@ The package contains application logs. Please review its contents before sending
         <translation>Sample count or data length mismatch: requested %1 points (%2 bytes), returned %3 points (%4 bytes).</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+37"/>
         <location line="+14"/>
         <source>采样失败</source>
         <translation>Acquisition failed</translation>
     </message>
     <message>
         <location line="-14"/>
-        <location line="+227"/>
+        <location line="+225"/>
         <source>请先配置有效检测项目。</source>
         <translation>Configure valid test items first.</translation>
     </message>
     <message>
-        <location line="-177"/>
+        <location line="-175"/>
         <source>平均值</source>
         <translation>Mean</translation>
     </message>
@@ -3387,7 +3405,12 @@ The package contains application logs. Please review its contents before sending
         <translation>Unprocessed raw sample signal.</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+2"/>
+        <source>项目公式和C/T信号均由试剂峰值算法计算；各算法按自身规则处理本底。</source>
+        <translation>Item formulas and C/T signals use the reagent peak method. Each method applies its own baseline rules.</translation>
+    </message>
+    <message>
+        <location line="+146"/>
         <source>正在等待仪器主动连接...</source>
         <translation>Instrument not connected! Click the red block at bottom-right to connect.</translation>
     </message>
@@ -3405,7 +3428,7 @@ The package contains application logs. Please review its contents before sending
         <translation>Cancel</translation>
     </message>
     <message>
-        <location line="+103"/>
+        <location line="+98"/>
         <source>导出</source>
         <translation>Export</translation>
     </message>
@@ -3420,22 +3443,17 @@ The package contains application logs. Please review its contents before sending
         <translation>Export failed</translation>
     </message>
     <message>
-        <location line="-487"/>
+        <location line="-475"/>
         <source>暂不支持压缩采样数据</source>
         <translation>Compressed sample data is not supported yet</translation>
     </message>
     <message>
-        <location line="-147"/>
+        <location line="-146"/>
         <source>%1信号</source>
         <translation>%1 signal</translation>
     </message>
     <message>
-        <location line="+271"/>
-        <source>项目公式和C/T信号均由试剂峰值算法计算；是否去本底由试剂配置决定。</source>
-        <translation>The item formula and C/T signals are calculated using the reagent peak algorithm. Background subtraction follows the reagent configuration.</translation>
-    </message>
-    <message>
-        <location line="+177"/>
+        <location line="+440"/>
         <source>发送测量命令失败</source>
         <translation>Failed to send measurement command</translation>
     </message>
@@ -3457,8 +3475,8 @@ The package contains application logs. Please review its contents before sending
         <translation>Delete all experiment data for this item?</translation>
     </message>
     <message>
-        <location line="-277"/>
-        <location line="+342"/>
+        <location line="-275"/>
+        <location line="+340"/>
         <source>溶液%1</source>
         <translation>Solution %1</translation>
     </message>
@@ -3474,16 +3492,6 @@ The package contains application logs. Please review its contents before sending
     </message>
     <message>
         <location line="+23"/>
-        <source>原始数据（去本底）</source>
-        <translation>Raw data (baseline removed)</translation>
-    </message>
-    <message>
-        <location line="-2"/>
-        <source>原始数据（未去本底）</source>
-        <translation>Raw data (baseline included)</translation>
-    </message>
-    <message>
-        <location line="+7"/>
         <source>计算结果</source>
         <translation>Calculation Results</translation>
     </message>
@@ -3632,7 +3640,7 @@ The package contains application logs. Please review its contents before sending
 <context>
     <name>RawDataChartView</name>
     <message>
-        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="+63"/>
+        <location filename="../../../src/widgets/chart/RawDataChartView.cpp" line="+64"/>
         <source>位置</source>
         <translation>Position</translation>
     </message>
@@ -3642,7 +3650,7 @@ The package contains application logs. Please review its contents before sending
         <translation>Ad Value</translation>
     </message>
     <message>
-        <location line="+346"/>
+        <location line="+315"/>
         <source>x = %1
 y = %2</source>
         <translation>x = %1
@@ -3672,17 +3680,12 @@ y = %2</translation>
         <translation>Polynomial fit · degree 2-5, global or segmented</translation>
     </message>
     <message>
-        <location line="-6"/>
-        <source>三次样条（分段三次多项式） · 函数值及一、二阶导数连续</source>
-        <translation>Cubic spline (piecewise cubic polynomial) · continuous first and second derivatives</translation>
-    </message>
-    <message>
         <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="+120"/>
         <source>多项式次数</source>
         <translation>Polynomial degree</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="+183"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="+164"/>
         <source>1 段即全局多项式，无需设置分段点。</source>
         <translation>One segment is a global polynomial; no breakpoints needed.</translation>
     </message>
@@ -3751,7 +3754,7 @@ y = %2</translation>
         <translation>Fit quality</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-144"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-131"/>
         <source>应用拟合</source>
         <translation>Apply fit</translation>
     </message>
@@ -3761,12 +3764,7 @@ y = %2</translation>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>恢复默认</source>
-        <translation>Restore default</translation>
-    </message>
-    <message>
-        <location line="+154"/>
+        <location line="+143"/>
         <source>分段点 %1</source>
         <translation>Breakpoint %1</translation>
     </message>
@@ -3777,7 +3775,22 @@ y = %2</translation>
         <translation>Concentration</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-151"/>
+        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-323"/>
+        <source>三次回归样条 · 支持单段三次曲线，多段函数值及一、二阶导数连续</source>
+        <translation>Cubic regression spline; supports a single cubic curve and continuous values, first and second derivatives across segments</translation>
+    </message>
+    <message>
+        <location line="+168"/>
+        <source>1 段即完整三次多项式，无需设置分段点（至少 4 个校准点）。</source>
+        <translation>One segment is a full cubic polynomial and requires no breakpoints (at least 4 calibration points).</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>校准点不足，无法进行多段拟合。</source>
+        <translation>There are not enough calibration points for a segmented fit.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>选择浓度，或将鼠标移到橙色虚线上拖动调整。</source>
         <translation>Choose a concentration, or drag an orange dashed line to adjust it.</translation>
     </message>
@@ -3880,11 +3893,6 @@ Check accuracy with independent quality controls.</translation>
         <source>分段点</source>
         <translation>Breakpoint</translation>
     </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-202"/>
-        <source>校准点不足，至少需要 2 段拟合的有效点数。</source>
-        <translation>Not enough valid calibration points to fit at least 2 segments.</translation>
-    </message>
 </context>
 <context>
     <name>SegmentedChartView</name>
@@ -3897,14 +3905,62 @@ Check accuracy with independent quality controls.</translation>
 <context>
     <name>SignalExport</name>
     <message>
-        <location filename="../../../src/middle/service/SignalExport.cpp" line="+62"/>
+        <location filename="../../../src/middle/service/SignalExport.cpp" line="+63"/>
         <source>测次\点位</source>
         <translation>Run\Point</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+27"/>
+        <location line="+22"/>
+        <location line="+12"/>
         <source>测次</source>
         <translation>Run</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>算法信息</source>
+        <translation>Algorithm details</translation>
+    </message>
+    <message>
+        <location line="-33"/>
+        <location line="+34"/>
+        <source>算法编号</source>
+        <translation>Method ID</translation>
+    </message>
+    <message>
+        <location line="-35"/>
+        <source>各峰计算轨迹</source>
+        <translation>Per-peak calculation traces</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>峰</source>
+        <translation>Peak</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>计算顺序</source>
+        <translation>Calculation order</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>采样位置</source>
+        <translation>Sample position</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>计算采样值</source>
+        <translation>Calculated sample value</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>峰值算法</source>
+        <translation>Peak method</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>状态</source>
+        <translation>Status</translation>
     </message>
     <message>
         <location line="+12"/>

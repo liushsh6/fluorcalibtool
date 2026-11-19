@@ -48,7 +48,7 @@ const EnumField enumFields[] = {
     {"deviceType", [](ItemPo &d) -> qint64 & { return d.deviceType; },
      qint64(DeviceType::DT_Animal)},
     {"peakAlgor", [](ItemPo &d) -> qint64 & { return d.peakAlgor; },
-     qint64(PeakAlgor::PCM_LabexMeanArea)},
+     qint64(PeakAlgor::PCM_HighestSumMinusBaseline)},
     {"topPeakType", [](ItemPo &d) -> qint64 & { return d.topPeakType; },
      qint64(PeakType::PT_T5)},
     {"bottomPeakType", [](ItemPo &d) -> qint64 & { return d.bottomPeakType; },

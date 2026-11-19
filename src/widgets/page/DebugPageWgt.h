@@ -14,6 +14,7 @@
 #include "database/po/ItemPo.h"
 #include "public/network/DeviceServer.h"
 #include "widgets/widget/IPageWidget.h"
+#include "widgets/model/MeasurementTableModel.h"
 
 QT_CHARTS_USE_NAMESPACE
 QT_BEGIN_NAMESPACE
@@ -41,6 +42,7 @@ public:
   int pointCount() const { return m_pointCount; }
   const QVector<PeakPo> &peakRanges() const { return m_peakVect; }
   bool setPeakRange(int index, int start, int end);
+  void previewPeakRange(int index, int start, int end);
 
 signals:
   void peakRangesChanged();
@@ -70,9 +72,14 @@ private:
     QVector<double> resultCells;
   };
 
+  struct RawScan {
+    qint64 key = 0;
+    std::vector<uint16_t> samples;
+  };
+
   struct DeviceRawData {
     ClientInfo client;
-    QVector<std::vector<uint16_t>> rawSignals;
+    QVector<RawScan> rawSignals;
   };
 
   QVector<FormulaCfg> currentFormulaList() const; // 从表格读取当前公式
@@ -93,13 +100,13 @@ private:
   bool computeSignalRow(const std::vector<uint16_t> &raw,
                         ComputedSignalRow &row,
                         QString *errorMessage = nullptr);
-  void appendComputedRowToView(const ComputedSignalRow &row);
+  void appendComputedRowToView(const ComputedSignalRow &row, qint64 key);
+  MeasurementTableModel::Row tableRow(const ComputedSignalRow &row,
+                                      qint64 key) const;
   void recomputeStatistics(); // 根据结果表刷新统计
 
   void applyPeakRangesToRawView();
   bool hasPeakRangeOutsidePointCount(int pointCount) const;
-  void updateResultHeaderLabel(int row, const QString &label,
-                               bool adjustColumnWidth = false);
   void refreshDeviceCombo(const QString &preferredSerial = QString());
   void rebuildCurrentDeviceView();
   bool writeDeviceCsv(const QString &filePath, const DeviceRawData &deviceData,
@@ -108,8 +115,7 @@ private:
 private slots:
   void onPeakItemChanged(QStandardItem *item);
   void onPointCountChanged(int pointCount);
-  void onSelectModel(const QItemSelection &selected,
-                     const QItemSelection &deselected);
+  void updateSelection();
   void onSignalAcqReceivedFromDevice(QByteArray data, uint32_t sampleCount,
                                      bool compressed, QString serialNumber);
 
@@ -126,7 +132,6 @@ private slots:
   void on_btnExport_clicked();
   void on_btnAsNewReagent_clicked();
   void on_cbbCalcType_currentIndexChanged(int index);
-  void on_cbxIsRemove_stateChanged(int);
   void onFormulaItemChanged(QStandardItem *item);
   void onFormulaRowsChanged();
 
@@ -142,16 +147,16 @@ private:
   int m_pointCount = 600;
 
   // 表格模型
-  QStandardItemModel *m_dataModel = nullptr;
-  QStandardItemModel *m_resultModel = nullptr;
+  MeasurementTableModel *m_measurementModel = nullptr;
   QStandardItemModel *m_statisModel = nullptr;
 
   bool m_loadingFormula = false; // 配置回灌时屏蔽公式联动
 
   // 数据处理
-  int m_runTimes = 0;
   SignalAnalyzer m_analyzer;
   QMap<QString, DeviceRawData> m_deviceDataBySerial;
+  qint64 m_nextScanKey = 1;
+  QString m_displayedSerial;
 };
 
 #endif // DEBUGPAGEWGT_H

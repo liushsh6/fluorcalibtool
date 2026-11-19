@@ -106,8 +106,7 @@ public:
   }
 
   void project(const ItemPo &d) {
-    require(d.peakAlgor >= qint64(PeakAlgor::PCM_Peak) &&
-                d.peakAlgor <= qint64(PeakAlgor::PCM_LabexMeanArea),
+    require(d.peakAlgor >= 0 && d.peakAlgor < kPeakAlgorithmCount,
             "peakAlgor", tr("峰值算法无效。"));
     require(validPeak(d.topPeakType), "topPeakType", tr("冲顶判断峰无效。"));
     require(validPeak(d.bottomPeakType), "bottomPeakType",
@@ -162,8 +161,8 @@ public:
       require(peak.startPos < peak.endPos && peak.endPos <= d.collectingPoints,
               path + ".endPos", tr("峰区间必须递增且处于采样点范围内。"));
       require(peak.number > 0 &&
-                  peak.number <= qint64(peak.endPos) - peak.startPos,
-              path + ".number", tr("取值数量必须处于峰区间长度范围内。"));
+                  peak.number <= 255 && peak.number <= d.collectingPoints,
+              path + ".number", tr("取值数量必须为1至255，且不能超过采样点数。"));
     }
   }
 

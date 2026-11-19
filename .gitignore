@@ -11,3 +11,5 @@ CMakeLists.txt.user
 
 # Also ignore the dependency-toolchain symlink used by isolated worktrees.
 .tools
+__pycache__/
+*.pyc
