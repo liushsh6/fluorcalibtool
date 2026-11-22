@@ -13,6 +13,7 @@ class QValueAxis;
 QT_CHARTS_END_NAMESPACE
 class RawDataPlotLayer;
 class QPainter;
+class QTransform;
 
 class RawDataChartView : public QWidget {
   Q_OBJECT
@@ -42,9 +43,15 @@ private:
   void updatePlotLayers();
   void paintRanges(QPainter *painter) const;
   void paintSelectedPeaks(QPainter *painter) const;
-  QPointF plotPosition(const QPointF &point) const;
+  QTransform plotTransform() const;
   void toggleScan(QLineSeries *wave);
-  void showCoordinates(const QPointF &point, bool visible);
+  bool eventFilter(QObject *watched, QEvent *event) override;
+  int peakAt(const QPointF &chartPosition) const;
+  bool updateToolTip(const QPoint &position, const QPoint &globalPosition,
+                     bool showPeak);
+  void updateWaveHover(QLineSeries *wave, const QPointF &point, bool visible);
+  void showCoordinates(const QPointF &point, const QPoint &globalPosition);
+  void clearHover();
 
   QChartView *m_view = nullptr;
   QValueAxis *m_axisX = nullptr;
@@ -55,6 +62,8 @@ private:
   QVector<ScanSeries> m_scans;
   int m_pointCount = 600;
   int m_currentRow = -1;
+  int m_hoveredPeak = -1;
+  QLineSeries *m_hoveredWave = nullptr;
   qreal m_markerHalfHeight = 0;
   ThemeMode m_theme = ThemeMode::VsDark;
 };

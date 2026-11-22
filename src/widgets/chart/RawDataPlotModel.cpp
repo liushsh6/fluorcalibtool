@@ -20,19 +20,55 @@ Qt::BrushStyle patternFor(PeakAlgor algorithm) {
     return Qt::CrossPattern;
   }
 }
-bool usesLineBaseline(PeakAlgor algorithm) {
-  // Bitmask 0x164c at 0x45f320: these methods display the original k/b.
-  switch (algorithm) {
-  case PeakAlgor::PCM_FluorArea:
-  case PeakAlgor::PCM_GoldAverage:
-  case PeakAlgor::PCM_MaxArea:
-  case PeakAlgor::PCM_HighestPeakArea:
-  case PeakAlgor::PCM_RegularArea:
-  case PeakAlgor::PCM_ReferenceRegularArea:
-    return true;
-  default:
-    return false;
+struct PlotSample {
+  QPointF raw;
+  double contribution;
+};
+
+QPainterPath fillArea(const QVector<PlotSample> &samples, double slope,
+                      double intercept, bool negative) {
+  QPainterPath area;
+  const auto onBaseline = [=](qreal x) {
+    return QPointF(x, slope * x + intercept);
+  };
+  const auto included = [=](const PlotSample &sample) {
+    return negative ? sample.contribution < 0 : sample.contribution > 0;
+  };
+  const auto adjacent = [](const PlotSample &a, const PlotSample &b) {
+    return b.raw.x() - a.raw.x() == 1;
+  };
+  const auto crossing = [&](const PlotSample &a, const PlotSample &b) {
+    const double fraction = a.contribution / (a.contribution - b.contribution);
+    return onBaseline(a.raw.x() + fraction * (b.raw.x() - a.raw.x()));
+  };
+
+  for (int i = 0; i < samples.size();) {
+    if (!included(samples[i])) {
+      ++i;
+      continue;
+    }
+    const int first = i++;
+    while (i < samples.size() && adjacent(samples[i - 1], samples[i]) &&
+           included(samples[i]))
+      ++i;
+    const int last = i - 1;
+    const QPointF start =
+        first > 0 && adjacent(samples[first - 1], samples[first])
+            ? crossing(samples[first - 1], samples[first])
+            : samples[first].raw;
+    const QPointF end =
+        i < samples.size() && adjacent(samples[last], samples[i])
+            ? crossing(samples[last], samples[i])
+            : samples[last].raw;
+    area.moveTo(start);
+    for (int index = first; index <= last; ++index)
+      area.lineTo(samples[index].raw);
+    area.lineTo(end);
+    area.lineTo(onBaseline(end.x()));
+    area.lineTo(onBaseline(start.x()));
+    area.closeSubpath();
   }
+  return area;
 }
 } // namespace
 
@@ -49,31 +85,68 @@ RawDataPlot buildRawDataPlot(const SignalAnalysis &analysis) {
     return result;
 
   for (const auto &peak : analysis.peaks) {
-    const auto &geometry = peak.geometry;
-    const std::size_t left = geometry.from, right = geometry.to;
-    if (!peak.calculated || left > right || right >= analysis.raw.size())
+    const auto &trace = peak.trace;
+    if (!peak.calculated || !std::isfinite(peak.result) ||
+        trace.sampleIndices.empty() ||
+        trace.sampleIndices.size() != trace.samples.size() ||
+        !std::isfinite(trace.divisor) || trace.divisor == 0)
       continue;
-    const double slope =
-        usesLineBaseline(analysis.algorithm) ? geometry.slope : 0;
-    const double intercept =
-        usesLineBaseline(analysis.algorithm) ? geometry.intercept : 0;
+    const double slope = peak.hasBaseline ? peak.baselineSlope : 0;
+    const double intercept = peak.hasBaseline ? peak.baselineIntercept : 0;
     if (!std::isfinite(slope) || !std::isfinite(intercept))
       continue;
+    QVector<PlotSample> samples;
+    samples.reserve(int(trace.samples.size()));
+    for (std::size_t i = 0; i < trace.samples.size(); ++i) {
+      const auto index = trace.sampleIndices[i];
+      if (index >= analysis.raw.size() || !std::isfinite(trace.samples[i]))
+        break;
+      samples.append(
+          {QPointF(qreal(index), analysis.raw[index]), trace.samples[i]});
+    }
+    if (samples.size() != int(trace.samples.size()))
+      continue;
+    std::sort(samples.begin(), samples.end(),
+              [](const PlotSample &a, const PlotSample &b) {
+                return a.raw.x() < b.raw.x();
+              });
+    samples.erase(std::unique(samples.begin(), samples.end(),
+                              [](const PlotSample &a, const PlotSample &b) {
+                                return a.raw.x() == b.raw.x();
+                              }),
+                  samples.end());
 
     PeakPlot plot;
     plot.type = peak.config.type;
     plot.pattern = patternFor(analysis.algorithm);
-    plot.waveform.reserve(int(right - left + 1));
-    for (std::size_t i = left; i <= right; ++i)
-      plot.waveform.append(QPointF(qreal(i), analysis.raw[i]));
-    const QPointF first(qreal(left), analysis.raw[left]);
-    const QPointF last(qreal(right), analysis.raw[right]);
-    plot.baseline = {first, QPointF(qreal(left), slope * left + intercept),
-                     QPointF(qreal(right), slope * right + intercept), last};
-    plot.hasEndpointMarkers = analysis.algorithm == PeakAlgor::PCM_FluorArea;
-    plot.leftMarkerCenter = first;
-    // The original right marker deliberately uses raw[L] too (0x45f93b).
-    plot.rightMarkerCenter = QPointF(qreal(right), first.y());
+    plot.sampleCount = int(trace.samples.size());
+    plot.divisor = trace.divisor;
+    plot.result = peak.result;
+    plot.hasBaseline = peak.hasBaseline;
+    plot.waveform.reserve(samples.size());
+    for (const auto &sample : samples)
+      plot.waveform.append(sample.raw);
+    const qreal left = plot.waveform.first().x();
+    const qreal right = plot.waveform.last().x();
+    plot.baseline = QLineF(left, slope * left + intercept, right,
+                           slope * right + intercept);
+    plot.positiveArea = fillArea(samples, slope, intercept, false);
+    if (analysis.algorithm == PeakAlgor::PCM_HighestSumMinusBaseline)
+      plot.negativeArea = fillArea(samples, slope, intercept, true);
+    if (analysis.algorithm == PeakAlgor::PCM_FluorArea &&
+        !plot.positiveArea.isEmpty()) {
+      const auto positive = [](const PlotSample &sample) {
+        return sample.contribution > 0;
+      };
+      plot.hasEndpointMarkers = true;
+      plot.leftMarkerCenter =
+          std::find_if(samples.cbegin(), samples.cend(), positive)->raw;
+      const auto last =
+          std::find_if(samples.crbegin(), samples.crend(), positive);
+      // The original right marker uses the left marker's raw height.
+      plot.rightMarkerCenter =
+          QPointF(last->raw.x(), plot.leftMarkerCenter.y());
+    }
     result.peaks.append(std::move(plot));
   }
   return result;

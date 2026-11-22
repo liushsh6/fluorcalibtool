@@ -92,7 +92,7 @@ static const AlgoMeta kAlgoMeta[] = {
      calibfit::FittingAlgo::Logist3P, true},
     {QT_TRANSLATE_NOOP("CalibPageWgt", "7.逻辑斯蒂4参数"), "7.Logist4P.svg",
      calibfit::FittingAlgo::Logist4P, false},
-    {QT_TRANSLATE_NOOP("CalibPageWgt", "8.标准五参数Logistic（5PL）"), "8.Logist5P.svg",
+    {QT_TRANSLATE_NOOP("CalibPageWgt", "8.逻辑斯蒂5参数"), "8.Logist5P.svg",
      calibfit::FittingAlgo::Logist5P, false},
     {QT_TRANSLATE_NOOP("CalibPageWgt", "9.指数5参数"), "9.Exp5P.svg",
      calibfit::FittingAlgo::Exp5P, false},
@@ -107,7 +107,8 @@ static const AlgoMeta kAlgoMeta[] = {
 };
 
 QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme,
-                            const QSize &availableSize, qreal devicePixelRatio) {
+                            const QSize &availableSize,
+                            qreal devicePixelRatio) {
   if (iconName.isEmpty() || availableSize.isEmpty())
     return QPixmap();
 
@@ -119,9 +120,9 @@ QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme,
   // Keep the formula legible without changing the two-column layout.
   const qreal contentWidth = qMax(0, availableSize.width() - 24);
   const qreal contentHeight = qMax(0, availableSize.height() - 20);
-  const qreal scale = std::min(qreal(1.8),
-                               std::min(contentWidth / sourceSize.width(),
-                                        contentHeight / sourceSize.height()));
+  const qreal scale =
+      std::min(qreal(1.8), std::min(contentWidth / sourceSize.width(),
+                                    contentHeight / sourceSize.height()));
   if (!(scale > 0.0))
     return QPixmap();
 
@@ -135,8 +136,7 @@ QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme,
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.scale(dpr, dpr);
-    renderer.render(&painter,
-                    QRectF(QPointF(0.0, 0.0), displaySize));
+    renderer.render(&painter, QRectF(QPointF(0.0, 0.0), displaySize));
   }
   if (theme == ThemeMode::VsDark) {
     QPainter painter(&image);
@@ -216,9 +216,9 @@ void CalibPageWgt::updateFormulaPixmap(QString currentFormulaIcon) {
     return;
   }
 
-  const QPixmap pixmap = themedFormulaPixmap(
-      m_formulaIcon, m_themeMode, ui->lblFunc->size(),
-      ui->lblFunc->devicePixelRatioF());
+  const QPixmap pixmap =
+      themedFormulaPixmap(m_formulaIcon, m_themeMode, ui->lblFunc->size(),
+                          ui->lblFunc->devicePixelRatioF());
   if (pixmap.isNull())
     ui->lblFunc->clear();
   else
@@ -750,8 +750,7 @@ void CalibPageWgt::on_btnFitting_clicked() {
                      : 2,
                  &diagnostics)) {
     qWarning() << "Calibration fit failed, algorithm:" << int(algo)
-               << "status:" << int(diagnostics.status)
-               << "points:" << x.size();
+               << "status:" << int(diagnostics.status) << "points:" << x.size();
     QString message;
     switch (diagnostics.status) {
     case calibfit::FitStatus::IterationLimit:

@@ -3,6 +3,7 @@
 #include "widgets/chart/PeakRangeColors.h"
 #include <QChart>
 #include <QGraphicsItem>
+#include <QHelpEvent>
 #include <QImage>
 #include <QFile>
 #include <QJsonArray>
@@ -13,6 +14,7 @@
 #include <QValueAxis>
 #include <QPainter>
 #include <QPointer>
+#include <QToolTip>
 #include <QtTest>
 #include <cmath>
 #include <limits>
@@ -91,7 +93,7 @@ void verifySolidFillOnTop(RawDataChartView &view, const QBrush &brush,
 class RawDataChartViewTest : public QObject {
   Q_OBJECT
 private slots:
-  void originalExecutableChannels_data() {
+  void originalExecutableResultsAndChartStyles_data() {
     QTest::addColumn<QJsonObject>("reference");
     QTest::addColumn<QJsonArray>("raw");
     QFile file(QFINDTESTDATA("data/labex_chart_reference.json"));
@@ -107,7 +109,7 @@ private slots:
           << reference << raw;
     }
   }
-  void originalExecutableChannels() {
+  void originalExecutableResultsAndChartStyles() {
     QFETCH(QJsonObject, reference);
     QFETCH(QJsonArray, raw);
     std::vector<uint16_t> samples;
@@ -132,12 +134,9 @@ private slots:
              QString("unicorn-original-x86"));
     const auto graphs = original["graphs"].toArray();
     const auto upper = graphs[0].toObject();
-    const auto lower = graphs[1].toObject();
     const auto plot = buildRawDataPlot(analyzer.analysis());
     QCOMPARE(plot.peaks.size(), 1);
     const auto &fill = plot.peaks.first();
-    QCOMPARE(fill.waveform, pointsFrom(upper["points"].toArray()));
-    QCOMPARE(fill.baseline, pointsFrom(lower["points"].toArray()));
     QCOMPARE(int(fill.pattern), upper["brush"].toObject()["style"].toInt());
     RawDataChartView view;
     view.setPeakVect({PeakPo(PeakType::PT_C, 40, 145, 60)});
@@ -192,31 +191,28 @@ private slots:
     QCOMPARE(plot.peaks.size(), 1);
     QCOMPARE(int(plot.peaks.first().pattern), pattern);
   }
-  void channelsUseRawWaveformAndOriginalBaseline() {
+  void areaUsesRawWaveformAndCalculatedBaseline() {
     const auto analysis = gaussian(9);
     const auto plot = buildRawDataPlot(analysis);
     QCOMPARE(plot.peaks.size(), 1);
     const auto &area = plot.peaks.first();
     QCOMPARE(area.waveform.first(), QPointF(88, analysis.raw[88]));
     QCOMPARE(area.waveform.last(), QPointF(111, analysis.raw[111]));
-    QCOMPARE(area.baseline.size(), 4);
     const auto &peak = analysis.peaks.front();
-    QCOMPARE(area.baseline[0], QPointF(88, analysis.raw[88]));
-    QCOMPARE(area.baseline[1],
+    QCOMPARE(area.baseline.p1(),
              QPointF(88, peak.baselineSlope * 88 + peak.baselineIntercept));
-    QCOMPARE(area.baseline[2],
+    QCOMPARE(area.baseline.p2(),
              QPointF(111, peak.baselineSlope * 111 + peak.baselineIntercept));
-    QCOMPARE(area.baseline[3], QPointF(111, analysis.raw[111]));
   }
-  void displayBoundsAreIndependentOfCalculationContributors_data() {
+  void displayBoundsFollowCalculationContributors_data() {
     QTest::addColumn<int>("method");
     QTest::addColumn<int>("left");
     QTest::addColumn<int>("right");
-    QTest::newRow("regular-area") << 10 << 88 << 111;
-    QTest::newRow("peak-valley") << 11 << 71 << 130;
-    QTest::newRow("reference-area") << 12 << 88 << 111;
+    QTest::newRow("regular-area") << 10 << 88 << 112;
+    QTest::newRow("peak-valley") << 11 << 40 << 160;
+    QTest::newRow("reference-area") << 12 << 88 << 112;
   }
-  void displayBoundsAreIndependentOfCalculationContributors() {
+  void displayBoundsFollowCalculationContributors() {
     QFETCH(int, method);
     QFETCH(int, left);
     QFETCH(int, right);
@@ -227,7 +223,7 @@ private slots:
              QPointF(left, analysis.raw[size_t(left)]));
     QCOMPARE(plot.peaks.first().waveform.size(), right - left + 1);
   }
-  void method13UsesZeroDisplayBaseline() {
+  void method13DisplaysItsCalculatedBaseline() {
     const auto analysis = gaussian(13);
     QVERIFY(analysis.peaks.front().hasBaseline);
     QVERIFY(analysis.peaks.front().baselineIntercept > 0);
@@ -237,19 +233,23 @@ private slots:
     QCOMPARE(plot.peaks.size(), 1);
     QCOMPARE(plot.peaks.first().waveform.first(),
              QPointF(71, analysis.raw[71]));
-    QCOMPARE(plot.peaks.first().baseline.size(), 4);
-    QCOMPARE(plot.peaks.first().baseline[1], QPointF(71, 0));
-    QCOMPARE(plot.peaks.first().baseline[2], QPointF(130, 0));
+    QCOMPARE(plot.peaks.first().baseline, QLineF(71, 110, 130, 110));
   }
-  void calculationTraceDoesNotDefineDisplayGeometry() {
-    auto analysis = gaussian(9);
-    analysis.peaks.front().trace.sampleIndices = {99, 88, 99, 500};
-    analysis.peaks.front().trace.samples = {-100, 20, -100, 1000000};
+  void unorderedTraceKeepsRepeatedCountAndDoesNotFillGaps() {
+    auto analysis = gaussian(11);
+    auto &trace = analysis.peaks.front().trace;
+    trace.sampleIndices = {100, 99, 100, 102};
+    trace.samples = {1100, 1096, 1100, 1082};
+    trace.divisor = 4;
     const auto plot = buildRawDataPlot(analysis);
     QCOMPARE(plot.peaks.size(), 1);
-    QCOMPARE(plot.peaks.first().waveform.size(), 24);
-    QCOMPARE(plot.peaks.first().waveform.first(),
-             QPointF(88, analysis.raw[88]));
+    const auto &peak = plot.peaks.front();
+    QCOMPARE(peak.waveform,
+             QVector<QPointF>({{99, 1096}, {100, 1100}, {102, 1082}}));
+    QCOMPARE(peak.sampleCount, 4);
+    QCOMPARE(peak.divisor, 4.0);
+    QVERIFY(peak.positiveArea.contains(QPointF(99.5, 500)));
+    QVERIFY(!peak.positiveArea.contains(QPointF(101, 500)));
   }
   void applicationColorsWithOriginalAxesAndConfigurationBoundaries() {
     RawDataChartView view;
@@ -294,45 +294,34 @@ private slots:
     QCOMPARE(plot.peaks.first().rightMarkerCenter,
              QPointF(geometry.to, analysis.raw[geometry.from]));
   }
-  void invalidGeometryIsOmittedWithoutTraceFallback() {
+  void invalidTraceLeavesTheRawWaveformVisible() {
     auto analysis = gaussian(9);
-    RawDataChartView view;
-    for (const auto &bounds : {qMakePair(120, 100), qMakePair(590, 605)}) {
-      analysis.peaks.front().geometry.from = uint16_t(bounds.first);
-      analysis.peaks.front().geometry.to = uint16_t(bounds.second);
-      view.appendRawData(analysis);
-    }
-    view.setCurrentRow(0);
-    QCOMPARE(chartOf(view)->series().size(), 2);
-    QCOMPARE(waves(chartOf(view)).size(), 2);
+    analysis.peaks.front().trace.sampleIndices.back() = 605;
+    const auto plot = buildRawDataPlot(analysis);
+    QVERIFY(plot.peaks.isEmpty());
+    QCOMPARE(plot.waveform.size(), 600);
   }
-  void plotModelKeepsAbsoluteChannelsAndDoesNotInventPointMarkers() {
+  void singleNonpositiveSampleKeepsItsBaselineWithoutAFill() {
     auto analysis = gaussian(9);
     auto &peak = analysis.peaks.front();
-    peak.geometry.from = 100;
-    peak.geometry.to = 100;
-    peak.geometry.slope = 1;
-    peak.geometry.intercept = 2000;
+    peak.trace.sampleIndices = {100};
+    peak.trace.samples = {-1000};
+    peak.baselineSlope = 1;
+    peak.baselineIntercept = 2000;
     const auto plot = buildRawDataPlot(analysis);
     QCOMPARE(plot.peaks.size(), 1);
     QCOMPARE(plot.peaks.front().waveform,
              QVector<QPointF>({QPointF(100, 1100)}));
-    QCOMPARE(plot.peaks.front().baseline,
-             QVector<QPointF>({QPointF(100, 1100), QPointF(100, 2100),
-                               QPointF(100, 2100), QPointF(100, 1100)}));
+    QCOMPARE(plot.peaks.front().baseline, QLineF(100, 2100, 100, 2100));
+    QVERIFY(plot.peaks.front().positiveArea.isEmpty());
     QVERIFY(!plot.peaks.front().hasEndpointMarkers);
-    RawDataChartView view;
-    view.appendRawData(analysis);
-    view.setCurrentRow(0);
-    auto *chart = chartOf(view);
-    QCOMPARE(chart->series().size(), 1);
-    peak.geometry.slope = std::numeric_limits<float>::quiet_NaN();
+    peak.baselineSlope = std::numeric_limits<float>::quiet_NaN();
     QVERIFY(buildRawDataPlot(analysis).peaks.isEmpty());
     analysis.algorithm = PeakAlgor(99);
     QVERIFY(buildRawDataPlot(analysis).peaks.isEmpty());
     QVERIFY(!buildRawDataPlot(analysis).waveform.isEmpty());
   }
-  void zeroResultRetainsOriginalFallbackDisplayBounds() {
+  void missingPeakDoesNotFillTheFallbackRange() {
     std::vector<uint16_t> raw(600);
     for (int i = 0; i < 600; ++i)
       raw[size_t(i)] = uint16_t(100 + i);
@@ -343,10 +332,69 @@ private slots:
     QCOMPARE(analyzer.analysis().peaks.front().peakIndex, -1);
     QCOMPARE(analyzer.analysis().peaks.front().result, 0.0);
     const auto plot = buildRawDataPlot(analyzer.analysis());
-    QCOMPARE(plot.peaks.size(), 1);
-    QCOMPARE(plot.peaks.first().waveform.size(), 106);
-    QCOMPARE(plot.peaks.first().waveform.first(), QPointF(40, 140));
-    QCOMPARE(plot.peaks.first().baseline[1], QPointF(40, 0));
+    QVERIFY(plot.peaks.isEmpty());
+    QCOMPARE(plot.waveform.size(), 600);
+  }
+  void fillBelowBaselineIsLimitedToSignedSum() {
+    SignalAnalysis analysis;
+    analysis.raw.assign(200, 100);
+    analysis.raw[99] = 400;
+    analysis.raw[101] = 400;
+    analysis.complete = true;
+    PeakAnalysis peak;
+    peak.calculated = true;
+    peak.hasBaseline = true;
+    peak.baselineIntercept = 200;
+    peak.geometry.from = 99;
+    peak.geometry.to = 101;
+    peak.geometry.intercept = 200;
+    peak.trace.sampleIndices = {99, 100, 101};
+    peak.trace.samples = {200, -100, 200};
+    peak.result = 300.0;
+    analysis.peaks = {peak};
+
+    RawDataChartView view;
+    view.resize(820, 380);
+    view.applyTheme(ThemeMode::VsLight);
+    view.show();
+    QCoreApplication::processEvents();
+    auto *chart = chartOf(view);
+    for (const auto method : {PeakAlgor::PCM_HighestPeakArea,
+                              PeakAlgor::PCM_HighestSumMinusBaseline}) {
+      analysis.algorithm = method;
+      view.replaceRawData({analysis});
+      qobject_cast<QValueAxis *>(chart->axes(Qt::Horizontal).first())
+          ->setRange(98, 102);
+      view.setCurrentRow(-1);
+      const QImage before = capture(view);
+      view.setCurrentRow(0);
+      const QImage after = capture(view);
+      const QPoint probe = chart->mapToPosition(QPointF(100, 150)).toPoint();
+      const QRect sample(probe - QPoint(3, 3), QSize(7, 7));
+      QCOMPARE(after.copy(sample) != before.copy(sample),
+               method == PeakAlgor::PCM_HighestSumMinusBaseline);
+    }
+  }
+  void filledPeakShowsCalculationDetailsOnHover() {
+    RawDataChartView view;
+    view.resize(820, 380);
+    view.appendRawData(gaussian(10));
+    view.setCurrentRow(0);
+    view.show();
+    QCoreApplication::processEvents();
+    auto *chartView = view.findChild<QChartView *>();
+    const auto point = chartView->chart()->mapToPosition(QPointF(100, 700));
+    const QPoint pos =
+        chartView->mapFromScene(chartView->chart()->mapToScene(point));
+    auto *viewport = chartView->viewport();
+    QHelpEvent event(QEvent::ToolTip, pos, viewport->mapToGlobal(pos));
+    QCoreApplication::sendEvent(viewport, &event);
+    const QString tip = QToolTip::text();
+    QVERIFY(tip.contains(QStringLiteral("取点数：25")));
+    QVERIFY(tip.contains(QStringLiteral("除数：24")));
+    QVERIFY(tip.contains(QStringLiteral("信号：")));
+    view.setCurrentRow(-1);
+    QTRY_VERIFY(!QToolTip::isVisible());
   }
   void selectionLegendThemeAndDeletionKeepLayersTogether() {
     RawDataChartView view;
@@ -405,13 +453,20 @@ private slots:
   }
   void laterPeakFillCoversEarlierPeakEndpointMarkers() {
     auto analysis = gaussian(2);
-    auto first = analysis.peaks.front();
-    first.geometry.from = 80;
-    first.geometry.to = 100;
-    auto second = first;
+    const auto traceBetween = [&](std::size_t left, std::size_t right) {
+      auto peak = analysis.peaks.front();
+      peak.trace.sampleIndices.clear();
+      peak.trace.samples.clear();
+      for (std::size_t i = left; i <= right; ++i) {
+        peak.trace.sampleIndices.push_back(i);
+        peak.trace.samples.push_back(analysis.raw[i] - peak.baselineIntercept -
+                                     i * peak.baselineSlope);
+      }
+      return peak;
+    };
+    const auto first = traceBetween(80, 100);
+    auto second = traceBetween(90, 110);
     second.config.type = PeakType::PT_T1;
-    second.geometry.from = 90;
-    second.geometry.to = 110;
     analysis.peaks = {first, second};
     RawDataChartView view;
     view.resize(820, 380);
@@ -600,7 +655,7 @@ private slots:
     };
     QVERIFY(regionInkCount(QPointF(100, 650)) > 0);
     if (method == 2 || method == 3 || method == 6 || method == 9 ||
-        method == 10 || method == 12)
+        method == 10 || method == 12 || method == 13)
       QCOMPARE(regionInkCount(QPointF(100, 50)), 0);
     if (pattern != int(Qt::SolidPattern))
       QVERIFY(regionInkCount(QPointF(100, 650)) < 81);

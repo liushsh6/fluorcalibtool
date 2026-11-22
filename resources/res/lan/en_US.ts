@@ -195,7 +195,7 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>8.标准五参数Logistic（5PL）</source>
+        <source>8.逻辑斯蒂5参数</source>
         <translation>8. Standard five-parameter logistic (5PL)</translation>
     </message>
     <message>
@@ -1629,8 +1629,8 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>标准五参数Logistic（5PL）</source>
-        <translation>Standard five-parameter logistic (5PL)</translation>
+        <source>逻辑斯蒂5参数</source>
+        <translation>Logistic 5P</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -3655,6 +3655,16 @@ The package contains application logs. Please review its contents before sending
 y = %2</source>
         <translation>x = %1
 y = %2</translation>
+    </message>
+    <message>
+        <source>%1
+取点数：%2
+除数：%3
+信号：%4</source>
+        <translation>%1
+Samples: %2
+Divisor: %3
+Signal: %4</translation>
     </message>
 </context>
 <context>

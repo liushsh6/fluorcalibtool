@@ -1,14 +1,18 @@
 #include "RawDataChartView.h"
 #include "PeakRangeColors.h"
+#include "database/show/EnumMappings.h"
 #include <QChart>
 #include <QCursor>
 #include <QGraphicsItem>
+#include <QHelpEvent>
 #include <QHBoxLayout>
 #include <QLegend>
 #include <QLegendMarker>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QToolTip>
+#include <QTransform>
 #include <QValueAxis>
 #include <algorithm>
 #include <functional>
@@ -75,6 +79,7 @@ RawDataChartView::RawDataChartView(QWidget *parent) : QWidget(parent) {
   m_view = new QChartView(chart, this);
   m_view->setRenderHint(QPainter::Antialiasing);
   m_view->setMouseTracking(true);
+  m_view->viewport()->installEventFilter(this);
   auto *layout = new QHBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(0);
@@ -104,6 +109,7 @@ RawDataChartView::RawDataChartView(QWidget *parent) : QWidget(parent) {
 }
 
 void RawDataChartView::setPeakVect(const QVector<PeakPo> &peaks) {
+  clearHover();
   m_ranges = peaks;
   m_rangeLayer->update();
 }
@@ -124,7 +130,9 @@ void RawDataChartView::appendPlot(RawDataPlot plot) {
   scan.wave->attachAxis(m_axisX);
   scan.wave->attachAxis(m_axisY);
   connect(scan.wave, &QLineSeries::hovered, this,
-          &RawDataChartView::showCoordinates);
+          [this, wave = scan.wave](const QPointF &point, bool visible) {
+            updateWaveHover(wave, point, visible);
+          });
   for (auto *marker : chart->legend()->markers(scan.wave))
     connect(marker, &QLegendMarker::clicked, this,
             [this, wave = scan.wave] { toggleScan(wave); });
@@ -158,6 +166,7 @@ void RawDataChartView::setCurrentRow(int row) {
 }
 
 void RawDataChartView::updateSelection() {
+  clearHover();
   const QColor text =
       m_theme == ThemeMode::VsDark ? QColor("#d4d4d4") : QColor("#1e1e1e");
   for (int row = 0; row < m_scans.size(); ++row) {
@@ -207,28 +216,34 @@ void RawDataChartView::updateAxes() {
 }
 
 void RawDataChartView::updatePlotLayers() {
+  clearHover();
   const QRectF area = m_view->chart()->plotArea();
   m_rangeLayer->setPlotArea(area);
   m_peakLayer->setPlotArea(area);
 }
 
-QPointF RawDataChartView::plotPosition(const QPointF &point) const {
+QTransform RawDataChartView::plotTransform() const {
   const QRectF area = m_view->chart()->plotArea();
-  return {area.left() + (point.x() - m_axisX->min()) * area.width() /
-                            (m_axisX->max() - m_axisX->min()),
-          area.bottom() - (point.y() - m_axisY->min()) * area.height() /
-                              (m_axisY->max() - m_axisY->min())};
+  const qreal scaleX = area.width() / (m_axisX->max() - m_axisX->min());
+  const qreal scaleY = -area.height() / (m_axisY->max() - m_axisY->min());
+  return {scaleX,
+          0,
+          0,
+          scaleY,
+          area.left() - m_axisX->min() * scaleX,
+          area.bottom() - m_axisY->min() * scaleY};
 }
 
 void RawDataChartView::paintRanges(QPainter *painter) const {
   const QRectF area = m_view->chart()->plotArea();
+  const auto transform = plotTransform();
   for (const auto &range : m_ranges) {
     if (range.startPos >= range.endPos)
       continue;
     QColor fill = PeakRangeColors::color(int(range.peakType));
     fill.setAlpha(m_theme == ThemeMode::VsDark ? 34 : 44);
-    const qreal left = plotPosition(QPointF(range.startPos, 0)).x();
-    const qreal right = plotPosition(QPointF(range.endPos, 0)).x();
+    const qreal left = transform.map(QPointF(range.startPos, 0)).x();
+    const qreal right = transform.map(QPointF(range.endPos, 0)).x();
     painter->fillRect(QRectF(left, area.top(), right - left, area.height()),
                       fill);
     QColor border = PeakRangeColors::color(int(range.peakType));
@@ -243,24 +258,32 @@ void RawDataChartView::paintRanges(QPainter *painter) const {
 void RawDataChartView::paintSelectedPeaks(QPainter *painter) const {
   if (m_currentRow < 0 || !m_scans[m_currentRow].visible)
     return;
+  const auto transform = plotTransform();
   for (const auto &peak : m_scans[m_currentRow].plot.peaks) {
-    QPainterPath path;
-    if (!peak.waveform.isEmpty()) {
-      path.moveTo(plotPosition(peak.waveform.first()));
-      for (int i = 1; i < peak.waveform.size(); ++i)
-        path.lineTo(plotPosition(peak.waveform[i]));
-      for (auto it = peak.baseline.crbegin(); it != peak.baseline.crend(); ++it)
-        path.lineTo(plotPosition(*it));
-      path.closeSubpath();
+    const QColor fill = peakFillColor(peak.type, m_theme);
+    const QPen outline(peakLineColor(peak.type, m_theme), 1);
+    if (!peak.negativeArea.isEmpty()) {
+      QColor negativeFill = fill;
+      negativeFill.setAlphaF(fill.alphaF() / 2);
+      painter->fillPath(transform.map(peak.negativeArea),
+                        QBrush(negativeFill, peak.pattern));
     }
-    painter->setPen(QPen(peakLineColor(peak.type, m_theme), 1));
-    painter->setBrush(QBrush(peakFillColor(peak.type, m_theme), peak.pattern));
-    painter->drawPath(path);
-    if (peak.hasEndpointMarkers)
+    painter->setPen(outline);
+    painter->setBrush(QBrush(fill, peak.pattern));
+    painter->drawPath(transform.map(peak.positiveArea));
+    if (peak.hasBaseline) {
+      QColor baselineColor = outline.color();
+      baselineColor.setAlphaF(0.5);
+      painter->setPen(QPen(baselineColor, 1, Qt::DashLine));
+      painter->drawLine(transform.map(peak.baseline));
+    }
+    if (peak.hasEndpointMarkers) {
+      painter->setPen(outline);
       for (const auto &center : {peak.leftMarkerCenter, peak.rightMarkerCenter})
         painter->drawLine(
-            plotPosition(center - QPointF(0, m_markerHalfHeight)),
-            plotPosition(center + QPointF(0, m_markerHalfHeight)));
+            transform.map(center - QPointF(0, m_markerHalfHeight)),
+            transform.map(center + QPointF(0, m_markerHalfHeight)));
+    }
   }
 }
 
@@ -321,13 +344,107 @@ void RawDataChartView::updatePalette() {
   chart->legend()->setLabelColor(text);
 }
 
-void RawDataChartView::showCoordinates(const QPointF &point, bool visible) {
-  if (visible)
-    QToolTip::showText(QCursor::pos(),
-                       tr("x = %1\ny = %2")
-                           .arg(point.x(), 0, 'f', 0)
-                           .arg(point.y(), 0, 'f', 0),
-                       m_view);
-  else
+bool RawDataChartView::eventFilter(QObject *watched, QEvent *event) {
+  if (watched == m_view->viewport()) {
+    if (event->type() == QEvent::ToolTip) {
+      const auto *help = static_cast<QHelpEvent *>(event);
+      if (updateToolTip(help->pos(), help->globalPos(), true))
+        return true;
+    } else if (event->type() == QEvent::MouseMove && m_hoveredPeak >= 0) {
+      const auto *mouse = static_cast<QMouseEvent *>(event);
+      updateToolTip(mouse->pos(), mouse->globalPos(), false);
+    } else if (event->type() == QEvent::Leave) {
+      clearHover();
+    }
+  }
+  return QWidget::eventFilter(watched, event);
+}
+
+int RawDataChartView::peakAt(const QPointF &chartPosition) const {
+  if (m_currentRow < 0 || !m_scans[m_currentRow].visible)
+    return -1;
+  const auto area = m_view->chart()->plotArea();
+  if (area.isEmpty() || !area.contains(chartPosition))
+    return -1;
+
+  constexpr qreal sampleMargin = 3;
+  const QTransform inverse = plotTransform().inverted();
+  const QPointF dataPoint = inverse.map(chartPosition);
+  const QRectF sampleBox = inverse.mapRect(
+      QRectF(chartPosition - QPointF(sampleMargin, sampleMargin),
+             QSizeF(2 * sampleMargin, 2 * sampleMargin)));
+  const auto &peaks = m_scans[m_currentRow].plot.peaks;
+  for (int index = peaks.size() - 1; index >= 0; --index) {
+    const auto &peak = peaks[index];
+    if (peak.positiveArea.contains(dataPoint) ||
+        peak.negativeArea.contains(dataPoint))
+      return index;
+    // Test actual samples for peaks with too little area to target easily.
+    const auto first = std::lower_bound(
+        peak.waveform.cbegin(), peak.waveform.cend(), sampleBox.left(),
+        [](const QPointF &point, qreal x) { return point.x() < x; });
+    for (auto it = first;
+         it != peak.waveform.cend() && it->x() <= sampleBox.right(); ++it)
+      if (sampleBox.contains(*it))
+        return index;
+  }
+  return -1;
+}
+
+bool RawDataChartView::updateToolTip(const QPoint &position,
+                                     const QPoint &globalPosition,
+                                     bool showPeak) {
+  auto *chart = m_view->chart();
+  const QPointF chartPosition =
+      chart->mapFromScene(m_view->mapToScene(position));
+  const int hoveredPeak = peakAt(chartPosition);
+  if (showPeak && hoveredPeak >= 0) {
+    const auto &peak = m_scans[m_currentRow].plot.peaks[hoveredPeak];
+    m_hoveredPeak = hoveredPeak;
+    QToolTip::showText(globalPosition,
+                       tr("%1\n取点数：%2\n除数：%3\n信号：%4")
+                           .arg(EnumMappings::toText(peak.type))
+                           .arg(peak.sampleCount)
+                           .arg(peak.divisor, 0, 'g', 9)
+                           .arg(peak.result, 0, 'g', 9),
+                       m_view->viewport());
+    return true;
+  }
+  if (m_hoveredPeak >= 0 && m_hoveredPeak != hoveredPeak) {
+    m_hoveredPeak = -1;
+    if (m_hoveredWave && chart->plotArea().contains(chartPosition))
+      showCoordinates(chart->mapToValue(chartPosition, m_hoveredWave),
+                      globalPosition);
+    else
+      QToolTip::hideText();
+  }
+  return false;
+}
+
+void RawDataChartView::updateWaveHover(QLineSeries *wave, const QPointF &point,
+                                       bool visible) {
+  if (visible) {
+    m_hoveredWave = wave;
+    if (m_hoveredPeak < 0)
+      showCoordinates(point, QCursor::pos());
+  } else if (m_hoveredWave == wave) {
+    m_hoveredWave = nullptr;
+    if (m_hoveredPeak < 0)
+      QToolTip::hideText();
+  }
+}
+
+void RawDataChartView::showCoordinates(const QPointF &point,
+                                       const QPoint &globalPosition) {
+  QToolTip::showText(
+      globalPosition,
+      tr("x = %1\ny = %2").arg(point.x(), 0, 'f', 0).arg(point.y(), 0, 'f', 0),
+      m_view->viewport());
+}
+
+void RawDataChartView::clearHover() {
+  if (m_hoveredPeak >= 0 || m_hoveredWave)
     QToolTip::hideText();
+  m_hoveredPeak = -1;
+  m_hoveredWave = nullptr;
 }
