@@ -75,7 +75,35 @@ int main(int argc, char **argv) {
       historyCount == 2 && !retained.contains("retained 0") &&
       !retained.contains("retained 1") &&
       retained.contains("retained 2") && retained.contains("retained 3");
+  if (!retentionOk)
+    std::fprintf(stderr, "Expected the two newest log archives, got %d: %s\n",
+                 historyCount, retained.constData());
+
+  // Archive sequence numbers must retain their numeric order past four digits.
+  logs.removeRecursively();
+  if (!QDir().mkpath(logs.path()))
+    return 7;
+  for (const QString &suffix : {QStringLiteral("9999"),
+                                QStringLiteral("10000"),
+                                QStringLiteral("10001")}) {
+    QFile archive(logs.filePath("20000101_000000_" + suffix + ".log"));
+    if (!archive.open(QIODevice::WriteOnly) || archive.write("history\n") < 0)
+      return 7;
+  }
+  {
+    Logger limited;
+    limited.setMaxLogNum(2);
+    limited.setMaxLineSize(1);
+    limited(QtInfoMsg, "newest archive");
+  }
+  const bool numericRetentionOk =
+      !logs.exists("20000101_000000_9999.log") &&
+      !logs.exists("20000101_000000_10000.log") &&
+      logs.exists("20000101_000000_10001.log") &&
+      logs.entryList(QDir::Files).size() == 3; // Two archives and now.log.
+  if (!numericRetentionOk)
+    std::fprintf(stderr, "Log archives were not retained in numeric order\n");
   QDir(data).removeRecursively();
   QDir::setCurrent(originalDirectory);
-  return retentionOk ? 0 : 6;
+  return !retentionOk ? 6 : numericRetentionOk ? 0 : 8;
 }

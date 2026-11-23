@@ -142,8 +142,6 @@ foreach(fragment ItemPoTests ItemContractTests ItemPackageTests
     include("${fragment}.cmake")
 endforeach()
 
-# Register the translation tests before applying the platform-specific
-# Qt plugin and runtime environment to all tests.
 add_executable(TranslationTest TranslationTest.cpp)
 target_link_libraries(TranslationTest PRIVATE ${PROJECT_NAME}Core Qt5::Widgets)
 add_test(NAME TranslationChineseTest COMMAND TranslationTest)

@@ -72,11 +72,10 @@ void Logger::operator()(QtMsgType msgType, const char *msg) {
     break;
   }
   const bool failed =
-      std::fprintf(mLogFile, "[%02d:%02d:%02d.%03d][%s] ", t.hour(),
-                   t.minute(), t.second(), t.msec(), level) < 0 ||
+      std::fprintf(mLogFile, "[%02d:%02d:%02d.%03d][%s] ", t.hour(), t.minute(),
+                   t.second(), t.msec(), level) < 0 ||
       std::fputs(msg, mLogFile) < 0 ||
-      std::fputs(NEW_LINE.c_str(), mLogFile) < 0 ||
-      std::fflush(mLogFile) != 0;
+      std::fputs(NEW_LINE.c_str(), mLogFile) < 0 || std::fflush(mLogFile) != 0;
   const long offset = failed ? -1 : std::ftell(mLogFile);
   ++mLogLineNum;
   if (failed || mLogLineNum >= mMaxLineSize ||
@@ -154,11 +153,11 @@ void Logger::resetFileName() {
 
   QString candidate;
   do {
-    candidate = base +
-                (nextSuffix == 0
-                     ? QString()
-                     : QString("_%1").arg(nextSuffix, 4, 10, QChar('0'))) +
-                ".log";
+    candidate =
+        base +
+        (nextSuffix == 0 ? QString()
+                         : QString("_%1").arg(nextSuffix, 4, 10, QChar('0'))) +
+        ".log";
     ++nextSuffix;
   } while (QFileInfo::exists(candidate));
   mFileName = candidate;
@@ -170,8 +169,17 @@ void Logger::adjustLog() {
     std::vector<std::string> logVec;
     findLog(fileNameVec, logVec);
 
-    std::sort(logVec.begin(), logVec.end());
-    // Timestamped filenames sort chronologically; discard oldest archives.
+    std::sort(logVec.begin(), logVec.end(),
+              [](const std::string &left, const std::string &right) {
+                const int timestampOrder = left.compare(0, 15, right, 0, 15);
+                if (timestampOrder != 0)
+                  return timestampOrder < 0;
+                // Sequence numbers are padded to at least four digits.
+                if (left.size() != right.size())
+                  return left.size() < right.size();
+                return left < right;
+              });
+    // Discard the oldest archives in timestamp and numeric sequence order.
     if (logVec.size() > mMaxLogNum) {
       const auto removeCount = logVec.size() - mMaxLogNum;
       const std::vector<std::string> expired(logVec.begin(),
@@ -200,7 +208,7 @@ bool Logger::scanDir(const char *dirPath, std::vector<std::string> &fileNameVec,
 bool Logger::findLog(const std::vector<std::string> &vec,
                      std::vector<std::string> &logVec) {
   static const QRegularExpression pattern(
-      QStringLiteral("^[0-9]{8}_[0-9]{6}(?:_[0-9]{4})?\\.log$"));
+      QStringLiteral("^[0-9]{8}_[0-9]{6}(?:_[0-9]{4,})?\\.log$"));
   logVec.clear();
   for (const auto &fileName : vec)
     if (pattern.match(QString::fromStdString(fileName)).hasMatch())
@@ -216,4 +224,3 @@ void Logger::rm(const std::string &dirPath,
     QFile::remove(fp);
   }
 }
-
