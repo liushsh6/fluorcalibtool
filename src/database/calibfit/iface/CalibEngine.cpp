@@ -113,13 +113,17 @@ bool CalibEngine::deviationR(const double *x, const double *y, std::size_t n,
   };
   std::size_t count = 0;
   double sumY = 0.0;
+  double minY = std::numeric_limits<double>::infinity();
+  double maxY = -minY;
   for (std::size_t i = 0; i < n; ++i) {
     if (!usable(i))
       continue;
     sumY += y[i];
+    minY = std::min(minY, y[i]);
+    maxY = std::max(maxY, y[i]);
     ++count;
   }
-  if (count < 2)
+  if (count < 2 || minY == maxY)
     return false;
 
   const double meanY = sumY / static_cast<double>(count);

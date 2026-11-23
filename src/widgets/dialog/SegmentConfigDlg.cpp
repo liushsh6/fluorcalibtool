@@ -78,8 +78,9 @@ SegmentConfigDlg::SegmentConfigDlg(calibfit::FittingAlgo algorithm,
   ui->tableBreakpoints->verticalHeader()->setDefaultSectionSize(31);
   ui->tableBreakpoints->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   ui->tableRanges->verticalHeader()->setDefaultSectionSize(26);
-  ui->tableRanges->horizontalHeader()->setSectionResizeMode(
-      2, QHeaderView::ResizeToContents);
+  auto *rangeHeader = ui->tableRanges->horizontalHeader();
+  rangeHeader->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+  rangeHeader->setSectionResizeMode(3, QHeaderView::ResizeToContents);
 
   const bool isPolynomial = m_algorithm == calibfit::FittingAlgo::Poly;
   ui->wgtDegree->setVisible(isPolynomial);
@@ -336,7 +337,8 @@ void SegmentConfigDlg::refreshPreview() {
 
   calibfit::PcModelAdapter model;
   model.setDomain(m_x.front(), m_x.back());
-  bool valid = model.fit(m_algorithm, m_x, m_y, breakpoints(), degree());
+  const auto selectedBreakpoints = breakpoints();
+  bool valid = model.fit(m_algorithm, m_x, m_y, selectedBreakpoints, degree());
   double sse = 0.0, maxResidual = 0.0;
   if (valid) {
     for (int i = 0; i <= 280; ++i) {
@@ -383,7 +385,7 @@ void SegmentConfigDlg::refreshPreview() {
   m_view->setCurve(curve);
 
   QVector<QLineSeries *> guides;
-  for (double knot : breakpoints()) {
+  for (double knot : selectedBreakpoints) {
     auto *mark = new QLineSeries(m_chart);
     mark->append(knot, low - margin);
     mark->append(knot, high + margin);
@@ -398,22 +400,34 @@ void SegmentConfigDlg::refreshPreview() {
   m_view->setGuides(guides);
   applyChartTheme();
 
-  QVector<int> boundaries{0};
-  for (int index : m_indices)
-    boundaries.push_back(index);
-  boundaries.push_back(int(m_x.size()) - 1);
-  ui->tableRanges->setRowCount(boundaries.size() - 1);
-  for (int i = 0; i + 1 < boundaries.size(); ++i) {
-    const int first = boundaries[i], last = boundaries[i + 1];
-    ui->tableRanges->setItem(i, 0,
-                             new QTableWidgetItem(QString::number(i + 1)));
-    ui->tableRanges->setItem(
-        i, 1,
-        new QTableWidgetItem(QString("%1 ~ %2")
-                                 .arg(m_x[size_t(first)], 0, 'g', 7)
-                                 .arg(m_x[size_t(last)], 0, 'g', 7)));
-    ui->tableRanges->setItem(
-        i, 2, new QTableWidgetItem(QString::number(last - first + 1)));
+  // Use the stored knots so sample assignment matches model.forward(), even
+  // when a selected breakpoint changes slightly after conversion to float.
+  const auto segmentBreakpoints =
+      valid ? model.breakpoints() : selectedBreakpoints;
+  const int segmentCount = int(segmentBreakpoints.size()) + 1;
+  auto *ranges = ui->tableRanges;
+  ranges->setRowCount(segmentCount);
+  auto first = m_x.cbegin();
+  double lower = m_x.front();
+  for (int i = 0; i < segmentCount; ++i) {
+    const bool finalSegment = i + 1 == segmentCount;
+    const double upper = finalSegment ? m_x.back() : segmentBreakpoints[i];
+    const auto last =
+        finalSegment ? m_x.cend() : std::lower_bound(first, m_x.cend(), upper);
+    const auto count = std::size_t(last - first);
+    const double r =
+        valid ? model.calculate_deviation_r(first - m_x.cbegin(), count)
+              : std::numeric_limits<double>::quiet_NaN();
+    const QString rangeText =
+        QStringLiteral("%1 ~ %2").arg(lower, 0, 'g', 7).arg(upper, 0, 'g', 7);
+    const QString rText =
+        std::isfinite(r) ? QString::number(r, 'f', 6) : QStringLiteral("N/A");
+    ranges->setItem(i, 0, new QTableWidgetItem(QString::number(i + 1)));
+    ranges->setItem(i, 1, new QTableWidgetItem(rangeText));
+    ranges->setItem(i, 2, new QTableWidgetItem(QString::number(count)));
+    ranges->setItem(i, 3, new QTableWidgetItem(rText));
+    first = last;
+    lower = upper;
   }
   if (valid) {
     ui->lblFitStatus->setText(tr("通过：曲线连续且单调"));

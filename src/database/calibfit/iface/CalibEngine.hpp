@@ -41,7 +41,7 @@ public:
   double forward(double x) const;
   double inverse(double y) const;
 
-  // Correlation of the samples with the curve, skipping undefined points.
+  // Square root of R² clamped to [0, 1], skipping undefined samples.
   bool deviationR(const double *x, const double *y, std::size_t n,
                   double &r) const;
 

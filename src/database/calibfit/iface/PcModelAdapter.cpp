@@ -13,9 +13,15 @@ void PcModelAdapter::getDomain(double &low, double &high) const {
 }
 
 double PcModelAdapter::calculate_deviation_r() const {
-  double r = std::numeric_limits<double>::quiet_NaN();
-  if (m_x.size() != m_y.size() ||
-      !m_engine.deviationR(m_x.data(), m_y.data(), m_x.size(), r))
+  return calculate_deviation_r(0, m_x.size());
+}
+
+double PcModelAdapter::calculate_deviation_r(std::size_t first,
+                                             std::size_t count) const {
+  double r;
+  if (m_x.size() != m_y.size() || first > m_x.size() ||
+      count > m_x.size() - first || count < 2 ||
+      !m_engine.deviationR(m_x.data() + first, m_y.data() + first, count, r))
     return std::numeric_limits<double>::quiet_NaN();
   return r;
 }

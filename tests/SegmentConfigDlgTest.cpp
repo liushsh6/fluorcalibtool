@@ -21,6 +21,8 @@ class SegmentConfigDlgTest : public QObject {
 private slots:
   void usesDesignerLayoutAndReflows();
   void changesSegmentCountAndBreakpoints();
+  void showsSegmentR_data();
+  void showsSegmentR();
   void supportsTwelveSegmentsWithEnoughPoints();
   void cubicSplineIsPiecewiseCubic();
   void splineCanUseOneCubicSegment();
@@ -86,6 +88,63 @@ void SegmentConfigDlgTest::changesSegmentCountAndBreakpoints() {
     const auto *ok = buttons->button(QDialogButtonBox::Ok);
     QVERIFY(ok);
   }
+}
+
+void SegmentConfigDlgTest::showsSegmentR_data() {
+  QTest::addColumn<std::vector<double>>("x");
+  QTest::addColumn<std::vector<double>>("y");
+  QTest::addColumn<int>("knotIndex");
+  QTest::addColumn<int>("leftCount");
+  QTest::addColumn<QString>("leftR");
+  QTest::addColumn<QString>("rightR");
+
+  // At knot 3, these samples fit continuous lines with slopes 3 and 5.
+  const std::vector<double> x{0, 1, 2, 3, 4, 5};
+  const std::vector<double> y{2.5, 4, 8.5, 12, 14, 22};
+  QTest::newRow("exact breakpoint")
+      << x << y << 3 << 3 << QStringLiteral("0.960769")
+      << QStringLiteral("0.944911");
+  QTest::newRow("one-point segment")
+      << x << y << 1 << 1 << QStringLiteral("N/A")
+      << QStringLiteral("0.977621");
+  QTest::newRow("constant response")
+      << std::vector<double>{0, 1, 2, 3, 4, 5, 6}
+      << std::vector<double>{0.1, 0.1, 0.1, 0.3, 0.5, 0.8, 1.1} << 3 << 3
+      << QStringLiteral("N/A") << QStringLiteral("0.992902");
+  // The stored float breakpoint is above the sample at concentration 0.1.
+  QTest::newRow("rounded breakpoint")
+      << std::vector<double>{0, 0.05, 0.1, 0.2, 0.3, 0.4}
+      << std::vector<double>{0, 1, 3, 4, 6, 8} << 2 << 3
+      << QStringLiteral("0.975664") << QStringLiteral("0.989849");
+}
+
+void SegmentConfigDlgTest::showsSegmentR() {
+  QFETCH(std::vector<double>, x);
+  QFETCH(std::vector<double>, y);
+  QFETCH(int, knotIndex);
+  QFETCH(int, leftCount);
+  QFETCH(QString, leftR);
+  QFETCH(QString, rightR);
+
+  SegmentConfigDlg dlg(calibfit::FittingAlgo::MultiLine, x, y, {}, false,
+                       ThemeMode::VsLight);
+  auto *breakpoints = dlg.findChild<QTableWidget *>("tableBreakpoints");
+  auto *ranges = dlg.findChild<QTableWidget *>("tableRanges");
+  QVERIFY(breakpoints && ranges);
+  auto *knot = qobject_cast<QComboBox *>(breakpoints->cellWidget(0, 1));
+  QVERIFY(knot);
+  const int option = knot->findData(knotIndex);
+  QVERIFY(option >= 0);
+  knot->setCurrentIndex(option);
+
+  QCOMPARE(ranges->rowCount(), 2);
+  QCOMPARE(ranges->columnCount(), 4);
+  const auto *model = ranges->model();
+  QCOMPARE(model->index(0, 2).data().toString(), QString::number(leftCount));
+  QCOMPARE(model->index(1, 2).data().toString(),
+           QString::number(int(x.size()) - leftCount));
+  QCOMPARE(model->index(0, 3).data().toString(), leftR);
+  QCOMPARE(model->index(1, 3).data().toString(), rightR);
 }
 
 void SegmentConfigDlgTest::supportsTwelveSegmentsWithEnoughPoints() {
