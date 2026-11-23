@@ -50,6 +50,7 @@ struct ItemLimits {
                     for key, value in limits.items())
     # Conservative wire bounds: field keys <= 2 B, scalar varints <= 10 B,
     # length prefixes <= 5 B. Packed floats use <= 5 B each (including key).
+    # A fixed64 field with its key uses <= 10 B.
     # Every current Item/Peak/SubItem/Binding field is budgeted, even if absent.
     body += """
   static constexpr std::size_t max_segment_proto_bytes =
@@ -68,7 +69,7 @@ struct ItemLimits {
           (7 + 6 * 12 + 2 * 7 + max_sub_item_name_bytes + max_unit_bytes);
   static constexpr std::size_t max_package_proto_bytes =
       7 + max_item_proto_bytes + max_fittings * (7 + max_fitting_proto_bytes) +
-      max_bindings * (7 + 4 * 12) +
+      max_bindings * (7 + 4 * 12 + 10) +
       max_range_profiles * (7 + max_ranges * (7 + max_range_proto_bytes));
 };
 } // namespace calibfit

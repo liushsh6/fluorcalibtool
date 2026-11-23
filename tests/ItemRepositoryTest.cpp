@@ -582,6 +582,47 @@ private slots:
     QVERIFY(error.contains("t_item"));
     QVERIFY(query.exec("SELECT obsolete FROM t_item"));
   }
+  void freshSchemaDefaultsBindingFactor() {
+    QTemporaryDir dir;
+    QString error;
+    QVERIFY2(
+        DatabaseInitializer::createTables(dir.filePath("factor.db"), &error),
+        qPrintable(error));
+    QSqlQuery query(qx::QxSqlDatabase::getDatabase());
+    QVERIFY(query.exec("INSERT INTO d_binding (item_id) VALUES (1)"));
+    QVERIFY2(query.exec("SELECT calibration_factor FROM d_binding"),
+             qPrintable(query.lastError().text()));
+    QVERIFY(query.next());
+    QCOMPARE(query.value(0).toDouble(), 1.0);
+  }
+  void factorOnlyDraftRoundTripsAndUpdates() {
+    QTemporaryDir dir;
+    QString error;
+    QVERIFY2(
+        DatabaseInitializer::createTables(dir.filePath("draft.db"), &error),
+        qPrintable(error));
+    ItemRepository repo;
+    auto doc = makeDefaultItemPo();
+    doc.bindings.append(
+        {doc.subItems[0].id, doc.sampleTypes[0].id, 0, 0, 1.25});
+    SaveResult inserted;
+    QVERIFY2(repo.save({}, doc, inserted, &error), qPrintable(error));
+    ItemPo loaded;
+    QVERIFY2(repo.load(inserted.document.id, loaded, &error),
+             qPrintable(error));
+    QCOMPARE(loaded.bindings.size(), 1);
+    QCOMPARE(loaded.bindings[0].calibrationFactor, 1.25);
+    const auto bindingId = loaded.bindings[0].id;
+
+    auto updated = loaded;
+    updated.bindings[0].calibrationFactor = 1.75;
+    SaveResult saved;
+    QVERIFY2(repo.save(loaded, updated, saved, &error), qPrintable(error));
+    QVERIFY2(repo.load(saved.document.id, loaded, &error), qPrintable(error));
+    QCOMPARE(loaded.bindings.size(), 1);
+    QCOMPARE(loaded.bindings[0].id, bindingId);
+    QCOMPARE(loaded.bindings[0].calibrationFactor, 1.75);
+  }
   void savesIdsPointsAndWaveformsAtomically() {
     QTemporaryDir dir;
     QString error;

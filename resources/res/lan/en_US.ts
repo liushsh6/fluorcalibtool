@@ -465,6 +465,10 @@
         <translation>Reference range profile</translation>
     </message>
     <message>
+        <source>校准系数</source>
+        <translation>Calibration factor</translation>
+    </message>
+    <message>
         <location line="+15"/>
         <source>同一份参考范围配置可供多个检测项目和样本类型组合使用。</source>
         <translation>One reference range profile may be shared by multiple test-item and sample-type combinations.</translation>
@@ -2852,6 +2856,10 @@ This will replace the existing reagent and measurement data.</translation>
         <location line="+3"/>
         <source>绑定范围配置不属于当前试剂。</source>
         <translation>The bound reference range profile does not belong to the current reagent.</translation>
+    </message>
+    <message>
+        <source>校准系数必须为有限的正数。</source>
+        <translation>The calibration factor must be finite and positive.</translation>
     </message>
     <message>
         <location line="+3"/>

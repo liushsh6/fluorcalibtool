@@ -343,6 +343,38 @@ private slots:
     for (auto id : ids)
       QVERIFY(id < 0);
   }
+  void calibrationFactorRoundTripsByBinding() {
+    auto document = complete();
+    constexpr double factor = 1.2345678901234567;
+    document.bindings[1].calibrationFactor = factor;
+    fluor::ItemPackage proto;
+    QVERIFY(ItemProtoMapper::toProto(document, proto));
+    QCOMPARE(proto.bindings(0).calibrationfactor(), 1.0);
+    for (bool card : {false, true}) {
+      QByteArray bytes;
+      QString error;
+      QVERIFY2(card
+                   ? ItemPackageCodec::encodeCard(document, 4000, bytes, &error)
+                   : ItemPackageCodec::encodeQr(document, bytes, &error),
+               qPrintable(error));
+      ItemPo decoded;
+      QVERIFY2(card ? ItemPackageCodec::decodeCard(bytes, decoded, &error)
+                    : ItemPackageCodec::decodeQr(bytes, decoded, &error),
+               qPrintable(error));
+      QCOMPARE(decoded.bindings.size(), 30);
+      QCOMPARE(decoded.bindings[0].calibrationFactor, 1.0);
+      QVERIFY(decoded.bindings[1].calibrationFactor == factor);
+    }
+  }
+  void missingCalibrationFactorRejectsPackage() {
+    const auto document = complete();
+    fluor::ItemPackage proto;
+    QVERIFY(ItemProtoMapper::toProto(document, proto));
+    proto.mutable_bindings(0)->clear_calibrationfactor();
+    ItemPo decoded = document;
+    QVERIFY(!ItemProtoMapper::fromProto(proto, decoded));
+    QVERIFY(decoded == document);
+  }
   void byteLimits() {
     auto d = complete();
     QByteArray b;
@@ -378,6 +410,10 @@ private slots:
     QVERIFY(out == original);
     QVERIFY(ItemProtoMapper::toProto(original, p));
     p.mutable_item()->set_collectingpoints(UINT32_MAX);
+    QVERIFY(!ItemProtoMapper::fromProto(p, out, &error));
+    QVERIFY(out == original);
+    QVERIFY(ItemProtoMapper::toProto(original, p));
+    p.mutable_bindings(0)->set_calibrationfactor(0.0);
     QVERIFY(!ItemProtoMapper::fromProto(p, out, &error));
     QVERIFY(out == original);
   }

@@ -44,6 +44,7 @@ constexpr size_t capacity = 65536;
 #define samptypeindex sampTypeIndex
 #define fittingindex fittingIndex
 #define rangeprofileindex rangeProfileIndex
+#define calibrationfactor calibrationFactor
 #define COUNT_I(field) field##_count
 #define COUNT(field) COUNT_I(field)
 #define SET(obj, field, value) ((obj).field = (value))
@@ -158,6 +159,7 @@ ProtoMessage fixture(bool maximum) {
     SET(binding, samptypeindex, i % 6);
     SET(binding, fittingindex, maximum ? i : 0);
     SET(binding, rangeprofileindex, maximum ? i : 0);
+    SET(binding, calibrationfactor, maximum ? 1.2345678901234567 + i : 1.0);
   }
   return p;
 }

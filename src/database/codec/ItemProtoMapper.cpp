@@ -112,6 +112,7 @@ bool ItemProtoMapper::toProto(const ItemPo &d, fluor::ItemPackage &out,
     t->set_samptypeindex(uint32_t(index(d.sampleTypes, b.sampleTypeId)));
     t->set_fittingindex(uint32_t(curveIndices.value(b.curveId)));
     t->set_rangeprofileindex(uint32_t(profileIndices.value(b.rangeProfileId)));
+    t->set_calibrationfactor(b.calibrationFactor);
   }
   out = std::move(p);
   if (error)
@@ -213,10 +214,12 @@ bool ItemProtoMapper::fromProto(const fluor::ItemPackage &p, ItemPo &out,
         b.fittingindex() >= uint32_t(d.curves.size()) ||
         b.rangeprofileindex() >= uint32_t(d.rangeProfiles.size()))
       return fail(error, "Invalid binding index");
-    d.bindings.append({d.subItems[int(b.subitemindex())].id,
-                       d.sampleTypes[int(b.samptypeindex())].id,
-                       d.curves[int(b.fittingindex())].id,
-                       d.rangeProfiles[int(b.rangeprofileindex())].id});
+    d.bindings.append(
+        {d.subItems[int(b.subitemindex())].id,
+         d.sampleTypes[int(b.samptypeindex())].id,
+         d.curves[int(b.fittingindex())].id,
+         d.rangeProfiles[int(b.rangeprofileindex())].id,
+         b.calibrationfactor()});
   }
   const auto valid = validateItem(d, ValidationMode::Export);
   if (!valid)

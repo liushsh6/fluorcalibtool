@@ -110,8 +110,10 @@ bool operator==(const RangeProfilePo &a, const RangeProfilePo &b) {
   return std::tie(a.id, a.name, a.ranges) == std::tie(b.id, b.name, b.ranges);
 }
 bool operator==(const BindingPo &a, const BindingPo &b) {
-  return std::tie(a.subItemId, a.sampleTypeId, a.curveId, a.rangeProfileId) ==
-         std::tie(b.subItemId, b.sampleTypeId, b.curveId, b.rangeProfileId);
+  return std::tie(a.subItemId, a.sampleTypeId, a.curveId, a.rangeProfileId,
+                  a.calibrationFactor) ==
+         std::tie(b.subItemId, b.sampleTypeId, b.curveId, b.rangeProfileId,
+                  b.calibrationFactor);
 }
 bool operator==(const RawDataPo &a, const RawDataPo &b) {
   return std::tie(a.id, a.sampleTypeId, a.solutionIndex, a.newPayload) ==

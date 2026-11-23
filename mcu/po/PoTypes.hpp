@@ -88,6 +88,7 @@ struct BindingPo {
   std::int64_t samp_type_id = 0;     /** 样本类型 **/
   std::int64_t fitting_id = 0;       /** 定标曲线 **/
   std::int64_t range_profile_id = 0; /** 范围方案 **/
+  double calibration_factor = 1.0;  /** 校准系数 **/
 };
 struct RawDataPo {
   std::int64_t id = 0;           /** 主键 **/

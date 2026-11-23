@@ -11,5 +11,7 @@ template <> void register_class(QxClass<BindingPo> &t) {
   t.data(&BindingPo::sampleTypeId, "samp_type_id")->setSqlType("INTEGER");
   t.data(&BindingPo::curveId, "fitting_id")->setSqlType("INTEGER");
   t.data(&BindingPo::rangeProfileId, "range_profile_id")->setSqlType("INTEGER");
+  t.data(&BindingPo::calibrationFactor, "calibration_factor")
+      ->setSqlType("REAL NOT NULL DEFAULT 1");
 }
 } // namespace qx

@@ -13,6 +13,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QStyledItemDelegate>
 #include <QTableView>
 #include <QTableWidget>
 #include <QTabWidget>
@@ -537,6 +538,69 @@ private slots:
     QCOMPARE(result.bindings.first().curveId, input.curves.first().id);
     QVERIFY(!result.bindings.first().rangeProfileId);
     QVERIFY(input.bindings.isEmpty());
+  }
+  void calibrationFactorDefaultsToOneAndCommitsAnActiveSpinBox() {
+    const auto input = fixture();
+    CalibrationConfigDlg dialog(input);
+    auto *table = dialog.findChild<QTableWidget *>("bindingMatrix");
+    QVERIFY(table);
+    QCOMPARE(table->columnCount(), 5);
+    QCOMPARE(table->horizontalHeaderItem(4)->text(), QStringLiteral("校准系数"));
+    auto *factor = table->item(0, 4);
+    QVERIFY(factor);
+    QCOMPARE(factor->data(Qt::EditRole).toDouble(), 1.0);
+    QVERIFY(!table->findChild<QDoubleSpinBox *>());
+
+    dialog.show();
+    dialog.activateWindow();
+    table->setCurrentCell(0, 4);
+    table->editItem(factor);
+    auto *editor = table->findChild<QDoubleSpinBox *>();
+    QVERIFY(editor);
+    QCOMPARE(editor->value(), 1.0);
+    editor->setFocus();
+    QTRY_VERIFY(editor->hasFocus());
+    editor->setValue(1.25);
+    auto answer = answerPrompt(QMessageBox::Ok);
+    dialog.accept();
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    QVERIFY(input.bindings.isEmpty());
+    QCOMPARE(dialog.document().bindings.size(), 1);
+
+    CalibrationConfigDlg reopened(dialog.document());
+    auto *reopenedTable = reopened.findChild<QTableWidget *>("bindingMatrix");
+    QCOMPARE(reopenedTable->item(0, 4)->data(Qt::EditRole).toDouble(), 1.25);
+  }
+  void unchangedCalibrationFactorKeepsItsStoredPrecision_data() {
+    QTest::addColumn<double>("factor");
+    QTest::newRow("high-precision") << 1.2345678901234567;
+    QTest::newRow("small-positive") << 0.00000001;
+  }
+  void unchangedCalibrationFactorKeepsItsStoredPrecision() {
+    QFETCH(double, factor);
+    auto input = fixture();
+    input.bindings.append({input.subItems.first().id,
+                           input.sampleTypes.first().id, 0, 0, factor});
+    CalibrationConfigDlg dialog(input);
+    dialog.show();
+    dialog.activateWindow();
+    auto *table = dialog.findChild<QTableWidget *>("bindingMatrix");
+    auto *item = table->item(0, 4);
+    table->setCurrentItem(item);
+    table->editItem(item);
+    auto *editor = table->findChild<QDoubleSpinBox *>();
+    QVERIFY(editor);
+    editor->setFocus();
+    QTRY_VERIFY(editor->hasFocus());
+    dialog.accept();
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    QCOMPARE(dialog.document().bindings.first().calibrationFactor, factor);
+    auto *delegate = qobject_cast<QStyledItemDelegate *>(
+        table->itemDelegateForColumn(4));
+    QVERIFY(delegate);
+    const auto display = delegate->displayText(item->data(Qt::EditRole),
+                                               QLocale::c());
+    QVERIFY(QLocale::c().toDouble(display) > 0.0);
   }
   void configurationIgnoresUnrelatedProjectTextCapacity() {
     auto input = fixture();

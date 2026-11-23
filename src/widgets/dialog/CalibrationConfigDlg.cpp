@@ -3,6 +3,7 @@
 #include "database/show/EnumMappings.h"
 #include "ui_CalibrationConfigDlg.h"
 #include "widgets/widget/ModuleEditGuard.h"
+#include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
 #include <QComboBox>
 #include <QHeaderView>
 #include <QMessageBox>
@@ -10,6 +11,11 @@
 #include <QSignalBlocker>
 #include <algorithm>
 #include <cmath>
+#include <limits>
+
+namespace {
+constexpr int kCalibrationFactorColumn = 4;
+}
 
 CalibrationConfigDlg::CalibrationConfigDlg(const ItemPo &document,
                                            QWidget *parent)
@@ -79,6 +85,9 @@ void CalibrationConfigDlg::initializeBindingTable() {
   table->setRowCount(m_bindings.size());
   table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
   table->verticalHeader()->setDefaultSectionSize(34);
+  auto *factorDelegate = new DoubleSpinBoxDelegate(6, table);
+  factorDelegate->setRange(0.000001, std::numeric_limits<double>::max());
+  table->setItemDelegateForColumn(kCalibrationFactorColumn, factorDelegate);
   for (int i = 0; i < m_bindings.size(); ++i) {
     const auto &binding = m_bindings.at(i);
     const auto *sub = findEntityById(m_document.subItems, binding.subItemId);
@@ -112,7 +121,18 @@ void CalibrationConfigDlg::initializeBindingTable() {
               const EntityId id = range->currentData().toLongLong();
               m_bindings[i].rangeProfileId = id;
             });
+    auto *factor = new QTableWidgetItem;
+    factor->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable |
+                     Qt::ItemIsEditable);
+    factor->setData(Qt::EditRole, binding.calibrationFactor);
+    table->setItem(i, kCalibrationFactorColumn, factor);
   }
+  connect(table, &QTableWidget::itemChanged, this,
+          [this](QTableWidgetItem *item) {
+            if (item->column() == kCalibrationFactorColumn)
+              m_bindings[item->row()].calibrationFactor =
+                  item->data(Qt::EditRole).toDouble();
+          });
 }
 EntityId CalibrationConfigDlg::selectedProfile() const {
   auto *item = ui->referenceRangeLibrary->currentItem();
@@ -382,11 +402,14 @@ void CalibrationConfigDlg::focusValidationError(const QString &path) {
       int remaining = match.captured(1).toInt();
       for (int row = 0; row < m_bindings.size(); ++row) {
         if (!m_bindings[row].empty() && remaining-- == 0) {
-          const int column = path.endsWith(".rangeProfileId") ? 3 : 2;
+          const int column = path.endsWith(".calibrationFactor")
+                                 ? kCalibrationFactorColumn
+                                 : path.endsWith(".rangeProfileId") ? 3 : 2;
           ui->bindingMatrix->setCurrentCell(row, column);
           ui->bindingMatrix->scrollTo(
               ui->bindingMatrix->model()->index(row, column));
-          editor = ui->bindingMatrix->cellWidget(row, column);
+          if (auto *cell = ui->bindingMatrix->cellWidget(row, column))
+            editor = cell;
           break;
         }
       }

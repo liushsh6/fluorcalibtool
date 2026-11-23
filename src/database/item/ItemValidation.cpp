@@ -292,6 +292,9 @@ public:
         continue;
       ++configured;
       const auto path = indexed("bindings", i);
+      require(std::isfinite(binding.calibrationFactor) &&
+                  binding.calibrationFactor > 0.0,
+              path + ".calibrationFactor", tr("校准系数必须为有限的正数。"));
       require(findEntityById(d.subItems, binding.subItemId),
               path + ".subItemId", tr("绑定项目不属于当前试剂。"));
       require(findEntityById(d.sampleTypes, binding.sampleTypeId),

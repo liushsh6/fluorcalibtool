@@ -14,6 +14,7 @@ message Binding {
   uint32 fittingIndex = 3;
   reserved 4;
   uint32 rangeProfileIndex = 5;
+  double calibrationFactor = 6;
 }
 
 message ItemPackage {
