@@ -482,7 +482,8 @@ private slots:
     auto *algorithms = page.findChild<QComboBox *>("cbbFittingAlgo");
     QVERIFY(algorithms);
     const int logistic5P =
-        algorithms->findText(QStringLiteral("8.标准五参数Logistic（5PL）"));
+        algorithms->findText(QCoreApplication::translate("CalibPageWgt",
+                                                        "8.逻辑斯蒂5参数"));
     QVERIFY(logistic5P >= 0);
     algorithms->setCurrentIndex(logistic5P);
     QString failureMessage;
