@@ -1,5 +1,6 @@
 #include "DatabaseInitializer.hpp"
 #include "database/po/ItemPo.h"
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QSqlQuery>
 #include <QUuid>
@@ -52,7 +53,8 @@ bool sameSchema(QSqlDatabase &database, QSqlDatabase &reference,
   QSqlQuery query(database);
   if (!query.exec("PRAGMA user_version") || !query.next() ||
       query.value(0).toInt() != 2)
-    return fail(error, QStringLiteral(
+    return fail(error, QCoreApplication::translate(
+                           "DatabaseInitializer",
                            "当前数据库不是 V2，请使用重新创建的内部数据库。"));
   QStringList actual, expected;
   if (!schema(database, actual, error) || !schema(reference, expected, error))
@@ -67,7 +69,9 @@ bool sameSchema(QSqlDatabase &database, QSqlDatabase &reference,
         differences.append(entry.section(':', 1, 1));
     differences.removeDuplicates();
     return fail(error,
-                QStringLiteral("V2 数据库结构不符：%1；请另行重建内部数据库。")
+                QCoreApplication::translate(
+                    "DatabaseInitializer",
+                    "V2 数据库结构不符：%1；请另行重建内部数据库。")
                     .arg(differences.join(", ")));
   }
   return true;

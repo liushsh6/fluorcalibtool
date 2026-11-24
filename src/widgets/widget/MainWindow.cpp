@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 
+#include <cstdlib>
+
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDesktopServices>
@@ -168,8 +170,18 @@ void MainWindow::createDb(const QString &dataDirectory) {
   QString error;
   const QString path = app::prepareDataFile("database_v2.db", dataDirectory);
   if (!DatabaseInitializer::createTables(path, &error)) {
-    qCritical() << "Initialize V2 database failed:" << error;
-    qFatal("Cannot initialize V2 database");
+    qCritical("Failed to initialize V2 database");
+    QMessageBox dialog(QMessageBox::Critical, tr("数据库初始化失败"),
+                       tr("错误原因：%1\n\n"
+                          "如果数据库结构不兼容，请备份并删除以下数据库文件，"
+                          "然后重新启动软件。\n\n"
+                          "%2\n\n"
+                          "注意：删除数据库将清除原有项目及测量数据。")
+                           .arg(error, QDir::toNativeSeparators(path)),
+                       QMessageBox::Ok);
+    dialog.setTextFormat(Qt::PlainText);
+    dialog.exec();
+    std::exit(EXIT_FAILURE);
   }
   qInfo() << "Database initialized";
 }

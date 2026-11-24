@@ -3236,6 +3236,26 @@ Latest version: %2</translation>
 
 The package contains application logs. Please review its contents before sending it to technical support.</translation>
     </message>
+    <message>
+        <source>数据库初始化失败</source>
+        <translation>Database initialization failed</translation>
+    </message>
+    <message>
+        <source>错误原因：%1
+
+如果数据库结构不兼容，请备份并删除以下数据库文件，然后重新启动软件。
+
+%2
+
+注意：删除数据库将清除原有项目及测量数据。</source>
+        <translation>Error: %1
+
+If the database schema is incompatible, back up and delete the following database file, then restart the application.
+
+%2
+
+Warning: Deleting the database will remove existing projects and measurement data.</translation>
+    </message>
 </context>
 <context>
     <name>MeasPageWgt</name>
@@ -4055,6 +4075,17 @@ Check accuracy with independent quality controls.</translation>
         <location line="+5"/>
         <source>隐藏</source>
         <translation>Hide</translation>
+    </message>
+</context>
+<context>
+    <name>DatabaseInitializer</name>
+    <message>
+        <source>当前数据库不是 V2，请使用重新创建的内部数据库。</source>
+        <translation>The current database is not V2. Please use a newly created internal database.</translation>
+    </message>
+    <message>
+        <source>V2 数据库结构不符：%1；请另行重建内部数据库。</source>
+        <translation>V2 database schema mismatch: %1. Please recreate the internal database.</translation>
     </message>
 </context>
 </TS>
