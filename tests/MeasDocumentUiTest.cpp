@@ -974,7 +974,7 @@ private slots:
     const auto identityFile =
         output.filePath(QString::fromUtf8("标识-B-%1.png").arg(fileName));
     const auto calibrationFile =
-        output.filePath(QString::fromUtf8("标曲--B-%1.png").arg(fileName));
+        output.filePath(QString::fromUtf8("标曲-带信息-B-%1.png").arg(fileName));
     QVERIFY(QFileInfo::exists(identityFile));
     QVERIFY(QFileInfo::exists(calibrationFile));
     QCOMPARE(QDir(output.path()).entryList({"*.png"}, QDir::Files).size(), 2);
@@ -1030,7 +1030,7 @@ private slots:
     const auto identityFile =
         output.filePath(QString::fromUtf8("标识-B-%1.png").arg(fileName));
     const auto calibrationFile =
-        output.filePath(QString::fromUtf8("标曲--B-%1.png").arg(fileName));
+        output.filePath(QString::fromUtf8("标曲-带信息-B-%1.png").arg(fileName));
     QFile existing(identityFile);
     QVERIFY(existing.open(QIODevice::WriteOnly | QIODevice::Truncate));
     QCOMPARE(existing.write("keep-original"), qint64(13));
@@ -1087,110 +1087,110 @@ private slots:
                         "试剂批号或项目名称不能用于文件名，请修改后重试。"));
     QVERIFY(QDir(output.path()).entryList(QDir::Files).isEmpty());
   }
-  void qrGroupSaveDialogChoosesDirectory_data() {
-    qrGroupExportCreatesBothNamedCodes_data();
-  }
-  void qrGroupSaveDialogChoosesDirectory() {
-    QFETCH(QString, name);
-    QFETCH(QString, fileName);
-    auto &session = ItemEditSession::instance();
-    auto document = session.current();
-    document.name = name;
-    QVERIFY(session.replaceWorking(document));
+  void qrExportDialogSavesThreeImages() {
     const bool usedNative =
         !QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
     const auto restoreDialogs = qScopeGuard([usedNative] {
       QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !usedNative);
     });
-    CardPageWgt page;
-    page.onEnter(EGenerate);
+    const auto &item = ItemEditSession::instance().current();
+    QByteArray payload;
+    QString error;
+    QVERIFY2(ItemPackageCodec::encodeQr(item, payload, &error), qPrintable(error));
+    std::string qrError;
+    const QImage identity = QrCodeSrv::generateQrCode(
+        QString("%1 %2").arg(item.code, item.batchNumber).toStdString(), qrError);
+    const QImage calibration = QrCodeSrv::generateQrCode(payload.toStdString(), qrError);
+    QVERIFY(!identity.isNull() && !calibration.isNull());
+
+    QrExportDlg dialog(item, identity, calibration);
+    auto *edit = dialog.findChild<QPlainTextEdit *>("editLabelText");
+    auto *identityPreview = dialog.findChild<QLabel *>("lblIdentification");
+    auto *calibrationPreview = dialog.findChild<QLabel *>("lblCalibration");
+    auto *infoPreview = dialog.findChild<QLabel *>("lblCalibrationWithInfo");
+    auto *saveIdentity = dialog.findChild<QPushButton *>("btnSaveIdentification");
+    auto *saveCalibration = dialog.findChild<QPushButton *>("btnSaveCalibration");
+    auto *saveInfo = dialog.findChild<QPushButton *>("btnSaveCalibrationWithInfo");
+    QVERIFY(edit && identityPreview && calibrationPreview && infoPreview &&
+            saveIdentity && saveCalibration && saveInfo);
+    QCOMPARE(saveIdentity->text(), QString::fromUtf8("保存标识码"));
+    QCOMPARE(saveCalibration->text(), QString::fromUtf8("保存标曲码"));
+    QCOMPARE(saveInfo->text(), QString::fromUtf8("保存带信息标曲码"));
+    QVERIFY(!dialog.findChild<QPushButton *>("btnSaveBoth"));
+    const auto identityKey = identityPreview->pixmap(Qt::ReturnByValue).cacheKey();
+    const auto calibrationKey = calibrationPreview->pixmap(Qt::ReturnByValue).cacheKey();
+    const auto infoKey = infoPreview->pixmap(Qt::ReturnByValue).cacheKey();
+
+    edit->setPlainText(QString("Too long\n").repeated(30));
+    QVERIFY(saveIdentity->isEnabled() && saveCalibration->isEnabled());
+    QVERIFY(!saveInfo->isEnabled());
+    edit->setPlainText("Custom");
+    QVERIFY(saveInfo->isEnabled());
+    QCOMPARE(identityPreview->pixmap(Qt::ReturnByValue).cacheKey(), identityKey);
+    QCOMPARE(calibrationPreview->pixmap(Qt::ReturnByValue).cacheKey(), calibrationKey);
+    QVERIFY(infoPreview->pixmap(Qt::ReturnByValue).cacheKey() != infoKey);
+
     QTemporaryDir output;
     QVERIFY(output.isValid());
-    const auto identityFile =
-        output.filePath(QString::fromUtf8("标识-B-%1.png").arg(fileName));
-    QFile existing(identityFile);
-    QVERIFY(existing.open(QIODevice::WriteOnly));
-    QCOMPARE(existing.write("keep-original"), qint64(13));
-    existing.close();
-    bool sawDirectoryPicker = false;
-    bool sawOverwritePrompt = false;
-    bool sawPreview = false;
-    bool sawLiveUpdate = false;
+    const auto names = QrExportDlg::fileNames(item);
+    QCOMPARE(names.size(), 3);
+    QPushButton *buttons[] = {saveIdentity, saveCalibration, saveInfo};
+    for (int i = 0; i < 3; ++i) {
+      const auto path = output.filePath(names[i]);
+      bool sawSaveDialog = false;
+      QTimer pickerTimer;
+      connect(&pickerTimer, &QTimer::timeout, &dialog, [&] {
+        auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!picker)
+          return;
+        sawSaveDialog = picker->acceptMode() == QFileDialog::AcceptSave;
+        picker->setDirectory(output.path());
+        picker->selectFile(names[i]);
+        QMetaObject::invokeMethod(picker, "accept", Qt::DirectConnection);
+      });
+      pickerTimer.start(0);
+      buttons[i]->click();
+      pickerTimer.stop();
+      QVERIFY(sawSaveDialog);
+      QVERIFY(QFileInfo::exists(path));
+      const QImage image(path);
+      if (i < 2) {
+        QCOMPARE(image.convertToFormat(QImage::Format_Grayscale8),
+                 (i == 0 ? identity : calibration).convertToFormat(QImage::Format_Grayscale8));
+      } else {
+        QCOMPARE(image.size(), QSize(1890, 945));
+        QCOMPARE(image.dotsPerMeterX(), 23622);
+        QCOMPARE(image.convertToFormat(QImage::Format_RGB32),
+                 QrExportDlg::renderLabel(calibration, "Custom"));
+      }
+      const auto decoded = QrCodeSrv::decodeQrImageFile(path, &error);
+      QVERIFY2(decoded.has_value(), qPrintable(error));
+      if (i != 0)
+        QCOMPARE(QByteArray::fromStdString(*decoded), payload);
+      else
+        QCOMPARE(QString::fromStdString(*decoded),
+                 QString("%1 %2").arg(item.code, item.batchNumber));
+    }
+    QCOMPARE(QDir(output.path()).entryList({"*.png"}, QDir::Files).size(), 3);
+  }
+  void qrExportButtonOpensDialog() {
+    CardPageWgt page;
+    page.onEnter(EGenerate);
+    auto *button = page.findChild<QPushButton *>("btnSaveQRGroup");
+    QVERIFY(button);
+    bool opened = false;
     QTimer dialogs;
     connect(&dialogs, &QTimer::timeout, &page, [&] {
-      QWidget *modal = QApplication::activeModalWidget();
-      if (!qobject_cast<QFileDialog *>(modal)) {
-        for (auto *widget : QApplication::topLevelWidgets())
-          if (widget->isVisible() && widget->isModal() &&
-              qobject_cast<QFileDialog *>(widget)) {
-            modal = widget;
-            break;
-          }
-      }
-      if (auto *picker = qobject_cast<QFileDialog *>(modal)) {
-        // Qt 5's getExistingDirectory uses DirectoryOnly with ShowDirsOnly.
-        QT_WARNING_PUSH
-        QT_WARNING_DISABLE_DEPRECATED
-        const bool directoryMode =
-            picker->fileMode() == QFileDialog::Directory ||
-            picker->fileMode() == QFileDialog::DirectoryOnly;
-        QT_WARNING_POP
-        sawDirectoryPicker = directoryMode &&
-                             picker->testOption(QFileDialog::ShowDirsOnly) &&
-                             picker->acceptMode() == QFileDialog::AcceptOpen;
-        picker->setDirectory(output.path());
-        picker->selectFile(output.path());
-        QMetaObject::invokeMethod(picker, "accept", Qt::DirectConnection);
-      } else if (auto *preview = qobject_cast<QrExportDlg *>(modal)) {
-        if (sawPreview) {
-          if (sawOverwritePrompt)
-            preview->reject();
-          return;
-        }
-        sawPreview = true;
-        auto *edit = preview->findChild<QPlainTextEdit *>("editLabelText");
-        auto *label = preview->findChild<QLabel *>("lblCalibration");
-        auto *identity = preview->findChild<QLabel *>("lblIdentification");
-        auto *saveIdentity = preview->findChild<QPushButton *>("btnSaveIdentification");
-        auto *saveCalibration = preview->findChild<QPushButton *>("btnSaveCalibration");
-        auto *button = preview->findChild<QPushButton *>("btnSaveBoth");
-        if (!edit || !label || !identity || !saveIdentity || !saveCalibration ||
-            !button || !button->isEnabled()) {
-          preview->reject();
-          return;
-        }
-        const auto before = label->pixmap(Qt::ReturnByValue).cacheKey();
-        const auto identityBefore = identity->pixmap(Qt::ReturnByValue).cacheKey();
-        edit->setPlainText(QString("Too long\n").repeated(30));
-        const bool overflowOnlyBlocksCalibration =
-            saveIdentity->isEnabled() && !saveCalibration->isEnabled() &&
-            !button->isEnabled();
-        edit->setPlainText("Custom");
-        sawLiveUpdate = before != label->pixmap(Qt::ReturnByValue).cacheKey() &&
-                        identityBefore == identity->pixmap(Qt::ReturnByValue).cacheKey() &&
-                        overflowOnlyBlocksCalibration && button->isEnabled();
-        QTimer::singleShot(0, button, &QPushButton::click);
-      } else if (auto *box = qobject_cast<QMessageBox *>(modal)) {
-        sawOverwritePrompt =
-            box->standardButtons() == (QMessageBox::Yes | QMessageBox::No);
-        if (auto *no = box->button(QMessageBox::No))
-          no->click();
-        else
-          box->reject();
+      if (auto *preview = qobject_cast<QrExportDlg *>(QApplication::activeModalWidget())) {
+        opened = true;
+        preview->reject();
       }
     });
     dialogs.start(0);
-    QVERIFY(QMetaObject::invokeMethod(&page, "on_btnSaveQRGroup_clicked",
-                                      Qt::DirectConnection));
+    button->click();
     dialogs.stop();
-    QVERIFY(sawPreview);
-    QVERIFY(sawLiveUpdate);
-    QVERIFY(sawDirectoryPicker);
-    QVERIFY(sawOverwritePrompt);
-    QVERIFY(existing.open(QIODevice::ReadOnly));
-    QCOMPARE(existing.readAll(), QByteArray("keep-original"));
-    QCOMPARE(QDir(output.path()).entryList(QDir::Files).size(), 1);
+    QVERIFY(opened);
     discardAndLeave(page);
   }
   void qrImageRoundTripPreservesV2Payload() {

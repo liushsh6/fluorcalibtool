@@ -28,13 +28,13 @@ public:
                         bool overwrite, QString *error = nullptr);
 
 private:
+  enum class ExportType { Identification, Calibration, CalibrationWithInfo };
   void refreshPreview();
-  void saveOne(int category);
-  void saveBoth();
+  void saveOne(ExportType type);
 
   Ui::QrExportDlg *ui;
   const ItemPo m_item;
   const QImage m_qr[2];
   const QString m_errors[2];
-  QImage m_labels[2];
+  QImage m_label;
 };

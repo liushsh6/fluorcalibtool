@@ -1,7 +1,6 @@
 #include "QrExportDlg.h"
 #include "ui_QrExportDlg.h"
 
-#include <QAbstractButton>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -25,7 +24,8 @@ int px(double mm) { return qRound(mm * kDpi / kMmPerInch); }
 QStringList qrGroupFileNames(const ItemPo &item) {
   const QString name = QString(item.name).replace('/', '_');
   const QString suffix = item.batchNumber + "-" + name + ".png";
-  return {QStringLiteral("标识-") + suffix, QStringLiteral("标曲--") + suffix};
+  return {QStringLiteral("标识-") + suffix, QStringLiteral("标曲--") + suffix,
+          QStringLiteral("标曲-带信息-") + suffix};
 }
 
 bool validQrNamePart(const QString &value) {
@@ -98,25 +98,27 @@ QrExportDlg::QrExportDlg(const ItemPo &item, const QImage &identification,
       m_qr{identification, calibration},
       m_errors{identificationError, calibrationError} {
   ui->setupUi(this);
-  m_labels[0] = m_qr[0];
-  ui->btnSaveIdentification->setEnabled(!m_labels[0].isNull());
-  if (m_labels[0].isNull()) {
-    ui->lblIdentification->setText(m_errors[0].isEmpty()
-                                      ? tr("二维码生成失败")
-                                      : m_errors[0]);
-  } else {
-    ui->lblIdentification->setPixmap(QPixmap::fromImage(m_labels[0]).scaled(
-        QSize(200, 200), Qt::KeepAspectRatio, Qt::FastTransformation));
+  QLabel *previews[] = {ui->lblIdentification, ui->lblCalibration};
+  QPushButton *buttons[] = {ui->btnSaveIdentification, ui->btnSaveCalibration};
+  for (int i = 0; i < 2; ++i) {
+    buttons[i]->setEnabled(!m_qr[i].isNull());
+    if (m_qr[i].isNull()) {
+      previews[i]->setText(m_errors[i].isEmpty() ? tr("二维码生成失败")
+                                               : m_errors[i]);
+    } else {
+      previews[i]->setPixmap(QPixmap::fromImage(m_qr[i]).scaled(
+          QSize(200, 200), Qt::KeepAspectRatio, Qt::FastTransformation));
+    }
   }
   ui->editLabelText->setPlainText(defaultText(m_item));
   connect(ui->editLabelText, &QPlainTextEdit::textChanged, this,
           &QrExportDlg::refreshPreview);
   connect(ui->btnSaveIdentification, &QPushButton::clicked, this,
-          [this] { saveOne(0); });
+          [this] { saveOne(ExportType::Identification); });
   connect(ui->btnSaveCalibration, &QPushButton::clicked, this,
-          [this] { saveOne(1); });
-  connect(ui->btnSaveBoth, &QPushButton::clicked, this,
-          &QrExportDlg::saveBoth);
+          [this] { saveOne(ExportType::Calibration); });
+  connect(ui->btnSaveCalibrationWithInfo, &QPushButton::clicked, this,
+          [this] { saveOne(ExportType::CalibrationWithInfo); });
   connect(ui->btnClose, &QPushButton::clicked, this, &QDialog::reject);
   refreshPreview();
 }
@@ -191,47 +193,49 @@ QImage QrExportDlg::renderLabel(const QImage &qr, const QString &text,
 
 void QrExportDlg::refreshPreview() {
   bool fits = false;
-  m_labels[1] = renderLabel(m_qr[1], ui->editLabelText->toPlainText(), &fits);
-  const bool ready = !m_labels[1].isNull() && fits;
-  ui->btnSaveCalibration->setEnabled(ready);
-  if (m_labels[1].isNull()) {
-    ui->lblCalibration->setText(m_errors[1].isEmpty()
-                                    ? tr("二维码生成失败")
-                                    : m_errors[1]);
+  m_label = renderLabel(m_qr[1], ui->editLabelText->toPlainText(), &fits);
+  ui->btnSaveCalibrationWithInfo->setEnabled(!m_label.isNull() && fits);
+  if (m_label.isNull()) {
+    ui->lblCalibrationWithInfo->setText(m_errors[1].isEmpty()
+                                            ? tr("二维码生成失败")
+                                            : m_errors[1]);
     ui->lblStatus->clear();
   } else {
-    ui->lblCalibration->setPixmap(QPixmap::fromImage(m_labels[1]).scaled(
+    ui->lblCalibrationWithInfo->setPixmap(QPixmap::fromImage(m_label).scaled(
         QSize(400, 200), Qt::KeepAspectRatio, Qt::SmoothTransformation));
     ui->lblStatus->setText(fits ? QString() :
         tr("标签文字超出可打印区域，请缩短文字。"));
   }
-  ui->btnSaveBoth->setEnabled(!m_labels[0].isNull() && ready);
 }
 
-void QrExportDlg::saveOne(int category) {
+void QrExportDlg::saveOne(ExportType type) {
+  const int index = static_cast<int>(type);
+  const QImage &image = type == ExportType::CalibrationWithInfo
+                            ? m_label : m_qr[index];
   const auto names = fileNames(m_item);
-  const QString name = names.isEmpty()
-                           ? (category == 0 ? QStringLiteral("identification.png")
-                                            : QStringLiteral("calibration.png"))
-                           : names[category];
-  QFileDialog picker(this, category == 0 ? tr("保存标识码") : tr("保存标曲码"),
-                     QDir::homePath(), tr("PNG 图片 (*.png)"));
+  const QStringList fallbackNames{
+      QStringLiteral("identification.png"), QStringLiteral("calibration.png"),
+      QStringLiteral("calibration-with-info.png")};
+  const QStringList titles{tr("保存标识码"), tr("保存标曲码"),
+                           tr("保存带信息标曲码")};
+  QFileDialog picker(this, titles[index], QDir::homePath(),
+                     tr("PNG 图片 (*.png)"));
   picker.setAcceptMode(QFileDialog::AcceptSave);
   picker.setFileMode(QFileDialog::AnyFile);
   picker.setDefaultSuffix(QStringLiteral("png"));
-  picker.selectFile(name);
+  picker.selectFile(names.isEmpty() ? fallbackNames[index] : names[index]);
   if (picker.exec() != QDialog::Accepted || picker.selectedFiles().isEmpty())
     return;
   const QString path = picker.selectedFiles().first();
   QSaveFile file(path);
   if (!file.open(QIODevice::WriteOnly) ||
-      !m_labels[category].save(&file, "PNG") || !file.commit()) {
-    LOG_WARN << "QR label export failed:" << file.errorString();
+      !image.save(&file, "PNG") || !file.commit()) {
+    LOG_WARN << "QR export failed:" << file.errorString();
     QMessageBox::warning(this, tr("保存失败"),
                          tr("无法保存二维码，请检查文件夹权限和剩余空间。"));
     return;
   }
-  LOG_INFO << "QR label exported";
+  LOG_INFO << "QR exported";
   ui->lblStatus->setText(tr("二维码已保存到：%1").arg(QDir::toNativeSeparators(path)));
 }
 
@@ -258,7 +262,7 @@ bool QrExportDlg::saveGroup(const QString &directory, const ItemPo &item,
   }
   const auto names = qrGroupFileNames(item);
   const QString identificationPath = folder.filePath(names[0]);
-  const QString calibrationPath = folder.filePath(names[1]);
+  const QString calibrationPath = folder.filePath(names[2]);
   for (const auto &path : {identificationPath, calibrationPath}) {
     if (QFileInfo(path).isDir()) {
       if (error)
@@ -298,37 +302,3 @@ bool QrExportDlg::saveGroup(const QString &directory, const ItemPo &item,
   return true;
 }
 
-void QrExportDlg::saveBoth() {
-  const auto fileNames = QrExportDlg::fileNames(m_item);
-  if (fileNames.isEmpty()) {
-    QMessageBox::warning(this, tr("保存失败"),
-                         tr("试剂批号或项目名称不能用于文件名，请修改后重试。"));
-    return;
-  }
-  const QString directory = QFileDialog::getExistingDirectory(
-      this, tr("选择二维码保存文件夹"), QDir::homePath());
-  if (directory.isEmpty())
-    return;
-  const QDir folder(directory);
-  const bool overwrite = QFileInfo::exists(folder.filePath(fileNames[0])) ||
-                         QFileInfo::exists(folder.filePath(fileNames[1]));
-  if (overwrite) {
-    QMessageBox confirmation(QMessageBox::Question, tr("文件已存在"),
-                             tr("文件夹内已有同名二维码，是否覆盖？"),
-                             QMessageBox::Yes | QMessageBox::No, this);
-    confirmation.button(QMessageBox::Yes)->setText(tr("覆盖"));
-    confirmation.button(QMessageBox::No)->setText(tr("不覆盖"));
-    confirmation.setDefaultButton(QMessageBox::No);
-    confirmation.setEscapeButton(QMessageBox::No);
-    if (confirmation.exec() != QMessageBox::Yes)
-      return;
-  }
-  QString error;
-  if (!saveGroup(directory, m_item, m_labels[0], m_labels[1], overwrite, &error)) {
-    LOG_WARN << "QR group export failed:" << error;
-    QMessageBox::warning(this, tr("保存失败"), error);
-    return;
-  }
-  LOG_INFO << "QR group exported";
-  ui->lblStatus->setText(tr("二维码已保存到：%1").arg(QDir::toNativeSeparators(directory)));
-}
