@@ -268,12 +268,6 @@ public:
         text(range.label, Limits::max_range_label_chars,
              Limits::max_range_label_bytes, p + ".label", tr("参考范围标签"));
         normal |= range.isNormal;
-        for (int k = 0; k < j; ++k) {
-          const auto &previous = profile.ranges[k];
-          require(!(range.minValue < previous.maxValue &&
-                    previous.minValue < range.maxValue),
-                  p, tr("参考范围区间不能重叠。"));
-        }
       }
       require(normal, path + ".ranges",
               tr("参考范围配置必须至少包含一个正常区间。"));
