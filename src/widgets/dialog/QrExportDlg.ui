@@ -7,7 +7,7 @@
   </property>
   <property name="minimumSize">
    <size>
-    <width>850</width>
+    <width>650</width>
     <height>440</height>
    </size>
   </property>
@@ -15,7 +15,7 @@
    <item>
     <widget class="QLabel" name="lblSpec">
      <property name="text">
-      <string notr="true">80 × 40 mm | Arial 14 pt | 600 DPI</string>
+      <string>标曲码标签：80 × 40 mm | Arial 14 pt | 600 DPI</string>
      </property>
     </widget>
    </item>
@@ -37,13 +37,13 @@
       <widget class="QLabel" name="lblIdentification">
        <property name="minimumSize">
         <size>
-         <width>400</width>
+         <width>200</width>
          <height>200</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
-         <width>400</width>
+         <width>200</width>
          <height>200</height>
         </size>
        </property>
@@ -118,7 +118,7 @@
    <item>
     <widget class="QLabel" name="lblText">
      <property name="text">
-      <string>标签文字</string>
+      <string>标曲码标签文字</string>
      </property>
     </widget>
    </item>

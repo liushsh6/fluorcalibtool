@@ -4115,8 +4115,8 @@ Check accuracy with independent quality controls.</translation>
         <translation>Save calibration curve code</translation>
     </message>
     <message>
-        <source>标签文字</source>
-        <translation>Label text</translation>
+        <source>标曲码标签文字</source>
+        <translation>Calibration label text</translation>
     </message>
     <message>
         <source>保存全部</source>
@@ -4135,8 +4135,8 @@ Check accuracy with independent quality controls.</translation>
         <translation>Label text exceeds the printable area. Shorten the text.</translation>
     </message>
     <message>
-        <source>保存标签</source>
-        <translation>Save label</translation>
+        <source>标曲码标签：80 × 40 mm | Arial 14 pt | 600 DPI</source>
+        <translation>Calibration label: 80 × 40 mm | Arial 14 pt | 600 DPI</translation>
     </message>
     <message>
         <source>PNG 图片 (*.png)</source>

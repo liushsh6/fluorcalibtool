@@ -600,21 +600,20 @@ bool CardPageWgt::exportQrGroup(const QString &directory, bool overwrite,
   }
   QImage images[2];
   QString detail;
-  const QString text = QrExportDlg::defaultText(item);
   for (int category = 0; category < 2; ++category) {
-    QImage qr;
-    if (!generateQrImage(category, qr, detail)) {
+    if (!generateQrImage(category, images[category], detail)) {
       if (error)
         *error = detail;
       return false;
     }
-    bool fits = false;
-    images[category] = QrExportDlg::renderLabel(qr, text, &fits);
-    if (!fits || images[category].isNull()) {
-      if (error)
-        *error = tr("标签文字超出可打印区域，请缩短文字。");
-      return false;
-    }
+  }
+  bool fits = false;
+  images[1] = QrExportDlg::renderLabel(images[1], QrExportDlg::defaultText(item),
+                                      &fits);
+  if (!fits || images[1].isNull()) {
+    if (error)
+      *error = tr("标签文字超出可打印区域，请缩短文字。");
+    return false;
   }
   return QrExportDlg::saveGroup(directory, item, images[0], images[1],
                                 overwrite, error);

@@ -98,6 +98,16 @@ QrExportDlg::QrExportDlg(const ItemPo &item, const QImage &identification,
       m_qr{identification, calibration},
       m_errors{identificationError, calibrationError} {
   ui->setupUi(this);
+  m_labels[0] = m_qr[0];
+  ui->btnSaveIdentification->setEnabled(!m_labels[0].isNull());
+  if (m_labels[0].isNull()) {
+    ui->lblIdentification->setText(m_errors[0].isEmpty()
+                                      ? tr("二维码生成失败")
+                                      : m_errors[0]);
+  } else {
+    ui->lblIdentification->setPixmap(QPixmap::fromImage(m_labels[0]).scaled(
+        QSize(200, 200), Qt::KeepAspectRatio, Qt::FastTransformation));
+  }
   ui->editLabelText->setPlainText(defaultText(m_item));
   connect(ui->editLabelText, &QPlainTextEdit::textChanged, this,
           &QrExportDlg::refreshPreview);
@@ -180,29 +190,22 @@ QImage QrExportDlg::renderLabel(const QImage &qr, const QString &text,
 }
 
 void QrExportDlg::refreshPreview() {
-  const QString text = ui->editLabelText->toPlainText();
-  QLabel *previews[] = {ui->lblIdentification, ui->lblCalibration};
-  QPushButton *buttons[] = {ui->btnSaveIdentification, ui->btnSaveCalibration};
-  QStringList errors;
-  bool ready[2] = {};
-  for (int category = 0; category < 2; ++category) {
-    bool fits = false;
-    m_labels[category] = renderLabel(m_qr[category], text, &fits);
-    ready[category] = !m_labels[category].isNull() && fits;
-    buttons[category]->setEnabled(ready[category]);
-    if (m_labels[category].isNull()) {
-      previews[category]->setText(m_errors[category].isEmpty()
-                                      ? tr("二维码生成失败")
-                                      : m_errors[category]);
-    } else {
-      previews[category]->setPixmap(QPixmap::fromImage(m_labels[category]).scaled(
-          QSize(400, 200), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-      if (!fits && errors.isEmpty())
-        errors.append(tr("标签文字超出可打印区域，请缩短文字。"));
-    }
+  bool fits = false;
+  m_labels[1] = renderLabel(m_qr[1], ui->editLabelText->toPlainText(), &fits);
+  const bool ready = !m_labels[1].isNull() && fits;
+  ui->btnSaveCalibration->setEnabled(ready);
+  if (m_labels[1].isNull()) {
+    ui->lblCalibration->setText(m_errors[1].isEmpty()
+                                    ? tr("二维码生成失败")
+                                    : m_errors[1]);
+    ui->lblStatus->clear();
+  } else {
+    ui->lblCalibration->setPixmap(QPixmap::fromImage(m_labels[1]).scaled(
+        QSize(400, 200), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    ui->lblStatus->setText(fits ? QString() :
+        tr("标签文字超出可打印区域，请缩短文字。"));
   }
-  ui->lblStatus->setText(errors.join(QLatin1Char('\n')));
-  ui->btnSaveBoth->setEnabled(ready[0] && ready[1]);
+  ui->btnSaveBoth->setEnabled(!m_labels[0].isNull() && ready);
 }
 
 void QrExportDlg::saveOne(int category) {
@@ -211,7 +214,8 @@ void QrExportDlg::saveOne(int category) {
                            ? (category == 0 ? QStringLiteral("identification.png")
                                             : QStringLiteral("calibration.png"))
                            : names[category];
-  QFileDialog picker(this, tr("保存标签"), QDir::homePath(), tr("PNG 图片 (*.png)"));
+  QFileDialog picker(this, category == 0 ? tr("保存标识码") : tr("保存标曲码"),
+                     QDir::homePath(), tr("PNG 图片 (*.png)"));
   picker.setAcceptMode(QFileDialog::AcceptSave);
   picker.setFileMode(QFileDialog::AnyFile);
   picker.setDefaultSuffix(QStringLiteral("png"));

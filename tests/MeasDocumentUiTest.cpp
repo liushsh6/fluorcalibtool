@@ -978,12 +978,16 @@ private slots:
     QVERIFY(QFileInfo::exists(identityFile));
     QVERIFY(QFileInfo::exists(calibrationFile));
     QCOMPARE(QDir(output.path()).entryList({"*.png"}, QDir::Files).size(), 2);
-    for (const auto &path : {identityFile, calibrationFile}) {
-      const QImage label(path);
-      QCOMPARE(label.size(), QSize(1890, 945));
-      QCOMPARE(label.dotsPerMeterX(), 23622);
-      QCOMPARE(label.dotsPerMeterY(), 23622);
-    }
+    std::string qrError;
+    const QImage rawIdentity = QrCodeSrv::generateQrCode("M B", qrError);
+    QVERIFY2(!rawIdentity.isNull(), qrError.c_str());
+    const QImage identityImage(identityFile);
+    QCOMPARE(identityImage.convertToFormat(QImage::Format_Grayscale8),
+             rawIdentity.convertToFormat(QImage::Format_Grayscale8));
+    const QImage label(calibrationFile);
+    QCOMPARE(label.size(), QSize(1890, 945));
+    QCOMPARE(label.dotsPerMeterX(), 23622);
+    QCOMPARE(label.dotsPerMeterY(), 23622);
 
     const auto identity = QrCodeSrv::decodeQrImageFile(identityFile, &error);
     QVERIFY2(identity.has_value(), qPrintable(error));
@@ -1147,14 +1151,25 @@ private slots:
         sawPreview = true;
         auto *edit = preview->findChild<QPlainTextEdit *>("editLabelText");
         auto *label = preview->findChild<QLabel *>("lblCalibration");
+        auto *identity = preview->findChild<QLabel *>("lblIdentification");
+        auto *saveIdentity = preview->findChild<QPushButton *>("btnSaveIdentification");
+        auto *saveCalibration = preview->findChild<QPushButton *>("btnSaveCalibration");
         auto *button = preview->findChild<QPushButton *>("btnSaveBoth");
-        if (!edit || !label || !button || !button->isEnabled()) {
+        if (!edit || !label || !identity || !saveIdentity || !saveCalibration ||
+            !button || !button->isEnabled()) {
           preview->reject();
           return;
         }
         const auto before = label->pixmap(Qt::ReturnByValue).cacheKey();
+        const auto identityBefore = identity->pixmap(Qt::ReturnByValue).cacheKey();
+        edit->setPlainText(QString("Too long\n").repeated(30));
+        const bool overflowOnlyBlocksCalibration =
+            saveIdentity->isEnabled() && !saveCalibration->isEnabled() &&
+            !button->isEnabled();
         edit->setPlainText("Custom");
-        sawLiveUpdate = before != label->pixmap(Qt::ReturnByValue).cacheKey();
+        sawLiveUpdate = before != label->pixmap(Qt::ReturnByValue).cacheKey() &&
+                        identityBefore == identity->pixmap(Qt::ReturnByValue).cacheKey() &&
+                        overflowOnlyBlocksCalibration && button->isEnabled();
         QTimer::singleShot(0, button, &QPushButton::click);
       } else if (auto *box = qobject_cast<QMessageBox *>(modal)) {
         sawOverwritePrompt =
