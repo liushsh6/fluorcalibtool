@@ -53,10 +53,10 @@ void generatedLimitsAreCurrent() {
   static_assert(ItemLimits::max_unit_chars == 10 &&
                     ItemLimits::max_unit_bytes == 4 * ItemLimits::max_unit_chars,
                 "units hold ten Unicode scalars");
-  static_assert(ItemLimits::max_range_label_chars == 30 &&
+  static_assert(ItemLimits::max_range_label_chars == 120 &&
                     ItemLimits::max_range_label_bytes ==
                         4 * ItemLimits::max_range_label_chars,
-                "range labels hold thirty Unicode scalars");
+                "range labels hold 120 Unicode scalars");
   static_assert(sizeof(fluor_mcu::ItemPo().name) ==
                     ItemLimits::max_name_bytes + 1,
                 "MCU name UTF-8 capacity");
@@ -93,9 +93,11 @@ void maximumUtf8NamesRoundTrip() {
   source.mutable_item()->add_subitems()->set_name(name);
   const auto shortText = name.substr(0, calibfit::ItemLimits::max_unit_bytes);
   source.mutable_item()->mutable_subitems(0)->set_unit(shortText);
-  const auto label = name.substr(0, calibfit::ItemLimits::max_range_label_bytes);
+  std::string label;
+  for (std::size_t i = 0; i < calibfit::ItemLimits::max_range_label_chars; ++i)
+    label += "\xf0\xa0\x80\x80";
   check(label.size() == calibfit::ItemLimits::max_range_label_bytes,
-        "thirty four-byte characters fill range label backing");
+        "120 four-byte characters fill range label backing");
   source.add_rangeprofiles()->add_ranges()->set_label(label);
   const auto card = codec.protoToCard(source);
   fluor::ItemPackage cardOut;

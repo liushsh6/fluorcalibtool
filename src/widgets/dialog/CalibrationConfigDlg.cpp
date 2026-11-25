@@ -6,6 +6,7 @@
 #include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
 #include <QComboBox>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QMessageBox>
 #include <QRegularExpression>
 #include <QSignalBlocker>
@@ -25,6 +26,9 @@ CalibrationConfigDlg::CalibrationConfigDlg(const ItemPo &document,
   ui->tabs->setCurrentWidget(ui->tabBindings);
   ui->rangeRows->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
   ui->rangeRows->verticalHeader()->setDefaultSectionSize(32);
+  ui->rangeRows->verticalHeader()->setMinimumSectionSize(32);
+  ui->rangeRows->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+  ui->rangeRows->setWordWrap(true);
   ui->rangeRows->setSelectionBehavior(QAbstractItemView::SelectRows);
   ui->rangeRows->setSelectionMode(QAbstractItemView::SingleSelection);
   ui->referenceRangeLibrary->setSelectionMode(
@@ -41,6 +45,16 @@ CalibrationConfigDlg::CalibrationConfigDlg(const ItemPo &document,
           &CalibrationConfigDlg::refreshRangeCombos);
   connect(ui->rangeRows, &QTableWidget::itemChanged, this,
           &CalibrationConfigDlg::onRangeCellChanged);
+  connect(ui->rangeRows, &QTableWidget::itemActivated, this,
+          [this](QTableWidgetItem *item) {
+            if (!item || item->column() != 2)
+              return;
+            bool accepted = false;
+            const QString text = QInputDialog::getMultiLineText(
+                this, tr("标签"), tr("参考范围标签"), item->text(), &accepted);
+            if (accepted)
+              item->setText(text);
+          });
   connect(ui->buttonBox, &QDialogButtonBox::accepted, this,
           &CalibrationConfigDlg::accept);
   connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -171,7 +185,9 @@ void CalibrationConfigDlg::showProfile() {
       ui->rangeRows->insertRow(row);
       ui->rangeRows->setItem(row, 0, new QTableWidgetItem(range.min));
       ui->rangeRows->setItem(row, 1, new QTableWidgetItem(range.max));
-      ui->rangeRows->setItem(row, 2, new QTableWidgetItem(range.label));
+      auto *label = new QTableWidgetItem(range.label);
+      label->setFlags(label->flags() & ~Qt::ItemIsEditable);
+      ui->rangeRows->setItem(row, 2, label);
       auto *normal = new QTableWidgetItem;
       normal->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable |
                        Qt::ItemIsUserCheckable);

@@ -542,6 +542,10 @@
         <source>配置无效</source>
         <translation>Invalid configuration</translation>
     </message>
+    <message>
+        <source>参考范围标签</source>
+        <translation>Reference range label</translation>
+    </message>
 </context>
 <context>
     <name>CardPageWgt</name>

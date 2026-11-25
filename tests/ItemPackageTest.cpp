@@ -54,7 +54,7 @@ private slots:
     QCOMPARE(error, QString::fromUtf8("项目名称超出1个字符。"));
     QCOMPARE(bytes, QByteArray("unchanged"));
     document = complete();
-    document.rangeProfiles[0].ranges[0].label = QString(31, QChar(0x6807));
+    document.rangeProfiles[0].ranges[0].label = QString(121, QChar(0x6807));
     QVERIFY(!ItemPackageCodec::encodeCard(document, 4000, bytes, &error));
     QCOMPARE(error, QString::fromUtf8("参考范围标签超出1个字符。"));
     QCOMPARE(bytes, QByteArray("unchanged"));
@@ -134,8 +134,8 @@ private slots:
   void unitsAndLabelsAtCharacterLimitsRoundTrip() {
     QFETCH(QString, value);
     QCOMPARE(value.toUcs4().size(), 10);
-    const auto label = value.repeated(3);
-    QCOMPARE(label.toUcs4().size(), 30);
+    const auto label = value.repeated(12);
+    QCOMPARE(label.toUcs4().size(), 120);
     auto document = complete();
     document.subItems[0].unit = value;
     document.rangeProfiles[0].ranges[0].label = label;
@@ -160,7 +160,7 @@ private slots:
     const uint supplementaryCjk = 0x20000;
     for (bool unit : {false, true}) {
       const QByteArray prefix = unit ? "unit-" : "range-label-";
-      const int length = unit ? 11 : 31;
+      const int length = unit ? 11 : 121;
       QTest::newRow((prefix + "ascii").constData())
           << unit << QString(length, 'L');
       QTest::newRow((prefix + "chinese").constData())
@@ -185,6 +185,29 @@ private slots:
                  : ItemPackageCodec::encodeQr(document, bytes, &error)));
       QCOMPARE(bytes, QByteArray("unchanged"));
       QVERIFY(error.contains(QString::fromUtf8("1个字符")));
+    }
+  }
+  void overlappingMultilineReferenceRangesRoundTrip() {
+    auto d = complete();
+    const QString lh = QStringLiteral("男性: 1.4～8.6mIU/mL\n女性:\n"
+                                      "卵泡期: 2.4～12.6mIU/mL\n"
+                                      "排卵期: 14～95.6mIU/mL\n"
+                                      "黄体期: 1.0～11.4mIU/mL\n"
+                                      "绝经期: 7.7～58.5mIU/mL");
+    const QString nt = QStringLiteral("<75岁: <300 pg/mL\n≥75岁: <450 pg/mL");
+    for (const auto &label : {lh, nt}) {
+      d.rangeProfiles[0].ranges = {{1.4, 8.6, label, true},
+                                   {2.4, 12.6, QStringLiteral("参考"), true}};
+      QByteArray encoded;
+      QString error;
+      QVERIFY2(ItemPackageCodec::encodeQr(d, encoded, &error), qPrintable(error));
+      QVERIFY(encoded.size() <= int(calibfit::ItemLimits::max_qr_chars));
+      ItemPo decoded;
+      QVERIFY2(ItemPackageCodec::decodeQr(encoded, decoded, &error), qPrintable(error));
+      QCOMPARE(decoded.rangeProfiles[0].ranges.size(), 2);
+      QCOMPARE(decoded.rangeProfiles[0].ranges[0].label, label);
+      QVERIFY(decoded.rangeProfiles[0].ranges[1].minValue <
+              decoded.rangeProfiles[0].ranges[0].maxValue);
     }
   }
   void invalidFormulaAliasesDoNotProducePackages_data() {

@@ -615,12 +615,12 @@ private slots:
     d.bindings.removeLast();
     QVERIFY(!validateItem(d, ValidationMode::Export).isValid());
   }
-  void normalRangesAreNonOverlapping() {
+  void overlappingRangesAreAllowed() {
     auto d = fixture();
     d.rangeProfiles[0].ranges = {{0, 10, {}, true}, {10, 20, {}, false}};
     QVERIFY(validateItem(d).isValid());
     d.rangeProfiles[0].ranges[1].minValue = 9;
-    QVERIFY(!validateItem(d).isValid());
+    QVERIFY(validateItem(d).isValid());
     d.rangeProfiles[0].ranges = {{0, 10, {}, false}};
     QVERIFY(!validateItem(d).isValid());
     d.rangeProfiles[0].ranges.clear();
@@ -692,17 +692,17 @@ private slots:
                                   << QStringLiteral("单位超出1个字符。");
     QTest::newRow("label-ascii")
         << QString("rangeProfiles[0].ranges[0].label")
-        << int(ValidationModule::Calibration) << QString(30, QLatin1Char('L'))
+        << int(ValidationModule::Calibration) << QString(120, QLatin1Char('L'))
         << QStringLiteral("参考范围标签超出1个字符。");
     QTest::newRow("label-chinese")
         << QString("rangeProfiles[0].ranges[0].label")
         << int(ValidationModule::Calibration)
-        << QStringLiteral("中").repeated(30)
+        << QStringLiteral("中").repeated(120)
         << QStringLiteral("参考范围标签超出1个字符。");
     QTest::newRow("label-supplementary")
         << QString("rangeProfiles[0].ranges[0].label")
         << int(ValidationModule::Calibration)
-        << QStringLiteral("𠀀").repeated(30)
+        << QStringLiteral("𠀀").repeated(120)
         << QStringLiteral("参考范围标签超出1个字符。");
   }
   void textCharacterBoundaries() {
@@ -798,7 +798,7 @@ private slots:
     d.curves[0].method = -1;
     d.curves[0].points = {{std::numeric_limits<double>::infinity(), 1}};
     QVERIFY(validateCalibrationConfiguration(d));
-    d.rangeProfiles[0].ranges[0].label = QStringLiteral("中").repeated(31);
+    d.rangeProfiles[0].ranges[0].label = QStringLiteral("中").repeated(121);
     auto result = validateCalibrationConfiguration(d);
     QCOMPARE(result.errors.size(), 1);
     QCOMPARE(result.errors.first().path,

@@ -364,7 +364,7 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
       for (const auto &range : profile.ranges)
         h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
                        .arg(num(range.minValue, 6), num(range.maxValue, 6),
-                            esc(range.label),
+                            esc(range.label).replace("\n", "<br/>"),
                             esc(range.isNormal ? tr("是") : tr("否"))));
       h += "</table>\n<br/>\n";
     }

@@ -1,5 +1,6 @@
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include "database/calibfit/result/ResultEngine.hpp"
 using namespace calibfit::result;
 struct Increasing {
@@ -24,6 +25,17 @@ int main() {
       reverse.isNormal || none.status != Status::NotClassified) {
     std::puts("ResultEngineTest FAILED");
     return 1;
+  }
+  const Range overlapping[] = {{1.4, 8.6, true}, {2.4, 12.6, true}};
+  for (double x : {2.0, 5.0, 10.0}) {
+    const auto ambiguous = evaluate(Increasing{}, 2 * x + 1, 0, 20,
+                                    overlapping, 2);
+    if (ambiguous.status != Status::NotClassified ||
+        ambiguous.matchedRange != -1 || ambiguous.isNormal ||
+        ambiguous.concentration != x) {
+      std::puts("Overlapping reference ranges FAILED");
+      return 1;
+    }
   }
   std::puts("ResultEngineTest PASS");
   return 0;

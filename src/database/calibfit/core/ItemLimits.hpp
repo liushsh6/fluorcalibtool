@@ -12,8 +12,8 @@ struct ItemLimits {
   static constexpr std::size_t max_sub_item_name_bytes = 120;
   static constexpr std::size_t max_unit_chars = 10;
   static constexpr std::size_t max_unit_bytes = 40;
-  static constexpr std::size_t max_range_label_chars = 30;
-  static constexpr std::size_t max_range_label_bytes = 120;
+  static constexpr std::size_t max_range_label_chars = 120;
+  static constexpr std::size_t max_range_label_bytes = 480;
   static constexpr std::size_t max_sub_items = 5;
   static constexpr std::size_t max_sample_types = 6;
   static constexpr std::size_t max_peaks = 6;

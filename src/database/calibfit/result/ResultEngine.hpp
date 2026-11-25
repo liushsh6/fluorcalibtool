@@ -108,13 +108,23 @@ Result evaluate(const Model &model, double response, double lineMin,
     if (ranges[i].maxValue > highest)
       highest = ranges[i].maxValue;
   }
+  // Overlapping intervals can describe different patient groups.
+  // Without a patient-group discriminator, do not infer a classification.
+  for (std::size_t i = 0; i < count; ++i)
+    for (std::size_t j = 0; j < i; ++j)
+      if (ranges[i].minValue < ranges[j].maxValue &&
+          ranges[j].minValue < ranges[i].maxValue) {
+        out.status = Status::NotClassified;
+        return out;
+      }
   for (std::size_t i = 0; i < count; ++i) {
     const auto &r = ranges[i];
     if (out.concentration >= r.minValue &&
         (out.concentration < r.maxValue ||
          (out.concentration == r.maxValue && r.maxValue == highest))) {
       if (out.matchedRange >= 0) {
-        out.status = Status::InvalidCurve;
+        out.status = Status::NotClassified;
+        out.isNormal = false;
         out.matchedRange = -1;
         return out;
       }
