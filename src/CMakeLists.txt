@@ -70,6 +70,7 @@ set(SRCS
     widgets/dialog/LoginDlg.cpp
     widgets/dialog/NewItemDlg.cpp
     widgets/dialog/SegmentConfigDlg.cpp
+    widgets/dialog/QrExportDlg.cpp
     widgets/page/CalibPageWgt.cpp
     widgets/page/CardPageWgt.cpp
     widgets/page/DebugPageWgt.cpp
@@ -156,6 +157,7 @@ set(HDRS
     widgets/dialog/LoginDlg.h
     widgets/dialog/NewItemDlg.h
     widgets/dialog/SegmentConfigDlg.h
+    widgets/dialog/QrExportDlg.h
     widgets/chart/SegmentedChartView.h
     widgets/page/CalibPageWgt.h
     widgets/page/CardPageWgt.h
@@ -202,6 +204,7 @@ set(UIS
     widgets/dialog/LoginDlg.ui
     widgets/dialog/NewItemDlg.ui
     widgets/dialog/SegmentConfigDlg.ui
+    widgets/dialog/QrExportDlg.ui
     widgets/page/CalibPageWgt.ui
     widgets/page/CardPageWgt.ui
     widgets/page/DebugPageWgt.ui

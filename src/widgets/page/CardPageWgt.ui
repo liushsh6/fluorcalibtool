@@ -189,7 +189,7 @@
       <item row="3" column="0">
        <widget class="QPushButton" name="btnSaveQRGroup">
         <property name="text">
-         <string>二维码组另存为</string>
+         <string>导出</string>
         </property>
        </widget>
       </item>

@@ -9,6 +9,8 @@
 #include "widgets/page/HomePageWgt.h"
 #include "widgets/page/MeasPageWgt.h"
 #include "widgets/dialog/NewItemDlg.h"
+#include "widgets/dialog/QrExportDlg.h"
+#include <QPlainTextEdit>
 #include <QAbstractButton>
 #include <QAbstractItemModelTester>
 #include "widgets/model/MeasurementTableModel.h"
@@ -954,7 +956,7 @@ private slots:
     QCOMPARE(projectName->text(), name);
     QCOMPARE(category->itemText(0), QString::fromUtf8("标识码"));
     QCOMPARE(category->itemText(1), QString::fromUtf8("标曲码"));
-    QCOMPARE(saveGroup->text(), QString::fromUtf8("二维码组另存为"));
+    QCOMPARE(saveGroup->text(), QString::fromUtf8("导出"));
     QCOMPARE(generate->text(), QString::fromUtf8("生成二维码"));
     QCOMPARE(generateFile->text(), QString::fromUtf8("生成文件"));
 
@@ -976,6 +978,16 @@ private slots:
     QVERIFY(QFileInfo::exists(identityFile));
     QVERIFY(QFileInfo::exists(calibrationFile));
     QCOMPARE(QDir(output.path()).entryList({"*.png"}, QDir::Files).size(), 2);
+    std::string qrError;
+    const QImage rawIdentity = QrCodeSrv::generateQrCode("M B", qrError);
+    QVERIFY2(!rawIdentity.isNull(), qrError.c_str());
+    const QImage identityImage(identityFile);
+    QCOMPARE(identityImage.convertToFormat(QImage::Format_Grayscale8),
+             rawIdentity.convertToFormat(QImage::Format_Grayscale8));
+    const QImage label(calibrationFile);
+    QCOMPARE(label.size(), QSize(1890, 945));
+    QCOMPARE(label.dotsPerMeterX(), 23622);
+    QCOMPARE(label.dotsPerMeterY(), 23622);
 
     const auto identity = QrCodeSrv::decodeQrImageFile(identityFile, &error);
     QVERIFY2(identity.has_value(), qPrintable(error));
@@ -1103,6 +1115,8 @@ private slots:
     existing.close();
     bool sawDirectoryPicker = false;
     bool sawOverwritePrompt = false;
+    bool sawPreview = false;
+    bool sawLiveUpdate = false;
     QTimer dialogs;
     connect(&dialogs, &QTimer::timeout, &page, [&] {
       QWidget *modal = QApplication::activeModalWidget();
@@ -1128,6 +1142,35 @@ private slots:
         picker->setDirectory(output.path());
         picker->selectFile(output.path());
         QMetaObject::invokeMethod(picker, "accept", Qt::DirectConnection);
+      } else if (auto *preview = qobject_cast<QrExportDlg *>(modal)) {
+        if (sawPreview) {
+          if (sawOverwritePrompt)
+            preview->reject();
+          return;
+        }
+        sawPreview = true;
+        auto *edit = preview->findChild<QPlainTextEdit *>("editLabelText");
+        auto *label = preview->findChild<QLabel *>("lblCalibration");
+        auto *identity = preview->findChild<QLabel *>("lblIdentification");
+        auto *saveIdentity = preview->findChild<QPushButton *>("btnSaveIdentification");
+        auto *saveCalibration = preview->findChild<QPushButton *>("btnSaveCalibration");
+        auto *button = preview->findChild<QPushButton *>("btnSaveBoth");
+        if (!edit || !label || !identity || !saveIdentity || !saveCalibration ||
+            !button || !button->isEnabled()) {
+          preview->reject();
+          return;
+        }
+        const auto before = label->pixmap(Qt::ReturnByValue).cacheKey();
+        const auto identityBefore = identity->pixmap(Qt::ReturnByValue).cacheKey();
+        edit->setPlainText(QString("Too long\n").repeated(30));
+        const bool overflowOnlyBlocksCalibration =
+            saveIdentity->isEnabled() && !saveCalibration->isEnabled() &&
+            !button->isEnabled();
+        edit->setPlainText("Custom");
+        sawLiveUpdate = before != label->pixmap(Qt::ReturnByValue).cacheKey() &&
+                        identityBefore == identity->pixmap(Qt::ReturnByValue).cacheKey() &&
+                        overflowOnlyBlocksCalibration && button->isEnabled();
+        QTimer::singleShot(0, button, &QPushButton::click);
       } else if (auto *box = qobject_cast<QMessageBox *>(modal)) {
         sawOverwritePrompt =
             box->standardButtons() == (QMessageBox::Yes | QMessageBox::No);
@@ -1141,6 +1184,8 @@ private slots:
     QVERIFY(QMetaObject::invokeMethod(&page, "on_btnSaveQRGroup_clicked",
                                       Qt::DirectConnection));
     dialogs.stop();
+    QVERIFY(sawPreview);
+    QVERIFY(sawLiveUpdate);
     QVERIFY(sawDirectoryPicker);
     QVERIFY(sawOverwritePrompt);
     QVERIFY(existing.open(QIODevice::ReadOnly));
