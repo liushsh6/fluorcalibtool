@@ -4099,14 +4099,6 @@ Check accuracy with independent quality controls.</translation>
         <translation>Export QR labels</translation>
     </message>
     <message>
-        <source>标识码</source>
-        <translation>Identification code</translation>
-    </message>
-    <message>
-        <source>标曲码</source>
-        <translation>Calibration curve code</translation>
-    </message>
-    <message>
         <source>保存标识码</source>
         <translation>Save identification code</translation>
     </message>
@@ -4119,8 +4111,8 @@ Check accuracy with independent quality controls.</translation>
         <translation>Calibration label text</translation>
     </message>
     <message>
-        <source>保存全部</source>
-        <translation>Save both</translation>
+        <source>保存带信息标曲码</source>
+        <translation>Save calibration code with information</translation>
     </message>
     <message>
         <source>关闭</source>
@@ -4133,10 +4125,6 @@ Check accuracy with independent quality controls.</translation>
     <message>
         <source>标签文字超出可打印区域，请缩短文字。</source>
         <translation>Label text exceeds the printable area. Shorten the text.</translation>
-    </message>
-    <message>
-        <source>标曲码标签：80 × 40 mm | Arial 14 pt | 600 DPI</source>
-        <translation>Calibration label: 80 × 40 mm | Arial 14 pt | 600 DPI</translation>
     </message>
     <message>
         <source>PNG 图片 (*.png)</source>
@@ -4169,26 +4157,6 @@ Check accuracy with independent quality controls.</translation>
     <message>
         <source>标识码已保存，但标曲码保存失败，请检查文件夹。</source>
         <translation>The identification code was saved, but the calibration curve code failed. Check the folder.</translation>
-    </message>
-    <message>
-        <source>选择二维码保存文件夹</source>
-        <translation>Select QR code output folder</translation>
-    </message>
-    <message>
-        <source>文件已存在</source>
-        <translation>File already exists</translation>
-    </message>
-    <message>
-        <source>文件夹内已有同名二维码，是否覆盖？</source>
-        <translation>QR code files already exist. Overwrite them?</translation>
-    </message>
-    <message>
-        <source>覆盖</source>
-        <translation>Overwrite</translation>
-    </message>
-    <message>
-        <source>不覆盖</source>
-        <translation>Do not overwrite</translation>
     </message>
     <message>
         <source>二维码已保存到：%1</source>
