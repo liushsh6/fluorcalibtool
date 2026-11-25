@@ -22,28 +22,12 @@
 #include "middle/service/ItemEditSession.h"
 #include "qrcode/QrCodeSrv.h"
 #include "ui_CardPageWgt.h"
+#include "widgets/dialog/QrExportDlg.h"
 #include "widgets/widget/ModuleEditGuard.h"
 
 namespace {
 
 const QString kReagentFileName = QStringLiteral("FluorReagent");
-
-// One pair of filenames for both the folder picker and file writing.
-QStringList qrGroupFileNames(const ItemPo &item) {
-  const QString name = QString(item.name).replace('/', '_');
-  const QString suffix = item.batchNumber + "-" + name + ".png";
-  return {QStringLiteral("标识-") + suffix, QStringLiteral("标曲--") + suffix};
-}
-
-bool validQrNamePart(const QString &value) {
-  if (value.trimmed().isEmpty() || value.endsWith(' ') || value.endsWith('.'))
-    return false;
-  const QString forbidden = QStringLiteral("\\/:*?\"<>|");
-  for (QChar ch : value)
-    if (ch.unicode() < 32 || forbidden.contains(ch))
-      return false;
-  return true;
-}
 
 ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
   ItemInfoHtmlRenderer::HtmlOptions opt;
@@ -602,8 +586,6 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 
 bool CardPageWgt::exportQrGroup(const QString &directory, bool overwrite,
                                 QString *error) const {
-  if (error)
-    error->clear();
   const auto &session = ItemEditSession::instance();
   if (!session.hasItem()) {
     if (error)
@@ -611,68 +593,31 @@ bool CardPageWgt::exportQrGroup(const QString &directory, bool overwrite,
     return false;
   }
   const auto &item = session.current();
-  if (!validQrNamePart(item.batchNumber) ||
-      !validQrNamePart(QString(item.name).replace('/', '_'))) {
+  if (QrExportDlg::fileNames(item).isEmpty()) {
     if (error)
       *error = tr("试剂批号或项目名称不能用于文件名，请修改后重试。");
     return false;
   }
-  QDir folder(directory);
-  if (!folder.exists()) {
-    if (error)
-      *error = tr("所选文件夹不存在。");
-    return false;
-  }
-  const auto names = qrGroupFileNames(item);
-  const QString identificationPath = folder.filePath(names[0]);
-  const QString calibrationPath = folder.filePath(names[1]);
-  for (const auto &path : {identificationPath, calibrationPath}) {
-    if (QFileInfo(path).isDir()) {
-      if (error)
-        *error = tr("文件夹内有同名目录，无法保存二维码。");
-      return false;
-    }
-    if (!overwrite && QFileInfo::exists(path)) {
-      if (error)
-        *error = tr("二维码文件已存在，请选择其他文件夹。");
-      return false;
-    }
-  }
-
   QImage images[2];
-  QString generationError;
+  QString detail;
+  const QString text = QrExportDlg::defaultText(item);
   for (int category = 0; category < 2; ++category) {
-    if (!generateQrImage(category, images[category], generationError)) {
+    QImage qr;
+    if (!generateQrImage(category, qr, detail)) {
       if (error)
-        *error = generationError;
+        *error = detail;
+      return false;
+    }
+    bool fits = false;
+    images[category] = QrExportDlg::renderLabel(qr, text, &fits);
+    if (!fits || images[category].isNull()) {
+      if (error)
+        *error = tr("标签文字超出可打印区域，请缩短文字。");
       return false;
     }
   }
-
-  QSaveFile identificationFile(identificationPath);
-  QSaveFile calibrationFile(calibrationPath);
-  if (!identificationFile.open(QIODevice::WriteOnly) ||
-      !calibrationFile.open(QIODevice::WriteOnly) ||
-      !images[0].save(&identificationFile, "PNG") ||
-      !images[1].save(&calibrationFile, "PNG")) {
-    identificationFile.cancelWriting();
-    calibrationFile.cancelWriting();
-    if (error)
-      *error = tr("无法保存二维码，请检查文件夹权限和剩余空间。");
-    return false;
-  }
-  if (!identificationFile.commit()) {
-    calibrationFile.cancelWriting();
-    if (error)
-      *error = tr("无法保存二维码，请检查文件夹权限和剩余空间。");
-    return false;
-  }
-  if (!calibrationFile.commit()) {
-    if (error)
-      *error = tr("标识码已保存，但标曲码保存失败，请检查文件夹。");
-    return false;
-  }
-  return true;
+  return QrExportDlg::saveGroup(directory, item, images[0], images[1],
+                                overwrite, error);
 }
 
 void CardPageWgt::on_btnSaveQRGroup_clicked() {
@@ -681,34 +626,13 @@ void CardPageWgt::on_btnSaveQRGroup_clicked() {
     QMessageBox::warning(this, tr("提示"), tr("请先选择试剂。"));
     return;
   }
-  const QString directory = QFileDialog::getExistingDirectory(
-      this, tr("选择二维码保存文件夹"), QDir::homePath());
-  if (directory.isEmpty())
-    return;
-  const auto &item = session.current();
-  const auto fileNames = qrGroupFileNames(item);
-  const QDir folder(directory);
-  const bool overwrite = QFileInfo::exists(folder.filePath(fileNames[0])) ||
-                         QFileInfo::exists(folder.filePath(fileNames[1]));
-  if (overwrite) {
-    QMessageBox confirmation(QMessageBox::Question, tr("文件已存在"),
-                             tr("文件夹内已有同名二维码，是否覆盖？"),
-                             QMessageBox::Yes | QMessageBox::No, this);
-    confirmation.button(QMessageBox::Yes)->setText(tr("覆盖"));
-    confirmation.button(QMessageBox::No)->setText(tr("不覆盖"));
-    confirmation.setDefaultButton(QMessageBox::No);
-    confirmation.setEscapeButton(QMessageBox::No);
-    if (confirmation.exec() != QMessageBox::Yes)
-      return;
-  }
-  QString error;
-  if (!exportQrGroup(directory, overwrite, &error)) {
-    LOG_WARN << "QR group export failed:" << error;
-    QMessageBox::warning(this, tr("保存失败"), error);
-    return;
-  }
-  LOG_INFO << "QR group exported";
-  appendMsg(tr("二维码已保存到：%1").arg(QDir::toNativeSeparators(directory)));
+  QImage identification, calibration;
+  QString identificationError, calibrationError;
+  generateQrImage(0, identification, identificationError);
+  generateQrImage(1, calibration, calibrationError);
+  QrExportDlg dialog(session.current(), identification, calibration,
+                     identificationError, calibrationError, this);
+  dialog.exec();
 }
 
 void CardPageWgt::on_btnExportReagent_clicked() {

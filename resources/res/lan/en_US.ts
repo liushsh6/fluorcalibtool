@@ -608,8 +608,8 @@
     </message>
     <message>
         <location line="+37"/>
-        <source>二维码组另存为</source>
-        <translation>Save QR code set as</translation>
+        <source>导出</source>
+        <translation>Export</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -957,6 +957,10 @@
         <location line="+9"/>
         <source>生成试剂文件成功：%1byte | %2 | %3</source>
         <translation>Reagent file generated: %1 bytes | %2 | %3</translation>
+    </message>
+    <message>
+        <source>标签文字超出可打印区域，请缩短文字。</source>
+        <translation>Label text exceeds the printable area. Shorten the text.</translation>
     </message>
 </context>
 <context>
@@ -4086,6 +4090,109 @@ Check accuracy with independent quality controls.</translation>
     <message>
         <source>V2 数据库结构不符：%1；请另行重建内部数据库。</source>
         <translation>V2 database schema mismatch: %1. Please recreate the internal database.</translation>
+    </message>
+</context>
+<context>
+    <name>QrExportDlg</name>
+    <message>
+        <source>二维码标签导出</source>
+        <translation>Export QR labels</translation>
+    </message>
+    <message>
+        <source>标识码</source>
+        <translation>Identification code</translation>
+    </message>
+    <message>
+        <source>标曲码</source>
+        <translation>Calibration curve code</translation>
+    </message>
+    <message>
+        <source>保存标识码</source>
+        <translation>Save identification code</translation>
+    </message>
+    <message>
+        <source>保存标曲码</source>
+        <translation>Save calibration curve code</translation>
+    </message>
+    <message>
+        <source>标签文字</source>
+        <translation>Label text</translation>
+    </message>
+    <message>
+        <source>保存全部</source>
+        <translation>Save both</translation>
+    </message>
+    <message>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>二维码生成失败</source>
+        <translation>QR code generation failed</translation>
+    </message>
+    <message>
+        <source>标签文字超出可打印区域，请缩短文字。</source>
+        <translation>Label text exceeds the printable area. Shorten the text.</translation>
+    </message>
+    <message>
+        <source>保存标签</source>
+        <translation>Save label</translation>
+    </message>
+    <message>
+        <source>PNG 图片 (*.png)</source>
+        <translation>PNG images (*.png)</translation>
+    </message>
+    <message>
+        <source>保存失败</source>
+        <translation>Save failed</translation>
+    </message>
+    <message>
+        <source>无法保存二维码，请检查文件夹权限和剩余空间。</source>
+        <translation>Cannot save the QR code. Check folder permissions and free space.</translation>
+    </message>
+    <message>
+        <source>试剂批号或项目名称不能用于文件名，请修改后重试。</source>
+        <translation>The batch number or project name cannot be used in a filename. Modify it and try again.</translation>
+    </message>
+    <message>
+        <source>所选文件夹不存在。</source>
+        <translation>The selected folder does not exist.</translation>
+    </message>
+    <message>
+        <source>文件夹内有同名目录，无法保存二维码。</source>
+        <translation>A directory with the same name exists. Cannot save the QR code.</translation>
+    </message>
+    <message>
+        <source>二维码文件已存在，请选择其他文件夹。</source>
+        <translation>QR code files already exist. Select another folder.</translation>
+    </message>
+    <message>
+        <source>标识码已保存，但标曲码保存失败，请检查文件夹。</source>
+        <translation>The identification code was saved, but the calibration curve code failed. Check the folder.</translation>
+    </message>
+    <message>
+        <source>选择二维码保存文件夹</source>
+        <translation>Select QR code output folder</translation>
+    </message>
+    <message>
+        <source>文件已存在</source>
+        <translation>File already exists</translation>
+    </message>
+    <message>
+        <source>文件夹内已有同名二维码，是否覆盖？</source>
+        <translation>QR code files already exist. Overwrite them?</translation>
+    </message>
+    <message>
+        <source>覆盖</source>
+        <translation>Overwrite</translation>
+    </message>
+    <message>
+        <source>不覆盖</source>
+        <translation>Do not overwrite</translation>
+    </message>
+    <message>
+        <source>二维码已保存到：%1</source>
+        <translation>QR codes saved to: %1</translation>
     </message>
 </context>
 </TS>
