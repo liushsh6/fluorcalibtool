@@ -29,6 +29,7 @@ class MainWindow;
 QT_END_NAMESPACE
 
 class QToolButton;
+class GuideController;
 
 class MainWindow : public QMainWindow {
   Q_OBJECT
@@ -36,6 +37,7 @@ class MainWindow : public QMainWindow {
 public:
   MainWindow(QWidget *parent = nullptr, const QString &dataDirectory = {});
   ~MainWindow();
+  void offerOnboarding();
   void closeEvent(QCloseEvent *e) override;
 
   static void logFunc(QtMsgType type, const QMessageLogContext &context,
@@ -75,6 +77,7 @@ private slots:
   void on_actionExit_triggered();
   void on_actionUserManual_triggered();
   void on_actionGettingStarted_triggered();
+  void on_actionOnboarding_triggered();
   void on_actionFAQ_triggered();
   void on_actionExportDiagnostics_triggered();
   void on_actionCheckUpdates_triggered();
@@ -82,6 +85,7 @@ private slots:
 
 private:
   Ui::MainWindow *ui;
+  GuideController *m_guide = nullptr;
   QString m_databasePath;
   QButtonGroup *m_navBtnGroup;
   ClickableLabel *m_netLed;

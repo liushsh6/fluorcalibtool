@@ -3406,6 +3406,10 @@ Warning: Deleting the database will remove existing projects and measurement dat
         <source>反应度已转入拟合，请核对浓度后重新拟合。</source>
         <translation>Responses transferred. Verify concentrations and refit the curve.</translation>
     </message>
+    <message>
+        <source>新手引导</source>
+        <translation>Getting started tour</translation>
+    </message>
 </context>
 <context>
     <name>MeasPageWgt</name>
@@ -4168,6 +4172,165 @@ Signal: %4</translation>
     <message>
         <source>数值</source>
         <translation>Value</translation>
+    </message>
+</context>
+<context>
+    <name>GuideController</name>
+    <message>
+        <source>欢迎使用 FluorCalibTool</source>
+        <translation>Welcome to FluorCalibTool</translation>
+    </message>
+    <message>
+        <source>跟随引导了解试剂配置、实验、拟合和生成流程。引导不会自动修改数据或操作仪器，可随时退出。</source>
+        <translation>Explore project configuration, experiments, fitting and generation. The tour never changes data or operates instruments automatically, and you can exit anytime.</translation>
+    </message>
+    <message>
+        <source>开始引导</source>
+        <translation>Start tour</translation>
+    </message>
+    <message>
+        <source>退出引导</source>
+        <translation>Exit tour</translation>
+    </message>
+    <message>
+        <source>暂不引导</source>
+        <translation>Not now</translation>
+    </message>
+    <message>
+        <source>上一步</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>下一步</source>
+        <translation>Next</translation>
+    </message>
+    <message>
+        <source>完成</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>新手引导 · %1 / %2</source>
+        <translation>Getting started · %1 / %2</translation>
+    </message>
+    <message>
+        <source>快速入门</source>
+        <translation>Getting started</translation>
+    </message>
+    <message>
+        <source>请先返回本步骤所在页面，或退出引导继续操作。</source>
+        <translation>Return to the page for this step, or exit the tour to continue working.</translation>
+    </message>
+    <message>
+        <source>返回本步骤</source>
+        <translation>Return to step</translation>
+    </message>
+    <message>
+        <source>请先创建或选择一个试剂项目，再继续引导。</source>
+        <translation>Create or select a reagent project before continuing.</translation>
+    </message>
+    <message>
+        <source>页面尚未切换，请先完成现有的保存或校验操作。</source>
+        <translation>The page has not changed. Complete the current save or validation operation first.</translation>
+    </message>
+    <message>
+        <source>用户手册</source>
+        <translation>User manual</translation>
+    </message>
+    <message>
+        <source>创建或选择试剂项目</source>
+        <translation>Create or select a reagent project</translation>
+    </message>
+    <message>
+        <source>点击新增试剂项目，或在主页选择已有项目。建议使用专门的练习项目，避免修改生产数据。</source>
+        <translation>Create a reagent project or select an existing one. Use a dedicated practice project to avoid changing production data.</translation>
+    </message>
+    <message>
+        <source>基本参数</source>
+        <translation>Basic parameters</translation>
+    </message>
+    <message>
+        <source>核对项目名称、代号、批号、适用机型和采样个数。</source>
+        <translation>Review the project name, code, batch, instrument type and sample count.</translation>
+    </message>
+    <message>
+        <source>测试参数</source>
+        <translation>Test parameters</translation>
+    </message>
+    <message>
+        <source>选择经过验证的峰值算法，核对孵育时间和其他测试参数。</source>
+        <translation>Select a validated peak algorithm and review incubation time and other test parameters.</translation>
+    </message>
+    <message>
+        <source>峰区间</source>
+        <translation>Peak ranges</translation>
+    </message>
+    <message>
+        <source>根据实际检测卡设置峰区间；确认检测项目公式和样本类型后保存。</source>
+        <translation>Set peak ranges for the actual test card; check detection formulas and sample types before saving.</translation>
+    </message>
+    <message>
+        <source>实验选项</source>
+        <translation>Experiment options</translation>
+    </message>
+    <message>
+        <source>选择样本类型及溶液序号。已有定标数据时可直接进入拟合页。</source>
+        <translation>Select the sample type and solution number. If calibration data is already available, proceed to fitting.</translation>
+    </message>
+    <message>
+        <source>采集与统计</source>
+        <translation>Acquisition and statistics</translation>
+    </message>
+    <message>
+        <source>连接仪器后设置重复次数和间隔，按实际实验要求测试。没有仪器可以跳过此操作。</source>
+        <translation>Connect an instrument, set repetitions and interval, then measure as required. Skip this operation if no instrument is available.</translation>
+    </message>
+    <message>
+        <source>转入拟合</source>
+        <translation>Transfer to fitting</translation>
+    </message>
+    <message>
+        <source>按溶液序号汇总反应度并转入拟合。没有测量记录时，可下一步手动录入定标点。</source>
+        <translation>Transfer mean responses grouped by solution to fitting. Without measurements, enter calibration points manually in the next step.</translation>
+    </message>
+    <message>
+        <source>录入定标点</source>
+        <translation>Calibration points</translation>
+    </message>
+    <message>
+        <source>核对或录入已知浓度和对应反应度，选择合适的拟合算法及范围。</source>
+        <translation>Review or enter known concentrations and responses, then select an appropriate fitting model and range.</translation>
+    </message>
+    <message>
+        <source>拟合曲线</source>
+        <translation>Fit a curve</translation>
+    </message>
+    <message>
+        <source>执行拟合，查看曲线与偏差。拟合失败时先修正定标数据或算法配置。</source>
+        <translation>Fit the curve and review the plot and deviations. If fitting fails, correct the data or model settings first.</translation>
+    </message>
+    <message>
+        <source>计算验证</source>
+        <translation>Calculation verification</translation>
+    </message>
+    <message>
+        <source>使用已知反应度反算浓度，检查偏差和适用范围。R 值不能单独证明定标准确性。</source>
+        <translation>Calculate concentrations from known responses and check deviations and the valid range. R alone does not establish calibration accuracy.</translation>
+    </message>
+    <message>
+        <source>绑定与参考范围</source>
+        <translation>Bindings and reference ranges</translation>
+    </message>
+    <message>
+        <source>为检测项目和样本类型配置曲线、参考范围及校准系数，确认完整后保存。</source>
+        <translation>Configure curves, reference ranges and calibration factors for each detection item and sample type; save after checking completeness.</translation>
+    </message>
+    <message>
+        <source>生成试剂数据</source>
+        <translation>Generate reagent data</translation>
+    </message>
+    <message>
+        <source>检查数据预览，按需生成二维码或试剂文件。练习数据不得用于实际检测或写卡。</source>
+        <translation>Review the data preview and generate a QR code or reagent file as needed. Never use practice data for real testing or card writing.</translation>
     </message>
 </context>
 </TS>

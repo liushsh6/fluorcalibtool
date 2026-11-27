@@ -411,6 +411,7 @@
     <property name="title">
      <string>帮助</string>
     </property>
+    <addaction name="actionOnboarding"/>
     <addaction name="actionUserManual"/>
     <addaction name="actionGettingStarted"/>
     <addaction name="actionFAQ"/>
@@ -538,6 +539,10 @@
   <action name="actionUserManual">
    <property name="text"><string>用户手册</string></property>
    <property name="shortcut"><string notr="true">F1</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionOnboarding">
+   <property name="text"><string>新手引导</string></property>
    <property name="menuRole"><enum>QAction::NoRole</enum></property>
   </action>
   <action name="actionGettingStarted">

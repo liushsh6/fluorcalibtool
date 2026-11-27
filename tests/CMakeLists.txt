@@ -107,6 +107,7 @@ target_include_directories(HelpSupportTest PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(HelpSupportTest PRIVATE Qt5::Core Qt5::Test ZLIB::ZLIB)
 add_test(NAME HelpSupportTest COMMAND HelpSupportTest)
 
+add_core_test(GuideControllerTest GuideControllerTest.cpp)
 add_core_test(PeakFormulaTest PeakFormulaTest.cpp)
 add_core_test(RawDataChartViewTest RawDataChartViewTest.cpp)
 add_core_test(StripRangeWgtTest StripRangeWgtTest.cpp)

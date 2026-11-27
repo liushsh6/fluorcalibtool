@@ -83,6 +83,7 @@ set(SRCS
     widgets/widget/StripRangeWgt.cpp
     widgets/widget/SubItemWgt.cpp
     app/main.cpp
+    widgets/guide/GuideController.cpp
     widgets/widget/MainWindow.cpp
 )
 
@@ -99,6 +100,7 @@ set(HDRS
     widgets/widget/delegate/EnumDelegate.h
     widgets/widget/delegate/LineEditDelegate.h
     widgets/widget/delegate/SpinBoxDelegate.h
+    widgets/guide/GuideController.h
     widgets/widget/MainWindow.h
     widgets/widget/ModuleEditGuard.h
     middle/model/ItemModel.h
