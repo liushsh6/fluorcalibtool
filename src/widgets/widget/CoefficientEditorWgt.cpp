@@ -10,6 +10,8 @@
 #include <QLabel>
 #include <QPainter>
 #include <QPushButton>
+#include <QScrollBar>
+#include <QFontMetrics>
 #include <QSplitter>
 #include <QStandardItemModel>
 #include <QStringList>
@@ -83,29 +85,34 @@ QString number(float value) {
 
 CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
     : QWidget(parent), m_formula(new QLabel(this)),
-      m_table(new QTableView(this)), m_model(new QStandardItemModel(this)),
+      m_panel(new QWidget(this)),
+      m_table(new QTableView(m_panel)), m_model(new QStandardItemModel(this)),
       m_edit(new QPushButton(tr("编辑系数"), this)),
       m_apply(new QPushButton(tr("确定"), this)),
       m_cancel(new QPushButton(tr("取消"), this)),
       m_copy(new QPushButton(tr("复制系数"), this)),
       m_paste(new QPushButton(tr("粘贴系数"), this)) {
   auto *outer = new QHBoxLayout(this);
-  outer->setContentsMargins(0, 0, 0, 0);
+  outer->setContentsMargins(8, 2, 8, 2);
   auto *splitter = new QSplitter(Qt::Horizontal, this);
   splitter->setObjectName("coefficientSplitter");
   splitter->setChildrenCollapsible(false);
   outer->addWidget(splitter);
   m_formula->setObjectName("lblFunc");
   m_formula->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
-  m_formula->setMinimumWidth(90);
+  m_formula->setMinimumWidth(120);
   m_formula->setAlignment(Qt::AlignCenter);
   m_formula->installEventFilter(this);
   splitter->addWidget(m_formula);
 
   auto *right = new QWidget(splitter);
-  auto *layout = new QVBoxLayout(right);
+  auto *rightLayout = new QHBoxLayout(right);
+  rightLayout->setContentsMargins(12, 0, 0, 0);
+  rightLayout->setSpacing(0);
+  rightLayout->addWidget(m_panel, 1);
+  auto *layout = new QVBoxLayout(m_panel);
   layout->setContentsMargins(0, 0, 0, 0);
-  layout->setSpacing(4);
+  layout->setSpacing(6);
   m_table->setObjectName("tableViewCoefficients");
   m_table->setModel(m_model);
   m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -113,24 +120,29 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   m_table->setMinimumSize(0, 0);
   m_table->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
   m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-  m_table->horizontalHeader()->setMinimumSectionSize(76);
+  m_table->setShowGrid(false);
+  m_table->setAlternatingRowColors(true);
+  m_table->setWordWrap(false);
+  m_table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+  m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  m_table->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
   m_table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
-  m_table->verticalHeader()->setDefaultSectionSize(26);
+  m_table->verticalHeader()->setDefaultSectionSize(28);
   layout->addWidget(m_table, 1);
 
   auto *actions = new QHBoxLayout;
-  actions->setSpacing(4);
+  actions->setSpacing(6);
+  actions->addStretch();
   actions->addWidget(m_copy);
   actions->addWidget(m_paste);
-  actions->addStretch();
   actions->addWidget(m_edit);
   actions->addWidget(m_cancel);
   actions->addWidget(m_apply);
   layout->addLayout(actions);
   splitter->addWidget(right);
-  splitter->setStretchFactor(0, 3);
-  splitter->setStretchFactor(1, 7);
-  splitter->setSizes({300, 700});
+  splitter->setStretchFactor(0, 1);
+  splitter->setStretchFactor(1, 3);
+  splitter->setSizes({250, 750});
 
   m_edit->setObjectName("btnEditCoefficients");
   m_apply->setObjectName("btnApplyCoefficients");
@@ -150,6 +162,7 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   connect(m_copy, &QPushButton::clicked, this, &CoefficientEditorWgt::copyCoefficients);
   connect(m_paste, &QPushButton::clicked, this, &CoefficientEditorWgt::pasteCoefficients);
   setEditing(false);
+  applyTheme(m_theme);
 }
 
 void CoefficientEditorWgt::setFormula(const QString &icon) {
@@ -159,7 +172,14 @@ void CoefficientEditorWgt::setFormula(const QString &icon) {
 
 void CoefficientEditorWgt::applyTheme(ThemeMode theme) {
   m_theme = theme;
+  const bool dark = theme == ThemeMode::VsDark;
+  m_table->setStyleSheet(QStringLiteral(
+      "QTableView#tableViewCoefficients { padding: 0; alternate-background-color: %1; }"
+      "QTableView#tableViewCoefficients::item { padding: 0 10px; border-radius: 0; }"
+      "QTableView#tableViewCoefficients QHeaderView::section { padding: 4px 8px; border-right: 0; }")
+      .arg(dark ? QStringLiteral("#252526") : QStringLiteral("#f6f7f9")));
   renderFormula();
+  updateTableLayout();
 }
 
 bool CoefficientEditorWgt::eventFilter(QObject *watched, QEvent *event) {
@@ -218,6 +238,7 @@ void CoefficientEditorWgt::populate() {
   for (int row = 0; row < rows; ++row) {
     if (segmented) {
       auto *origin = new QStandardItem(number(m_shape.segments[row].x0));
+      origin->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
       origin->setEditable(false);
       m_model->setItem(row, 0, origin);
     }
@@ -256,7 +277,31 @@ void CoefficientEditorWgt::setEditing(bool editing) {
     m_table->setCurrentIndex(m_model->index(0, first));
     m_table->setFocus();
   }
+  updateTableLayout();
   if (changed) emit editingChanged(m_editing);
+}
+
+void CoefficientEditorWgt::updateTableLayout() {
+  const auto metrics = m_table->fontMetrics();
+  const int minimum = qMax(120, metrics.horizontalAdvance(QStringLiteral("-1.23456789e-38")) + 24);
+  m_table->horizontalHeader()->setMinimumSectionSize(minimum);
+  const int rowHeight = qMax(28, metrics.height() + 10);
+  m_table->verticalHeader()->setDefaultSectionSize(rowHeight);
+  const int columns = m_model->columnCount();
+  const int headerWidth = m_shape.segment_count
+      ? m_table->verticalHeader()->sizeHint().width() : 0;
+  const int scrollExtent = m_table->verticalScrollBar()->sizeHint().width();
+  const int preferredWidth = qMax(360, columns * qMax(156, minimum) +
+                                       headerWidth + scrollExtent + 8);
+  m_panel->setMaximumWidth(preferredWidth);
+  const int headerHeight = m_table->horizontalHeader()->sizeHint().height();
+  // Cap the table at its content height; the enclosing layout still shrinks
+  // it when there are many segments, leaving scrolling inside the view.
+  const int tableHeight = headerHeight +
+      qMax(1, m_model->rowCount()) * rowHeight +
+      m_table->horizontalScrollBar()->sizeHint().height() + 4;
+  m_table->setMaximumHeight(tableHeight);
+  m_panel->setMaximumHeight(tableHeight + m_edit->sizeHint().height() + 6);
 }
 
 bool CoefficientEditorWgt::readCoefficients(calibfit::Coefficients &result,
