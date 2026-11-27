@@ -252,6 +252,10 @@ void MainWindow::createPages() {
                 calibPage->importSolutionResponses(curveRow, responses))
               ui->statusBar->showMessage(tr("反应度已转入拟合，请核对浓度后重新拟合。"), 5000);
           });
+  connect(homePage, &HomePageWgt::importProjectRequested, this,
+          &MainWindow::on_actionImportProject_triggered);
+  connect(homePage, &HomePageWgt::exportProjectRequested, this,
+          &MainWindow::on_actionExportProject_triggered);
   connect(itemPage, &ItemPageWgt::peakRangesChanged, this,
           &MainWindow::refreshStrip);
   connect(debugPage, &DebugPageWgt::peakRangesChanged, this,
@@ -605,11 +609,11 @@ void MainWindow::on_actionExportProject_triggered() {
 }
 void MainWindow::on_actionImportReagent_triggered() {
   if (goHomeForData())
-    qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->on_btnImportReagent_clicked();
+    qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->importInstrumentReagentFile();
 }
 void MainWindow::on_actionImportQr_triggered() {
   if (goHomeForData())
-    qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->on_btnLoadQRcode_clicked();
+    qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->importInstrumentReagentQr();
 }
 void MainWindow::on_actionExportReagent_triggered() {
   if (!saveForExport()) return;

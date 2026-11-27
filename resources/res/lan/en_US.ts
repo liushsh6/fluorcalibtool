@@ -1734,23 +1734,23 @@ Resp. Y    %2</translation>
     <name>HomePageWgt</name>
     <message>
         <location filename="../../../src/widgets/page/HomePageWgt.ui" line="+57"/>
-        <source>新增试剂</source>
-        <translation>Add reagent</translation>
+        <source>新增试剂项目</source>
+        <translation>New Reagent Project</translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>删除试剂</source>
-        <translation>Delete reagent</translation>
+        <source>删除试剂项目</source>
+        <translation>Delete Reagent Project</translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>二维码导入</source>
-        <translation>Import QR code</translation>
+        <source>导入仪器试剂二维码</source>
+        <translation>Import Instrument Reagent QR Code</translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>试剂文件导入</source>
-        <translation>Import reagent file</translation>
+        <source>导入仪器试剂文件</source>
+        <translation>Import Instrument Reagent File</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -1961,6 +1961,14 @@ This will replace the existing reagent and measurement data.</translation>
         <location line="+13"/>
         <source>删除失败</source>
         <translation>Delete failed</translation>
+    </message>
+    <message>
+        <source>导入试剂项目</source>
+        <translation>Import Reagent Project</translation>
+    </message>
+    <message>
+        <source>导出试剂项目</source>
+        <translation>Export Reagent Project</translation>
     </message>
 </context>
 <context>

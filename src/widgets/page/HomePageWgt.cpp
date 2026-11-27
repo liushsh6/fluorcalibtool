@@ -14,6 +14,7 @@
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QAbstractButton>
 #include <QScopedValueRollback>
 #include <QSignalBlocker>
@@ -24,6 +25,10 @@ HomePageWgt::HomePageWgt(QWidget *parent)
       m_model(new ItemModel(this)) {
   ui->setupUi(this);
   initTable();
+  connect(ui->btnImportProject, &QPushButton::clicked, this,
+          &HomePageWgt::importProjectRequested);
+  connect(ui->btnExportProject, &QPushButton::clicked, this,
+          &HomePageWgt::exportProjectRequested);
 }
 HomePageWgt::~HomePageWgt() { delete ui; }
 bool HomePageWgt::selectItem(EntityId id) {
@@ -58,7 +63,7 @@ bool HomePageWgt::selectItem(EntityId id) {
     const QSignalBlocker blocker(ui->tableView->selectionModel());
     ui->tableView->selectRow(selectedRow);
   }
-  ui->btnDel->setEnabled(true);
+  updateProjectActions();
   emit hasSelectRow(selectedRow);
   return true;
 }
@@ -66,7 +71,7 @@ void HomePageWgt::refreshAfterRestore() {
   QScopedValueRollback<bool> refreshing(m_refreshing, true);
   ui->tableView->clearSelection();
   m_model->fetchFirstPage();
-  ui->btnDel->setEnabled(false);
+  updateProjectActions();
   emit hasSelectRow(-1);
 }
 void HomePageWgt::showEvent(QShowEvent *event) {
@@ -85,6 +90,7 @@ void HomePageWgt::showEvent(QShowEvent *event) {
         }
       }
   }
+  updateProjectActions();
   QWidget::showEvent(event);
 }
 void HomePageWgt::initTable() {
@@ -92,7 +98,7 @@ void HomePageWgt::initTable() {
   ui->tableView->setSelectionMode(QAbstractItemView::SingleSelection);
   ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
   ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-  ui->btnDel->setEnabled(false);
+  updateProjectActions();
   auto *header = ui->tableView->horizontalHeader();
   header->setSectionResizeMode(5, QHeaderView::Stretch);
   header->resizeSection(0, 160);
@@ -114,6 +120,7 @@ void HomePageWgt::initTable() {
                                      .arg(qMax(1, pages))
                                      .arg(total));
             ui->btnDel->setEnabled(false);
+            ui->btnExportProject->setEnabled(false);
           });
   connect(ui->tableView->selectionModel(),
           &QItemSelectionModel::selectionChanged, this,
@@ -127,10 +134,18 @@ void HomePageWgt::initTable() {
   connect(ui->tbtnJump, &QPushButton::clicked, this,
           [this] { m_model->goToPage(ui->sbxPageNum->value() - 1); });
 }
+void HomePageWgt::updateProjectActions() {
+  const auto rows = ui->tableView->selectionModel()->selectedRows();
+  const auto *summary = rows.isEmpty() ? nullptr
+                                      : m_model->summaryAt(rows.first().row());
+  const auto &session = ItemEditSession::instance();
+  ui->btnDel->setEnabled(summary != nullptr);
+  ui->btnExportProject->setEnabled(summary && session.hasItem() &&
+                                   session.current().id == summary->id);
+}
 void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
                                      const QItemSelection &) {
-  ui->btnDel->setEnabled(
-      !ui->tableView->selectionModel()->selectedRows().isEmpty());
+  updateProjectActions();
   if (m_refreshing || selected.indexes().isEmpty())
     return;
   const int row = selected.indexes().first().row();
@@ -147,6 +162,7 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
     QMessageBox::warning(this, tr("读取失败"), error);
     return;
   }
+  updateProjectActions();
   emit hasSelectRow(row);
 }
 void HomePageWgt::on_btnAdd_clicked() {
@@ -229,14 +245,14 @@ bool HomePageWgt::importItem(ItemPo imported) {
   return selectItem(saved.document.id);
 }
 
-void HomePageWgt::on_btnLoadQRcode_clicked() {
+void HomePageWgt::importInstrumentReagentQr() {
   if (ItemEditSession::instance().isDirty()) {
     QMessageBox::warning(this, tr("未保存修改"),
                          tr("请先保存或放弃当前试剂的修改。"));
     return;
   }
   const auto fileName = QFileDialog::getOpenFileName(
-      this, tr("导入二维码"), QDir::homePath(),
+      this, tr("导入仪器试剂二维码"), QDir::homePath(),
       tr("图片 (*.png *.jpg *.jpeg *.bmp)"));
   if (fileName.isEmpty())
     return;
@@ -259,14 +275,14 @@ void HomePageWgt::on_btnLoadQRcode_clicked() {
   importItem(std::move(imported));
 }
 
-void HomePageWgt::on_btnImportReagent_clicked() {
+void HomePageWgt::importInstrumentReagentFile() {
   if (ItemEditSession::instance().isDirty()) {
     QMessageBox::warning(this, tr("未保存修改"),
                          tr("请先保存或放弃当前试剂的修改。"));
     return;
   }
   const auto fileName = QFileDialog::getOpenFileName(
-      this, tr("导入试剂文件"), QDir::homePath(),
+      this, tr("导入仪器试剂文件"), QDir::homePath(),
       tr("试剂文件 (FluorReagent);;所有文件 (*)"));
   if (fileName.isEmpty())
     return;
@@ -326,5 +342,6 @@ void HomePageWgt::on_btnDel_clicked() {
   }
   if (session.hasItem() && session.current().id == id)
     session.clear();
+  updateProjectActions();
   emit hasSelectRow(-1);
 }

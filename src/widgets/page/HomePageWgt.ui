@@ -39,16 +39,16 @@
        <number>20</number>
       </property>
       <item row="3" column="0">
-       <widget class="QPushButton" name="btnImportReagent">
+       <widget class="QPushButton" name="btnExportProject">
         <property name="text">
-         <string>试剂文件导入</string>
+         <string>导出试剂项目</string>
         </property>
        </widget>
       </item>
       <item row="1" column="0">
        <widget class="QPushButton" name="btnDel">
         <property name="text">
-         <string>删除试剂</string>
+         <string>删除试剂项目</string>
         </property>
        </widget>
       </item>
@@ -66,16 +66,16 @@
        </spacer>
       </item>
       <item row="2" column="0">
-       <widget class="QPushButton" name="btnLoadQRcode">
+       <widget class="QPushButton" name="btnImportProject">
         <property name="text">
-         <string>二维码导入</string>
+         <string>导入试剂项目</string>
         </property>
        </widget>
       </item>
       <item row="0" column="0">
        <widget class="QPushButton" name="btnAdd">
         <property name="text">
-         <string>新增试剂</string>
+         <string>新增试剂项目</string>
         </property>
        </widget>
       </item>

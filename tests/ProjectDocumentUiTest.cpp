@@ -117,6 +117,33 @@ private slots:
     DeviceServer::instance().stop();
     ItemEditSession::instance().clear();
   }
+  void homeProjectActionsFollowSelectionAndRequestSharedWorkflows() {
+    const auto id = savedFixture();
+    QVERIFY(id);
+    HomePageWgt page;
+    auto *add = page.findChild<QPushButton *>("btnAdd");
+    auto *remove = page.findChild<QPushButton *>("btnDel");
+    auto *import = page.findChild<QPushButton *>("btnImportProject");
+    auto *exportButton = page.findChild<QPushButton *>("btnExportProject");
+    QVERIFY(add && remove && import && exportButton);
+    QVERIFY(!page.findChild<QPushButton *>("btnLoadQRcode"));
+    QVERIFY(!page.findChild<QPushButton *>("btnImportReagent"));
+    QVERIFY(!exportButton->isEnabled());
+    QVERIFY(!remove->isEnabled());
+    QVERIFY(import->isEnabled());
+    QSignalSpy importRequested(&page, &HomePageWgt::importProjectRequested);
+    QSignalSpy exportRequested(&page, &HomePageWgt::exportProjectRequested);
+    import->click();
+    QCOMPARE(importRequested.count(), 1);
+    QVERIFY(page.selectItem(id));
+    QVERIFY(remove->isEnabled());
+    QVERIFY(exportButton->isEnabled());
+    exportButton->click();
+    QCOMPARE(exportRequested.count(), 1);
+    page.findChild<QTableView *>("tableView")->clearSelection();
+    QVERIFY(!exportButton->isEnabled());
+    QVERIFY(!remove->isEnabled());
+  }
   void peakDragPublishesAtomicDocument() {
     ItemPageWgt page;
     page.onEnter(EHome);

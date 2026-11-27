@@ -15,11 +15,12 @@ public:
   bool selectItem(EntityId id);
   bool importItem(ItemPo document);
   void refreshAfterRestore();
-public slots:
-  void on_btnLoadQRcode_clicked();
-  void on_btnImportReagent_clicked();
+  void importInstrumentReagentQr();
+  void importInstrumentReagentFile();
 signals:
   void hasSelectRow(int row);
+  void importProjectRequested();
+  void exportProjectRequested();
 private slots:
   void onSelectionChanged(const QItemSelection &selected,
                           const QItemSelection &deselected);
@@ -28,6 +29,7 @@ private slots:
 
 private:
   void initTable();
+  void updateProjectActions();
   Ui::HomePageWgt *ui;
   ItemModel *m_model;
   bool m_refreshing = false;
