@@ -173,6 +173,7 @@ private slots:
     auto *verify = page.findChild<QTableView *>("tableViewVerify");
     QVERIFY(count && verify);
     QVERIFY(!page.findChild<QCheckBox *>("chkLiveFit"));
+    QVERIFY(!page.findChild<QCheckBox *>("chkAutoVerify"));
     QCOMPARE(count->currentData().toInt(), 2);
     QVERIFY(!page.findChild<QComboBox *>("comboPreviewRange"));
     auto *status = page.findChild<QLabel *>("lblSegmentSummary");
@@ -193,6 +194,13 @@ private slots:
     expected.setDomain(result.lineMin, result.lineMax);
     QVERIFY(std::abs(verify->model()->index(99, 1).data().toDouble() -
                     expected.inverse(35.0)) < 1e-5);
+    auto *factor = page.findChild<QDoubleSpinBox *>("dsbxYCoefficient");
+    QVERIFY(factor);
+    factor->setValue(1.2);
+    QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
+    QVERIFY(std::abs(verify->model()->index(99, 1).data().toDouble() -
+                    expected.inverse(35.0) * 1.2) < 1e-5);
+    factor->setValue(1.0);
     auto *undo = page.findChild<QToolButton *>("btnUndoSegments");
     auto *redo = page.findChild<QToolButton *>("btnRedoSegments");
     QVERIFY(undo && redo);

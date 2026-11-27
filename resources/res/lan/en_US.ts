@@ -440,10 +440,6 @@
         <translation>Restore last fit</translation>
     </message>
     <message>
-        <source>自动重新计算</source>
-        <translation>Auto recalculate</translation>
-    </message>
-    <message>
         <source>分段质量</source>
         <translation>Segment quality</translation>
     </message>

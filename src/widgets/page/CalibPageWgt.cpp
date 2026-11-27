@@ -28,7 +28,6 @@
 #include "ui_CalibPageWgt.h"
 #include "widgets/dialog/CalibrationConfigDlg.h"
 #include <QComboBox>
-#include <QCheckBox>
 #include <QHeaderView>
 #include <QScrollArea>
 #include <QVBoxLayout>
@@ -447,9 +446,6 @@ void CalibPageWgt::initUi() {
             updateSegmentControls();
             segmentParametersChanged();
           });
-  connect(ui->chkAutoVerify, &QCheckBox::toggled, this, [this](bool enabled) {
-    if (enabled) refreshVerification();
-  });
   connect(ui->dsbxYCoefficient, qOverload<double>(&QDoubleSpinBox::valueChanged),
           this, [this](double) { refreshVerification(); });
   connect(ui->wgtGraphics, &CurveChartView::segmentGuideMoved,
@@ -954,8 +950,7 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
             << "points:" << x.size();
     displayFittingResult(currentCurve());
     updateSegmentControls();
-    if (ui->chkAutoVerify->isChecked()) refreshVerification();
-    else clearVerificationOutputs();
+    refreshVerification();
   } else if (segmented) {
     showPendingSegmentResult(publishError);
   } else {
@@ -981,8 +976,7 @@ void CalibPageWgt::clearVerificationOutputs() {
 }
 
 void CalibPageWgt::refreshVerification() {
-  if (m_verifyModel && ui->chkAutoVerify->isChecked() &&
-      m_verificationDirection >= 0)
+  if (m_verifyModel && m_verificationDirection >= 0)
     calculateVerification(m_verificationDirection == 1, false);
 }
 
