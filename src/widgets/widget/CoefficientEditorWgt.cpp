@@ -38,8 +38,8 @@ QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme,
     return QPixmap();
 
   // Keep the formula legible without changing the two-column layout.
-  const qreal contentWidth = qMax(0, availableSize.width() - 24);
-  const qreal contentHeight = qMax(0, availableSize.height() - 20);
+  const qreal contentWidth = qMax(0, availableSize.width() - 8);
+  const qreal contentHeight = qMax(0, availableSize.height() - 8);
   const qreal scale =
       std::min(qreal(1.8), std::min(contentWidth / sourceSize.width(),
                                     contentHeight / sourceSize.height()));
@@ -172,7 +172,7 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
 
   auto *formulaPane = new QWidget(splitter);
   formulaPane->setMinimumWidth(110);
-  formulaPane->setMaximumWidth(320);
+  formulaPane->setMaximumWidth(480);
   auto *formulaLayout = new QVBoxLayout(formulaPane);
   formulaLayout->setContentsMargins(4, 2, 4, 0);
   formulaLayout->setSpacing(0);
@@ -206,9 +206,9 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   m_table->verticalHeader()->setDefaultSectionSize(
       qMax(25, m_table->fontMetrics().height() + 8));
   splitter->addWidget(m_table);
-  splitter->setStretchFactor(0, 1);
+  splitter->setStretchFactor(0, 2);
   splitter->setStretchFactor(1, 3);
-  splitter->setSizes({220, 660});
+  splitter->setSizes({400, 660});
 
   m_edit->setObjectName("btnEditCoefficients");
   m_apply->setObjectName("btnApplyCoefficients");

@@ -105,6 +105,9 @@ private slots:
     QCOMPARE(table->columnWidth(0), 104);
     const int coefficientWidth = table->columnWidth(1);
     QCOMPARE(coefficientWidth, 220);
+    splitter->setSizes({480, 800});
+    QCoreApplication::processEvents();
+    QVERIFY(splitter->widget(0)->width() >= 400);
     edit->click();
     QVERIFY(TableViewClipboard::pasteText(table, "0.00000000000000123456789"));
     for (const QSize size : {QSize(1300,240), QSize(820,180), QSize(500,140),
@@ -115,7 +118,7 @@ private slots:
       QVERIFY(toolbar->width() >= editor.width() - 16);
       QVERIFY(splitter->width() >= editor.width() - 16);
       QVERIFY(toolbar->geometry().bottom() < splitter->geometry().top());
-      QVERIFY(splitter->widget(0)->width() <= 320);
+      QVERIFY(splitter->widget(0)->width() <= 480);
       QVERIFY(table->width() > 100 && table->height() > 30);
       QVERIFY(table->verticalScrollBar()->maximum() > 0);
       QCOMPARE(table->columnWidth(0), 104);
