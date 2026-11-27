@@ -22,9 +22,6 @@ public:
   void giveUp() override;
   void applyTheme(ThemeMode) override;
   bool importSolutionResponses(int curveRow, const QVector<double> &responses);
-protected:
-  bool eventFilter(QObject *, QEvent *) override;
-
 private slots:
   void onSwitchFitting();
   void on_cbbFittingAlgo_currentIndexChanged(int);
@@ -94,8 +91,12 @@ private:
   QString m_segmentMessage;
   void populateProfileList(EntityId selected = 0);
   void updateFittingRowActions();
-  void updateFormulaPixmap(QString);
-  void updateParameterPalette();
+  void refreshCoefficientEditor();
+  void setCoefficientEditing(bool editing);
+  void applyManualCoefficients();
+  bool applyCoefficients(calibfit::FittingAlgo,
+                         const calibfit::Coefficients &,
+                         const QVector<double> &, QString *error);
   bool publish(ItemPo next, QString *error = nullptr);
   bool syncCalibrationPoints(bool showError = false, QString *error = nullptr,
                              QModelIndex *invalidCell = nullptr);
@@ -116,9 +117,7 @@ private:
   QStandardItemModel *m_solubilityModel = nullptr;
   QStandardItemModel *m_reactivityModel = nullptr;
   QVector<AlgoOption> m_algoOptions;
-  QString m_formulaIcon;
   EntityId m_currentCurveId = 0;
-  ThemeMode m_themeMode{ThemeMode::VsDark};
   bool m_lineRangeGuard = false;
   bool m_updating = false;
 };

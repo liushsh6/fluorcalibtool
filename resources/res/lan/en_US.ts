@@ -497,6 +497,22 @@
         <source>拖动标签或虚线调整分段点，精确设置请使用“分段点...”，右键增删。</source>
         <translation>Drag the label or dashed line to move a breakpoint, use Breakpoints... for precise settings, or right-click to add or remove.</translation>
     </message>
+    <message>
+        <source>请先确定或取消系数编辑。</source>
+        <translation>Apply or cancel coefficient editing first.</translation>
+    </message>
+    <message>
+        <source>系数无效，或曲线不连续、在线性范围内不能唯一反算。</source>
+        <translation>Invalid coefficients, discontinuous curve, or no unique inverse within the linear range.</translation>
+    </message>
+    <message>
+        <source>系数无法计算全部校准点。</source>
+        <translation>The coefficients cannot evaluate all calibration points.</translation>
+    </message>
+    <message>
+        <source>系数超出仪器存储容量。</source>
+        <translation>Coefficients exceed the instrument storage capacity.</translation>
+    </message>
 </context>
 <context>
     <name>CalibrationConfigDlg</name>
@@ -4171,6 +4187,41 @@ Signal: %4</translation>
     <message>
         <source>数据库完整性检查失败。</source>
         <translation>Database integrity check failed.</translation>
+    </message>
+</context>
+<context>
+    <name>CoefficientEditorWgt</name>
+    <message>
+        <source>编辑系数</source>
+        <translation>Edit coefficients</translation>
+    </message>
+    <message>
+        <source>确定</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>复制系数</source>
+        <translation>Copy coefficients</translation>
+    </message>
+    <message>
+        <source>粘贴系数</source>
+        <translation>Paste coefficients</translation>
+    </message>
+    <message>
+        <source>手动替换当前系数。再次拟合将重新计算系数。</source>
+        <translation>Replace the current coefficients manually. Fitting again will recalculate them.</translation>
+    </message>
+    <message>
+        <source>起始浓度</source>
+        <translation>Start concentration</translation>
+    </message>
+    <message>
+        <source>第%1行 %2 系数无效或超出数值范围。</source>
+        <translation>Coefficient %2 in row %1 is invalid or out of range.</translation>
     </message>
 </context>
 </TS>

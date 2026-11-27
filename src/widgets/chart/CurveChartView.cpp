@@ -407,21 +407,19 @@ void CurveChartView::setCurve(const FittingPo &curve) {
     ys.push_back(point.response);
   }
   if (model) model->setPoint(xs, ys);
-  if (xs.empty() || xs.size() != ys.size()) {
-    clearAll();
-    return;
-  }
-
   QVector<QPointF> points;
   points.reserve(static_cast<int>(xs.size()));
   for (std::size_t i = 0; i < xs.size(); ++i)
     if (std::isfinite(xs[i]) && std::isfinite(ys[i]))
       points.append(QPointF(xs[i], ys[i]));
-  if (points.isEmpty()) {
+
+  const bool linearValid = std::isfinite(curve.lineMin) &&
+                           std::isfinite(curve.lineMax) &&
+                           curve.lineMax > curve.lineMin;
+  if (points.isEmpty() && (!model || !linearValid)) {
     clearAll();
     return;
   }
-
   const auto minX = std::min_element(
       points.cbegin(), points.cend(),
       [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
@@ -434,11 +432,8 @@ void CurveChartView::setCurve(const FittingPo &curve) {
   const auto maxY = std::max_element(
       points.cbegin(), points.cend(),
       [](const QPointF &a, const QPointF &b) { return a.y() < b.y(); });
-
-  const double newXMin = minX->x(), newXMax = maxX->x();
-  const bool linearValid = std::isfinite(curve.lineMin) &&
-                           std::isfinite(curve.lineMax) &&
-                           curve.lineMax > curve.lineMin;
+  const double newXMin = points.isEmpty() ? curve.lineMin : minX->x();
+  const double newXMax = points.isEmpty() ? curve.lineMax : maxX->x();
   const bool reset =
       curve.id != m_lastCurveId || !m_rangeReady || m_pointsData != points;
   m_lastCurveId = curve.id;
@@ -456,8 +451,8 @@ void CurveChartView::setCurve(const FittingPo &curve) {
   }
   m_sampleMin = newXMin;
   m_sampleMax = newXMax;
-  m_sampleYMin = minY->y();
-  m_sampleYMax = maxY->y();
+  m_sampleYMin = points.isEmpty() ? 0.0 : minY->y();
+  m_sampleYMax = points.isEmpty() ? 0.0 : maxY->y();
   m_pointsData = std::move(points);
   m_pointsSeries->replace(m_pointsData);
   m_rangeMin = curve.lineMin;

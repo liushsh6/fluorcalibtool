@@ -1,16 +1,10 @@
 #include "CalibPageWgt.h"
 
-#include <QColor>
-#include <QImage>
-#include <QEvent>
-#include <QPainter>
-#include <QSvgRenderer>
 #include <QDebug>
 #include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QMessageBox>
-#include <QPalette>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSignalBlocker>
@@ -18,7 +12,6 @@
 #include <cmath>
 #include <memory>
 #include <limits>
-#include <string>
 #include <vector>
 
 #include "database/calibfit/iface/PcModelAdapter.hpp"
@@ -135,49 +128,6 @@ static const AlgoMeta kAlgoMeta[] = {
      calibfit::FittingAlgo::Poly, false},
 };
 
-QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme,
-                            const QSize &availableSize,
-                            qreal devicePixelRatio) {
-  if (iconName.isEmpty() || availableSize.isEmpty())
-    return QPixmap();
-
-  QSvgRenderer renderer(QStringLiteral(":/Res/calibfit/%1").arg(iconName));
-  const QSizeF sourceSize = renderer.viewBoxF().size();
-  if (!renderer.isValid() || sourceSize.isEmpty())
-    return QPixmap();
-
-  // Keep the formula legible without changing the two-column layout.
-  const qreal contentWidth = qMax(0, availableSize.width() - 24);
-  const qreal contentHeight = qMax(0, availableSize.height() - 20);
-  const qreal scale =
-      std::min(qreal(1.8), std::min(contentWidth / sourceSize.width(),
-                                    contentHeight / sourceSize.height()));
-  if (!(scale > 0.0))
-    return QPixmap();
-
-  const QSizeF displaySize = sourceSize * scale;
-  const qreal dpr = qMax(qreal(1.0), devicePixelRatio);
-  const QSize pixelSize(int(std::ceil(displaySize.width() * dpr)),
-                        int(std::ceil(displaySize.height() * dpr)));
-  QImage image(pixelSize, QImage::Format_ARGB32_Premultiplied);
-  image.fill(Qt::transparent);
-  {
-    QPainter painter(&image);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.scale(dpr, dpr);
-    renderer.render(&painter, QRectF(QPointF(0.0, 0.0), displaySize));
-  }
-  if (theme == ThemeMode::VsDark) {
-    QPainter painter(&image);
-    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-    painter.fillRect(image.rect(), Qt::white);
-  }
-
-  QPixmap pixmap = QPixmap::fromImage(image);
-  pixmap.setDevicePixelRatio(dpr);
-  return pixmap;
-}
-
 std::shared_ptr<calibfit::PcModelAdapter>
 modelForCurve(const FittingPo *curve) {
   if (!curve || !curve->coefficients)
@@ -230,66 +180,8 @@ CalibPageWgt::~CalibPageWgt() {
 
 void CalibPageWgt::applyTheme(ThemeMode theme) {
   IPageWidget::applyTheme(theme);
-  m_themeMode = theme;
   ui->wgtGraphics->applyTheme(theme);
-  updateParameterPalette();
-
-  auto index = ui->cbbFittingAlgo->currentIndex();
-  if (index < 0 || index >= m_algoOptions.size())
-    return;
-  const auto &opt = m_algoOptions[index];
-  updateFormulaPixmap(opt.iconName);
-}
-
-void CalibPageWgt::updateFormulaPixmap(QString currentFormulaIcon) {
-  m_formulaIcon = currentFormulaIcon;
-  if (m_formulaIcon.isEmpty()) {
-    ui->lblFunc->clear();
-    return;
-  }
-
-  const QPixmap pixmap =
-      themedFormulaPixmap(m_formulaIcon, m_themeMode, ui->lblFunc->size(),
-                          ui->lblFunc->devicePixelRatioF());
-  if (pixmap.isNull())
-    ui->lblFunc->clear();
-  else
-    ui->lblFunc->setPixmap(pixmap);
-}
-
-bool CalibPageWgt::eventFilter(QObject *watched, QEvent *event) {
-  if (watched == ui->lblFunc && event->type() == QEvent::Resize &&
-      !m_formulaIcon.isEmpty())
-    updateFormulaPixmap(m_formulaIcon);
-  return IPageWidget::eventFilter(watched, event);
-}
-
-void CalibPageWgt::updateParameterPalette() {
-  if (!ui || !ui->textBrowser)
-    return;
-
-  QPalette pal = ui->textBrowser->palette();
-  if (m_themeMode == ThemeMode::VsDark) {
-    pal.setColor(QPalette::Base, QColor("#1e1e1e"));
-    pal.setColor(QPalette::Text, QColor("#ffffff"));
-    pal.setColor(QPalette::Link, QColor("#3daee9"));
-    pal.setColor(QPalette::Highlight, QColor("#007acc"));
-    pal.setColor(QPalette::HighlightedText, QColor("#ffffff"));
-    ui->textBrowser->setStyleSheet(
-        "QTextBrowser { background-color: #1e1e1e; color: #ffffff; "
-        "border: 1px solid #3f3f46; }");
-  } else {
-    pal.setColor(QPalette::Base, QColor("#ffffff"));
-    pal.setColor(QPalette::Text, QColor("#000000"));
-    pal.setColor(QPalette::Link, QColor("#2677c0"));
-    pal.setColor(QPalette::Highlight, QColor("#3399ff"));
-    pal.setColor(QPalette::HighlightedText, QColor("#ffffff"));
-    ui->textBrowser->setStyleSheet(
-        "QTextBrowser { background-color: #ffffff; color: #000000; "
-        "border: 1px solid #d0d0d0; }");
-  }
-  ui->textBrowser->setPalette(pal);
-  ui->textBrowser->viewport()->setPalette(pal);
+  ui->coefficientEditor->applyTheme(theme);
 }
 
 void CalibPageWgt::onEnter(EPageModel) { refreshItem(); }
@@ -354,6 +246,11 @@ bool CalibPageWgt::finishEditing(bool leaving) {
   auto &session = ItemEditSession::instance();
   if (!session.hasItem())
     return leaving;
+  if (ui->coefficientEditor->isEditing()) {
+    ui->tabWidget->setCurrentWidget(ui->tab);
+    QMessageBox::warning(this, tr("提示"), tr("请先确定或取消系数编辑。"));
+    return false;
+  }
   finishActiveEditor(this);
   QString error, path;
   QModelIndex invalidCell;
@@ -422,7 +319,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   resetSegmentContext();
   const auto &opt = m_algoOptions[index];
   refreshFittingResultForAlgo(opt.algo);
-  updateFormulaPixmap(opt.iconName);
+  ui->coefficientEditor->setFormula(opt.iconName);
   updateSegmentControls();
   if (currentCurve() && currentCurve()->method != qint64(opt.algo)) {
     clearVerificationOutputs();
@@ -432,7 +329,10 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
 }
 
 void CalibPageWgt::initUi() {
-  ui->lblFunc->installEventFilter(this);
+  connect(ui->coefficientEditor, &CoefficientEditorWgt::editingChanged,
+          this, &CalibPageWgt::setCoefficientEditing);
+  connect(ui->coefficientEditor, &CoefficientEditorWgt::applyRequested,
+          this, &CalibPageWgt::applyManualCoefficients);
   ui->listSubItem->setSelectionMode(QAbstractItemView::SingleSelection);
   connect(ui->listSubItem, &QListWidget::currentRowChanged, this,
           &CalibPageWgt::onSwitchFitting);
@@ -604,11 +504,11 @@ void CalibPageWgt::displayFittingPointData(const FittingPo *fitPtr) {
   if (algoIndex >= 0 && algoIndex < m_algoOptions.size()) {
     QSignalBlocker block(ui->cbbFittingAlgo);
     ui->cbbFittingAlgo->setCurrentIndex(algoIndex);
-    updateFormulaPixmap(m_algoOptions[algoIndex].iconName);
+    ui->coefficientEditor->setFormula(m_algoOptions[algoIndex].iconName);
   } else if (!m_algoOptions.isEmpty()) {
     QSignalBlocker block(ui->cbbFittingAlgo);
     ui->cbbFittingAlgo->setCurrentIndex(0);
-    updateFormulaPixmap(m_algoOptions[0].iconName);
+    ui->coefficientEditor->setFormula(m_algoOptions[0].iconName);
   }
 
   syncLineRangeControls(fitPtr);
@@ -658,7 +558,6 @@ void CalibPageWgt::resetDeviationTables() {
 void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
   updateSegmentQuality(fitPtr);
   if (!fitPtr || !fitPtr->coefficients) {
-    ui->textBrowser->clear();
     ui->ledBiasR->setText(QStringLiteral("N/A"));
     resetDeviationTables();
     if (fitPtr) ui->wgtGraphics->setCurve(*fitPtr);
@@ -668,7 +567,6 @@ void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
 
   auto model = modelForCurve(fitPtr);
   if (!model) {
-    ui->textBrowser->clear();
     ui->ledBiasR->setText(QStringLiteral("N/A"));
     resetDeviationTables();
     ui->wgtGraphics->clearAll();
@@ -680,14 +578,6 @@ void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
   curveData(fitPtr, xVect, yVect);
   if (!xVect.empty() && xVect.size() == yVect.size())
     model->setPoint(xVect, yVect);
-
-  const std::string doc = model->toString();
-  if (doc.empty()) {
-    ui->textBrowser->clear();
-  } else {
-    ui->textBrowser->setPlainText(
-        QString::fromUtf8(doc.c_str(), static_cast<int>(doc.size())));
-  }
 
   double deviation = model->calculate_deviation_r();
   ui->ledBiasR->setText(std::isfinite(deviation)
@@ -951,26 +841,103 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
     else QMessageBox::warning(this, tr("提示"), message);
     return;
   }
-  ItemPo next = ItemEditSession::instance().current();
-  auto *curve = findEntityById(next.curves, m_currentCurveId);
-  curve->method = qint64(algo);
-  curve->coefficients = model.coefficients();
-  curve->breakpoints = QVector<double>(knots.cbegin(), knots.cend());
-  curve->degree = algo == calibfit::FittingAlgo::Poly ? m_segmentDegree : 2;
-  QString publishError;
-  if (publish(std::move(next), &publishError)) {
-    m_segmentPending = false;
-    m_segmentMessage.clear();
+  QString error;
+  if (applyCoefficients(algo, model.coefficients(),
+                        QVector<double>(knots.cbegin(), knots.cend()), &error)) {
     qInfo() << "Calibration fit completed, algorithm:" << int(algo)
             << "points:" << x.size();
-    displayFittingResult(currentCurve());
-    updateSegmentControls();
-    refreshVerification();
   } else if (segmented) {
-    showPendingSegmentResult(publishError);
+    showPendingSegmentResult(error);
   } else {
-    QMessageBox::warning(this, tr("配置无效"), publishError);
+    QMessageBox::warning(this, tr("配置无效"), error);
   }
+}
+
+bool CalibPageWgt::applyCoefficients(calibfit::FittingAlgo algo,
+                                    const calibfit::Coefficients &coefficients,
+                                    const QVector<double> &knots, QString *error) {
+  ItemPo next = ItemEditSession::instance().current();
+  auto *curve = findEntityById(next.curves, m_currentCurveId);
+  if (!curve) return false;
+  curve->method = qint64(algo);
+  curve->coefficients = coefficients;
+  curve->coefficientBlob.clear();
+  curve->breakpoints = knots;
+  curve->breakpointsBlob.clear();
+  curve->degree = algo == calibfit::FittingAlgo::Poly ? coefficients.degree : 2;
+  if (!publish(std::move(next), error)) return false;
+  m_segmentPending = false;
+  m_segmentMessage.clear();
+  displayFittingResult(currentCurve());
+  updateSegmentControls();
+  refreshVerification();
+  return true;
+}
+
+void CalibPageWgt::refreshCoefficientEditor() {
+  const auto *curve = currentCurve();
+  const auto algo = selectedAlgorithm();
+  std::optional<calibfit::Coefficients> coefficients;
+  QVector<double> origins;
+  if (curve && !m_segmentPending && curve->method == qint64(algo))
+    coefficients = curve->coefficients;
+  if (isSegmented() && m_segmentReady) {
+    origins.append(m_segmentXs.front());
+    origins += m_segmentKnots;
+  }
+  ui->coefficientEditor->setResult(algo, coefficients, origins, m_segmentDegree,
+                                  curve != nullptr);
+}
+
+void CalibPageWgt::setCoefficientEditing(bool editing) {
+  if (editing) closeSegmentEditor();
+  ui->groupBox_8->setEnabled(!editing);
+  ui->groupBox_2->setEnabled(!editing && currentCurve());
+  ui->wgtSegmentConfig->setEnabled(!editing && currentCurve());
+  const bool guides = isSegmented() && m_segmentReady;
+  ui->wgtGraphics->setSegmentGuides(guides ? m_segmentKnots : QVector<double>{},
+                                    guides && !editing);
+}
+
+void CalibPageWgt::applyManualCoefficients() {
+  if (!currentCurve() || !ui->coefficientEditor->isEditing()) return;
+  QString error;
+  calibfit::Coefficients coefficients{};
+  if (!ui->coefficientEditor->readCoefficients(coefficients, error) ||
+      !syncCalibrationPoints(false, &error)) {
+    QMessageBox::warning(this, tr("配置无效"), error);
+    return;
+  }
+  const auto algo = selectedAlgorithm();
+  calibfit::PcModelAdapter model;
+  const auto *curve = currentCurve();
+  const auto domain = curve->domain();
+  const calibfit::Domain wireDomain(float(domain.low), float(domain.high));
+  model.setDomain(domain.low, domain.high);
+  if (!model.create(algo, coefficients) ||
+      !(domain.low < domain.high) || !(wireDomain.low < wireDomain.high) ||
+      !model.valid_on_domain(domain) || !model.valid_on_domain(wireDomain)) {
+    QMessageBox::warning(this, tr("配置无效"),
+                         tr("系数无效，或曲线不连续、在线性范围内不能唯一反算。"));
+    return;
+  }
+  for (const auto &point : curve->points) {
+    if (!std::isfinite(model.forward(point.concentration))) {
+      QMessageBox::warning(this, tr("配置无效"),
+                           tr("系数无法计算全部校准点。"));
+      return;
+    }
+  }
+  // Check the same bounded coefficient encoding that the instrument consumes.
+  std::vector<std::uint8_t> bytes;
+  if (!model.serialize(bytes)) {
+    QMessageBox::warning(this, tr("配置无效"), tr("系数超出仪器存储容量。"));
+    return;
+  }
+  const auto knots = model.breakpoints();
+  if (!applyCoefficients(algo, coefficients,
+                         QVector<double>(knots.cbegin(), knots.cend()), &error))
+    QMessageBox::warning(this, tr("配置无效"), error);
 }
 
 void CalibPageWgt::on_btnCalcX_clicked() { calculateVerification(true); }
@@ -1238,6 +1205,7 @@ void CalibPageWgt::updateSegmentControls() {
   if (!segmented || !currentCurve()) {
     closeSegmentEditor();
     ui->wgtGraphics->setSegmentGuides({}, false);
+    refreshCoefficientEditor();
     return;
   }
 
@@ -1319,6 +1287,7 @@ void CalibPageWgt::updateSegmentControls() {
         ? tr("分段参数尚未拟合") : m_segmentMessage);
   else
     ui->lblSegmentSummary->clear();
+  refreshCoefficientEditor();
 }
 
 void CalibPageWgt::closeSegmentEditor() {
@@ -1543,7 +1512,7 @@ void CalibPageWgt::on_btnResetSegments_clicked() {
   if (index >= 0) {
     const QSignalBlocker block(ui->cbbFittingAlgo);
     ui->cbbFittingAlgo->setCurrentIndex(index);
-    updateFormulaPixmap(m_algoOptions[index].iconName);
+    ui->coefficientEditor->setFormula(m_algoOptions[index].iconName);
   }
   displayFittingResult(curve);
   updateSegmentControls();
