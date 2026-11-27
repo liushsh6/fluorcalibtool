@@ -427,6 +427,70 @@
         <source>仅用于计算验证：反算浓度乘以校准系数，不修改拟合曲线或试剂配置。</source>
         <translation>Verification only: multiply the inverse concentration by the correction factor without changing the calibration curve or reagent configuration.</translation>
     </message>
+    <message>
+        <source>多项式次数：</source>
+        <translation>Polynomial degree:</translation>
+    </message>
+    <message>
+        <source>分段数量：</source>
+        <translation>Segments:</translation>
+    </message>
+    <message>
+        <source>实时拟合</source>
+        <translation>Live fit</translation>
+    </message>
+    <message>
+        <source>恢复上次拟合</source>
+        <translation>Restore last fit</translation>
+    </message>
+    <message>
+        <source>自动重新计算</source>
+        <translation>Auto recalculate</translation>
+    </message>
+    <message>
+        <source>分段质量</source>
+        <translation>Segment quality</translation>
+    </message>
+    <message>
+        <source>分段</source>
+        <translation>Segment</translation>
+    </message>
+    <message>
+        <source>浓度范围</source>
+        <translation>Concentration range</translation>
+    </message>
+    <message>
+        <source>点数</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>分段参数尚未成功拟合。请完成拟合或恢复上次拟合。</source>
+        <translation>Segment parameters have not been fitted successfully. Fit or restore the last fit.</translation>
+    </message>
+    <message>
+        <source>放弃尚未应用的分段参数并切换曲线？</source>
+        <translation>Discard unapplied segment parameters and switch curves?</translation>
+    </message>
+    <message>
+        <source>分段参数尚未拟合</source>
+        <translation>Segment parameters not fitted</translation>
+    </message>
+    <message>
+        <source>校准点不足或浓度重复，无法分段拟合。</source>
+        <translation>Not enough calibration points or duplicate concentrations for segmented fitting.</translation>
+    </message>
+    <message>
+        <source>选择分段浓度，或直接拖动曲线中的虚线。</source>
+        <translation>Select breakpoint concentrations or drag the dashed lines on the curve.</translation>
+    </message>
+    <message>
+        <source>分段点 %1</source>
+        <translation>Breakpoint %1</translation>
+    </message>
+    <message>
+        <source>%1（上次有效曲线未被覆盖）</source>
+        <translation>%1 (last valid curve retained)</translation>
+    </message>
 </context>
 <context>
     <name>CalibrationConfigDlg</name>

@@ -120,66 +120,6 @@
           </item>
          </layout>
         </item>
-        <item row="1" column="0" colspan="3">
-         <widget class="QWidget" name="wgtSegmentConfig" native="true">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <layout class="QHBoxLayout" name="layoutSegmentConfig">
-           <property name="spacing">
-            <number>6</number>
-           </property>
-           <property name="leftMargin">
-            <number>0</number>
-           </property>
-           <property name="topMargin">
-            <number>0</number>
-           </property>
-           <property name="rightMargin">
-            <number>0</number>
-           </property>
-           <property name="bottomMargin">
-            <number>0</number>
-           </property>
-           <item>
-            <widget class="QLabel" name="lblSegmentMode">
-             <property name="text">
-              <string>分段设置：</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QLabel" name="lblSegmentSummary">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-               <horstretch>1</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="text">
-              <string>未配置</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QPushButton" name="btnSegmentConfig">
-             <property name="minimumSize">
-              <size>
-               <width>76</width>
-               <height>0</height>
-              </size>
-             </property>
-             <property name="text">
-              <string>设置...</string>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </widget>
-        </item>
         <item row="2" column="0" colspan="3">
          <layout class="QHBoxLayout" name="horizontalLayout_2">
           <item>
@@ -259,8 +199,49 @@
      <property name="title">
       <string>拟合曲线</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout_2">
+     <layout class="QGridLayout" name="gridLayout_2" rowstretch="0,1">
       <item row="0" column="0">
+       <widget class="QWidget" name="wgtSegmentConfig" native="true">
+        <layout class="QVBoxLayout" name="layoutSegmentConfig">
+         <property name="leftMargin"><number>0</number></property>
+         <property name="topMargin"><number>0</number></property>
+         <property name="rightMargin"><number>0</number></property>
+         <property name="bottomMargin"><number>0</number></property>
+         <property name="spacing"><number>4</number></property>
+         <item>
+          <layout class="QHBoxLayout" name="layoutSegmentOptions">
+           <item><widget class="QLabel" name="lblDegree"><property name="text"><string>多项式次数：</string></property></widget></item>
+           <item><widget class="QComboBox" name="comboDegree"/></item>
+           <item><widget class="QLabel" name="lblSegmentCount"><property name="text"><string>分段数量：</string></property></widget></item>
+           <item><widget class="QComboBox" name="comboSegmentCount"/></item>
+           <item><widget class="QCheckBox" name="chkLiveFit"><property name="text"><string>实时拟合</string></property><property name="checked"><bool>true</bool></property></widget></item>
+           <item><widget class="QPushButton" name="btnResetSegments"><property name="text"><string>恢复上次拟合</string></property></widget></item>
+           <item><spacer name="segmentSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property></spacer></item>
+          </layout>
+         </item>
+         <item>
+          <widget class="QScrollArea" name="scrollSegmentKnots">
+           <property name="minimumSize"><size><width>0</width><height>52</height></size></property>
+           <property name="maximumSize"><size><width>16777215</width><height>52</height></size></property>
+           <property name="frameShape"><enum>QFrame::NoFrame</enum></property>
+           <property name="verticalScrollBarPolicy"><enum>Qt::ScrollBarAlwaysOff</enum></property>
+           <property name="widgetResizable"><bool>true</bool></property>
+           <widget class="QWidget" name="segmentKnotsContents">
+            <layout class="QHBoxLayout" name="layoutSegmentKnots">
+             <property name="leftMargin"><number>0</number></property>
+             <property name="topMargin"><number>0</number></property>
+             <property name="rightMargin"><number>0</number></property>
+             <property name="bottomMargin"><number>0</number></property>
+             <property name="spacing"><number>6</number></property>
+            </layout>
+           </widget>
+          </widget>
+         </item>
+         <item><widget class="QLabel" name="lblSegmentSummary"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>未配置</string></property></widget></item>
+        </layout>
+       </widget>
+      </item>
+      <item row="1" column="0">
        <widget class="CurveChartView" name="wgtGraphics" native="true"/>
       </item>
      </layout>
@@ -286,9 +267,15 @@
        </widget>
       </item>
       <item row="1" column="0" colspan="2">
-       <widget class="QTableView" name="tableViewVerify"/>
+       <widget class="QCheckBox" name="chkAutoVerify">
+        <property name="text"><string>自动重新计算</string></property>
+        <property name="checked"><bool>true</bool></property>
+       </widget>
       </item>
       <item row="2" column="0" colspan="2">
+       <widget class="QTableView" name="tableViewVerify"/>
+      </item>
+      <item row="3" column="0" colspan="2">
        <layout class="QHBoxLayout" name="horizontalLayout_3">
         <item>
          <widget class="QPushButton" name="btnCalcY">
@@ -399,6 +386,19 @@
             </property>
            </widget>
           </item>
+         </layout>
+        </widget>
+        <widget class="QWidget" name="tabSegmentQuality">
+         <attribute name="title"><string>分段质量</string></attribute>
+         <layout class="QVBoxLayout" name="layoutSegmentQuality">
+          <item><widget class="QTableWidget" name="tableSegmentQuality">
+           <property name="editTriggers"><set>QAbstractItemView::NoEditTriggers</set></property>
+           <property name="columnCount"><number>4</number></property>
+           <column><property name="text"><string>分段</string></property></column>
+           <column><property name="text"><string>浓度范围</string></property></column>
+           <column><property name="text"><string>点数</string></property></column>
+           <column><property name="text"><string>R</string></property></column>
+          </widget></item>
          </layout>
         </widget>
         <widget class="QWidget" name="tab_2">

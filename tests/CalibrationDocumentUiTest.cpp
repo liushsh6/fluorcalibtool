@@ -8,6 +8,7 @@
 #include "widgets/widget/SubItemWgt.h"
 #include "widgets/widget/TableViewClipboard.h"
 #include <QComboBox>
+#include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QLineEdit>
 #include <QListWidget>
@@ -150,6 +151,78 @@ private slots:
     QVERIFY(!table->model()->index(99, 0).data().isValid());
     QVERIFY(!table->model()->index(99, 1).data().isValid());
     QVERIFY(session.current() == before);
+  }
+  void inlineSegmentFittingRecalculatesVerification() {
+    auto input = fixture();
+    auto &curve = input.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::MultiLine);
+    curve.points = {{0, 1}, {10, 11}, {20, 21}, {30, 35}, {40, 55}, {50, 75}};
+    curve.breakpoints = {20};
+    curve.lineMax = 50;
+    calibfit::PcModelAdapter fit;
+    fit.setDomain(0, 50);
+    QVERIFY(fit.fit(calibfit::FittingAlgo::MultiLine, {0,10,20,30,40,50},
+                    {1,11,21,35,55,75}, {20}));
+    curve.coefficients = fit.coefficients();
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *count = page.findChild<QComboBox *>("comboSegmentCount");
+    auto *verify = page.findChild<QTableView *>("tableViewVerify");
+    auto *live = page.findChild<QCheckBox *>("chkLiveFit");
+    QVERIFY(count && verify && live);
+    QCOMPARE(count->currentData().toInt(), 2);
+    verify->model()->setData(verify->model()->index(99, 0), 35.0);
+    page.findChild<QPushButton *>("btnCalcX")->click();
+    auto *knot = page.findChild<QComboBox *>("comboBreakpoint1");
+    QVERIFY(knot);
+    QVERIFY(knot->findData(30.0) >= 0);
+    knot->setCurrentIndex(knot->findData(30.0));
+    QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
+    QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
+    calibfit::PcModelAdapter expected;
+    const auto &result = session.current().curves[0];
+    QVERIFY(expected.create(calibfit::FittingAlgo::MultiLine, *result.coefficients));
+    expected.setDomain(result.lineMin, result.lineMax);
+    QVERIFY(std::abs(verify->model()->index(99, 1).data().toDouble() -
+                    expected.inverse(35.0)) < 1e-5);
+    live->setChecked(false);
+    count->setCurrentIndex(count->findData(3));
+    QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
+    QVERIFY(!verify->model()->index(99, 1).data().isValid());
+    QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
+    page.findChild<QPushButton *>("btnResetSegments")->click();
+    QCOMPARE(count->currentData().toInt(), 2);
+    QVERIFY(verify->model()->index(99, 1).data().isValid());
+  }
+  void inlinePolynomialDegreeUsesSameFitAndPreservesInputOnPendingEdit() {
+    auto input = fixture();
+    auto &curve = input.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::Poly);
+    curve.degree = 2;
+    curve.lineMax = 10;
+    for (int i = 0; i <= 10; ++i)
+      curve.points.append({double(i), 1 + 2.0 * i + 0.1 * i * i});
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *degree = page.findChild<QComboBox *>("comboDegree");
+    auto *count = page.findChild<QComboBox *>("comboSegmentCount");
+    auto *verify = page.findChild<QTableView *>("tableViewVerify");
+    QVERIFY(degree && count && verify);
+    QCOMPARE(count->currentData().toInt(), 1);
+    degree->setCurrentIndex(degree->findData(3));
+    QCOMPARE(session.current().curves[0].degree, qint64(3));
+    QVERIFY(session.current().curves[0].coefficients.has_value());
+    verify->model()->setData(verify->model()->index(0, 1), 5.0);
+    page.findChild<QPushButton *>("btnCalcY")->click();
+    QVERIFY(verify->model()->index(0, 0).data().isValid());
+    degree->setCurrentIndex(degree->findData(2));
+    QCOMPARE(session.current().curves[0].degree, qint64(2));
+    QCOMPARE(verify->model()->index(0, 1).data().toDouble(), 5.0);
+    QVERIFY(std::abs(verify->model()->index(0, 0).data().toDouble() - 13.5) < 1e-4);
   }
   void clipboardBlankRowsStayAbsentWhenFittingAndSaving() {
     auto input = fixture();

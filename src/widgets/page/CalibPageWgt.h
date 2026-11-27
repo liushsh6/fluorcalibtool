@@ -28,7 +28,7 @@ private slots:
   void on_btnClear_clicked();
   void on_btnClearFP_clicked();
   void on_btnFitting_clicked();
-  void on_btnSegmentConfig_clicked();
+  void on_btnResetSegments_clicked();
   void on_btnNewFitting_clicked();
   void on_btnRenameFitting_clicked();
   void on_btnRemoveFitting_clicked();
@@ -51,8 +51,28 @@ private:
   void syncLineRangeControls(const FittingPo *);
   void handleLineRangeEdit(bool);
   void updateSegmentControls();
-  std::vector<double>
-  currentSegmentBreakpoints(const std::vector<double> &) const;
+  void rebuildSegmentSelectors();
+  void editSegmentCount(int count);
+  void moveSegmentGuide(int index, double concentration);
+  void segmentParametersChanged();
+  void fitCurrentCurve(bool interactive);
+  void showPendingSegmentResult(const QString &message);
+  void updateSegmentQuality(const FittingPo *curve);
+  void refreshVerification();
+  void clearVerificationOutputs();
+  calibfit::FittingAlgo selectedAlgorithm() const;
+  bool isSegmented() const;
+  void resetSegmentContext();
+  std::vector<double> m_segmentXs;
+  QVector<double> m_segmentKnots;
+  EntityId m_segmentCurveId = 0;
+  calibfit::FittingAlgo m_segmentAlgorithm = calibfit::FittingAlgo::Linear;
+  int m_segmentDegree = 2;
+  bool m_segmentReady = false;
+  bool m_segmentPending = false;
+  bool m_segmentUpdating = false;
+  int m_verificationDirection = -1; // 0: forward, 1: inverse; -1: not chosen
+  QString m_segmentMessage;
   void populateProfileList(EntityId selected = 0);
   void updateFittingRowActions();
   void updateFormulaPixmap(QString);
@@ -64,7 +84,7 @@ private:
   void focusValidationError(const QString &path,
                             const QModelIndex &invalidCell = {});
   void refreshItem();
-  void calculateVerification(bool inverse);
+  void calculateVerification(bool inverse, bool interactive = true);
   void resetVerificationFactor();
   EntityId m_verificationItemId = 0;
   struct AlgoOption {

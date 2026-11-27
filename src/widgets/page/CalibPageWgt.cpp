@@ -27,7 +27,11 @@
 #include "middle/service/ItemEditSession.h"
 #include "ui_CalibPageWgt.h"
 #include "widgets/dialog/CalibrationConfigDlg.h"
-#include "widgets/dialog/SegmentConfigDlg.h"
+#include <QComboBox>
+#include <QCheckBox>
+#include <QHeaderView>
+#include <QTableWidget>
+#include <QTimer>
 #include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
 #include "widgets/widget/ModuleEditGuard.h"
 
@@ -290,6 +294,7 @@ bool CalibPageWgt::importSolutionResponses(int curveRow,
   curve.coefficients.reset();
   curve.coefficientBlob.clear();
   if (!publish(std::move(next))) return false;
+  resetSegmentContext();
   if (m_currentCurveId != target) resetVerificationFactor();
   m_currentCurveId = target;
   refreshItem();
@@ -329,17 +334,23 @@ bool CalibPageWgt::finishEditing(bool leaving) {
       path = validation.errors.first().path;
     }
   }
+  if (error.isEmpty() && m_segmentPending)
+    error = tr("分段参数尚未成功拟合。请完成拟合或恢复上次拟合。");
   const bool finished =
-      finishModuleEditing(this, error, session.isDirty() || isChangeData(),
+      finishModuleEditing(this, error, session.isDirty() || isChangeData() ||
+                          m_segmentPending,
                           leaving, tr("继续拟合"));
-  if (finished)
+  if (finished) {
+    resetSegmentContext();
     refreshItem();
+  }
   else if (!error.isEmpty() && session.hasItem())
     focusValidationError(path, invalidCell);
   return finished;
 }
 
 void CalibPageWgt::giveUp() {
+  resetSegmentContext();
   ItemEditSession::instance().discard();
   IPageWidget::giveUp();
   refreshItem();
@@ -354,7 +365,17 @@ void CalibPageWgt::onSwitchFitting() {
     populateProfileList(m_currentCurveId);
     return;
   }
-  if (m_currentCurveId != next) resetVerificationFactor();
+  if (m_currentCurveId != next && m_segmentPending &&
+      QMessageBox::question(this, tr("分段设置"),
+          tr("放弃尚未应用的分段参数并切换曲线？"),
+          QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+    populateProfileList(m_currentCurveId);
+    return;
+  }
+  if (m_currentCurveId != next) {
+    resetSegmentContext();
+    resetVerificationFactor();
+  }
   m_currentCurveId = next;
   const auto *curve = currentCurve();
   ui->groupBox_2->setEnabled(curve);
@@ -364,13 +385,19 @@ void CalibPageWgt::onSwitchFitting() {
 }
 
 void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
-  if (index < 0 || index >= m_algoOptions.size())
+  if (m_updating || index < 0 || index >= m_algoOptions.size())
     return;
 
+  resetSegmentContext();
   const auto &opt = m_algoOptions[index];
   refreshFittingResultForAlgo(opt.algo);
   updateFormulaPixmap(opt.iconName);
   updateSegmentControls();
+  if (currentCurve() && currentCurve()->method != qint64(opt.algo)) {
+    clearVerificationOutputs();
+    if (isSegmented() && m_segmentReady && ui->chkLiveFit->isChecked())
+      segmentParametersChanged();
+  }
 }
 
 void CalibPageWgt::initUi() {
@@ -386,6 +413,32 @@ void CalibPageWgt::initUi() {
   ui->dsbxYCoefficient->setDecimals(6);
   ui->dsbxYCoefficient->setRange(0.000001, 999999999.0);
   ui->dsbxYCoefficient->setValue(1.0);
+  for (int degree = 2; degree <= 5; ++degree)
+    ui->comboDegree->addItem(QString::number(degree), degree);
+  ui->tableSegmentQuality->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+  connect(ui->comboSegmentCount, qOverload<int>(&QComboBox::currentIndexChanged),
+          this, [this](int index) {
+            if (!m_segmentUpdating && index >= 0)
+              editSegmentCount(ui->comboSegmentCount->itemData(index).toInt());
+          });
+  connect(ui->comboDegree, qOverload<int>(&QComboBox::currentIndexChanged),
+          this, [this](int index) {
+            if (m_segmentUpdating || index < 0) return;
+            m_segmentDegree = ui->comboDegree->itemData(index).toInt();
+            m_segmentPending = true;
+            updateSegmentControls();
+            segmentParametersChanged();
+          });
+  connect(ui->chkLiveFit, &QCheckBox::toggled, this, [this](bool enabled) {
+    if (enabled && m_segmentPending) fitCurrentCurve(false);
+  });
+  connect(ui->chkAutoVerify, &QCheckBox::toggled, this, [this](bool enabled) {
+    if (enabled) refreshVerification();
+  });
+  connect(ui->dsbxYCoefficient, qOverload<double>(&QDoubleSpinBox::valueChanged),
+          this, [this](double) { refreshVerification(); });
+  connect(ui->wgtGraphics, &CurveChartView::segmentGuideMoved,
+          this, &CalibPageWgt::moveSegmentGuide);
 }
 
 void CalibPageWgt::initModel() {
@@ -393,9 +446,20 @@ void CalibPageWgt::initModel() {
   connect(
       m_calibModel, &QAbstractItemModel::dataChanged, this,
       [this](const QModelIndex &, const QModelIndex &, const QVector<int> &) {
-        if (!m_updating && !syncCalibrationPoints())
+        if (m_updating) return;
+        if (!syncCalibrationPoints())
           setValueChange();
         updateSegmentControls();
+        const auto *curve = currentCurve();
+        if (isSegmented() && curve &&
+            (m_segmentPending || (curve->coefficients &&
+             curve->method == qint64(selectedAlgorithm())))) {
+          m_segmentPending = true;
+          if (ui->chkLiveFit->isChecked() && m_segmentReady)
+            fitCurrentCurve(false);
+          else
+            showPendingSegmentResult(tr("分段参数尚未拟合"));
+        }
       });
   m_calibModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
   m_calibModel->setHeaderData(1, Qt::Horizontal, tr("反应度"));
@@ -554,11 +618,13 @@ void CalibPageWgt::resetDeviationTables() {
 }
 
 void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
+  updateSegmentQuality(fitPtr);
   if (!fitPtr || !fitPtr->coefficients) {
     ui->textBrowser->clear();
     ui->ledBiasR->setText(QStringLiteral("N/A"));
     resetDeviationTables();
-    ui->wgtGraphics->clearAll();
+    if (fitPtr) ui->wgtGraphics->setCurve(*fitPtr);
+    else ui->wgtGraphics->clearAll();
     return;
   }
 
@@ -601,8 +667,7 @@ void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
 
     const double x = xVect[static_cast<std::size_t>(row)];
     const double y = yVect[static_cast<std::size_t>(row)];
-    if (qFuzzyIsNull(x) && qFuzzyIsNull(y))
-      continue;
+    // Zero concentration and response are valid calibration data.
 
     const double cx = model->inverse(y);
     const double cy = model->forward(x);
@@ -641,12 +706,20 @@ void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
 
 void CalibPageWgt::refreshFittingResultForAlgo(calibfit::FittingAlgo algo) {
   const auto *curve = currentCurve();
-  displayFittingResult(curve && curve->method == qint64(algo) ? curve
-                                                              : nullptr);
+  if (curve && curve->method != qint64(algo)) {
+    auto preview = *curve;
+    preview.coefficients.reset();
+    displayFittingResult(&preview);
+  } else {
+    displayFittingResult(curve);
+  }
 }
 
 std::shared_ptr<calibfit::PcModelAdapter> CalibPageWgt::currentFitModel() {
-  auto model = modelForCurve(currentCurve());
+  const auto *curve = currentCurve();
+  auto model = !m_segmentPending && curve &&
+               curve->method == qint64(selectedAlgorithm())
+                   ? modelForCurve(curve) : nullptr;
   if (!model)
     QMessageBox::warning(this, tr("提示"), tr("请先对数据进行拟合！"));
   return model;
@@ -756,6 +829,7 @@ void CalibPageWgt::focusValidationError(const QString &path,
 }
 
 void CalibPageWgt::on_btnClear_clicked() {
+  m_verificationDirection = -1;
   for (int i = 0; i < m_verifyModel->rowCount(); i++) {
     for (int j = 0; j < m_verifyModel->columnCount(); j++) {
       m_verifyModel->setData(m_verifyModel->index(i, j), QVariant());
@@ -772,33 +846,43 @@ void CalibPageWgt::on_btnClearFP_clicked() {
   }
   syncCalibrationPoints();
   updateSegmentControls();
+  if (isSegmented() && currentCurve() && currentCurve()->coefficients)
+    showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
 }
 
 void CalibPageWgt::on_btnFitting_clicked() {
+  finishActiveEditor(this);
+  fitCurrentCurve(true);
+}
+
+void CalibPageWgt::fitCurrentCurve(bool interactive) {
   const int index = ui->cbbFittingAlgo->currentIndex();
   if (index < 0 || index >= m_algoOptions.size() || !currentCurve())
     return;
-  if (!syncCalibrationPoints(true))
+  QString inputError;
+  if (!syncCalibrationPoints(interactive, &inputError)) {
+    if (isSegmented()) showPendingSegmentResult(inputError);
     return;
+  }
   std::vector<double> x, y;
-  readCalibrationPoints(m_calibModel, x, y);
+  if (!readCalibrationPoints(m_calibModel, x, y)) return;
   const auto algo = m_algoOptions[index].algo;
   const bool segmented = algo == calibfit::FittingAlgo::MultiLine ||
                          algo == calibfit::FittingAlgo::Poly ||
                          algo == calibfit::FittingAlgo::SplineCubic;
-  const auto knots =
-      segmented ? currentSegmentBreakpoints(x) : std::vector<double>{};
-  if (algo == calibfit::FittingAlgo::MultiLine && knots.empty()) {
-    QMessageBox::warning(this, tr("分段设置"),
-                         tr("至少需要 2 段及足够的校准点，请先配置分段。"));
+  if (segmented && !m_segmentReady) {
+    showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
     return;
   }
+  const auto knots = segmented
+      ? std::vector<double>(m_segmentKnots.cbegin(), m_segmentKnots.cend())
+      : std::vector<double>{};
   calibfit::PcModelAdapter model;
   calibfit::FitDiagnostics diagnostics;
   model.setDomain(ui->sbxLineMin->value(), ui->sbxLineMax->value());
   if (!model.fit(algo, x, y, knots,
                  algo == calibfit::FittingAlgo::Poly
-                     ? unsigned(currentCurve()->degree)
+                     ? unsigned(m_segmentDegree)
                      : 2,
                  &diagnostics)) {
     qWarning() << "Calibration fit failed, algorithm:" << int(algo)
@@ -827,7 +911,8 @@ void CalibPageWgt::on_btnFitting_clicked() {
       message = tr("拟合失败！");
       break;
     }
-    QMessageBox::warning(this, tr("提示"), message);
+    if (segmented) showPendingSegmentResult(message);
+    else QMessageBox::warning(this, tr("提示"), message);
     return;
   }
   ItemPo next = ItemEditSession::instance().current();
@@ -835,11 +920,21 @@ void CalibPageWgt::on_btnFitting_clicked() {
   curve->method = qint64(algo);
   curve->coefficients = model.coefficients();
   curve->breakpoints = QVector<double>(knots.cbegin(), knots.cend());
-  if (publish(std::move(next))) {
+  curve->degree = algo == calibfit::FittingAlgo::Poly ? m_segmentDegree : 2;
+  QString publishError;
+  if (publish(std::move(next), &publishError)) {
+    m_segmentPending = false;
+    m_segmentMessage.clear();
     qInfo() << "Calibration fit completed, algorithm:" << int(algo)
             << "points:" << x.size();
     displayFittingResult(currentCurve());
     updateSegmentControls();
+    if (ui->chkAutoVerify->isChecked()) refreshVerification();
+    else clearVerificationOutputs();
+  } else if (segmented) {
+    showPendingSegmentResult(publishError);
+  } else {
+    QMessageBox::warning(this, tr("配置无效"), publishError);
   }
 }
 
@@ -848,14 +943,36 @@ void CalibPageWgt::on_btnCalcX_clicked() { calculateVerification(true); }
 void CalibPageWgt::on_btnCalcY_clicked() { calculateVerification(false); }
 
 void CalibPageWgt::resetVerificationFactor() {
+  m_verificationDirection = -1;
   ui->dsbxYCoefficient->setValue(1.0);
   on_btnClear_clicked();
 }
 
-void CalibPageWgt::calculateVerification(bool inverse) {
-  finishActiveEditor(this);
-  auto model = currentFitModel();
-  if (!model) return;
+void CalibPageWgt::clearVerificationOutputs() {
+  if (!m_verifyModel || m_verificationDirection < 0) return;
+  const int column = m_verificationDirection == 1 ? 1 : 0;
+  for (int row = 0; row < m_verifyModel->rowCount(); ++row)
+    m_verifyModel->setData(m_verifyModel->index(row, column), QVariant());
+}
+
+void CalibPageWgt::refreshVerification() {
+  if (m_verifyModel && ui->chkAutoVerify->isChecked() &&
+      m_verificationDirection >= 0)
+    calculateVerification(m_verificationDirection == 1, false);
+}
+
+void CalibPageWgt::calculateVerification(bool inverse, bool interactive) {
+  if (!m_verifyModel) return;
+  if (interactive) finishActiveEditor(this);
+  const auto *curve = currentCurve();
+  auto model = interactive ? currentFitModel() :
+      (!m_segmentPending && curve && curve->method == qint64(selectedAlgorithm())
+           ? modelForCurve(curve) : nullptr);
+  if (!model) {
+    clearVerificationOutputs();
+    return;
+  }
+  if (interactive) m_verificationDirection = inverse ? 1 : 0;
   const double factor = ui->dsbxYCoefficient->value();
   const int source = inverse ? 0 : 1;
   const int destination = inverse ? 1 : 0;
@@ -1035,95 +1152,272 @@ void CalibPageWgt::handleLineRangeEdit(bool fromMin) {
   auto *curve = findEntityById(next.curves, m_currentCurveId);
   curve->lineMin = ui->sbxLineMin->value();
   curve->lineMax = ui->sbxLineMax->value();
-  if (publish(std::move(next)))
-    displayFittingResult(currentCurve());
+  if (publish(std::move(next))) {
+    if (m_segmentPending) {
+      if (ui->chkLiveFit->isChecked()) fitCurrentCurve(false);
+      else showPendingSegmentResult(tr("分段参数尚未拟合"));
+    } else {
+      refreshFittingResultForAlgo(selectedAlgorithm());
+      refreshVerification();
+    }
+  }
 }
 
-std::vector<double>
-CalibPageWgt::currentSegmentBreakpoints(const std::vector<double> &x) const {
-  const auto *curve = currentCurve();
-  if (!curve)
-    return {};
-  auto knots = curve->breakpoints;
-  const auto algo = m_algoOptions[ui->cbbFittingAlgo->currentIndex()].algo;
-  if (knots.isEmpty() && !curve->coefficients &&
-      algo == calibfit::FittingAlgo::MultiLine && x.size() >= 3u) {
-    auto sorted = x;
-    std::sort(sorted.begin(), sorted.end());
-    knots.append(sorted[sorted.size() / 2]);
-  }
-  return {knots.cbegin(), knots.cend()};
+calibfit::FittingAlgo CalibPageWgt::selectedAlgorithm() const {
+  const int index = ui->cbbFittingAlgo->currentIndex();
+  return index >= 0 && index < m_algoOptions.size()
+      ? m_algoOptions[index].algo : calibfit::FittingAlgo::Linear;
+}
+
+bool CalibPageWgt::isSegmented() const {
+  const auto algo = selectedAlgorithm();
+  return algo == calibfit::FittingAlgo::MultiLine ||
+         algo == calibfit::FittingAlgo::SplineCubic ||
+         algo == calibfit::FittingAlgo::Poly;
+}
+
+void CalibPageWgt::resetSegmentContext() {
+  m_segmentCurveId = 0;
+  m_segmentAlgorithm = calibfit::FittingAlgo::Linear;
+  m_segmentXs.clear();
+  m_segmentKnots.clear();
+  m_segmentPending = false;
+  m_segmentReady = false;
+  m_segmentMessage.clear();
 }
 
 void CalibPageWgt::updateSegmentControls() {
-  const int index = ui->cbbFittingAlgo->currentIndex();
-  const auto algo = index >= 0 && index < m_algoOptions.size()
-                        ? m_algoOptions[index].algo
-                        : calibfit::FittingAlgo::Linear;
+  if (m_segmentUpdating || !m_calibModel) return;
+  const auto algo = selectedAlgorithm();
+  const bool segmented = isSegmented();
   const bool poly = algo == calibfit::FittingAlgo::Poly;
-  const bool segmented = poly || algo == calibfit::FittingAlgo::MultiLine ||
-                         algo == calibfit::FittingAlgo::SplineCubic;
   ui->wgtSegmentConfig->setVisible(segmented);
-  if (!segmented)
-    return;
-  const auto *curve = currentCurve();
-  if (!curve) {
-    ui->lblSegmentSummary->setText(tr("未配置"));
+  ui->wgtSegmentConfig->setEnabled(currentCurve() != nullptr);
+  ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(ui->tabSegmentQuality), segmented);
+  if (!segmented || !currentCurve()) {
+    ui->wgtGraphics->setSegmentGuides({}, false);
     return;
   }
-  QString summary = poly ? tr("%1 段 · %2 次")
-                               .arg(curve->breakpoints.size() + 1)
-                               .arg(curve->degree)
-                         : tr("%1 段").arg(curve->breakpoints.size() + 1);
-  if (!curve->coefficients) {
-    const QString state =
-        curve->breakpoints.isEmpty() && !poly ? tr("未配置") : tr("已配置");
-    summary = tr("%1 · %2").arg(state, summary);
+
+  const bool changed = m_segmentCurveId != m_currentCurveId ||
+                       m_segmentAlgorithm != algo;
+  if (changed) {
+    resetSegmentContext();
+    m_segmentCurveId = m_currentCurveId;
+    m_segmentAlgorithm = algo;
+    const auto *curve = currentCurve();
+    if (curve->method == qint64(algo)) {
+      m_segmentKnots = curve->breakpoints;
+      m_segmentDegree = int(curve->degree);
+    } else {
+      m_segmentDegree = 2;
+    }
   }
-  ui->lblSegmentSummary->setText(summary);
+
+  m_segmentUpdating = true;
+  const QSignalBlocker countBlock(ui->comboSegmentCount);
+  const QSignalBlocker degreeBlock(ui->comboDegree);
+  std::vector<double> xs, ys;
+  const bool validPoints = readCalibrationPoints(m_calibModel, xs, ys);
+  std::sort(xs.begin(), xs.end());
+  const bool distinct = std::adjacent_find(xs.begin(), xs.end()) == xs.end();
+  const int minimum = algo == calibfit::FittingAlgo::MultiLine ? 2 : 1;
+  const int offset = poly ? m_segmentDegree :
+      (algo == calibfit::FittingAlgo::SplineCubic ? 3 : 1);
+  const int maximum = std::min(int(calibfit::Limits::max_multiline_segments),
+                               int(xs.size()) - offset);
+  m_segmentReady = validPoints && distinct && maximum >= minimum;
+  ui->comboDegree->setVisible(poly);
+  ui->lblDegree->setVisible(poly);
+  ui->comboDegree->setCurrentIndex(ui->comboDegree->findData(m_segmentDegree));
+  ui->comboSegmentCount->clear();
+  if (m_segmentReady) {
+    m_segmentXs = xs;
+    const int desired = std::max(minimum, std::min(maximum, m_segmentKnots.size() + 1));
+    bool restore = m_segmentKnots.size() == desired - 1;
+    int previous = 0;
+    if (restore) {
+      for (int k = 0; k < m_segmentKnots.size(); ++k) {
+        const double value = m_segmentKnots[k];
+        const auto it = std::find_if(xs.begin() + 1, xs.end() - 1,
+            [value](double x) {
+              return std::abs(x - value) <= 1e-5 * std::max(1.0, std::abs(value));
+            });
+        if (it == xs.end() - 1 || int(it - xs.begin()) <= previous) {
+          restore = false;
+          break;
+        }
+        previous = int(it - xs.begin());
+        m_segmentKnots[k] = *it;
+      }
+    }
+    if (!restore) {
+      m_segmentKnots.clear();
+      for (int k = 1; k < desired; ++k)
+        m_segmentKnots.append(xs[k * (int(xs.size()) - 1) / desired]);
+    }
+    for (int count = minimum; count <= maximum; ++count)
+      ui->comboSegmentCount->addItem(QString::number(count), count);
+    ui->comboSegmentCount->setCurrentIndex(ui->comboSegmentCount->findData(desired));
+  } else {
+    m_segmentXs.clear();
+  }
+  ui->comboSegmentCount->setEnabled(m_segmentReady);
+  ui->btnResetSegments->setEnabled(m_segmentPending);
+  m_segmentUpdating = false;
+  rebuildSegmentSelectors();
+  ui->wgtGraphics->setSegmentGuides(m_segmentReady ? m_segmentKnots : QVector<double>{},
+                                    m_segmentReady);
+  if (!m_segmentReady)
+    ui->lblSegmentSummary->setText(tr("校准点不足或浓度重复，无法分段拟合。"));
+  else if (m_segmentPending)
+    ui->lblSegmentSummary->setText(m_segmentMessage.isEmpty()
+        ? tr("分段参数尚未拟合") : m_segmentMessage);
+  else
+    ui->lblSegmentSummary->setText(tr("选择分段浓度，或直接拖动曲线中的虚线。"));
 }
 
-void CalibPageWgt::on_btnSegmentConfig_clicked() {
-  const int index = ui->cbbFittingAlgo->currentIndex();
-  if (index < 0 || index >= m_algoOptions.size() || !currentCurve())
-    return;
-  const auto algo = m_algoOptions[index].algo;
-  if (algo != calibfit::FittingAlgo::MultiLine &&
-      algo != calibfit::FittingAlgo::Poly &&
-      algo != calibfit::FittingAlgo::SplineCubic)
-    return;
-  if (!syncCalibrationPoints(true))
-    return;
-  std::vector<double> x, y;
-  readCalibrationPoints(m_calibModel, x, y);
-  const size_t required = algo == calibfit::FittingAlgo::SplineCubic ? 4 : 3;
-  if (x.size() < required) {
-    QMessageBox::warning(
-        this, tr("分段设置"),
-        tr("请至少输入 %1 个有效校准点（最多 16 个）。").arg(required));
-    return;
+void CalibPageWgt::rebuildSegmentSelectors() {
+  auto *layout = ui->layoutSegmentKnots;
+  while (auto *item = layout->takeAt(0)) {
+    if (item->widget()) {
+      item->widget()->disconnect(this);
+      item->widget()->setObjectName(QString());
+      item->widget()->hide();
+      item->widget()->deleteLater();
+    }
+    delete item;
   }
-  auto sorted = x;
-  std::sort(sorted.begin(), sorted.end());
-  if (std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end()) {
-    QMessageBox::warning(this, tr("分段设置"), tr("校准浓度不能重复。"));
-    return;
+  ui->scrollSegmentKnots->setVisible(m_segmentReady && !m_segmentKnots.isEmpty());
+  if (!m_segmentReady) return;
+  for (int i = 0; i < m_segmentKnots.size(); ++i) {
+    auto *label = new QLabel(tr("分段点 %1").arg(i + 1), ui->segmentKnotsContents);
+    auto *combo = new QComboBox(ui->segmentKnotsContents);
+    combo->setObjectName(QStringLiteral("comboBreakpoint%1").arg(i + 1));
+    combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    const double lower = i ? m_segmentKnots[i - 1] : m_segmentXs.front();
+    const double upper = i + 1 < m_segmentKnots.size()
+        ? m_segmentKnots[i + 1] : m_segmentXs.back();
+    for (double value : m_segmentXs)
+      if (value > lower && value < upper)
+        combo->addItem(QString::number(value, 'g', 12), value);
+    combo->setCurrentIndex(combo->findData(m_segmentKnots[i]));
+    layout->addWidget(label);
+    layout->addWidget(combo);
+    connect(combo, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            [this, combo, i](int index) {
+      if (m_segmentUpdating || index < 0 || i >= m_segmentKnots.size()) return;
+      const double value = combo->itemData(index).toDouble();
+      if (value == m_segmentKnots[i]) return;
+      m_segmentKnots[i] = value;
+      segmentParametersChanged();
+    });
   }
+  layout->addStretch(1);
+}
+
+void CalibPageWgt::editSegmentCount(int count) {
+  if (!m_segmentReady || count < 1 || count == m_segmentKnots.size() + 1) return;
+  m_segmentKnots.clear();
+  for (int k = 1; k < count; ++k)
+    m_segmentKnots.append(m_segmentXs[k * (int(m_segmentXs.size()) - 1) / count]);
+  segmentParametersChanged();
+}
+
+void CalibPageWgt::moveSegmentGuide(int index, double value) {
+  if (!m_segmentReady || index < 0 || index >= m_segmentKnots.size()) return;
+  const double lower = index ? m_segmentKnots[index - 1] : m_segmentXs.front();
+  const double upper = index + 1 < m_segmentKnots.size()
+      ? m_segmentKnots[index + 1] : m_segmentXs.back();
+  double nearest = m_segmentKnots[index];
+  for (double candidate : m_segmentXs)
+    if (candidate > lower && candidate < upper &&
+        std::abs(candidate - value) < std::abs(nearest - value))
+      nearest = candidate;
+  if (nearest == m_segmentKnots[index]) return;
+  m_segmentKnots[index] = nearest;
+  segmentParametersChanged();
+}
+
+void CalibPageWgt::segmentParametersChanged() {
+  if (!isSegmented() || m_updating) return;
+  m_segmentPending = true;
+  m_segmentMessage.clear();
+  if (ui->chkLiveFit->isChecked() && m_segmentReady)
+    fitCurrentCurve(false);
+  else
+    showPendingSegmentResult(tr("分段参数尚未拟合"));
+}
+
+void CalibPageWgt::showPendingSegmentResult(const QString &message) {
+  m_segmentPending = true;
+  m_segmentMessage = currentCurve() && currentCurve()->coefficients
+      ? tr("%1（上次有效曲线未被覆盖）").arg(message)
+      : message;
+  if (const auto *curve = currentCurve()) {
+    auto preview = *curve;
+    preview.coefficients.reset();
+    displayFittingResult(&preview);
+  } else {
+    displayFittingResult(nullptr);
+  }
+  clearVerificationOutputs();
+  updateSegmentControls();
+}
+
+void CalibPageWgt::on_btnResetSegments_clicked() {
   const auto *curve = currentCurve();
-  SegmentConfigDlg dialog(algo, x, y, currentSegmentBreakpoints(x),
-                          !curve->breakpoints.isEmpty() ||
-                              bool(curve->coefficients),
-                          m_themeMode, this, unsigned(curve->degree));
-  if (dialog.exec() != QDialog::Accepted)
+  if (!curve) return;
+  resetSegmentContext();
+  const int index = findAlgoIndex(calibfit::FittingAlgo(curve->method));
+  if (index >= 0) {
+    const QSignalBlocker block(ui->cbbFittingAlgo);
+    ui->cbbFittingAlgo->setCurrentIndex(index);
+    updateFormulaPixmap(m_algoOptions[index].iconName);
+  }
+  displayFittingResult(curve);
+  updateSegmentControls();
+  refreshVerification();
+}
+
+void CalibPageWgt::updateSegmentQuality(const FittingPo *curve) {
+  auto *table = ui->tableSegmentQuality;
+  table->setRowCount(0);
+  if (!curve || !curve->coefficients) return;
+  const auto algo = calibfit::FittingAlgo(curve->method);
+  if (algo != calibfit::FittingAlgo::MultiLine &&
+      algo != calibfit::FittingAlgo::SplineCubic && algo != calibfit::FittingAlgo::Poly)
     return;
-  auto next = ItemEditSession::instance().current();
-  auto *edited = findEntityById(next.curves, m_currentCurveId);
-  const auto knots = dialog.breakpoints();
-  edited->breakpoints = QVector<double>(knots.begin(), knots.end());
-  edited->degree = int(dialog.degree());
-  if (publish(std::move(next))) {
-    updateSegmentControls();
-    on_btnFitting_clicked();
+  auto model = modelForCurve(curve);
+  if (!model || curve->points.isEmpty()) return;
+  std::vector<std::pair<double, double>> sorted;
+  for (const auto &point : curve->points)
+    sorted.emplace_back(point.concentration, point.response);
+  std::sort(sorted.begin(), sorted.end());
+  std::vector<double> x, y;
+  for (const auto &point : sorted) {
+    x.push_back(point.first);
+    y.push_back(point.second);
+  }
+  model->setPoint(x, y);
+  const auto cuts = model->breakpoints();
+  table->setRowCount(int(cuts.size()) + 1);
+  auto first = x.cbegin();
+  double low = x.front();
+  for (int i = 0; i < table->rowCount(); ++i) {
+    const bool final = i == table->rowCount() - 1;
+    const double high = final ? x.back() : cuts[size_t(i)];
+    const auto last = final ? x.cend() : std::lower_bound(first, x.cend(), high);
+    const auto count = size_t(last - first);
+    const double r = model->calculate_deviation_r(size_t(first - x.cbegin()), count);
+    table->setItem(i, 0, new QTableWidgetItem(QString::number(i + 1)));
+    table->setItem(i, 1, new QTableWidgetItem(
+        QStringLiteral("%1 ~ %2").arg(low, 0, 'g', 8).arg(high, 0, 'g', 8)));
+    table->setItem(i, 2, new QTableWidgetItem(QString::number(qulonglong(count))));
+    table->setItem(i, 3, new QTableWidgetItem(std::isfinite(r)
+        ? QString::number(r, 'f', 6) : QStringLiteral("N/A")));
+    first = last;
+    low = high;
   }
 }
 
@@ -1155,11 +1449,19 @@ void CalibPageWgt::refreshItem() {
   auto *entry = ui->listSubItem->currentItem();
   m_currentCurveId = entry ? entry->data(Qt::UserRole).toLongLong() : 0;
   if (itemId != m_verificationItemId || previousCurve != m_currentCurveId) {
+    resetSegmentContext();
     resetVerificationFactor();
     m_verificationItemId = itemId;
   }
   displayFittingPointData(currentCurve());
-  displayFittingResult(currentCurve());
+  if (m_segmentPending && currentCurve()) {
+    auto preview = *currentCurve();
+    preview.coefficients.reset();
+    displayFittingResult(&preview);
+    clearVerificationOutputs();
+  } else {
+    displayFittingResult(currentCurve());
+  }
   ui->groupBox_2->setEnabled(currentCurve());
   m_updating = false;
   updateSegmentControls();
