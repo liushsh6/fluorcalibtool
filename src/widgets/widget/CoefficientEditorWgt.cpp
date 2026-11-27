@@ -239,10 +239,12 @@ void CoefficientEditorWgt::renderFormula() {
 void CoefficientEditorWgt::setResult(
     calibfit::FittingAlgo algo,
     const std::optional<calibfit::Coefficients> &coefficients,
-    const QVector<double> &origins, int degree, bool available) {
+    const QVector<double> &origins, int degree, bool available,
+    const QVector<double> &segmentR) {
   using A = calibfit::FittingAlgo;
   m_coefficients = {};
   m_hasCoefficients = coefficients.has_value();
+  m_segmentR = segmentR;
   if (coefficients) {
     m_coefficients = *coefficients;
   } else if (const auto *names = calibfit::scalar_parameter_names(algo)) {
@@ -264,6 +266,11 @@ void CoefficientEditorWgt::setResult(
   setEditing(false);
 }
 
+int CoefficientEditorWgt::coefficientColumnCount() const {
+  return m_coefficients.segment_count ? m_coefficients.coeff_count
+                                      : (m_coefficients.scalar_count ? 1 : 0);
+}
+
 void CoefficientEditorWgt::populate() {
   const bool segmented = m_coefficients.segment_count != 0;
   QStringList headers;
@@ -272,6 +279,7 @@ void CoefficientEditorWgt::populate() {
     if (m_algo == calibfit::FittingAlgo::MultiLine) headers << "k" << "b";
     else for (int i = 0; i < m_coefficients.coeff_count; ++i)
       headers << QString(QChar('a' + i));
+    headers << QStringLiteral("R");
   } else if (m_coefficients.scalar_count) {
     headers << tr("参数") << tr("数值");
   }
@@ -289,7 +297,7 @@ void CoefficientEditorWgt::populate() {
     label->setEditable(false);
     m_model->setItem(row, 0, label);
 
-    const int count = segmented ? m_coefficients.coeff_count : 1;
+    const int count = coefficientColumnCount();
     for (int j = 0; j < count; ++j) {
       QString value;
       if (m_hasCoefficients)
@@ -298,6 +306,14 @@ void CoefficientEditorWgt::populate() {
       auto *item = new QStandardItem(value);
       item->setTextAlignment(Qt::AlignCenter);
       m_model->setItem(row, j + 1, item);
+    }
+    if (segmented) {
+      const double r = m_segmentR.value(row, std::numeric_limits<double>::quiet_NaN());
+      auto *item = new QStandardItem(std::isfinite(r)
+          ? QString::number(r, 'f', 6) : QStringLiteral("N/A"));
+      item->setTextAlignment(Qt::AlignCenter);
+      item->setEditable(false);
+      m_model->setItem(row, count + 1, item);
     }
   }
 }
@@ -335,9 +351,9 @@ void CoefficientEditorWgt::updateCellAppearance() {
   for (int row = 0; row < m_model->rowCount(); ++row) {
     for (int col = 0; col < m_model->columnCount(); ++col) {
       auto *item = m_model->item(row, col);
-      const bool readOnly = col == 0;
-      item->setEditable(m_editing && !readOnly);
-      item->setData(m_editing && !readOnly ? QVariant(editableBackground) : QVariant(),
+      const bool editable = m_editing && col > 0 && col <= coefficientColumnCount();
+      item->setEditable(editable);
+      item->setData(editable ? QVariant(editableBackground) : QVariant(),
                     Qt::BackgroundRole);
     }
   }
@@ -349,7 +365,7 @@ bool CoefficientEditorWgt::readCoefficients(calibfit::Coefficients &result,
   result = m_coefficients;
   const bool segmented = result.segment_count != 0;
   for (int row = 0; row < m_model->rowCount(); ++row) {
-    for (int col = 1; col < m_model->columnCount(); ++col) {
+    for (int col = 1; col <= coefficientColumnCount(); ++col) {
       const auto value = parseCoefficient(
           m_model->index(row, col).data(Qt::EditRole).toString());
       if (!value) {
@@ -370,7 +386,7 @@ void CoefficientEditorWgt::copyCoefficients() {
   QStringList rows;
   for (int row = 0; row < m_model->rowCount(); ++row) {
     QStringList cells;
-    for (int col = 1; col < m_model->columnCount(); ++col)
+    for (int col = 1; col <= coefficientColumnCount(); ++col)
       cells << m_model->index(row, col).data().toString();
     rows << cells.join('\t');
   }

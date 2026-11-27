@@ -88,7 +88,7 @@ private slots:
     using A = calibfit::FittingAlgo;
     QVector<double> origins;
     for (int i = 0; i < 12; ++i) origins.append(i * 10.0);
-    editor.setResult(A::Poly, std::nullopt, origins, 5, true);
+    editor.setResult(A::Poly, std::nullopt, origins, 5, true, {});
     editor.resize(1300, 240);
     editor.show();
     QCoreApplication::processEvents();
@@ -135,7 +135,7 @@ private slots:
     QVERIFY(!table->model()->index(0, 0).flags().testFlag(Qt::ItemIsEditable));
     cancel->click();
     QVERIFY(!edit->isHidden() && apply->isHidden());
-    editor.setResult(A::Logist5P, std::nullopt, {}, 2, true);
+    editor.setResult(A::Logist5P, std::nullopt, {}, 2, true, {});
     QCOMPARE(table->model()->rowCount(), 5);
     QCOMPARE(table->model()->columnCount(), 2);
     QVERIFY(!table->horizontalHeader()->stretchLastSection());
@@ -160,7 +160,7 @@ private slots:
     coefficients.scalars[2] = std::numeric_limits<float>::denorm_min();
     coefficients.scalars[3] = std::numeric_limits<float>::max();
     coefficients.scalars[4] = 1.25f;
-    editor.setResult(A::Logist5P, coefficients, {}, 2, true);
+    editor.setResult(A::Logist5P, coefficients, {}, 2, true, {});
     for (int row = 0; row < 5; ++row) {
       const QString value = table->model()->index(row, 1).data().toString();
       QVERIFY(!value.contains(QLatin1Char('e'), Qt::CaseInsensitive));
@@ -212,7 +212,7 @@ private slots:
     };
     const int scalarCounts[] = {2,2,2,2,3,3,4,5,5,4};
     for (int i = 0; i < 10; ++i) {
-      editor.setResult(A(i + 1), std::nullopt, {}, 2, true);
+      editor.setResult(A(i + 1), std::nullopt, {}, 2, true, {});
       checkAlignment();
       QCOMPARE(table->model()->rowCount(), scalarCounts[i]);
       QCOMPARE(table->model()->columnCount(), 2);
@@ -221,11 +221,14 @@ private slots:
       QVERIFY(!table->model()->index(0, 0).flags().testFlag(Qt::ItemIsEditable));
     }
     for (const auto algo : {A::MultiLine, A::SplineCubic, A::Poly}) {
-      editor.setResult(algo, std::nullopt, {0,20,50}, 5, true);
+      editor.setResult(algo, std::nullopt, {0,20,50}, 5, true, {});
       checkAlignment();
       QCOMPARE(table->model()->rowCount(), 3);
       QCOMPARE(table->model()->columnCount(),
-               algo == A::MultiLine ? 3 : algo == A::SplineCubic ? 5 : 7);
+               algo == A::MultiLine ? 4 : algo == A::SplineCubic ? 6 : 8);
+      const int last = table->model()->columnCount() - 1;
+      QCOMPARE(table->model()->headerData(last, Qt::Horizontal).toString(), QStringLiteral("R"));
+      QCOMPARE(table->model()->index(0, last).data().toString(), QStringLiteral("N/A"));
       QVERIFY(!table->model()->index(2, 0).flags().testFlag(Qt::ItemIsEditable));
     }
   }
@@ -311,8 +314,16 @@ private slots:
     auto *table = page.findChild<QTableView *>("tableViewCoefficients");
     QVERIFY(table);
     QCOMPARE(table->model()->rowCount(), 2);
-    QCOMPARE(table->model()->columnCount(), 3);
+    QCOMPARE(table->model()->columnCount(), 4);
+    QCOMPARE(table->model()->headerData(3, Qt::Horizontal).toString(), QStringLiteral("R"));
+    const auto before = table->model()->index(0, 3).data().toString();
+    page.findChild<QPushButton *>("btnCopyCoefficients")->click();
+    for (const auto &line : QApplication::clipboard()->text().split('\n'))
+      QCOMPARE(line.split('\t').size(), 2);
     page.findChild<QPushButton *>("btnEditCoefficients")->click();
+    QVERIFY(!table->model()->index(0, 3).flags().testFlag(Qt::ItemIsEditable));
+    QVERIFY(!table->model()->index(0, 3).data(Qt::BackgroundRole).isValid());
+    QVERIFY(!table->model()->setData(table->model()->index(0, 3), QStringLiteral("1")));
     QVERIFY(!table->model()->index(1, 0).flags().testFlag(Qt::ItemIsEditable));
     QCOMPARE(table->model()->index(1, 0).data().toDouble(), 20.0);
     QVERIFY(TableViewClipboard::pasteText(table, "2\t1\n3\t-19"));
@@ -321,6 +332,8 @@ private slots:
     QCOMPARE(result.breakpoints, QVector<double>{20.0});
     QCOMPARE(result.coefficients->segments[1].coeffs[0], 3.0f);
     QCOMPARE(result.coefficients->segments[1].coeffs[1], -19.0f);
+    QCOMPARE(table->model()->index(0, 3).data().toString(), QStringLiteral("0.000000"));
+    QVERIFY(table->model()->index(0, 3).data().toString() != before);
     page.findChild<QPushButton *>("btnEditCoefficients")->click();
     QVERIFY(TableViewClipboard::pasteText(table, "2\t1\n3\t0"));
     auto prompt = answerPrompt(QMessageBox::Ok);
@@ -435,31 +448,23 @@ private slots:
     QVERIFY(!table->model()->index(99, 1).data().isValid());
     QVERIFY(session.current() == before);
   }
-  void segmentQualityTabOnlyVisibleForSegmentedAlgorithms() {
-    auto input = fixture();
-    input.curves[0].method = qint64(calibfit::FittingAlgo::Linear);
+  void fittingResultTabsStayConsistentAcrossAlgorithms() {
     auto &session = ItemEditSession::instance();
-    QVERIFY(session.create(input));
+    QVERIFY(session.create(fixture()));
     CalibPageWgt page;
     page.onEnter(ETest);
     auto *tabs = page.findChild<QTabWidget *>("tabWidget");
-    auto *quality = page.findChild<QWidget *>("tabSegmentQuality");
     auto *algorithms = page.findChild<QComboBox *>("cbbFittingAlgo");
-    QVERIFY(tabs && quality && algorithms);
-    const int qualityIndex = tabs->indexOf(quality);
-    QVERIFY(qualityIndex >= 0);
-    QVERIFY(!tabs->isTabVisible(qualityIndex));
-    for (const auto *name : {"11.三次样条", "12.分段线性", "13.分段多项式"}) {
-      const int index = algorithms->findText(
-          QCoreApplication::translate("CalibPageWgt", name));
-      QVERIFY(index >= 0);
+    auto *coefficients = page.findChild<QWidget *>("tab");
+    auto *deviation = page.findChild<QWidget *>("tab_2");
+    QVERIFY(tabs && algorithms && coefficients && deviation);
+    for (int index = 0; index < algorithms->count(); ++index) {
       algorithms->setCurrentIndex(index);
-      QVERIFY(tabs->isTabVisible(qualityIndex));
-      tabs->setCurrentWidget(quality);
-      QCOMPARE(tabs->currentWidget(), quality);
-      algorithms->setCurrentIndex(0);
-      QVERIFY(!tabs->isTabVisible(qualityIndex));
-      QCOMPARE(tabs->currentWidget(), page.findChild<QWidget *>("tab"));
+      QCOMPARE(tabs->count(), 2);
+      QCOMPARE(tabs->widget(0), coefficients);
+      QCOMPARE(tabs->widget(1), deviation);
+      QVERIFY(tabs->isTabVisible(0));
+      QVERIFY(tabs->isTabVisible(1));
     }
   }
   void segmentedAlgorithmsOfferTwelveSegmentsWithEnoughPoints() {

@@ -29,8 +29,7 @@ public:
     return m_engine.valid_on_domain(domain);
   }
   double calculate_deviation_r() const;
-  // Evaluate R on a contiguous subset of the stored samples.
-  double calculate_deviation_r(std::size_t first, std::size_t count) const;
+  std::vector<double> segmentDeviationR() const;
   std::string toString() const;
 
   // Interior breakpoints and degree of the current segmented fit.

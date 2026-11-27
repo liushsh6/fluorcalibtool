@@ -127,6 +127,7 @@ private slots:
   void forwardIgnoresTheLinearRange_data();
   void forwardIgnoresTheLinearRange();
   void deviationIgnoresTheLinearRange();
+  void segmentDeviationUsesLocalSamples();
   void mmfAcceptsABlankCalibrator();
   void mmfInverseFollowsTheResponseDirection();
   void nonPositiveResponsesClampToAnEndpoint();
@@ -332,6 +333,33 @@ void CalibModelRangeTest::deviationIgnoresTheLinearRange() {
   const double covering = model.calculate_deviation_r();
   model.setDomain(10.0, 20.0);
   QCOMPARE(model.calculate_deviation_r(), covering);
+}
+
+void CalibModelRangeTest::segmentDeviationUsesLocalSamples() {
+  using A = calibfit::FittingAlgo;
+  for (const auto algo : {A::MultiLine, A::SplineCubic}) {
+    calibfit::PcModelAdapter model;
+    QVERIFY(model.createFromProto(fittingFor(int(algo))));
+    // Unsorted input, exact boundary samples, and extrapolation to the left.
+    model.setPoint({70,10,40,20,50,80,5}, {70,10,45,20,45,85,5});
+    const auto r = model.segmentDeviationR();
+    QCOMPARE(r.size(), std::size_t(3));
+    QCOMPARE(r[0], 1.0);
+    QVERIFY(std::isnan(r[1]));
+    QVERIFY(std::abs(r[2] - std::sqrt(7.0 / 9.0)) < 1e-12);
+    model.setPoint({10,40}, {10,40});
+    for (double value : model.segmentDeviationR())
+      QVERIFY(std::isnan(value));
+  }
+  calibfit::PcModelAdapter poly;
+  QVERIFY(poly.createFromProto(fittingFor(int(A::Poly))));
+  poly.setPoint({10,20,30}, {100,400,901});
+  const auto r = poly.segmentDeviationR();
+  QCOMPARE(r.size(), std::size_t(1));
+  QCOMPARE(r[0], poly.calculate_deviation_r());
+  calibfit::PcModelAdapter scalar;
+  QVERIFY(scalar.createFromProto(fittingFor(int(A::Linear))));
+  QVERIFY(scalar.segmentDeviationR().empty());
 }
 
 void CalibModelRangeTest::mmfAcceptsABlankCalibrator() {

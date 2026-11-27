@@ -23,7 +23,8 @@ public:
   void applyTheme(ThemeMode theme);
   void setResult(calibfit::FittingAlgo algo,
                  const std::optional<calibfit::Coefficients> &coefficients,
-                 const QVector<double> &origins, int degree, bool available);
+                 const QVector<double> &origins, int degree, bool available,
+                 const QVector<double> &segmentR);
   bool isEditing() const { return m_editing; }
   bool readCoefficients(calibfit::Coefficients &result, QString &error) const;
 
@@ -37,6 +38,7 @@ protected:
 private:
   void setEditing(bool editing);
   void populate();
+  int coefficientColumnCount() const;
   void updateCellAppearance();
   void renderFormula();
   void copyCoefficients();
@@ -50,6 +52,7 @@ private:
   ThemeMode m_theme = ThemeMode::VsDark;
   calibfit::FittingAlgo m_algo = calibfit::FittingAlgo::Linear;
   calibfit::Coefficients m_coefficients{};
+  QVector<double> m_segmentR;
   bool m_hasCoefficients = false;
   bool m_available = false;
   bool m_editing = false;

@@ -29,7 +29,6 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QMenu>
-#include <QTableWidget>
 #include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
 #include "widgets/widget/ModuleEditGuard.h"
 
@@ -351,7 +350,6 @@ void CalibPageWgt::initUi() {
   ui->dsbxYCoefficient->setValue(1.0);
   for (int degree = 2; degree <= 5; ++degree)
     ui->comboDegree->addItem(QString::number(degree), degree);
-  ui->tableSegmentQuality->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
   connect(ui->comboSegmentCount, qOverload<int>(&QComboBox::currentIndexChanged),
           this, [this](int index) {
             if (!m_segmentUpdating && index >= 0)
@@ -563,7 +561,6 @@ void CalibPageWgt::resetDeviationTables() {
 }
 
 void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
-  updateSegmentQuality(fitPtr);
   if (!fitPtr || !fitPtr->coefficients) {
     ui->ledBiasR->setText(QStringLiteral("N/A"));
     resetDeviationTables();
@@ -923,8 +920,15 @@ void CalibPageWgt::refreshCoefficientEditor() {
     origins.append(m_segmentXs.front());
     origins += m_segmentKnots;
   }
+  QVector<double> segmentR;
+  if (coefficients && coefficients->segment_count) {
+    if (const auto model = modelForCurve(curve)) {
+      const auto values = model->segmentDeviationR();
+      segmentR = QVector<double>(values.cbegin(), values.cend());
+    }
+  }
   ui->coefficientEditor->setResult(algo, coefficients, origins, m_segmentDegree,
-                                  curve != nullptr);
+                                  curve != nullptr, segmentR);
 }
 
 void CalibPageWgt::setCoefficientEditing(bool editing) {
@@ -1218,11 +1222,6 @@ void CalibPageWgt::updateSegmentControls() {
   ui->wgtGraphics->setToolTip(segmented
       ? tr("拖动标签或虚线调整分段点，精确设置请使用“分段点...”，右键增删。") : QString());
   ui->wgtSegmentConfig->setEnabled(currentCurve() != nullptr);
-  const bool showSegmentQuality = segmented && currentCurve();
-  const int qualityIndex = ui->tabWidget->indexOf(ui->tabSegmentQuality);
-  if (!showSegmentQuality && ui->tabWidget->currentWidget() == ui->tabSegmentQuality)
-    ui->tabWidget->setCurrentWidget(ui->tab);
-  ui->tabWidget->setTabVisible(qualityIndex, showSegmentQuality);
   if (!segmented || !currentCurve()) {
     closeSegmentEditor();
     ui->wgtGraphics->setSegmentGuides({}, false);
@@ -1539,45 +1538,6 @@ void CalibPageWgt::on_btnResetSegments_clicked() {
   updateSegmentControls();
   refreshCoefficientEditor();
   refreshVerification();
-}
-
-void CalibPageWgt::updateSegmentQuality(const FittingPo *curve) {
-  auto *table = ui->tableSegmentQuality;
-  table->setRowCount(0);
-  if (!curve || !curve->coefficients) return;
-  const auto algo = calibfit::FittingAlgo(curve->method);
-  if (!isSegmentedAlgorithm(algo)) return;
-  auto model = modelForCurve(curve);
-  if (!model || curve->points.isEmpty()) return;
-  std::vector<std::pair<double, double>> sorted;
-  for (const auto &point : curve->points)
-    sorted.emplace_back(point.concentration, point.response);
-  std::sort(sorted.begin(), sorted.end());
-  std::vector<double> x, y;
-  for (const auto &point : sorted) {
-    x.push_back(point.first);
-    y.push_back(point.second);
-  }
-  model->setPoint(x, y);
-  const auto cuts = model->breakpoints();
-  table->setRowCount(int(cuts.size()) + 1);
-  auto first = x.cbegin();
-  double low = x.front();
-  for (int i = 0; i < table->rowCount(); ++i) {
-    const bool final = i == table->rowCount() - 1;
-    const double high = final ? x.back() : cuts[size_t(i)];
-    const auto last = final ? x.cend() : std::lower_bound(first, x.cend(), high);
-    const auto count = size_t(last - first);
-    const double r = model->calculate_deviation_r(size_t(first - x.cbegin()), count);
-    table->setItem(i, 0, new QTableWidgetItem(QString::number(i + 1)));
-    table->setItem(i, 1, new QTableWidgetItem(
-        QStringLiteral("%1 ~ %2").arg(low, 0, 'g', 8).arg(high, 0, 'g', 8)));
-    table->setItem(i, 2, new QTableWidgetItem(QString::number(qulonglong(count))));
-    table->setItem(i, 3, new QTableWidgetItem(std::isfinite(r)
-        ? QString::number(r, 'f', 6) : QStringLiteral("N/A")));
-    first = last;
-    low = high;
-  }
 }
 
 bool CalibPageWgt::publish(ItemPo next, QString *error) {

@@ -13,17 +13,34 @@ void PcModelAdapter::getDomain(double &low, double &high) const {
 }
 
 double PcModelAdapter::calculate_deviation_r() const {
-  return calculate_deviation_r(0, m_x.size());
-}
-
-double PcModelAdapter::calculate_deviation_r(std::size_t first,
-                                             std::size_t count) const {
   double r;
-  if (m_x.size() != m_y.size() || first > m_x.size() ||
-      count > m_x.size() - first || count < 2 ||
-      !m_engine.deviationR(m_x.data() + first, m_y.data() + first, count, r))
+  if (m_x.size() != m_y.size() || m_x.size() < 2 ||
+      !m_engine.deviationR(m_x.data(), m_y.data(), m_x.size(), r))
     return std::numeric_limits<double>::quiet_NaN();
   return r;
+}
+
+std::vector<double> PcModelAdapter::segmentDeviationR() const {
+  if (!m_engine.ready())
+    return {};
+  const auto &c = coefficients();
+  std::vector<double> result(c.segment_count,
+                             std::numeric_limits<double>::quiet_NaN());
+  if (m_x.size() != m_y.size())
+    return result;
+  for (int segment = 0; segment < c.segment_count; ++segment) {
+    std::vector<double> x, y;
+    for (std::size_t i = 0; i < m_x.size(); ++i) {
+      if (&segment_at(c, m_x[i]) != &c.segments[segment])
+        continue;
+      x.push_back(m_x[i]);
+      y.push_back(m_y[i]);
+    }
+    double r;
+    if (m_engine.deviationR(x.data(), y.data(), x.size(), r))
+      result[segment] = r;
+  }
+  return result;
 }
 
 std::string PcModelAdapter::toString() const {

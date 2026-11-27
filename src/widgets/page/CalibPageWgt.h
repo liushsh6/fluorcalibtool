@@ -73,7 +73,6 @@ private:
   void segmentParametersChanged();
   void fitCurrentCurve(bool interactive);
   void showPendingSegmentResult(const QString &message);
-  void updateSegmentQuality(const FittingPo *curve);
   void refreshVerification();
   void clearVerificationOutputs();
   calibfit::FittingAlgo selectedAlgorithm() const;

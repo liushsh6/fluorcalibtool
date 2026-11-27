@@ -395,22 +395,6 @@
         <translation>Restore last fit</translation>
     </message>
     <message>
-        <source>分段质量</source>
-        <translation>Segment quality</translation>
-    </message>
-    <message>
-        <source>分段</source>
-        <translation>Segment</translation>
-    </message>
-    <message>
-        <source>浓度范围</source>
-        <translation>Concentration range</translation>
-    </message>
-    <message>
-        <source>点数</source>
-        <translation>Points</translation>
-    </message>
-    <message>
         <source>分段参数尚未成功拟合。请完成拟合或恢复上次拟合。</source>
         <translation>Segment parameters have not been fitted successfully. Fit or restore the last fit.</translation>
     </message>
