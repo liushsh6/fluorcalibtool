@@ -202,6 +202,7 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   header->setDefaultAlignment(Qt::AlignCenter);
   header->setDefaultSectionSize(220);
   header->setStretchLastSection(false);
+  m_table->verticalHeader()->setDefaultAlignment(Qt::AlignCenter);
   m_table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
   m_table->verticalHeader()->setDefaultSectionSize(
       qMax(25, m_table->fontMetrics().height() + 8));
@@ -310,8 +311,7 @@ void CoefficientEditorWgt::populate() {
             ? QString(row == 0 ? "k" : "b")
             : QString(QChar('a' + row));
     auto *label = new QStandardItem(key);
-    label->setTextAlignment((segmented ? Qt::AlignRight : Qt::AlignLeft) |
-                            Qt::AlignVCenter);
+    label->setTextAlignment(Qt::AlignCenter);
     label->setEditable(false);
     m_model->setItem(row, 0, label);
 
@@ -322,8 +322,7 @@ void CoefficientEditorWgt::populate() {
         value = number(segmented ? m_coefficients.segments[row].coeffs[j] :
                                    m_coefficients.scalars[row]);
       auto *item = new QStandardItem(value);
-      item->setTextAlignment((segmented ? Qt::AlignRight : Qt::AlignLeft) |
-                             Qt::AlignVCenter);
+      item->setTextAlignment(Qt::AlignCenter);
       m_model->setItem(row, j + 1, item);
     }
   }

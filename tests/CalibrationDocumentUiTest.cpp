@@ -198,9 +198,18 @@ private slots:
     CoefficientEditorWgt editor;
     auto *table = editor.findChild<QTableView *>("tableViewCoefficients");
     QVERIFY(table);
+    QCOMPARE(table->horizontalHeader()->defaultAlignment(), Qt::Alignment(Qt::AlignCenter));
+    QCOMPARE(table->verticalHeader()->defaultAlignment(), Qt::Alignment(Qt::AlignCenter));
+    auto checkAlignment = [&] {
+      for (int row = 0; row < table->model()->rowCount(); ++row)
+        for (int col = 0; col < table->model()->columnCount(); ++col)
+          QCOMPARE(table->model()->index(row, col).data(Qt::TextAlignmentRole).toInt(),
+                   int(Qt::AlignCenter));
+    };
     const int scalarCounts[] = {2,2,2,2,3,3,4,5,5,4};
     for (int i = 0; i < 10; ++i) {
       editor.setResult(A(i + 1), std::nullopt, {}, 2, true);
+      checkAlignment();
       QCOMPARE(table->model()->rowCount(), scalarCounts[i]);
       QCOMPARE(table->model()->columnCount(), 2);
       QCOMPARE(table->model()->index(0, 0).data().toString(),
@@ -209,6 +218,7 @@ private slots:
     }
     for (const auto algo : {A::MultiLine, A::SplineCubic, A::Poly}) {
       editor.setResult(algo, std::nullopt, {0,20,50}, 5, true);
+      checkAlignment();
       QCOMPARE(table->model()->rowCount(), 3);
       QCOMPARE(table->model()->columnCount(),
                algo == A::MultiLine ? 3 : algo == A::SplineCubic ? 5 : 7);
