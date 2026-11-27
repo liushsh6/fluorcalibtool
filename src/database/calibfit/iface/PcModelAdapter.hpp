@@ -28,8 +28,8 @@ public:
   bool valid_on_domain(const Domain &domain) const {
     return m_engine.valid_on_domain(domain);
   }
-  double calculate_deviation_r() const;
-  std::vector<double> segmentDeviationR() const;
+  double calculate_deviation_r2() const;
+  std::vector<double> segmentDeviationR2() const;
   std::string toString() const;
 
   // Interior breakpoints and degree of the current segmented fit.

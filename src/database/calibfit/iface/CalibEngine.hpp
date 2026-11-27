@@ -41,9 +41,11 @@ public:
   double forward(double x) const;
   double inverse(double y) const;
 
-  // Square root of R² clamped to [0, 1], skipping undefined samples.
-  bool deviationR(const double *x, const double *y, std::size_t n,
-                  double &r) const;
+  // Coefficient of determination: 1 - SSE/SST, skipping undefined samples.
+  // Negative values are valid; fewer than two usable points or zero SST
+  // make the statistic undefined.
+  bool deviationR2(const double *x, const double *y, std::size_t n,
+                  double &result) const;
 
   const Coefficients &coefficients() const { return m_slots[m_active]; }
 

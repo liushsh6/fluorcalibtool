@@ -13,11 +13,11 @@ void McuModelAdapter::getDomain(double &low, double &high) const {
   high = m_engine.domain().high;
 }
 
-double McuModelAdapter::calculate_deviation_r() const {
-  double r = std::numeric_limits<double>::quiet_NaN();
-  if (!m_engine.deviationR(m_x, m_y, m_n, r))
+double McuModelAdapter::calculate_deviation_r2() const {
+  double r2 = std::numeric_limits<double>::quiet_NaN();
+  if (!m_engine.deviationR2(m_x, m_y, m_n, r2))
     return std::numeric_limits<double>::quiet_NaN();
-  return r;
+  return r2;
 }
 
 bool McuModelAdapter::fit(FittingAlgo algo, const double *x, const double *y,

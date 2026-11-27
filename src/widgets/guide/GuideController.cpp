@@ -68,7 +68,7 @@ GuideController::GuideController(QWidget *host, QStackedWidget *pages,
     {ETest, "commandLinkButton", tr("转入拟合"), tr("按溶液序号汇总反应度并转入拟合。没有测量记录时，可下一步手动录入定标点。")},
     {EFitting, "tableViewCalib", tr("录入定标点"), tr("核对或录入已知浓度和对应反应度，选择合适的拟合算法及范围。")},
     {EFitting, "btnFitting", tr("拟合曲线"), tr("执行拟合，查看曲线与偏差。拟合失败时先修正定标数据或算法配置。")},
-    {EFitting, "tableViewVerify", tr("计算验证"), tr("使用已知反应度反算浓度，检查偏差和适用范围。R 值不能单独证明定标准确性。")},
+    {EFitting, "tableViewVerify", tr("计算验证"), tr("使用已知反应度反算浓度，检查偏差和适用范围。决定系数 R² 不能单独证明定标准确性。")},
     {EFitting, "btnCalibrationConfig", tr("绑定与参考范围"), tr("为检测项目和样本类型配置曲线、参考范围及校准系数，确认完整后保存。")},
     {EGenerate, "btnGenerateQRcode", tr("生成试剂数据"), tr("检查数据预览，按需生成二维码或试剂文件。练习数据不得用于实际检测或写卡。")},
   };

@@ -227,7 +227,7 @@ private slots:
       QCOMPARE(table->model()->columnCount(),
                algo == A::MultiLine ? 4 : algo == A::SplineCubic ? 6 : 8);
       const int last = table->model()->columnCount() - 1;
-      QCOMPARE(table->model()->headerData(last, Qt::Horizontal).toString(), QStringLiteral("R"));
+      QCOMPARE(table->model()->headerData(last, Qt::Horizontal).toString(), QStringLiteral("R²"));
       QCOMPARE(table->model()->index(0, last).data().toString(), QStringLiteral("N/A"));
       QVERIFY(!table->model()->index(2, 0).flags().testFlag(Qt::ItemIsEditable));
     }
@@ -288,6 +288,7 @@ private slots:
     apply->click();
     QCOMPARE(session.current().curves[0].coefficients->scalars[0], 3.0f);
     QCOMPARE(verify->model()->index(0, 1).data().toDouble(), 4.0);
+    QCOMPARE(page.findChild<QLineEdit *>("ledBiasR")->text(), QStringLiteral("-0.750000"));
     edit->click();
     QVERIFY(TableViewClipboard::pasteText(table, "0\n1"));
     auto prompt = answerPrompt(QMessageBox::Ok);
@@ -315,7 +316,7 @@ private slots:
     QVERIFY(table);
     QCOMPARE(table->model()->rowCount(), 2);
     QCOMPARE(table->model()->columnCount(), 4);
-    QCOMPARE(table->model()->headerData(3, Qt::Horizontal).toString(), QStringLiteral("R"));
+    QCOMPARE(table->model()->headerData(3, Qt::Horizontal).toString(), QStringLiteral("R²"));
     const auto before = table->model()->index(0, 3).data().toString();
     page.findChild<QPushButton *>("btnCopyCoefficients")->click();
     for (const auto &line : QApplication::clipboard()->text().split('\n'))
@@ -332,7 +333,7 @@ private slots:
     QCOMPARE(result.breakpoints, QVector<double>{20.0});
     QCOMPARE(result.coefficients->segments[1].coeffs[0], 3.0f);
     QCOMPARE(result.coefficients->segments[1].coeffs[1], -19.0f);
-    QCOMPARE(table->model()->index(0, 3).data().toString(), QStringLiteral("0.000000"));
+    QCOMPARE(table->model()->index(0, 3).data().toString(), QStringLiteral("-1.000000"));
     QVERIFY(table->model()->index(0, 3).data().toString() != before);
     page.findChild<QPushButton *>("btnEditCoefficients")->click();
     QVERIFY(TableViewClipboard::pasteText(table, "2\t1\n3\t0"));

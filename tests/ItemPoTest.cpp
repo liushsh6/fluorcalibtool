@@ -77,11 +77,11 @@ private slots:
     calibfit::PcModelAdapter adapter;
     QVERIFY(adapter.fit(calibfit::FittingAlgo::Linear, {0, 1, 2}, {3, 5, 7}));
     const double original = adapter.forward(0.5);
-    const double originalCorrelation = adapter.calculate_deviation_r();
+    const double originalR2 = adapter.calculate_deviation_r2();
     calibfit::Coefficients invalid{};
     QVERIFY(!adapter.create(calibfit::FittingAlgo::Linear, invalid));
     QCOMPARE(adapter.forward(0.5), original);
-    QCOMPARE(adapter.calculate_deviation_r(), originalCorrelation);
+    QCOMPARE(adapter.calculate_deviation_r2(), originalR2);
     invalid = adapter.coefficients();
     QVERIFY(!adapter.create(static_cast<calibfit::FittingAlgo>(99), invalid));
     QCOMPARE(adapter.forward(0.5), original);

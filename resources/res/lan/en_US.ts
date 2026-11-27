@@ -135,8 +135,8 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>R =</source>
-        <translation>R =</translation>
+        <source>R² =</source>
+        <translation>R² =</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -4182,7 +4182,7 @@ Signal: %4</translation>
     </message>
     <message>
         <source>跟随引导了解试剂配置、实验、拟合和生成流程。引导不会自动修改数据或操作仪器，可随时退出。</source>
-        <translation>Explore project configuration, experiments, fitting and generation. The tour never changes data or operates instruments automatically, and you can exit anytime.</translation>
+        <translation>Follow the tour through reagent configuration, experiments, curve fitting and reagent generation. The tour never changes data or operates instruments automatically. You can exit at any time.</translation>
     </message>
     <message>
         <source>开始引导</source>
@@ -4206,7 +4206,7 @@ Signal: %4</translation>
     </message>
     <message>
         <source>完成</source>
-        <translation>Done</translation>
+        <translation>Finish</translation>
     </message>
     <message>
         <source>新手引导 · %1 / %2</source>
@@ -4214,7 +4214,7 @@ Signal: %4</translation>
     </message>
     <message>
         <source>快速入门</source>
-        <translation>Getting started</translation>
+        <translation>Quick start</translation>
     </message>
     <message>
         <source>请先返回本步骤所在页面，或退出引导继续操作。</source>
@@ -4234,7 +4234,7 @@ Signal: %4</translation>
     </message>
     <message>
         <source>用户手册</source>
-        <translation>User manual</translation>
+        <translation>User guide</translation>
     </message>
     <message>
         <source>创建或选择试剂项目</source>
@@ -4246,7 +4246,7 @@ Signal: %4</translation>
     </message>
     <message>
         <source>基本参数</source>
-        <translation>Basic parameters</translation>
+        <translation>Basic params</translation>
     </message>
     <message>
         <source>核对项目名称、代号、批号、适用机型和采样个数。</source>
@@ -4254,7 +4254,7 @@ Signal: %4</translation>
     </message>
     <message>
         <source>测试参数</source>
-        <translation>Test parameters</translation>
+        <translation>Test params</translation>
     </message>
     <message>
         <source>选择经过验证的峰值算法，核对孵育时间和其他测试参数。</source>
@@ -4266,7 +4266,7 @@ Signal: %4</translation>
     </message>
     <message>
         <source>根据实际检测卡设置峰区间；确认检测项目公式和样本类型后保存。</source>
-        <translation>Set peak ranges for the actual test card; check detection formulas and sample types before saving.</translation>
+        <translation>Set peak ranges for the actual test card. Check the test item formulas and sample types, then save.</translation>
     </message>
     <message>
         <source>实验选项</source>
@@ -4290,19 +4290,19 @@ Signal: %4</translation>
     </message>
     <message>
         <source>按溶液序号汇总反应度并转入拟合。没有测量记录时，可下一步手动录入定标点。</source>
-        <translation>Transfer mean responses grouped by solution to fitting. Without measurements, enter calibration points manually in the next step.</translation>
+        <translation>Use Fit by Solution Number to transfer mean responses grouped by solution number. If no measurements are available, enter calibration points manually in the next step.</translation>
     </message>
     <message>
         <source>录入定标点</source>
-        <translation>Calibration points</translation>
+        <translation>Enter calibration points</translation>
     </message>
     <message>
         <source>核对或录入已知浓度和对应反应度，选择合适的拟合算法及范围。</source>
-        <translation>Review or enter known concentrations and responses, then select an appropriate fitting model and range.</translation>
+        <translation>Review or enter known concentrations and their corresponding responses, then select a suitable fitting algorithm and range.</translation>
     </message>
     <message>
         <source>拟合曲线</source>
-        <translation>Fit a curve</translation>
+        <translation>Fit curve</translation>
     </message>
     <message>
         <source>执行拟合，查看曲线与偏差。拟合失败时先修正定标数据或算法配置。</source>
@@ -4310,11 +4310,11 @@ Signal: %4</translation>
     </message>
     <message>
         <source>计算验证</source>
-        <translation>Calculation verification</translation>
+        <translation>Calc. &amp; verify</translation>
     </message>
     <message>
-        <source>使用已知反应度反算浓度，检查偏差和适用范围。R 值不能单独证明定标准确性。</source>
-        <translation>Calculate concentrations from known responses and check deviations and the valid range. R alone does not establish calibration accuracy.</translation>
+        <source>使用已知反应度反算浓度，检查偏差和适用范围。决定系数 R² 不能单独证明定标准确性。</source>
+        <translation>Calculate concentrations from known responses and check deviations and the valid range. The coefficient of determination R² alone does not establish calibration accuracy.</translation>
     </message>
     <message>
         <source>绑定与参考范围</source>
@@ -4322,7 +4322,7 @@ Signal: %4</translation>
     </message>
     <message>
         <source>为检测项目和样本类型配置曲线、参考范围及校准系数，确认完整后保存。</source>
-        <translation>Configure curves, reference ranges and calibration factors for each detection item and sample type; save after checking completeness.</translation>
+        <translation>Configure curves, reference ranges and calibration factors for each test item and sample type. Check that the configuration is complete, then save.</translation>
     </message>
     <message>
         <source>生成试剂数据</source>

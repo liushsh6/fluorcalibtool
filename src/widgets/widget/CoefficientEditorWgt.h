@@ -24,7 +24,7 @@ public:
   void setResult(calibfit::FittingAlgo algo,
                  const std::optional<calibfit::Coefficients> &coefficients,
                  const QVector<double> &origins, int degree, bool available,
-                 const QVector<double> &segmentR);
+                 const QVector<double> &segmentR2);
   bool isEditing() const { return m_editing; }
   bool readCoefficients(calibfit::Coefficients &result, QString &error) const;
 
@@ -52,7 +52,7 @@ private:
   ThemeMode m_theme = ThemeMode::VsDark;
   calibfit::FittingAlgo m_algo = calibfit::FittingAlgo::Linear;
   calibfit::Coefficients m_coefficients{};
-  QVector<double> m_segmentR;
+  QVector<double> m_segmentR2;
   bool m_hasCoefficients = false;
   bool m_available = false;
   bool m_editing = false;

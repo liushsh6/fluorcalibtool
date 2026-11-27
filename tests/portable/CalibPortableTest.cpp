@@ -214,17 +214,37 @@ void everyModelFitsWithoutHeap() {
 
     const std::size_t before = g_allocations;
     const bool fitted = engine.fit(algo, x, y, 8, options);
-    double r = 0.0;
-    const bool correlated = engine.deviationR(x, y, 8, r);
+    double r2 = 0.0;
+    const bool measured = engine.deviationR2(x, y, 8, r2);
     const double forward = engine.forward(10.0);
     const double inverse = engine.inverse(forward);
     check(g_allocations == before, "no heap use", id);
 
-    check(fitted && correlated, "fit and correlation", id);
+    check(fitted && measured, "fit and R2", id);
     // Logist3P is a linearized approximation, about 0.998 on an exact curve.
-    check(r > 0.99, "correlation of an exact curve", id);
+    check(r2 > 0.9801, "R2 of an exact curve", id);
     check(std::fabs(inverse - 10.0) < 0.01, "inverse round trip", id);
   }
+}
+
+void coefficientOfDetermination() {
+  const double x[] = {1, 2, 3}, exact[] = {3, 5, 7};
+  const double imperfect[] = {3, 6, 7}, poor[] = {13, 15, 17};
+  const double flat[] = {5, 5, 5}, sameX[] = {2, 2, 2};
+  CalibEngine engine;
+  check(engine.fit(FittingAlgo::Linear, x, exact, 3, FitOptions()),
+        "R2 reference fit");
+  double r2 = 0;
+  check(engine.deviationR2(x, exact, 3, r2) && std::fabs(r2 - 1.0) < 1e-12,
+        "perfect R2");
+  check(engine.deviationR2(x, imperfect, 3, r2) && std::fabs(r2 - 23.0 / 26.0) < 1e-12,
+        "R2 without square root");
+  check(engine.deviationR2(sameX, exact, 3, r2) && std::fabs(r2) < 1e-12,
+        "zero R2");
+  check(engine.deviationR2(x, poor, 3, r2) && std::fabs(r2 + 36.5) < 1e-12,
+        "negative R2 is retained");
+  check(!engine.deviationR2(x, flat, 3, r2), "constant responses: undefined R2");
+  check(!engine.deviationR2(x, exact, 1, r2), "one sample: undefined R2");
 }
 
 void hillNativeRegression() {
@@ -367,6 +387,7 @@ int main() {
   solversWork();
   fittingFailuresExplainWhyTheyStopped();
   everyModelFitsWithoutHeap();
+  coefficientOfDetermination();
   hillNativeRegression();
   invalidMetadataKeepsTheCalibration();
   failedFitsKeepTheCalibration();

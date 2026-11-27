@@ -10,7 +10,7 @@
 namespace calibfit {
 
 // Firmware side of CalibEngine. Uses no heap and does not copy samples: the
-// arrays given to fit() or setPoint() must outlive calculate_deviation_r().
+// arrays given to fit() or setPoint() must outlive calculate_deviation_r2().
 class McuModelAdapter {
 public:
   FittingAlgo algo() const { return m_engine.algo(); }
@@ -23,7 +23,7 @@ public:
   bool valid_on_domain(const Domain &domain) const {
     return m_engine.valid_on_domain(domain);
   }
-  double calculate_deviation_r() const;
+  double calculate_deviation_r2() const;
 
   bool fit(FittingAlgo algo, const double *x, const double *y, std::size_t n,
            const FitOptions &options = FitOptions(),

@@ -12,15 +12,15 @@ void PcModelAdapter::getDomain(double &low, double &high) const {
   high = m_engine.domain().high;
 }
 
-double PcModelAdapter::calculate_deviation_r() const {
-  double r;
+double PcModelAdapter::calculate_deviation_r2() const {
+  double r2;
   if (m_x.size() != m_y.size() || m_x.size() < 2 ||
-      !m_engine.deviationR(m_x.data(), m_y.data(), m_x.size(), r))
+      !m_engine.deviationR2(m_x.data(), m_y.data(), m_x.size(), r2))
     return std::numeric_limits<double>::quiet_NaN();
-  return r;
+  return r2;
 }
 
-std::vector<double> PcModelAdapter::segmentDeviationR() const {
+std::vector<double> PcModelAdapter::segmentDeviationR2() const {
   if (!m_engine.ready())
     return {};
   const auto &c = coefficients();
@@ -36,9 +36,9 @@ std::vector<double> PcModelAdapter::segmentDeviationR() const {
       x.push_back(m_x[i]);
       y.push_back(m_y[i]);
     }
-    double r;
-    if (m_engine.deviationR(x.data(), y.data(), x.size(), r))
-      result[segment] = r;
+    double r2;
+    if (m_engine.deviationR2(x.data(), y.data(), x.size(), r2))
+      result[segment] = r2;
   }
   return result;
 }

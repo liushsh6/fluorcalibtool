@@ -580,9 +580,9 @@ void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
   std::vector<double> xVect;
   std::vector<double> yVect;
   curveData(fitPtr, xVect, yVect);
-  const double deviation = model->calculate_deviation_r();
-  ui->ledBiasR->setText(std::isfinite(deviation)
-                            ? QString::number(deviation, 'f', 6)
+  const double r2 = model->calculate_deviation_r2();
+  ui->ledBiasR->setText(std::isfinite(r2)
+                            ? QString::number(r2, 'f', 6)
                             : QStringLiteral("N/A"));
 
   resetDeviationTables();
@@ -922,15 +922,15 @@ void CalibPageWgt::refreshCoefficientEditor() {
     origins.append(m_segmentXs.front());
     origins += m_segmentKnots;
   }
-  QVector<double> segmentR;
+  QVector<double> segmentR2;
   if (coefficients && coefficients->segment_count) {
     if (const auto model = modelForCurve(curve)) {
-      const auto values = model->segmentDeviationR();
-      segmentR = QVector<double>(values.cbegin(), values.cend());
+      const auto values = model->segmentDeviationR2();
+      segmentR2 = QVector<double>(values.cbegin(), values.cend());
     }
   }
   ui->coefficientEditor->setResult(algo, coefficients, origins, m_segmentDegree,
-                                  curve != nullptr, segmentR);
+                                  curve != nullptr, segmentR2);
 }
 
 void CalibPageWgt::setCoefficientEditing(bool editing) {

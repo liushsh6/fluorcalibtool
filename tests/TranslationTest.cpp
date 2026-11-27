@@ -81,6 +81,35 @@ int main(int argc, char **argv) {
       (english ? QStringLiteral("Continue experiment")
                : QString::fromUtf8("继续实验")))
     return 13;
+  const struct {
+    const char *context;
+    const char *source;
+    const char *english;
+  } guideTexts[] = {
+      {"MainWindow", "新手引导", "Getting started tour"},
+      {"GuideController", "欢迎使用 FluorCalibTool", "Welcome to FluorCalibTool"},
+      {"GuideController", "开始引导", "Start tour"},
+      {"GuideController", "暂不引导", "Not now"},
+      {"GuideController", "退出引导", "Exit tour"},
+      {"GuideController", "上一步", "Back"},
+      {"GuideController", "下一步", "Next"},
+      {"GuideController", "完成", "Finish"},
+      {"GuideController", "新手引导 · %1 / %2", "Getting started · %1 / %2"},
+      {"GuideController", "快速入门", "Quick start"},
+      {"GuideController", "用户手册", "User guide"},
+      {"GuideController", "返回本步骤", "Return to step"},
+      {"GuideController", "拟合曲线", "Fit curve"},
+      {"GuideController", "计算验证", "Calc. & verify"},
+  };
+  for (const auto &entry : guideTexts) {
+    const QString actual = QCoreApplication::translate(entry.context, entry.source);
+    const QString expected = QString::fromUtf8(english ? entry.english : entry.source);
+    if (actual != expected) {
+      std::fprintf(stderr, "Unexpected onboarding translation: %s\n",
+                   qPrintable(actual));
+      return 14;
+    }
+  }
   QFileDialog dialog;
   dialog.setAcceptMode(QFileDialog::AcceptSave);
   auto *fileButtons = dialog.findChild<QDialogButtonBox *>();

@@ -102,8 +102,8 @@ double CalibEngine::inverse(double y) const {
   return m_domain.clamp(m_model->inverse(coefficients(), y, m_domain));
 }
 
-bool CalibEngine::deviationR(const double *x, const double *y, std::size_t n,
-                             double &r) const {
+bool CalibEngine::deviationR2(const double *x, const double *y, std::size_t n,
+                             double &result) const {
   if (!ready() || !x || !y || n < 2)
     return false;
 
@@ -142,8 +142,8 @@ bool CalibEngine::deviationR(const double *x, const double *y, std::size_t n,
   const double r2 = 1.0 - (sse / sst);
   if (!std::isfinite(r2))
     return false;
-  r = std::sqrt(clamp_value(r2, 0.0, 1.0));
-  return std::isfinite(r);
+  result = r2;
+  return true;
 }
 
 } // namespace calibfit

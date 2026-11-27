@@ -240,11 +240,11 @@ void CoefficientEditorWgt::setResult(
     calibfit::FittingAlgo algo,
     const std::optional<calibfit::Coefficients> &coefficients,
     const QVector<double> &origins, int degree, bool available,
-    const QVector<double> &segmentR) {
+    const QVector<double> &segmentR2) {
   using A = calibfit::FittingAlgo;
   m_coefficients = {};
   m_hasCoefficients = coefficients.has_value();
-  m_segmentR = segmentR;
+  m_segmentR2 = segmentR2;
   if (coefficients) {
     m_coefficients = *coefficients;
   } else if (const auto *names = calibfit::scalar_parameter_names(algo)) {
@@ -279,7 +279,7 @@ void CoefficientEditorWgt::populate() {
     if (m_algo == calibfit::FittingAlgo::MultiLine) headers << "k" << "b";
     else for (int i = 0; i < m_coefficients.coeff_count; ++i)
       headers << QString(QChar('a' + i));
-    headers << QStringLiteral("R");
+    headers << QStringLiteral("R²");
   } else if (m_coefficients.scalar_count) {
     headers << tr("参数") << tr("数值");
   }
@@ -308,9 +308,9 @@ void CoefficientEditorWgt::populate() {
       m_model->setItem(row, j + 1, item);
     }
     if (segmented) {
-      const double r = m_segmentR.value(row, std::numeric_limits<double>::quiet_NaN());
-      auto *item = new QStandardItem(std::isfinite(r)
-          ? QString::number(r, 'f', 6) : QStringLiteral("N/A"));
+      const double r2 = m_segmentR2.value(row, std::numeric_limits<double>::quiet_NaN());
+      auto *item = new QStandardItem(std::isfinite(r2)
+          ? QString::number(r2, 'f', 6) : QStringLiteral("N/A"));
       item->setTextAlignment(Qt::AlignCenter);
       item->setEditable(false);
       m_model->setItem(row, count + 1, item);

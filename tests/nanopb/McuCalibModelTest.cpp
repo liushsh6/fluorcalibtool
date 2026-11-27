@@ -49,7 +49,7 @@ void everyModelRoundTrips() {
     McuModelAdapter fitted;
     fitted.setDomain(1.0, 128.0);
     check(fitted.fit(algo, kX, y, 8, optionsFor(id)), "fit", id);
-    check(std::isfinite(fitted.calculate_deviation_r()), "deviation", id);
+    check(std::isfinite(fitted.calculate_deviation_r2()), "deviation", id);
 
     // The call sequence of the firmware measurement page.
     std::uint8_t bytes[Limits::max_proto_bytes];
@@ -120,13 +120,13 @@ void failuresKeepTheCalibration() {
   check(!model.fit(FittingAlgo::MMF, kX, y, 3), "too few points");
   check(model.forward(10.0) == before, "calibration survives");
   check(model.algo() == FittingAlgo::Linear, "algorithm survives");
-  check(std::isfinite(model.calculate_deviation_r()), "samples survive");
+  check(std::isfinite(model.calculate_deviation_r2()), "samples survive");
 
   std::uint8_t bytes[Limits::max_proto_bytes];
   std::size_t size = 0;
   check(model.serialize(bytes, sizeof(bytes), &size), "serialize");
   check(model.create(FittingAlgo::Linear, bytes, size), "reload");
-  check(std::isnan(model.calculate_deviation_r()), "loading discards samples");
+  check(std::isnan(model.calculate_deviation_r2()), "loading discards samples");
 }
 
 } // namespace
