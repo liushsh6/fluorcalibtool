@@ -82,38 +82,52 @@ int scalarCount(calibfit::FittingAlgo algo) {
 }
 
 QString number(float value) {
-  // Nine significant digits round-trip a float. Expand the exponent rather
-  // than rounding to a fixed number of decimal places (which can erase small
-  // but meaningful coefficients). Use the exact integer for the float limit.
-  if (std::abs(value) == std::numeric_limits<float>::max())
-    return QString::number(double(value), 'f', 0);
-  QString text = QString::number(double(value), 'g',
-                                 std::numeric_limits<float>::max_digits10);
-  const int e = text.indexOf(QLatin1Char('e'), 0, Qt::CaseInsensitive);
-  if (e < 0) return text;
-
-  const int exponent = text.mid(e + 1).toInt();
-  QString digits = text.left(e);
-  const bool negative = digits.startsWith(QLatin1Char('-'));
-  if (negative) digits.remove(0, 1);
-  const int dot = digits.indexOf(QLatin1Char('.'));
-  const int decimal = (dot < 0 ? digits.size() : dot) + exponent;
-  digits.remove(QLatin1Char('.'));
-  if (decimal <= 0)
-    digits.prepend(QStringLiteral("0.") + QString(-decimal, QLatin1Char('0')));
-  else if (decimal >= digits.size())
-    digits.append(QString(decimal - digits.size(), QLatin1Char('0')));
-  else
-    digits.insert(decimal, QLatin1Char('.'));
-  if (negative) digits.prepend(QLatin1Char('-'));
-  return digits;
+  if (value == 0) return QStringLiteral("0");
+  const int decimals = std::max(0, std::numeric_limits<float>::max_digits10 -
+      1 - int(std::floor(std::log10(std::abs(double(value))))));
+  QString text = QString::number(double(value), 'f', decimals);
+  if (decimals) {
+    while (text.endsWith(QLatin1Char('0'))) text.chop(1);
+    if (text.endsWith(QLatin1Char('.'))) text.chop(1);
+  }
+  return text;
 }
+
+std::optional<float> parseCoefficient(const QString &text) {
+  bool ok = false;
+  const double value = text.toDouble(&ok);
+  if (!ok || !std::isfinite(value) ||
+      std::abs(value) > std::numeric_limits<float>::max() ||
+      (value != 0 && float(value) == 0))
+    return std::nullopt;
+  return float(value);
+}
+
+// All writes from the delegate and clipboard enter through the same model.
+class CoefficientModel final : public QStandardItemModel {
+public:
+  using QStandardItemModel::QStandardItemModel;
+
+  bool setData(const QModelIndex &index, const QVariant &value,
+               int role = Qt::EditRole) override {
+    if (role == Qt::EditRole || role == Qt::DisplayRole) {
+      if (!index.flags().testFlag(Qt::ItemIsEditable)) return false;
+      const QString text = value.toString().trimmed();
+      if (text.contains(QLatin1Char('e'), Qt::CaseInsensitive)) {
+        if (const auto parsed = parseCoefficient(text))
+          return QStandardItemModel::setData(index, number(*parsed), role);
+      }
+    }
+    return QStandardItemModel::setData(index, value, role);
+  }
+};
+
 }
 
 CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
     : QWidget(parent), m_formula(new QLabel(this)),
       m_title(new QLabel(this)),
-      m_table(new QTableView(this)), m_model(new QStandardItemModel(this)),
+      m_table(new QTableView(this)), m_model(new CoefficientModel(this)),
       m_edit(new QPushButton(tr("编辑系数"), this)),
       m_apply(new QPushButton(tr("确定"), this)),
       m_cancel(new QPushButton(tr("取消"), this)),
@@ -207,22 +221,19 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   });
   connect(m_copy, &QPushButton::clicked, this, &CoefficientEditorWgt::copyCoefficients);
   connect(m_paste, &QPushButton::clicked, this, &CoefficientEditorWgt::pasteCoefficients);
-  // Excel or another fitting tool may still supply exponential notation.
-  // Normalize valid input immediately, without changing the persisted float.
-  connect(m_model, &QStandardItemModel::itemChanged, this, [this](QStandardItem *item) {
-    if (!m_editing || item->column() == 0 ||
-        !item->text().contains(QLatin1Char('e'), Qt::CaseInsensitive))
+  connect(m_model, &QAbstractItemModel::dataChanged, this,
+          [this](const QModelIndex &first, const QModelIndex &last,
+                 const QVector<int> &roles) {
+    if (!m_editing || (!roles.isEmpty() && !roles.contains(Qt::EditRole) &&
+                        !roles.contains(Qt::DisplayRole)))
       return;
-    bool ok = false;
-    const double value = item->text().trimmed().toDouble(&ok);
-    if (!ok || !std::isfinite(value) ||
-        std::abs(value) > std::numeric_limits<float>::max() ||
-        (value != 0 && float(value) == 0))
-      return;
-    item->setText(number(float(value)));
-    m_table->setColumnWidth(item->column(),
-        qMax(m_table->columnWidth(item->column()),
-             m_table->fontMetrics().horizontalAdvance(item->text()) + 24));
+    for (int col = qMax(1, first.column()); col <= last.column(); ++col) {
+      int width = m_table->columnWidth(col);
+      for (int row = first.row(); row <= last.row(); ++row)
+        width = qMax(width, m_table->fontMetrics().horizontalAdvance(
+            m_model->index(row, col).data().toString()) + 24);
+      m_table->setColumnWidth(col, width);
+    }
   });
   setEditing(false);
   applyTheme(m_theme);
@@ -262,38 +273,67 @@ void CoefficientEditorWgt::setResult(
     const std::optional<calibfit::Coefficients> &coefficients,
     const QVector<double> &origins, int degree, bool available) {
   using A = calibfit::FittingAlgo;
-  m_shape = {};
-  m_saved = coefficients;
-  m_available = available;
+  m_coefficients = {};
+  m_hasCoefficients = coefficients.has_value();
   if (coefficients) {
-    m_shape = *coefficients;
+    m_coefficients = *coefficients;
   } else if (const int count = scalarCount(algo)) {
-    m_shape.scalar_count = count;
+    m_coefficients.scalar_count = count;
   } else if (!origins.isEmpty() &&
              origins.size() <= int(calibfit::Limits::max_spline_segments)) {
-    m_shape.segment_count = origins.size();
-    m_shape.degree = algo == A::Poly ? degree : 0;
-    m_shape.coeff_count = algo == A::MultiLine ? 2 :
+    m_coefficients.segment_count = origins.size();
+    m_coefficients.degree = algo == A::Poly ? degree : 0;
+    m_coefficients.coeff_count = algo == A::MultiLine ? 2 :
                           algo == A::SplineCubic ? 4 : degree + 1;
     for (int i = 0; i < origins.size(); ++i)
-      m_shape.segments[i].x0 = float(origins[i]);
+      m_coefficients.segments[i].x0 = float(origins[i]);
   }
-  m_available = m_available && (m_shape.scalar_count || m_shape.segment_count);
+  m_available = available && (m_coefficients.scalar_count || m_coefficients.segment_count);
   m_algo = algo;
-  const bool segmented = m_shape.segment_count != 0;
+  populate();
+  setEditing(false);
+}
+
+void CoefficientEditorWgt::populate() {
+  const bool segmented = m_coefficients.segment_count != 0;
   QStringList headers;
   if (segmented) {
     headers << tr("起始浓度");
-    if (algo == A::MultiLine) headers << "k" << "b";
-    else for (int i = 0; i < m_shape.coeff_count; ++i)
+    if (m_algo == calibfit::FittingAlgo::MultiLine) headers << "k" << "b";
+    else for (int i = 0; i < m_coefficients.coeff_count; ++i)
       headers << QString(QChar('a' + i));
-  } else if (m_shape.scalar_count) {
+  } else if (m_coefficients.scalar_count) {
     headers << tr("参数") << tr("数值");
   }
 
   m_model->clear();
   m_model->setHorizontalHeaderLabels(headers);
-  populate();
+  const int rows = segmented ? m_coefficients.segment_count : m_coefficients.scalar_count;
+  m_model->setRowCount(rows);
+  m_table->verticalHeader()->setVisible(segmented);
+  for (int row = 0; row < rows; ++row) {
+    const QString key = segmented ? number(m_coefficients.segments[row].x0)
+        : m_algo == calibfit::FittingAlgo::Linear
+            ? QString(row == 0 ? "k" : "b")
+            : QString(QChar('a' + row));
+    auto *label = new QStandardItem(key);
+    label->setTextAlignment((segmented ? Qt::AlignRight : Qt::AlignLeft) |
+                            Qt::AlignVCenter);
+    label->setEditable(false);
+    m_model->setItem(row, 0, label);
+
+    const int count = segmented ? m_coefficients.coeff_count : 1;
+    for (int j = 0; j < count; ++j) {
+      QString value;
+      if (m_hasCoefficients)
+        value = number(segmented ? m_coefficients.segments[row].coeffs[j] :
+                                   m_coefficients.scalars[row]);
+      auto *item = new QStandardItem(value);
+      item->setTextAlignment((segmented ? Qt::AlignRight : Qt::AlignLeft) |
+                             Qt::AlignVCenter);
+      m_model->setItem(row, j + 1, item);
+    }
+  }
 
   auto *header = m_table->horizontalHeader();
   header->setStretchLastSection(false);
@@ -305,47 +345,13 @@ void CoefficientEditorWgt::setResult(
     const int minimum = col == 0 ? 104 : 132;
     m_table->setColumnWidth(col, qMax(minimum, m_table->columnWidth(col)));
   }
-  header->setStretchLastSection(!segmented && m_shape.scalar_count);
-  setEditing(false);
-}
-
-void CoefficientEditorWgt::populate() {
-  const bool segmented = m_shape.segment_count != 0;
-  const int rows = segmented ? m_shape.segment_count : m_shape.scalar_count;
-  m_model->setRowCount(rows);
-  m_table->verticalHeader()->setVisible(segmented);
-  for (int row = 0; row < rows; ++row) {
-    const QString key = segmented ? number(m_shape.segments[row].x0)
-        : m_algo == calibfit::FittingAlgo::Linear
-            ? QString(row == 0 ? "k" : "b")
-            : QString(QChar('a' + row));
-    auto *label = new QStandardItem(key);
-    label->setTextAlignment((segmented ? Qt::AlignRight : Qt::AlignLeft) |
-                            Qt::AlignVCenter);
-    label->setEditable(false);
-    m_model->setItem(row, 0, label);
-
-    const int count = segmented ? m_shape.coeff_count : 1;
-    for (int j = 0; j < count; ++j) {
-      QString value;
-      if (m_saved)
-        value = number(segmented ? m_saved->segments[row].coeffs[j] :
-                                   m_saved->scalars[row]);
-      auto *item = new QStandardItem(value);
-      item->setTextAlignment((segmented ? Qt::AlignRight : Qt::AlignLeft) |
-                             Qt::AlignVCenter);
-      m_model->setItem(row, j + 1, item);
-    }
-  }
+  header->setStretchLastSection(!segmented && m_coefficients.scalar_count);
 }
 
 void CoefficientEditorWgt::setEditing(bool editing) {
   const bool next = editing && m_available;
   const bool changed = m_editing != next;
   m_editing = next;
-  for (int row = 0; row < m_model->rowCount(); ++row)
-    for (int col = 1; col < m_model->columnCount(); ++col)
-      m_model->item(row, col)->setEditable(m_editing);
   m_table->setEditTriggers(m_editing
       ? QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed |
         QAbstractItemView::AnyKeyPressed
@@ -353,7 +359,7 @@ void CoefficientEditorWgt::setEditing(bool editing) {
   m_edit->setVisible(!m_editing);
   m_edit->setEnabled(m_available);
   m_copy->setVisible(!m_editing);
-  m_copy->setEnabled(m_saved.has_value());
+  m_copy->setEnabled(m_hasCoefficients);
   m_apply->setVisible(m_editing);
   m_cancel->setVisible(m_editing);
   m_paste->setVisible(m_editing);
@@ -363,8 +369,8 @@ void CoefficientEditorWgt::setEditing(bool editing) {
     m_table->setFocus();
   }
   QString title = m_editing ? tr("编辑系数") : tr("公式系数");
-  if (m_shape.segment_count)
-    title += QStringLiteral("  ·  ") + tr("%1 段").arg(m_shape.segment_count);
+  if (m_coefficients.segment_count)
+    title += QStringLiteral("  ·  ") + tr("%1 段").arg(m_coefficients.segment_count);
   m_title->setText(title);
   updateCellAppearance();
   if (changed) emit editingChanged(m_editing);
@@ -378,6 +384,7 @@ void CoefficientEditorWgt::updateCellAppearance() {
     for (int col = 0; col < m_model->columnCount(); ++col) {
       auto *item = m_model->item(row, col);
       const bool readOnly = col == 0;
+      item->setEditable(m_editing && !readOnly);
       item->setData(readOnly ? QVariant(originText) : QVariant(), Qt::ForegroundRole);
       item->setData(m_editing && !readOnly ? QVariant(editableBackground) : QVariant(),
                     Qt::BackgroundRole);
@@ -388,23 +395,21 @@ void CoefficientEditorWgt::updateCellAppearance() {
 bool CoefficientEditorWgt::readCoefficients(calibfit::Coefficients &result,
                                             QString &error) const {
   if (!m_editing) return false;
-  result = m_shape;
+  result = m_coefficients;
   const bool segmented = result.segment_count != 0;
   for (int row = 0; row < m_model->rowCount(); ++row) {
     for (int col = 1; col < m_model->columnCount(); ++col) {
-      bool ok = false;
-      const double value = m_model->index(row, col).data(Qt::EditRole).toString().trimmed().toDouble(&ok);
-      if (!ok || !std::isfinite(value) ||
-          std::abs(value) > std::numeric_limits<float>::max() ||
-          (value != 0 && float(value) == 0)) {
+      const auto value = parseCoefficient(
+          m_model->index(row, col).data(Qt::EditRole).toString());
+      if (!value) {
         error = tr("第%1行 %2 系数无效或超出数值范围。")
             .arg(row + 1).arg(segmented
                 ? m_model->headerData(col, Qt::Horizontal).toString()
                 : m_model->index(row, 0).data().toString());
         return false;
       }
-      if (segmented) result.segments[row].coeffs[col - 1] = float(value);
-      else result.scalars[row] = float(value);
+      if (segmented) result.segments[row].coeffs[col - 1] = *value;
+      else result.scalars[row] = *value;
     }
   }
   return true;
@@ -429,7 +434,7 @@ void CoefficientEditorWgt::pasteCoefficients() {
   QStringList rows = text.split(QChar('\n'), Qt::KeepEmptyParts);
   // External fitting software commonly exports scalar parameters as one row.
   // Accept both a row and a column without changing the on-screen property grid.
-  if (m_shape.scalar_count && rows.size() == 1)
+  if (m_coefficients.scalar_count && rows.size() == 1)
     rows = rows.first().split(QChar('\t'), Qt::KeepEmptyParts);
   const int columns = m_model->columnCount() - 1;
   bool matches = rows.size() == m_model->rowCount();

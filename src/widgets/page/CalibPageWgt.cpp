@@ -576,10 +576,7 @@ void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
   std::vector<double> xVect;
   std::vector<double> yVect;
   curveData(fitPtr, xVect, yVect);
-  if (!xVect.empty() && xVect.size() == yVect.size())
-    model->setPoint(xVect, yVect);
-
-  double deviation = model->calculate_deviation_r();
+  const double deviation = model->calculate_deviation_r();
   ui->ledBiasR->setText(std::isfinite(deviation)
                             ? QString::number(deviation, 'f', 6)
                             : QStringLiteral("N/A"));

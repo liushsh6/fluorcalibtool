@@ -50,8 +50,8 @@ private:
   QString m_icon;
   ThemeMode m_theme = ThemeMode::VsDark;
   calibfit::FittingAlgo m_algo = calibfit::FittingAlgo::Linear;
-  calibfit::Coefficients m_shape{};
-  std::optional<calibfit::Coefficients> m_saved;
+  calibfit::Coefficients m_coefficients{};
+  bool m_hasCoefficients = false;
   bool m_available = false;
   bool m_editing = false;
 };

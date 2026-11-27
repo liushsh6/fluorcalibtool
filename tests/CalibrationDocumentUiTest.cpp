@@ -167,6 +167,17 @@ private slots:
     const QString pasted = table->model()->index(0, 1).data().toString();
     QVERIFY(!pasted.contains(QLatin1Char('e'), Qt::CaseInsensitive));
     QCOMPARE(float(pasted.toDouble()), 2.5e-10f);
+    // A decimal draft is preserved until Apply; invalid input is not
+    // silently rounded to zero, infinity, or a different coefficient.
+    const auto index = table->model()->index(0, 1);
+    for (const QString invalid : {QStringLiteral("nan"), QStringLiteral("1e100"),
+                                  QStringLiteral("1e-100"), QStringLiteral("")}) {
+      QVERIFY(table->model()->setData(index, invalid));
+      QVERIFY(!editor.readCoefficients(restored, error));
+    }
+    QVERIFY(table->model()->setData(index, QStringLiteral("0")));
+    QVERIFY(editor.readCoefficients(restored, error));
+    QCOMPARE(restored.scalars[0], 0.0f);
   }
   void coefficientTableMatchesAllAlgorithms() {
     using A = calibfit::FittingAlgo;
