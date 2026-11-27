@@ -349,32 +349,13 @@
          <attribute name="title">
           <string>系数</string>
          </attribute>
-         <layout class="QGridLayout" name="gridLayout_9" columnstretch="1,1">
-          <item row="0" column="0">
-           <widget class="QLabel" name="lblFunc">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Ignored" vsizetype="Ignored">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="text">
-             <string/>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="1">
-           <widget class="QTextBrowser" name="textBrowser">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-           </widget>
+         <layout class="QVBoxLayout" name="layoutCoefficients">
+          <property name="leftMargin"><number>4</number></property>
+          <property name="topMargin"><number>4</number></property>
+          <property name="rightMargin"><number>4</number></property>
+          <property name="bottomMargin"><number>4</number></property>
+          <item>
+           <widget class="CoefficientEditorWgt" name="coefficientEditor" native="true"/>
           </item>
          </layout>
         </widget>
@@ -440,6 +421,12 @@
   </layout>
  </widget>
  <customwidgets>
+  <customwidget>
+   <class>CoefficientEditorWgt</class>
+   <extends>QWidget</extends>
+   <header>widgets/widget/CoefficientEditorWgt.h</header>
+   <container>1</container>
+  </customwidget>
   <customwidget>
    <class>CurveChartView</class>
    <extends>QWidget</extends>

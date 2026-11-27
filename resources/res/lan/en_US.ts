@@ -260,26 +260,6 @@
         <translation>This curve is linked to test items and sample types. Remove the bindings first.</translation>
     </message>
     <message>
-        <location line="+84"/>
-        <source>已配置</source>
-        <translation>Configured</translation>
-    </message>
-    <message>
-        <location line="-6"/>
-        <source>%1 段 · %2 次</source>
-        <translation>%1 segments · degree %2</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>%1 段</source>
-        <translation>%1 segments</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
-    </message>
-    <message>
         <location line="+60"/>
         <source>配置无效</source>
         <translation>Invalid configuration</translation>
@@ -373,26 +353,11 @@
         <translation>Segment settings</translation>
     </message>
     <message>
-        <location line="-6"/>
-        <source>请至少输入 %1 个有效校准点（最多 16 个）。</source>
-        <translation>Enter at least %1 valid calibrators (maximum 16).</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>校准浓度不能重复。</source>
-        <translation>Calibration concentrations must be unique.</translation>
-    </message>
-    <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="+13"/>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-38"/>
         <location line="+9"/>
         <source>未配置</source>
         <translation>Not configured</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>设置...</source>
-        <translation>Configure...</translation>
     </message>
     <message>
         <location line="-105"/>
@@ -496,6 +461,26 @@
     <message>
         <source>拖动标签或虚线调整分段点，精确设置请使用“分段点...”，右键增删。</source>
         <translation>Drag the label or dashed line to move a breakpoint, use Breakpoints... for precise settings, or right-click to add or remove.</translation>
+    </message>
+    <message>
+        <source>请先确定或取消系数编辑。</source>
+        <translation>Apply or cancel coefficient editing first.</translation>
+    </message>
+    <message>
+        <source>系数无效，或曲线不连续、在线性范围内不能唯一反算。</source>
+        <translation>Invalid coefficients, discontinuous curve, or no unique inverse within the linear range.</translation>
+    </message>
+    <message>
+        <source>系数无法计算全部校准点。</source>
+        <translation>The coefficients cannot evaluate all calibration points.</translation>
+    </message>
+    <message>
+        <source>系数超出仪器存储容量。</source>
+        <translation>Coefficients exceed the instrument storage capacity.</translation>
+    </message>
+    <message>
+        <source>拟合系数无效。</source>
+        <translation>Invalid fitting coefficients.</translation>
     </message>
 </context>
 <context>
@@ -4171,6 +4156,53 @@ Signal: %4</translation>
     <message>
         <source>数据库完整性检查失败。</source>
         <translation>Database integrity check failed.</translation>
+    </message>
+</context>
+<context>
+    <name>CoefficientEditorWgt</name>
+    <message>
+        <source>编辑系数</source>
+        <translation>Edit coefficients</translation>
+    </message>
+    <message>
+        <source>确定</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>复制系数</source>
+        <translation>Copy coefficients</translation>
+    </message>
+    <message>
+        <source>手动替换当前系数。再次拟合将重新计算系数。</source>
+        <translation>Replace the current coefficients manually. Fitting again will recalculate them.</translation>
+    </message>
+    <message>
+        <source>起始浓度</source>
+        <translation>Start concentration</translation>
+    </message>
+    <message>
+        <source>第%1行 %2 系数无效或超出数值范围。</source>
+        <translation>Coefficient %2 in row %1 is invalid or out of range.</translation>
+    </message>
+    <message>
+        <source>公式系数</source>
+        <translation>Formula coefficients</translation>
+    </message>
+    <message>
+        <source>%1 段</source>
+        <translation>%1 segments</translation>
+    </message>
+    <message>
+        <source>参数</source>
+        <translation>Parameter</translation>
+    </message>
+    <message>
+        <source>数值</source>
+        <translation>Value</translation>
     </message>
 </context>
 </TS>

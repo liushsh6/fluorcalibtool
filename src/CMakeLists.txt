@@ -62,6 +62,7 @@ set(SRCS
     public/utils/HelpSupport.cpp
     widgets/dialog/AboutDlg.cpp
     widgets/widget/TableViewClipboard.cpp
+    widgets/widget/CoefficientEditorWgt.cpp
     widgets/model/MeasurementTableModel.cpp
     public/utils/Util.cpp
     widgets/widget/FormulaCfgWgt.cpp
@@ -134,6 +135,7 @@ set(HDRS
     public/utils/EnumString.h
     public/utils/Logger.h
     widgets/widget/TableViewClipboard.h
+    widgets/widget/CoefficientEditorWgt.h
     widgets/model/MeasurementTableModel.h
     public/utils/MacrosLog.h
     public/utils/Singleton.h
