@@ -1218,7 +1218,11 @@ void CalibPageWgt::updateSegmentControls() {
   ui->wgtGraphics->setToolTip(segmented
       ? tr("拖动标签或虚线调整分段点，精确设置请使用“分段点...”，右键增删。") : QString());
   ui->wgtSegmentConfig->setEnabled(currentCurve() != nullptr);
-  ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(ui->tabSegmentQuality), segmented);
+  const bool showSegmentQuality = segmented && currentCurve();
+  const int qualityIndex = ui->tabWidget->indexOf(ui->tabSegmentQuality);
+  if (!showSegmentQuality && ui->tabWidget->currentWidget() == ui->tabSegmentQuality)
+    ui->tabWidget->setCurrentWidget(ui->tab);
+  ui->tabWidget->setTabVisible(qualityIndex, showSegmentQuality);
   if (!segmented || !currentCurve()) {
     closeSegmentEditor();
     ui->wgtGraphics->setSegmentGuides({}, false);

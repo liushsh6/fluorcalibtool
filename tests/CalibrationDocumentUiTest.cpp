@@ -153,6 +153,33 @@ private slots:
     QVERIFY(!table->model()->index(99, 1).data().isValid());
     QVERIFY(session.current() == before);
   }
+  void segmentQualityTabOnlyVisibleForSegmentedAlgorithms() {
+    auto input = fixture();
+    input.curves[0].method = qint64(calibfit::FittingAlgo::Linear);
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget");
+    auto *quality = page.findChild<QWidget *>("tabSegmentQuality");
+    auto *algorithms = page.findChild<QComboBox *>("cbbFittingAlgo");
+    QVERIFY(tabs && quality && algorithms);
+    const int qualityIndex = tabs->indexOf(quality);
+    QVERIFY(qualityIndex >= 0);
+    QVERIFY(!tabs->isTabVisible(qualityIndex));
+    for (const auto *name : {"11.三次样条", "12.分段线性", "13.分段多项式"}) {
+      const int index = algorithms->findText(
+          QCoreApplication::translate("CalibPageWgt", name));
+      QVERIFY(index >= 0);
+      algorithms->setCurrentIndex(index);
+      QVERIFY(tabs->isTabVisible(qualityIndex));
+      tabs->setCurrentWidget(quality);
+      QCOMPARE(tabs->currentWidget(), quality);
+      algorithms->setCurrentIndex(0);
+      QVERIFY(!tabs->isTabVisible(qualityIndex));
+      QCOMPARE(tabs->currentWidget(), page.findChild<QWidget *>("tab"));
+    }
+  }
   void inlineSegmentFittingRecalculatesVerification() {
     auto input = fixture();
     auto &curve = input.curves[0];
