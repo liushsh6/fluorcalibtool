@@ -86,7 +86,6 @@ int main(int argc, char *argv[]) {
       app.processEvents();
     } else {
       w.showMaximized();
-      w.offerOnboarding();
       result = app.exec();
     }
   }

@@ -24,7 +24,6 @@ public:
   bool isRunning() const { return m_running; }
 
 signals:
-  void acknowledged();
   void manualRequested();
 
 private:

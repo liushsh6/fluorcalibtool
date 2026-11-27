@@ -151,7 +151,6 @@ void GuideController::stop() {
   m_escape->setEnabled(false);
   m_card->hide();
   m_overlay->hide();
-  emit acknowledged();
 }
 
 void GuideController::advance(int direction) {
@@ -181,7 +180,6 @@ void GuideController::advance(int direction) {
       return;
     }
   }
-  if (m_index == -1 && next == 0) emit acknowledged();
   m_index = next;
   updateText();
   refresh();

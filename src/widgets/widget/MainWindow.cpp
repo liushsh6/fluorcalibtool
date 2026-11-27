@@ -154,21 +154,9 @@ MainWindow::MainWindow(QWidget *parent, const QString &dataDirectory)
       }, [] { return ItemEditSession::instance().hasItem(); });
   connect(m_guide, &GuideController::manualRequested, this,
           &MainWindow::on_actionUserManual_triggered);
-  connect(m_guide, &GuideController::acknowledged, this, [] {
-    auto config = cfg::App::instance().read<SysCfg>();
-    if (!config.m_onboardingSeen) {
-      config.m_onboardingSeen = true;
-      cfg::App::instance().write(config);
-    }
-  });
 }
 
 MainWindow::~MainWindow() { delete ui; }
-
-void MainWindow::offerOnboarding() {
-  if (!cfg::App::instance().read<SysCfg>().m_onboardingSeen)
-    m_guide->start();
-}
 
 void MainWindow::on_actionOnboarding_triggered() { m_guide->start(); }
 

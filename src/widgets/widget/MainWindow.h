@@ -37,7 +37,6 @@ class MainWindow : public QMainWindow {
 public:
   MainWindow(QWidget *parent = nullptr, const QString &dataDirectory = {});
   ~MainWindow();
-  void offerOnboarding();
   void closeEvent(QCloseEvent *e) override;
 
   static void logFunc(QtMsgType type, const QMessageLogContext &context,

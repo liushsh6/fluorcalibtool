@@ -12,7 +12,6 @@ public:
   QString m_ipAddress;
   Language m_language;
   ThemeMode m_theme;
-  bool m_onboardingSeen = false;
 
   bool operator==(const SysCfg &other) const {
     return cfg::CfgClass<SysCfg>::equals(*this, other);
