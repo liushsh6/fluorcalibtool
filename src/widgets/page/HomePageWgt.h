@@ -6,6 +6,7 @@ namespace Ui {
 class HomePageWgt;
 }
 class ItemModel;
+class NewItemDlg;
 class HomePageWgt : public IPageWidget {
   Q_OBJECT
 public:
@@ -19,6 +20,7 @@ public:
   void importInstrumentReagentFile();
 signals:
   void hasSelectRow(int row);
+  void newItemDialogPrepared(NewItemDlg *dialog);
   void importProjectRequested();
   void exportProjectRequested();
 private slots:

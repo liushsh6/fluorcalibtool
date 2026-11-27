@@ -4177,6 +4177,10 @@ Signal: %4</translation>
 <context>
     <name>GuideController</name>
     <message>
+        <source>填写适用机型、试剂批号、项目名称和代号，确认过期日期与采样个数，再点击确定。建议使用练习项目；创建成功后返回引导，点击下一步。</source>
+        <translation>Enter the instrument type, reagent batch, project name and code. Check the expiration date and sample count, then click OK. Use a practice project; after creation, return to the tour and click Next.</translation>
+    </message>
+    <message>
         <source>欢迎使用 FluorCalibTool</source>
         <translation>Welcome to FluorCalibTool</translation>
     </message>

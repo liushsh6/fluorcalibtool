@@ -1,5 +1,6 @@
 #include "GuideController.h"
 
+#include "widgets/dialog/NewItemDlg.h"
 #include "widgets/widget/IPageWidget.h"
 #include <QApplication>
 #include <QFrame>
@@ -142,6 +143,16 @@ void GuideController::start() {
   updateText();
   refresh();
   m_timer->start();
+}
+
+void GuideController::prepareNewItemDialog(NewItemDlg *dialog) {
+  if (!m_running || m_index != 0 || m_navigating ||
+      m_pages->currentIndex() != EHome)
+    return;
+  dialog->setGuideText(
+      tr("新手引导 · %1 / %2").arg(m_index + 1).arg(m_steps.size()) +
+      QStringLiteral("\n") +
+      tr("填写适用机型、试剂批号、项目名称和代号，确认过期日期与采样个数，再点击确定。建议使用练习项目；创建成功后返回引导，点击下一步。"));
 }
 
 void GuideController::stop() {

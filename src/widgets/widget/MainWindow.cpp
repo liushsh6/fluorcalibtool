@@ -31,6 +31,7 @@
 #include "ui_MainWindow.h"
 #include "version.hpp"
 #include "widgets/dialog/AboutDlg.h"
+#include "widgets/dialog/NewItemDlg.h"
 #include "widgets/guide/GuideController.h"
 #include "widgets/dialog/ClientOnlineDlg.h"
 #include "widgets/dialog/LoginDlg.h"
@@ -154,6 +155,9 @@ MainWindow::MainWindow(QWidget *parent, const QString &dataDirectory)
       }, [] { return ItemEditSession::instance().hasItem(); });
   connect(m_guide, &GuideController::manualRequested, this,
           &MainWindow::on_actionUserManual_triggered);
+  auto *homePage = qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome));
+  connect(homePage, &HomePageWgt::newItemDialogPrepared, m_guide,
+          &GuideController::prepareNewItemDialog);
 }
 
 MainWindow::~MainWindow() { delete ui; }

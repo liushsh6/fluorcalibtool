@@ -21,6 +21,7 @@ public:
   ItemPo document(int subItemCount = 1) const;
   void setFixedCollectingPoints(int pointCount);
   void setImportedItem(const ItemPo &item);
+  void setGuideText(const QString &text);
 
 private slots:
   void on_btnOk_clicked();

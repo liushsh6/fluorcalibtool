@@ -10,6 +10,7 @@
 NewItemDlg::NewItemDlg(QWidget *parent)
     : QDialog(parent), ui(new Ui::NewItemDlg) {
   ui->setupUi(this);
+  ui->lblGuide->hide();
 
   QRegularExpression re(QStringLiteral("^[A-Za-z0-9_-]+$"),
                         QRegularExpression::UseUnicodePropertiesOption);
@@ -24,6 +25,11 @@ NewItemDlg::NewItemDlg(QWidget *parent)
 }
 
 NewItemDlg::~NewItemDlg() { delete ui; }
+
+void NewItemDlg::setGuideText(const QString &text) {
+  ui->lblGuide->setText(text);
+  ui->lblGuide->setVisible(!text.isEmpty());
+}
 
 void NewItemDlg::setImportedItem(const ItemPo &item) {
   m_imported = item;

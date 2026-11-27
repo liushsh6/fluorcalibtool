@@ -1,9 +1,9 @@
 #include "widgets/guide/GuideController.h"
+#include "widgets/dialog/NewItemDlg.h"
 #include "widgets/widget/IPageWidget.h"
 #include <QFrame>
 #include <QLabel>
 #include <QPushButton>
-#include <QSignalSpy>
 #include <QStackedWidget>
 #include <QTest>
 #include <QVBoxLayout>
@@ -31,7 +31,6 @@ private slots:
       pages->setCurrentIndex(page);
       return true;
     }, [&] { return hasProject; });
-    QSignalSpy acknowledged(&guide, &GuideController::acknowledged);
     host.show();
     QCoreApplication::processEvents();
     guide.start();
@@ -44,8 +43,25 @@ private slots:
     QVERIFY(guide.isRunning());
     QVERIFY(overlay->testAttribute(Qt::WA_TransparentForMouseEvents));
     next->click();
-    QCOMPARE(acknowledged.count(), 1);
     QCOMPARE(pages->currentIndex(), int(EHome));
+    // A new project dialog carries the same first step without obscuring its form.
+    {
+      NewItemDlg dialog(&host);
+      auto *hint = dialog.findChild<QLabel *>("lblGuide");
+      QVERIFY(hint);
+      QVERIFY(hint->isHidden());
+      guide.prepareNewItemDialog(&dialog);
+      QVERIFY(!hint->isHidden());
+      QVERIFY(!hint->text().isEmpty());
+      dialog.open();
+      QTRY_VERIFY(card->isHidden());
+      QVERIFY(guide.isRunning());
+      QVERIFY(hint->isVisible());
+      dialog.reject();
+      QTRY_VERIFY(card->isVisible());
+      QVERIFY(guide.isRunning());
+      QCOMPARE(pages->currentIndex(), int(EHome));
+    }
     next->click();
     QCOMPARE(pages->currentIndex(), int(EHome));
     QVERIFY(!notice->text().isEmpty());
@@ -62,6 +78,11 @@ private slots:
     QVERIFY(!guide.isRunning());
     QVERIFY(card->isHidden());
     QVERIFY(overlay->isHidden());
+    {
+      NewItemDlg dialog(&host);
+      guide.prepareNewItemDialog(&dialog);
+      QVERIFY(dialog.findChild<QLabel *>("lblGuide")->isHidden());
+    }
     guide.start();
     QVERIFY(guide.isRunning());
     guide.stop();

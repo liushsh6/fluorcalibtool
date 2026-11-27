@@ -11,6 +11,7 @@ class QFrame;
 class QTimer;
 class QShortcut;
 class QStackedWidget;
+class NewItemDlg;
 
 class GuideController : public QObject {
   Q_OBJECT
@@ -21,6 +22,7 @@ public:
                   HasProject hasProject);
   void start();
   void stop();
+  void prepareNewItemDialog(NewItemDlg *dialog);
   bool isRunning() const { return m_running; }
 
 signals:

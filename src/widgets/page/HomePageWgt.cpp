@@ -172,6 +172,7 @@ void HomePageWgt::on_btnAdd_clicked() {
     return;
   }
   NewItemDlg dialog(this);
+  emit newItemDialogPrepared(&dialog);
   if (dialog.exec() != QDialog::Accepted)
     return;
   SaveResult saved;

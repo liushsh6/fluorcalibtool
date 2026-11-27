@@ -89,6 +89,8 @@ int main(int argc, char **argv) {
       {"MainWindow", "新手引导", "Getting started tour"},
       {"GuideController", "欢迎使用 FluorCalibTool", "Welcome to FluorCalibTool"},
       {"GuideController", "开始引导", "Start tour"},
+      {"GuideController", "填写适用机型、试剂批号、项目名称和代号，确认过期日期与采样个数，再点击确定。建议使用练习项目；创建成功后返回引导，点击下一步。",
+       "Enter the instrument type, reagent batch, project name and code. Check the expiration date and sample count, then click OK. Use a practice project; after creation, return to the tour and click Next."},
       {"GuideController", "暂不引导", "Not now"},
       {"GuideController", "退出引导", "Exit tour"},
       {"GuideController", "上一步", "Back"},
