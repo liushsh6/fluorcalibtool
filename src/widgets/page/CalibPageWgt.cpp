@@ -231,6 +231,7 @@ bool CalibPageWgt::importSolutionResponses(int curveRow,
     if (missing.isValid()) focusValidationError({}, missing);
   }
   updateSegmentControls();
+  refreshCoefficientEditor();
   return true;
 }
 
@@ -310,6 +311,7 @@ void CalibPageWgt::onSwitchFitting() {
   displayFittingPointData(curve);
   displayFittingResult(curve);
   updateSegmentControls();
+  refreshCoefficientEditor();
 }
 
 void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
@@ -323,9 +325,12 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   updateSegmentControls();
   if (currentCurve() && currentCurve()->method != qint64(opt.algo)) {
     clearVerificationOutputs();
-    if (isSegmented())
+    if (isSegmented()) {
       segmentParametersChanged();
+      return;
+    }
   }
+  refreshCoefficientEditor();
 }
 
 void CalibPageWgt::initUi() {
@@ -397,6 +402,8 @@ void CalibPageWgt::initModel() {
             fitCurrentCurve(false);
           else
             showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
+        } else if (isSegmented()) {
+          refreshCoefficientEditor();
         }
       });
   m_calibModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
@@ -773,6 +780,8 @@ void CalibPageWgt::on_btnClearFP_clicked() {
   updateSegmentControls();
   if (isSegmented() && currentCurve() && currentCurve()->coefficients)
     showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
+  else
+    refreshCoefficientEditor();
 }
 
 void CalibPageWgt::on_btnFitting_clicked() {
@@ -839,8 +848,7 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
     return;
   }
   QString error;
-  if (applyCoefficients(algo, model.coefficients(),
-                        QVector<double>(knots.cbegin(), knots.cend()), &error)) {
+  if (applyCoefficients(model, error)) {
     qInfo() << "Calibration fit completed, algorithm:" << int(algo)
             << "points:" << x.size();
   } else if (segmented) {
@@ -850,23 +858,56 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
   }
 }
 
-bool CalibPageWgt::applyCoefficients(calibfit::FittingAlgo algo,
-                                    const calibfit::Coefficients &coefficients,
-                                    const QVector<double> &knots, QString *error) {
+bool CalibPageWgt::applyCoefficients(const calibfit::PcModelAdapter &model,
+                                    QString &error) {
   ItemPo next = ItemEditSession::instance().current();
   auto *curve = findEntityById(next.curves, m_currentCurveId);
   if (!curve) return false;
+  const auto domain = curve->domain();
+  const calibfit::Domain wireDomain(float(domain.low), float(domain.high));
+  if (!domain.valid() || !wireDomain.valid() ||
+      (domain.low < domain.high && !(wireDomain.low < wireDomain.high)) ||
+      !model.valid_on_domain(domain) || !model.valid_on_domain(wireDomain)) {
+    error = tr("系数无效，或曲线不连续、在线性范围内不能唯一反算。");
+    return false;
+  }
+  for (const auto &point : curve->points) {
+    if (!std::isfinite(model.forward(point.concentration))) {
+      error = tr("系数无法计算全部校准点。");
+      return false;
+    }
+  }
+  if (!curve->points.isEmpty()) {
+    const auto bounds = std::minmax_element(curve->points.cbegin(), curve->points.cend(),
+        [](const FittPointPo &a, const FittPointPo &b) {
+          return a.concentration < b.concentration;
+        });
+    if (!model.valid_on_domain({bounds.first->concentration, bounds.second->concentration})) {
+      error = tr("拟合曲线在校准区间内不能唯一反算。请检查校准数据或尝试其他"
+                 "拟合方法。");
+      return false;
+    }
+  }
+  std::vector<std::uint8_t> bytes;
+  if (!model.serialize(bytes)) {
+    error = tr("系数超出仪器存储容量。");
+    return false;
+  }
+  const auto algo = model.algo();
+  const auto &coefficients = model.coefficients();
+  const auto knots = model.breakpoints();
   curve->method = qint64(algo);
   curve->coefficients = coefficients;
   curve->coefficientBlob.clear();
-  curve->breakpoints = knots;
+  curve->breakpoints = QVector<double>(knots.cbegin(), knots.cend());
   curve->breakpointsBlob.clear();
   curve->degree = algo == calibfit::FittingAlgo::Poly ? coefficients.degree : 2;
-  if (!publish(std::move(next), error)) return false;
+  if (!publish(std::move(next), &error)) return false;
   m_segmentPending = false;
   m_segmentMessage.clear();
   displayFittingResult(currentCurve());
   updateSegmentControls();
+  refreshCoefficientEditor();
   refreshVerification();
   return true;
 }
@@ -909,31 +950,12 @@ void CalibPageWgt::applyManualCoefficients() {
   calibfit::PcModelAdapter model;
   const auto *curve = currentCurve();
   const auto domain = curve->domain();
-  const calibfit::Domain wireDomain(float(domain.low), float(domain.high));
   model.setDomain(domain.low, domain.high);
-  if (!model.create(algo, coefficients) ||
-      !(domain.low < domain.high) || !(wireDomain.low < wireDomain.high) ||
-      !model.valid_on_domain(domain) || !model.valid_on_domain(wireDomain)) {
-    QMessageBox::warning(this, tr("配置无效"),
-                         tr("系数无效，或曲线不连续、在线性范围内不能唯一反算。"));
+  if (!model.create(algo, coefficients)) {
+    QMessageBox::warning(this, tr("配置无效"), tr("拟合系数无效。"));
     return;
   }
-  for (const auto &point : curve->points) {
-    if (!std::isfinite(model.forward(point.concentration))) {
-      QMessageBox::warning(this, tr("配置无效"),
-                           tr("系数无法计算全部校准点。"));
-      return;
-    }
-  }
-  // Check the same bounded coefficient encoding that the instrument consumes.
-  std::vector<std::uint8_t> bytes;
-  if (!model.serialize(bytes)) {
-    QMessageBox::warning(this, tr("配置无效"), tr("系数超出仪器存储容量。"));
-    return;
-  }
-  const auto knots = model.breakpoints();
-  if (!applyCoefficients(algo, coefficients,
-                         QVector<double>(knots.cbegin(), knots.cend()), &error))
+  if (!applyCoefficients(model, error))
     QMessageBox::warning(this, tr("配置无效"), error);
 }
 
@@ -1025,6 +1047,8 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
   blocker.unblock();
   syncCalibrationPoints();
   updateSegmentControls();
+  if (isSegmented())
+    refreshCoefficientEditor();
 }
 
 void CalibPageWgt::populateProfileList(EntityId selected) {
@@ -1202,7 +1226,6 @@ void CalibPageWgt::updateSegmentControls() {
   if (!segmented || !currentCurve()) {
     closeSegmentEditor();
     ui->wgtGraphics->setSegmentGuides({}, false);
-    refreshCoefficientEditor();
     return;
   }
 
@@ -1284,7 +1307,6 @@ void CalibPageWgt::updateSegmentControls() {
         ? tr("分段参数尚未拟合") : m_segmentMessage);
   else
     ui->lblSegmentSummary->clear();
-  refreshCoefficientEditor();
 }
 
 void CalibPageWgt::closeSegmentEditor() {
@@ -1438,6 +1460,7 @@ void CalibPageWgt::applySegmentHistory(QVector<SegmentEdit> &from,
     m_segmentMessage.clear();
     displayFittingResult(curve);
     updateSegmentControls();
+    refreshCoefficientEditor();
     refreshVerification();
   } else {
     segmentParametersChanged();
@@ -1499,6 +1522,7 @@ void CalibPageWgt::showPendingSegmentResult(const QString &message) {
   }
   clearVerificationOutputs();
   updateSegmentControls();
+  refreshCoefficientEditor();
 }
 
 void CalibPageWgt::on_btnResetSegments_clicked() {
@@ -1513,6 +1537,7 @@ void CalibPageWgt::on_btnResetSegments_clicked() {
   }
   displayFittingResult(curve);
   updateSegmentControls();
+  refreshCoefficientEditor();
   refreshVerification();
 }
 
@@ -1599,4 +1624,5 @@ void CalibPageWgt::refreshItem() {
   ui->groupBox_2->setEnabled(currentCurve());
   m_updating = false;
   updateSegmentControls();
+  refreshCoefficientEditor();
 }

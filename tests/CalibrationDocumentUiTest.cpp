@@ -178,7 +178,6 @@ private slots:
     table->model()->setData(table->model()->index(0, 1), QStringLiteral("2.5e-10"));
     const QString pasted = table->model()->index(0, 1).data().toString();
     QCOMPARE(table->horizontalHeader()->sectionResizeMode(1), QHeaderView::ResizeToContents);
-    QCOMPARE(table->model()->index(0, 1).data(Qt::ToolTipRole).toString(), pasted);
     QVERIFY(!pasted.contains(QLatin1Char('e'), Qt::CaseInsensitive));
     QCOMPARE(float(pasted.toDouble()), 2.5e-10f);
     // A decimal draft is preserved until Apply; invalid input is not
@@ -192,6 +191,28 @@ private slots:
     QVERIFY(table->model()->setData(index, QStringLiteral("0")));
     QVERIFY(editor.readCoefficients(restored, error));
     QCOMPARE(restored.scalars[0], 0.0f);
+  }
+  void coefficientClipboardUsesSharedParser() {
+    using A = calibfit::FittingAlgo;
+    CoefficientEditorWgt editor;
+    editor.setResult(A::Linear, std::nullopt, {}, 2, true);
+    auto *edit = editor.findChild<QPushButton *>("btnEditCoefficients");
+    auto *paste = editor.findChild<QPushButton *>("btnPasteCoefficients");
+    QVERIFY(edit && paste);
+    edit->click();
+    for (const auto &text : {QStringLiteral("3\t1\r\n"),
+                             QStringLiteral("3\r\n1\r\n")}) {
+      QApplication::clipboard()->setText(text);
+      paste->click();
+      calibfit::Coefficients result{};
+      QString error;
+      QVERIFY2(editor.readCoefficients(result, error), qPrintable(error));
+      QCOMPARE(result.scalars[0], 3.0f);
+      QCOMPARE(result.scalars[1], 1.0f);
+    }
+    const auto cells = TableViewClipboard::parseText(QStringLiteral("1\t2\r\n3\t4\r\n"));
+    QCOMPARE(cells.size(), 2);
+    QCOMPARE(cells[1], QStringList({"3", "4"}));
   }
   void coefficientTableMatchesAllAlgorithms() {
     using A = calibfit::FittingAlgo;

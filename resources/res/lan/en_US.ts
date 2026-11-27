@@ -260,26 +260,6 @@
         <translation>This curve is linked to test items and sample types. Remove the bindings first.</translation>
     </message>
     <message>
-        <location line="+84"/>
-        <source>已配置</source>
-        <translation>Configured</translation>
-    </message>
-    <message>
-        <location line="-6"/>
-        <source>%1 段 · %2 次</source>
-        <translation>%1 segments · degree %2</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>%1 段</source>
-        <translation>%1 segments</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
-    </message>
-    <message>
         <location line="+60"/>
         <source>配置无效</source>
         <translation>Invalid configuration</translation>
@@ -373,26 +353,11 @@
         <translation>Segment settings</translation>
     </message>
     <message>
-        <location line="-6"/>
-        <source>请至少输入 %1 个有效校准点（最多 16 个）。</source>
-        <translation>Enter at least %1 valid calibrators (maximum 16).</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>校准浓度不能重复。</source>
-        <translation>Calibration concentrations must be unique.</translation>
-    </message>
-    <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="+13"/>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-38"/>
         <location line="+9"/>
         <source>未配置</source>
         <translation>Not configured</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>设置...</source>
-        <translation>Configure...</translation>
     </message>
     <message>
         <location line="-105"/>
@@ -512,6 +477,10 @@
     <message>
         <source>系数超出仪器存储容量。</source>
         <translation>Coefficients exceed the instrument storage capacity.</translation>
+    </message>
+    <message>
+        <source>拟合系数无效。</source>
+        <translation>Invalid fitting coefficients.</translation>
     </message>
 </context>
 <context>

@@ -94,9 +94,7 @@ private:
   void refreshCoefficientEditor();
   void setCoefficientEditing(bool editing);
   void applyManualCoefficients();
-  bool applyCoefficients(calibfit::FittingAlgo,
-                         const calibfit::Coefficients &,
-                         const QVector<double> &, QString *error);
+  bool applyCoefficients(const calibfit::PcModelAdapter &, QString &error);
   bool publish(ItemPo next, QString *error = nullptr);
   bool syncCalibrationPoints(bool showError = false, QString *error = nullptr,
                              QModelIndex *invalidCell = nullptr);

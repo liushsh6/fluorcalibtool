@@ -73,6 +73,13 @@ void poly_text(std::string &text, const Coefficients &c) {
 
 } // namespace
 
+const char *const *scalar_parameter_names(FittingAlgo algo) {
+  for (const auto &layout : kScalarLayouts)
+    if (layout.algo == algo)
+      return layout.names;
+  return nullptr;
+}
+
 std::string model_text(FittingAlgo algo, const Coefficients &c,
                        const Domain &domain) {
   std::string text;

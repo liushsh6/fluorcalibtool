@@ -1,6 +1,7 @@
 #include "CoefficientEditorWgt.h"
 #include "TableViewClipboard.h"
 #include "ModuleEditGuard.h"
+#include "database/calibfit/iface/ModelText.hpp"
 #include <QApplication>
 #include <QBrush>
 #include <QColor>
@@ -70,17 +71,6 @@ QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme,
 }
 
 
-int scalarCount(calibfit::FittingAlgo algo) {
-  using A = calibfit::FittingAlgo;
-  switch (algo) {
-  case A::Linear: case A::Log: case A::Exp: case A::Power: return 2;
-  case A::Hill: case A::Logist3P: return 3;
-  case A::Logist4P: case A::MMF: return 4;
-  case A::Logist5P: case A::Exp5P: return 5;
-  default: return 0;
-  }
-}
-
 QString number(float value) {
   if (value == 0) return QStringLiteral("0");
   const int decimals = std::max(0, std::numeric_limits<float>::max_digits10 -
@@ -108,13 +98,6 @@ class CoefficientModel final : public QStandardItemModel {
 public:
   using QStandardItemModel::QStandardItemModel;
 
-  QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override {
-    // Fixed-width cells may elide unusually long decimal values.
-    if (role == Qt::ToolTipRole && index.column() > 0)
-      return QStandardItemModel::data(index, Qt::DisplayRole);
-    return QStandardItemModel::data(index, role);
-  }
-
   bool setData(const QModelIndex &index, const QVariant &value,
                int role = Qt::EditRole) override {
     if (role == Qt::EditRole || role == Qt::DisplayRole) {
@@ -140,8 +123,6 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
       m_cancel(new QPushButton(tr("取消"), this)),
       m_copy(new QPushButton(tr("复制系数"), this)),
       m_paste(new QPushButton(tr("粘贴系数"), this)) {
-  // One full-width command bar, one resizable result pane. No independent
-  // centering, fixed-size table container, or per-algorithm layout.
   auto *outer = new QVBoxLayout(this);
   outer->setContentsMargins(6, 4, 6, 4);
   outer->setSpacing(4);
@@ -271,8 +252,10 @@ void CoefficientEditorWgt::setResult(
   m_hasCoefficients = coefficients.has_value();
   if (coefficients) {
     m_coefficients = *coefficients;
-  } else if (const int count = scalarCount(algo)) {
-    m_coefficients.scalar_count = count;
+  } else if (const auto *names = calibfit::scalar_parameter_names(algo)) {
+    while (m_coefficients.scalar_count < calibfit::Limits::max_scalars &&
+           names[m_coefficients.scalar_count])
+      ++m_coefficients.scalar_count;
   } else if (!origins.isEmpty() &&
              origins.size() <= int(calibfit::Limits::max_spline_segments)) {
     m_coefficients.segment_count = origins.size();
@@ -307,9 +290,7 @@ void CoefficientEditorWgt::populate() {
   m_table->verticalHeader()->setVisible(segmented);
   for (int row = 0; row < rows; ++row) {
     const QString key = segmented ? number(m_coefficients.segments[row].x0)
-        : m_algo == calibfit::FittingAlgo::Linear
-            ? QString(row == 0 ? "k" : "b")
-            : QString(QChar('a' + row));
+        : QString::fromLatin1(calibfit::scalar_parameter_names(m_algo)[row]);
     auto *label = new QStandardItem(key);
     label->setTextAlignment(Qt::AlignCenter);
     label->setEditable(false);
@@ -408,18 +389,18 @@ void CoefficientEditorWgt::copyCoefficients() {
 
 void CoefficientEditorWgt::pasteCoefficients() {
   if (!m_editing) return;
-  QString text = QApplication::clipboard()->text().trimmed();
-  text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
-  text.replace(QChar('\r'), QChar('\n'));
-  QStringList rows = text.split(QChar('\n'), Qt::KeepEmptyParts);
+  auto rows = TableViewClipboard::parseText(QApplication::clipboard()->text().trimmed());
   // External fitting software commonly exports scalar parameters as one row.
   // Accept both a row and a column without changing the on-screen property grid.
-  if (m_coefficients.scalar_count && rows.size() == 1)
-    rows = rows.first().split(QChar('\t'), Qt::KeepEmptyParts);
+  if (m_coefficients.scalar_count && rows.size() == 1) {
+    const auto values = rows.takeFirst();
+    for (const auto &value : values)
+      rows.append(QStringList{value});
+  }
   const int columns = m_model->columnCount() - 1;
   bool matches = rows.size() == m_model->rowCount();
   for (const auto &row : rows)
-    matches = matches && row.split(QChar('\t'), Qt::KeepEmptyParts).size() == columns;
+    matches = matches && row.size() == columns;
   if (!matches) {
     QMessageBox::warning(this, tr("提示"),
         tr("粘贴数据尺寸与当前系数表不一致，请仅复制系数数值。"));
@@ -427,5 +408,5 @@ void CoefficientEditorWgt::pasteCoefficients() {
   }
   m_table->clearSelection();
   m_table->setCurrentIndex(m_model->index(0, 1));
-  TableViewClipboard::pasteText(m_table, rows.join(QChar('\n')));
+  TableViewClipboard::pasteCells(m_table, rows);
 }
