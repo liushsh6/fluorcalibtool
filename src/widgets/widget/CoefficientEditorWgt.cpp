@@ -198,9 +198,9 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   m_table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
   m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
   auto *header = m_table->horizontalHeader();
-  header->setSectionResizeMode(QHeaderView::Fixed);
+  header->setSectionResizeMode(QHeaderView::ResizeToContents);
   header->setDefaultAlignment(Qt::AlignCenter);
-  header->setDefaultSectionSize(220);
+  header->setMinimumSectionSize(72);
   header->setStretchLastSection(false);
   m_table->verticalHeader()->setDefaultAlignment(Qt::AlignCenter);
   m_table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
@@ -326,9 +326,6 @@ void CoefficientEditorWgt::populate() {
       m_model->setItem(row, j + 1, item);
     }
   }
-
-  if (!headers.isEmpty())
-    m_table->setColumnWidth(0, 104);
 }
 
 void CoefficientEditorWgt::setEditing(bool editing) {

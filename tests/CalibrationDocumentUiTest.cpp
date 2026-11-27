@@ -100,16 +100,17 @@ private slots:
     auto *cancel = editor.findChild<QPushButton *>("btnCancelCoefficients");
     auto *copy = editor.findChild<QPushButton *>("btnCopyCoefficients");
     QVERIFY(table && toolbar && splitter && edit && apply && cancel && copy);
-    QCOMPARE(table->horizontalHeader()->sectionResizeMode(0), QHeaderView::Fixed);
+    QCOMPARE(table->horizontalHeader()->sectionResizeMode(0), QHeaderView::ResizeToContents);
     QVERIFY(!table->horizontalHeader()->stretchLastSection());
-    QCOMPARE(table->columnWidth(0), 104);
-    const int coefficientWidth = table->columnWidth(1);
-    QCOMPARE(coefficientWidth, 220);
+    const int originalWidth = table->columnWidth(1);
     splitter->setSizes({480, 800});
     QCoreApplication::processEvents();
     QVERIFY(splitter->widget(0)->width() >= 400);
     edit->click();
     QVERIFY(TableViewClipboard::pasteText(table, "0.00000000000000123456789"));
+    QTRY_VERIFY(table->columnWidth(1) > originalWidth);
+    const int coefficientWidth = table->columnWidth(1);
+    const int originWidth = table->columnWidth(0);
     for (const QSize size : {QSize(1300,240), QSize(820,180), QSize(500,140),
                             QSize(1600,300)}) {
       editor.resize(size);
@@ -121,9 +122,8 @@ private slots:
       QVERIFY(splitter->widget(0)->width() <= 480);
       QVERIFY(table->width() > 100 && table->height() > 30);
       QVERIFY(table->verticalScrollBar()->maximum() > 0);
-      QCOMPARE(table->columnWidth(0), 104);
-      for (int col = 1; col < table->model()->columnCount(); ++col)
-        QCOMPARE(table->columnWidth(col), coefficientWidth);
+      QCOMPARE(table->columnWidth(0), originWidth);
+      QCOMPARE(table->columnWidth(1), coefficientWidth);
       QVERIFY(table->model()->index(0, 1).data().toString() ==
               QStringLiteral("0.00000000000000123456789"));
       QVERIFY(editor.isEditing());
@@ -137,8 +137,8 @@ private slots:
     QCOMPARE(table->model()->rowCount(), 5);
     QCOMPARE(table->model()->columnCount(), 2);
     QVERIFY(!table->horizontalHeader()->stretchLastSection());
-    QCOMPARE(table->columnWidth(0), 104);
-    QCOMPARE(table->columnWidth(1), coefficientWidth);
+    QCOMPARE(table->horizontalHeader()->sectionResizeMode(1), QHeaderView::ResizeToContents);
+    QTRY_VERIFY(table->columnWidth(1) < coefficientWidth);
     editor.resize(500, 140);
     QCoreApplication::processEvents();
     QCOMPARE(editor.size(), QSize(500,140));
@@ -177,7 +177,7 @@ private slots:
       QCOMPARE(restored.scalars[row], coefficients.scalars[row]);
     table->model()->setData(table->model()->index(0, 1), QStringLiteral("2.5e-10"));
     const QString pasted = table->model()->index(0, 1).data().toString();
-    QCOMPARE(table->columnWidth(1), 220);
+    QCOMPARE(table->horizontalHeader()->sectionResizeMode(1), QHeaderView::ResizeToContents);
     QCOMPARE(table->model()->index(0, 1).data(Qt::ToolTipRole).toString(), pasted);
     QVERIFY(!pasted.contains(QLatin1Char('e'), Qt::CaseInsensitive));
     QCOMPARE(float(pasted.toDouble()), 2.5e-10f);
