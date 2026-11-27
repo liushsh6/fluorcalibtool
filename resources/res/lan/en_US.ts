@@ -436,10 +436,6 @@
         <translation>Segments:</translation>
     </message>
     <message>
-        <source>实时拟合</source>
-        <translation>Live fit</translation>
-    </message>
-    <message>
         <source>恢复上次拟合</source>
         <translation>Restore last fit</translation>
     </message>

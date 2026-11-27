@@ -171,8 +171,8 @@ private slots:
     page.onEnter(ETest);
     auto *count = page.findChild<QComboBox *>("comboSegmentCount");
     auto *verify = page.findChild<QTableView *>("tableViewVerify");
-    auto *live = page.findChild<QCheckBox *>("chkLiveFit");
-    QVERIFY(count && verify && live);
+    QVERIFY(count && verify);
+    QVERIFY(!page.findChild<QCheckBox *>("chkLiveFit"));
     QCOMPARE(count->currentData().toInt(), 2);
     QVERIFY(!page.findChild<QComboBox *>("comboPreviewRange"));
     auto *status = page.findChild<QLabel *>("lblSegmentSummary");
@@ -200,15 +200,26 @@ private slots:
     QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{20.0});
     redo->click();
     QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
-    live->setChecked(false);
+    QVERIFY(count->findData(3) >= 0);
     count->setCurrentIndex(count->findData(3));
+    QCOMPARE(session.current().curves[0].breakpoints.size(), 2);
+    QVERIFY(session.current().curves[0].coefficients.has_value());
+    QVERIFY(verify->model()->index(99, 1).data().isValid());
+    QVERIFY(status->isHidden());
+    QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
+    undo->click();
+    QCOMPARE(count->currentData().toInt(), 2);
     QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
+    QVERIFY(verify->model()->index(99, 1).data().isValid());
+    auto *points = page.findChild<QTableView *>("tableViewCalib");
+    QVERIFY(points);
+    points->model()->setData(points->model()->index(6, 0), 60.0);
     QVERIFY(!verify->model()->index(99, 1).data().isValid());
     QVERIFY(!status->isHidden());
     QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
-    page.findChild<QPushButton *>("btnResetSegments")->click();
-    QCOMPARE(count->currentData().toInt(), 2);
+    points->model()->setData(points->model()->index(6, 0), QVariant());
     QVERIFY(verify->model()->index(99, 1).data().isValid());
+    QVERIFY(status->isHidden());
   }
   void inlinePolynomialDegreeUsesSameFitAndPreservesInputOnPendingEdit() {
     auto input = fixture();

@@ -447,9 +447,6 @@ void CalibPageWgt::initUi() {
             updateSegmentControls();
             segmentParametersChanged();
           });
-  connect(ui->chkLiveFit, &QCheckBox::toggled, this, [this](bool enabled) {
-    if (enabled && m_segmentPending) fitCurrentCurve(false);
-  });
   connect(ui->chkAutoVerify, &QCheckBox::toggled, this, [this](bool enabled) {
     if (enabled) refreshVerification();
   });
@@ -483,10 +480,10 @@ void CalibPageWgt::initModel() {
             (m_segmentPending || (curve->coefficients &&
              curve->method == qint64(selectedAlgorithm())))) {
           m_segmentPending = true;
-          if (ui->chkLiveFit->isChecked() && m_segmentReady)
+          if (m_segmentReady)
             fitCurrentCurve(false);
           else
-            showPendingSegmentResult(tr("分段参数尚未拟合"));
+            showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
         }
       });
   m_calibModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
@@ -1182,8 +1179,7 @@ void CalibPageWgt::handleLineRangeEdit(bool fromMin) {
   curve->lineMax = ui->sbxLineMax->value();
   if (publish(std::move(next))) {
     if (m_segmentPending) {
-      if (ui->chkLiveFit->isChecked()) fitCurrentCurve(false);
-      else showPendingSegmentResult(tr("分段参数尚未拟合"));
+      fitCurrentCurve(false);
     } else {
       refreshFittingResultForAlgo(selectedAlgorithm());
       refreshVerification();
@@ -1523,10 +1519,10 @@ void CalibPageWgt::segmentParametersChanged() {
   if (!isSegmented() || m_updating) return;
   m_segmentPending = true;
   m_segmentMessage.clear();
-  if (ui->chkLiveFit->isChecked() && m_segmentReady)
+  if (m_segmentReady)
     fitCurrentCurve(false);
   else
-    showPendingSegmentResult(tr("分段参数尚未拟合"));
+    showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
 }
 
 void CalibPageWgt::showPendingSegmentResult(const QString &message) {
