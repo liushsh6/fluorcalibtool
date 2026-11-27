@@ -624,8 +624,8 @@
     </message>
     <message>
         <location line="+37"/>
-        <source>导出</source>
-        <translation>Export</translation>
+        <source>预览和导出</source>
+        <translation>Preview and Export</translation>
     </message>
     <message>
         <location line="+22"/>

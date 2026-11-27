@@ -132,16 +132,23 @@ private slots:
     page.onEnter(ETest);
     auto *factor = page.findChild<QDoubleSpinBox *>("dsbxYCoefficient");
     auto *table = page.findChild<QTableView *>("tableViewVerify");
+    QCOMPARE(table->model()->rowCount(), 100);
     QCOMPARE(factor->value(), 1.0);
     factor->setValue(1.2);
     table->model()->setData(table->model()->index(0, 0), 0.0);
     table->model()->setData(table->model()->index(2, 0), 10.0);
+    table->model()->setData(table->model()->index(99, 0), 20.0);
     page.findChild<QPushButton *>("btnCalcX")->click();
     QVERIFY(std::abs(table->model()->index(0, 1).data().toDouble()) < 1e-5);
     QVERIFY(!table->model()->index(1, 1).data().isValid());
     QVERIFY(std::abs(table->model()->index(2, 1).data().toDouble() - 6.0) < 1e-5);
+    QVERIFY(std::abs(table->model()->index(99, 1).data().toDouble() - 12.0) < 1e-5);
     page.findChild<QPushButton *>("btnCalcY")->click();
     QVERIFY(std::abs(table->model()->index(2, 0).data().toDouble() - 10.0) < 1e-5);
+    QVERIFY(std::abs(table->model()->index(99, 0).data().toDouble() - 20.0) < 1e-5);
+    page.findChild<QPushButton *>("btnClear")->click();
+    QVERIFY(!table->model()->index(99, 0).data().isValid());
+    QVERIFY(!table->model()->index(99, 1).data().isValid());
     QVERIFY(session.current() == before);
   }
   void clipboardBlankRowsStayAbsentWhenFittingAndSaving() {

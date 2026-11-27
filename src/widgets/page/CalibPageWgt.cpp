@@ -411,7 +411,7 @@ void CalibPageWgt::initModel() {
       1, delegate = new DoubleSpinBoxDelegate(6, this));
   delegate->setRange(0, 65535 * 100);
 
-  m_verifyModel = new QStandardItemModel(20, 2, this);
+  m_verifyModel = new QStandardItemModel(100, 2, this);
   m_verifyModel->setHeaderData(0, Qt::Horizontal, tr("反应度"));
   m_verifyModel->setHeaderData(1, Qt::Horizontal, tr("校准后浓度"));
 
