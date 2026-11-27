@@ -108,6 +108,13 @@ class CoefficientModel final : public QStandardItemModel {
 public:
   using QStandardItemModel::QStandardItemModel;
 
+  QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override {
+    // Fixed-width cells may elide unusually long decimal values.
+    if (role == Qt::ToolTipRole && index.column() > 0)
+      return QStandardItemModel::data(index, Qt::DisplayRole);
+    return QStandardItemModel::data(index, role);
+  }
+
   bool setData(const QModelIndex &index, const QVariant &value,
                int role = Qt::EditRole) override {
     if (role == Qt::EditRole || role == Qt::DisplayRole) {
@@ -191,9 +198,9 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   m_table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
   m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
   auto *header = m_table->horizontalHeader();
-  header->setSectionResizeMode(QHeaderView::Interactive);
+  header->setSectionResizeMode(QHeaderView::Fixed);
   header->setDefaultAlignment(Qt::AlignCenter);
-  header->setMinimumSectionSize(90);
+  header->setDefaultSectionSize(220);
   header->setStretchLastSection(false);
   m_table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
   m_table->verticalHeader()->setDefaultSectionSize(
@@ -221,20 +228,6 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   });
   connect(m_copy, &QPushButton::clicked, this, &CoefficientEditorWgt::copyCoefficients);
   connect(m_paste, &QPushButton::clicked, this, &CoefficientEditorWgt::pasteCoefficients);
-  connect(m_model, &QAbstractItemModel::dataChanged, this,
-          [this](const QModelIndex &first, const QModelIndex &last,
-                 const QVector<int> &roles) {
-    if (!m_editing || (!roles.isEmpty() && !roles.contains(Qt::EditRole) &&
-                        !roles.contains(Qt::DisplayRole)))
-      return;
-    for (int col = qMax(1, first.column()); col <= last.column(); ++col) {
-      int width = m_table->columnWidth(col);
-      for (int row = first.row(); row <= last.row(); ++row)
-        width = qMax(width, m_table->fontMetrics().horizontalAdvance(
-            m_model->index(row, col).data().toString()) + 24);
-      m_table->setColumnWidth(col, width);
-    }
-  });
   setEditing(false);
   applyTheme(m_theme);
 }
@@ -335,17 +328,8 @@ void CoefficientEditorWgt::populate() {
     }
   }
 
-  auto *header = m_table->horizontalHeader();
-  header->setStretchLastSection(false);
-  header->setSectionResizeMode(QHeaderView::Interactive);
-  m_table->resizeColumnsToContents();
-  // Decimal notation can be long. Keep content-sized columns and scroll
-  // horizontally when needed instead of truncating significant digits.
-  for (int col = 0; col < headers.size(); ++col) {
-    const int minimum = col == 0 ? 104 : 132;
-    m_table->setColumnWidth(col, qMax(minimum, m_table->columnWidth(col)));
-  }
-  header->setStretchLastSection(!segmented && m_coefficients.scalar_count);
+  if (!headers.isEmpty())
+    m_table->setColumnWidth(0, 104);
 }
 
 void CoefficientEditorWgt::setEditing(bool editing) {
