@@ -1,5 +1,4 @@
 #include "CoefficientEditorWgt.h"
-#include "TableViewClipboard.h"
 #include "ModuleEditGuard.h"
 #include "database/calibfit/iface/ModelText.hpp"
 #include <QApplication>
@@ -13,7 +12,6 @@
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
 #include <QSplitter>
@@ -121,8 +119,7 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
       m_edit(new QPushButton(tr("编辑系数"), this)),
       m_apply(new QPushButton(tr("确定"), this)),
       m_cancel(new QPushButton(tr("取消"), this)),
-      m_copy(new QPushButton(tr("复制系数"), this)),
-      m_paste(new QPushButton(tr("粘贴系数"), this)) {
+      m_copy(new QPushButton(tr("复制系数"), this)) {
   auto *outer = new QVBoxLayout(this);
   outer->setContentsMargins(6, 4, 6, 4);
   outer->setSpacing(4);
@@ -139,7 +136,6 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   actions->addWidget(m_title);
   actions->addStretch();
   actions->addWidget(m_copy);
-  actions->addWidget(m_paste);
   actions->addWidget(m_edit);
   actions->addWidget(m_cancel);
   actions->addWidget(m_apply);
@@ -196,9 +192,7 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   m_apply->setObjectName("btnApplyCoefficients");
   m_cancel->setObjectName("btnCancelCoefficients");
   m_copy->setObjectName("btnCopyCoefficients");
-  m_paste->setObjectName("btnPasteCoefficients");
   m_edit->setToolTip(tr("手动替换当前系数。再次拟合将重新计算系数。"));
-  m_paste->setToolTip(tr("粘贴完整系数，不包含参数名或起始浓度。"));
   connect(m_edit, &QPushButton::clicked, this, [this] { setEditing(true); });
   connect(m_cancel, &QPushButton::clicked, this, [this] {
     populate();
@@ -209,7 +203,6 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
     emit applyRequested();
   });
   connect(m_copy, &QPushButton::clicked, this, &CoefficientEditorWgt::copyCoefficients);
-  connect(m_paste, &QPushButton::clicked, this, &CoefficientEditorWgt::pasteCoefficients);
   setEditing(false);
   applyTheme(m_theme);
 }
@@ -323,7 +316,6 @@ void CoefficientEditorWgt::setEditing(bool editing) {
   m_copy->setEnabled(m_hasCoefficients);
   m_apply->setVisible(m_editing);
   m_cancel->setVisible(m_editing);
-  m_paste->setVisible(m_editing);
   if (m_editing) {
     m_table->clearSelection();
     m_table->setCurrentIndex(m_model->index(0, 1));
@@ -339,14 +331,12 @@ void CoefficientEditorWgt::setEditing(bool editing) {
 
 void CoefficientEditorWgt::updateCellAppearance() {
   const bool dark = m_theme == ThemeMode::VsDark;
-  const QBrush originText(dark ? QColor("#9da3ac") : QColor("#646b73"));
   const QBrush editableBackground(dark ? QColor("#25394c") : QColor("#eaf3fd"));
   for (int row = 0; row < m_model->rowCount(); ++row) {
     for (int col = 0; col < m_model->columnCount(); ++col) {
       auto *item = m_model->item(row, col);
       const bool readOnly = col == 0;
       item->setEditable(m_editing && !readOnly);
-      item->setData(readOnly ? QVariant(originText) : QVariant(), Qt::ForegroundRole);
       item->setData(m_editing && !readOnly ? QVariant(editableBackground) : QVariant(),
                     Qt::BackgroundRole);
     }
@@ -387,26 +377,3 @@ void CoefficientEditorWgt::copyCoefficients() {
   QApplication::clipboard()->setText(rows.join('\n'));
 }
 
-void CoefficientEditorWgt::pasteCoefficients() {
-  if (!m_editing) return;
-  auto rows = TableViewClipboard::parseText(QApplication::clipboard()->text().trimmed());
-  // External fitting software commonly exports scalar parameters as one row.
-  // Accept both a row and a column without changing the on-screen property grid.
-  if (m_coefficients.scalar_count && rows.size() == 1) {
-    const auto values = rows.takeFirst();
-    for (const auto &value : values)
-      rows.append(QStringList{value});
-  }
-  const int columns = m_model->columnCount() - 1;
-  bool matches = rows.size() == m_model->rowCount();
-  for (const auto &row : rows)
-    matches = matches && row.size() == columns;
-  if (!matches) {
-    QMessageBox::warning(this, tr("提示"),
-        tr("粘贴数据尺寸与当前系数表不一致，请仅复制系数数值。"));
-    return;
-  }
-  m_table->clearSelection();
-  m_table->setCurrentIndex(m_model->index(0, 1));
-  TableViewClipboard::pasteCells(m_table, rows);
-}

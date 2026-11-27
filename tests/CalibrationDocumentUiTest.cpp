@@ -131,6 +131,8 @@ private slots:
     QVERIFY(!apply->isHidden() && copy->isHidden());
     QVERIFY(table->model()->index(0, 1).data(Qt::BackgroundRole).isValid());
     QVERIFY(!table->model()->index(0, 0).data(Qt::BackgroundRole).isValid());
+    QVERIFY(!table->model()->index(0, 0).data(Qt::ForegroundRole).isValid());
+    QVERIFY(!table->model()->index(0, 0).flags().testFlag(Qt::ItemIsEditable));
     cancel->click();
     QVERIFY(!edit->isHidden() && apply->isHidden());
     editor.setResult(A::Logist5P, std::nullopt, {}, 2, true);
@@ -192,40 +194,21 @@ private slots:
     QVERIFY(editor.readCoefficients(restored, error));
     QCOMPARE(restored.scalars[0], 0.0f);
   }
-  void coefficientClipboardUsesSharedParser() {
-    using A = calibfit::FittingAlgo;
-    CoefficientEditorWgt editor;
-    editor.setResult(A::Linear, std::nullopt, {}, 2, true);
-    auto *edit = editor.findChild<QPushButton *>("btnEditCoefficients");
-    auto *paste = editor.findChild<QPushButton *>("btnPasteCoefficients");
-    QVERIFY(edit && paste);
-    edit->click();
-    for (const auto &text : {QStringLiteral("3\t1\r\n"),
-                             QStringLiteral("3\r\n1\r\n")}) {
-      QApplication::clipboard()->setText(text);
-      paste->click();
-      calibfit::Coefficients result{};
-      QString error;
-      QVERIFY2(editor.readCoefficients(result, error), qPrintable(error));
-      QCOMPARE(result.scalars[0], 3.0f);
-      QCOMPARE(result.scalars[1], 1.0f);
-    }
-    const auto cells = TableViewClipboard::parseText(QStringLiteral("1\t2\r\n3\t4\r\n"));
-    QCOMPARE(cells.size(), 2);
-    QCOMPARE(cells[1], QStringList({"3", "4"}));
-  }
   void coefficientTableMatchesAllAlgorithms() {
     using A = calibfit::FittingAlgo;
     CoefficientEditorWgt editor;
     auto *table = editor.findChild<QTableView *>("tableViewCoefficients");
     QVERIFY(table);
+    QVERIFY(!editor.findChild<QPushButton *>("btnPasteCoefficients"));
     QCOMPARE(table->horizontalHeader()->defaultAlignment(), Qt::Alignment(Qt::AlignCenter));
     QCOMPARE(table->verticalHeader()->defaultAlignment(), Qt::Alignment(Qt::AlignCenter));
     auto checkAlignment = [&] {
-      for (int row = 0; row < table->model()->rowCount(); ++row)
+      for (int row = 0; row < table->model()->rowCount(); ++row) {
+        QVERIFY(!table->model()->index(row, 0).data(Qt::ForegroundRole).isValid());
         for (int col = 0; col < table->model()->columnCount(); ++col)
           QCOMPARE(table->model()->index(row, col).data(Qt::TextAlignmentRole).toInt(),
                    int(Qt::AlignCenter));
+      }
     };
     const int scalarCounts[] = {2,2,2,2,3,3,4,5,5,4};
     for (int i = 0; i < 10; ++i) {

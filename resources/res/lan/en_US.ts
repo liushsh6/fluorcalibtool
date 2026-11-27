@@ -4177,10 +4177,6 @@ Signal: %4</translation>
         <translation>Copy coefficients</translation>
     </message>
     <message>
-        <source>粘贴系数</source>
-        <translation>Paste coefficients</translation>
-    </message>
-    <message>
         <source>手动替换当前系数。再次拟合将重新计算系数。</source>
         <translation>Replace the current coefficients manually. Fitting again will recalculate them.</translation>
     </message>
@@ -4207,18 +4203,6 @@ Signal: %4</translation>
     <message>
         <source>数值</source>
         <translation>Value</translation>
-    </message>
-    <message>
-        <source>提示</source>
-        <translation>Notice</translation>
-    </message>
-    <message>
-        <source>粘贴完整系数，不包含参数名或起始浓度。</source>
-        <translation>Paste all coefficient values without parameter names or start concentrations.</translation>
-    </message>
-    <message>
-        <source>粘贴数据尺寸与当前系数表不一致，请仅复制系数数值。</source>
-        <translation>The pasted data dimensions do not match the coefficient table. Copy coefficient values only.</translation>
     </message>
 </context>
 </TS>

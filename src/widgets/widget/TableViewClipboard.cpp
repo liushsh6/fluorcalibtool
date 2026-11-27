@@ -98,28 +98,19 @@ bool TableViewClipboard::paste(QTableView *view) {
   return pasteText(view, QApplication::clipboard()->text());
 }
 
-QList<QStringList> TableViewClipboard::parseText(const QString &clipboardText) {
-  if (clipboardText.isEmpty())
-    return {};
+bool TableViewClipboard::pasteText(QTableView *view,
+                                   const QString &clipboardText) {
+  QAbstractItemModel *model = view ? view->model() : nullptr;
+  if (!model)
+    return false;
+
   QString text = clipboardText;
+  if (text.isEmpty())
+    return false;
   text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
   text.replace(QChar('\r'), QChar('\n'));
   if (text.endsWith(QChar('\n')))
     text.chop(1);
-  QList<QStringList> rows;
-  for (const auto &row : text.split(QChar('\n'), Qt::KeepEmptyParts))
-    rows.append(row.split(QChar('\t'), Qt::KeepEmptyParts));
-  return rows;
-}
-
-bool TableViewClipboard::pasteText(QTableView *view, const QString &text) {
-  return pasteCells(view, parseText(text));
-}
-
-bool TableViewClipboard::pasteCells(QTableView *view, const QList<QStringList> &rows) {
-  QAbstractItemModel *model = view ? view->model() : nullptr;
-  if (!model || rows.isEmpty())
-    return false;
 
   QModelIndex anchor = view->currentIndex();
   if (view->selectionModel() && view->selectionModel()->hasSelection()) {
@@ -140,11 +131,13 @@ bool TableViewClipboard::pasteCells(QTableView *view, const QList<QStringList> &
     return false;
 
   bool changed = false;
+  const QStringList rows = text.split(QChar('\n'), Qt::KeepEmptyParts);
   for (int rowOffset = 0; rowOffset < rows.size(); ++rowOffset) {
     const int row = anchor.row() + rowOffset;
     if (row >= model->rowCount())
       break;
-    const auto &columns = rows.at(rowOffset);
+    const QStringList columns =
+        rows.at(rowOffset).split(QChar('\t'), Qt::KeepEmptyParts);
     for (int columnOffset = 0; columnOffset < columns.size(); ++columnOffset) {
       const int column = anchor.column() + columnOffset;
       if (column >= model->columnCount())

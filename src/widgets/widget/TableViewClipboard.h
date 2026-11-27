@@ -2,8 +2,6 @@
 
 #include <QObject>
 #include <QString>
-#include <QStringList>
-#include <QList>
 
 class QApplication;
 class QEvent;
@@ -17,8 +15,6 @@ public:
   // Apply the same paste logic without depending on the OS clipboard.
   // Used by UI tests; Ctrl+V still reads from QApplication::clipboard().
   static bool pasteText(QTableView *view, const QString &text);
-  static QList<QStringList> parseText(const QString &text);
-  static bool pasteCells(QTableView *view, const QList<QStringList> &rows);
 
 protected:
   bool eventFilter(QObject *watched, QEvent *event) override;
