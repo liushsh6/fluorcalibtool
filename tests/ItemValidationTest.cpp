@@ -860,6 +860,15 @@ private slots:
     d.rangeProfiles << profile;
     QVERIFY(hasPath(validateItem(d), "rangeProfiles[1].name"));
   }
+  void measurementSolutionCapacity() {
+    auto d = fixture();
+    d.measurements = {{-6, -3, 19, {}}};
+    QVERIFY(!hasPath(validateItem(d), "measurements[0].solutionIndex"));
+    d.measurements[0].solutionIndex = 20;
+    QVERIFY(hasPath(validateItem(d), "measurements[0].solutionIndex"));
+    d.measurements[0].solutionIndex = -1;
+    QVERIFY(hasPath(validateItem(d), "measurements[0].solutionIndex"));
+  }
   void exportCollectionCapacities() {
     auto d = fixture();
     d.bindings = {{-2, -3, -4, -5}};
@@ -883,7 +892,7 @@ private slots:
     d.peaks.clear();
     for (int i = 0; i < 6; ++i)
       d.peaks.append({PeakType(i), i * 100, i * 100 + 100, 20});
-    d.curves[0].points = QVector<FittPointPo>(16, {1, 2});
+    d.curves[0].points = QVector<FittPointPo>(20, {1, 2});
     d.rangeProfiles[0].ranges.clear();
     for (int i = 0; i < 6; ++i)
       d.rangeProfiles[0].ranges.append({double(i), double(i + 1), {}, i == 0});

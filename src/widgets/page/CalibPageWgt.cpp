@@ -50,6 +50,7 @@ struct AlgoMeta {
 
 constexpr double kDefaultLineMin = 0.0;
 constexpr double kDefaultLineMax = 100.0;
+constexpr int kMaxCalibrationPoints = int(calibfit::ItemLimits::max_points);
 
 bool isSegmentedAlgorithm(calibfit::FittingAlgo algo) {
   return algo == calibfit::FittingAlgo::MultiLine ||
@@ -296,7 +297,7 @@ void CalibPageWgt::onEnter(EPageModel) { refreshItem(); }
 bool CalibPageWgt::importSolutionResponses(int curveRow,
                                            const QVector<double> &responses) {
   auto &session = ItemEditSession::instance();
-  if (!session.hasItem() || responses.isEmpty() || responses.size() > 16 ||
+  if (!session.hasItem() || responses.isEmpty() || responses.size() > kMaxCalibrationPoints ||
       std::none_of(responses.cbegin(), responses.cend(),
                    [](double v) { return std::isfinite(v); }))
     return false;
@@ -479,7 +480,7 @@ void CalibPageWgt::initUi() {
 }
 
 void CalibPageWgt::initModel() {
-  m_calibModel = new QStandardItemModel(16, 2, this);
+  m_calibModel = new QStandardItemModel(kMaxCalibrationPoints, 2, this);
   connect(
       m_calibModel, &QAbstractItemModel::dataChanged, this,
       [this](const QModelIndex &, const QModelIndex &, const QVector<int> &) {
@@ -528,7 +529,7 @@ void CalibPageWgt::initModel() {
   on_btnClear_clicked();
   on_btnClearFP_clicked();
 
-  m_solubilityModel = new QStandardItemModel(16, 4, this);
+  m_solubilityModel = new QStandardItemModel(kMaxCalibrationPoints, 4, this);
   m_solubilityModel->setHeaderData(0, Qt::Horizontal, tr("反应度"));
   m_solubilityModel->setHeaderData(1, Qt::Horizontal, tr("浓度"));
   m_solubilityModel->setHeaderData(2, Qt::Horizontal, tr("计算浓度"));
@@ -547,7 +548,7 @@ void CalibPageWgt::initModel() {
       2, delegate = new DoubleSpinBoxDelegate(6, this));
   delegate->setRange(-1e9, 1e9);
 
-  m_reactivityModel = new QStandardItemModel(16, 4, this);
+  m_reactivityModel = new QStandardItemModel(kMaxCalibrationPoints, 4, this);
   m_reactivityModel->setHeaderData(0, Qt::Horizontal, tr("浓度"));
   m_reactivityModel->setHeaderData(1, Qt::Horizontal, tr("反应度"));
   m_reactivityModel->setHeaderData(2, Qt::Horizontal, tr("计算反应度"));
@@ -618,7 +619,7 @@ void CalibPageWgt::displayFittingPointData(const FittingPo *fitPtr) {
     curveData(fitPtr, xVect, yVect);
   }
 
-  m_calibModel->setRowCount(std::max(16, fitPtr ? fitPtr->points.size() : 0));
+  m_calibModel->setRowCount(std::max(kMaxCalibrationPoints, fitPtr ? fitPtr->points.size() : 0));
   const int rowCount = m_calibModel->rowCount();
   const std::size_t limit = static_cast<std::size_t>(rowCount);
   const std::size_t pointCount = std::min({xVect.size(), yVect.size(), limit});

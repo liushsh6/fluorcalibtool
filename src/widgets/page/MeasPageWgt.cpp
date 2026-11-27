@@ -38,7 +38,7 @@ namespace {
 
 constexpr int kMaxUiPeaks = static_cast<int>(kMaxPeaks);
 constexpr std::size_t kMaxRawBytes = calibfit::ItemLimits::signal_data_bytes;
-constexpr int kSolutionCount = 16;
+constexpr int kSolutionCount = int(calibfit::ItemLimits::max_points);
 constexpr int kAllSolubRow = 0; // 溶液列表第 0 行表示“全部溶液”
 
 } // namespace

@@ -78,6 +78,38 @@ private slots:
     TableViewClipboard::install(qApp);
   }
   void cleanup() { ItemEditSession::instance().clear(); }
+  void twentyCalibrationPointsFitAndShowAllDeviations() {
+    auto input = fixture();
+    auto &curve = input.curves[0];
+    curve.lineMax = 20;
+    for (int i = 0; i < 20; ++i)
+      curve.points.append({double(i + 1), double(2 * (i + 1) + 1)});
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *points = page.findChild<QTableView *>("tableViewCalib");
+    auto *x = page.findChild<QTableView *>("tableViewSolubility");
+    auto *y = page.findChild<QTableView *>("tableViewReactivity");
+    QVERIFY(points && x && y);
+    QCOMPARE(points->model()->rowCount(), 20);
+    QCOMPARE(x->model()->rowCount(), 20);
+    QCOMPARE(y->model()->rowCount(), 20);
+    QVector<double> responses(20, std::numeric_limits<double>::quiet_NaN());
+    responses[19] = 41.0;
+    QVERIFY(page.importSolutionResponses(0, responses));
+    QCOMPARE(points->model()->index(19, 0).data().toDouble(), 20.0);
+    QCOMPARE(points->model()->index(19, 1).data().toDouble(), 41.0);
+    QVERIFY(!page.importSolutionResponses(0, QVector<double>(21, 1.0)));
+    QString failure;
+    const auto prompt = answerPrompt(QMessageBox::Ok, &failure);
+    page.findChild<QPushButton *>("btnFitting")->click();
+    QVERIFY2(failure.isEmpty(), qPrintable(failure));
+    QCOMPARE(session.current().curves[0].points.size(), 20);
+    QVERIFY(session.current().curves[0].coefficients.has_value());
+    QCOMPARE(x->model()->index(19, 1).data().toDouble(), 20.0);
+    QCOMPARE(y->model()->index(19, 1).data().toDouble(), 41.0);
+  }
   void transferredResponsesKeepSolutionRowsAndConcentrations() {
     auto input = fixture();
     input.curves[0].points = {{1, 10}, {2, 20}, {3, 30}};

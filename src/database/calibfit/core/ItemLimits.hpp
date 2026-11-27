@@ -25,7 +25,7 @@ struct ItemLimits {
   static constexpr std::size_t signal_data_bytes = 2560;
   static constexpr std::size_t min_collecting_points = 600;
   static constexpr std::size_t max_collecting_points = 1000;
-  static constexpr std::size_t max_points = 16;
+  static constexpr std::size_t max_points = 20;
   static constexpr std::size_t max_scalars = 5;
   static constexpr std::size_t max_segment_coefficients = 6;
   static constexpr std::size_t max_segments = 15;

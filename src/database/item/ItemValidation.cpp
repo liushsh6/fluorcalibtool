@@ -324,8 +324,10 @@ public:
       const auto path = indexed("measurements", i);
       require(findEntityById(d.sampleTypes, record.sampleTypeId),
               path + ".sampleTypeId", tr("测量样本不属于当前试剂。"));
-      require(record.solutionIndex >= 0, path + ".solutionIndex",
-              tr("测量溶液序号不能为负数。"));
+      require(record.solutionIndex >= 0 &&
+                  record.solutionIndex < qint64(Limits::max_points),
+              path + ".solutionIndex",
+              tr("测量溶液序号必须为1至%1。").arg(qulonglong(Limits::max_points)));
       require(record.id < 0 || record.newPayload.isEmpty(),
               path + ".newPayload", tr("已有测量正文不可变更。"));
     }

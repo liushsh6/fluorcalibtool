@@ -2990,8 +2990,8 @@ This will replace the existing reagent and measurement data.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>测量溶液序号不能为负数。</source>
-        <translation>The measurement solution number must not be negative.</translation>
+        <source>测量溶液序号必须为1至%1。</source>
+        <translation>The measurement solution number must be between 1 and %1.</translation>
     </message>
     <message>
         <location line="+2"/>

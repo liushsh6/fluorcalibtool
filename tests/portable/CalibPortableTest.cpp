@@ -326,6 +326,22 @@ void invalidMetadataKeepsTheCalibration() {
         "non-poly segment degree rejected");
 }
 
+void twentyPointCapacity() {
+  static_assert(Limits::max_points == 20, "twenty calibration points");
+  double x[21], y[21];
+  for (int i = 0; i < 21; ++i) {
+    x[i] = i + 1;
+    y[i] = 2 * x[i] + 1;
+  }
+  CalibEngine engine;
+  check(engine.fit(FittingAlgo::Linear, x, y, 20, FitOptions()),
+        "twenty calibration points accepted");
+  check(std::fabs(engine.forward(20) - 41) < 1e-6,
+        "twentieth calibration point fitted");
+  check(!engine.fit(FittingAlgo::Linear, x, y, 21, FitOptions()),
+        "twenty-one calibration points rejected");
+}
+ 
 void failedFitsKeepTheCalibration() {
   const double x[] = {1, 2, 3, 4, 5};
   const double y[] = {3, 5, 7, 9, 11};
@@ -354,6 +370,7 @@ int main() {
   hillNativeRegression();
   invalidMetadataKeepsTheCalibration();
   failedFitsKeepTheCalibration();
+  twentyPointCapacity();
   std::printf("sizeof(CalibEngine)=%u\n", unsigned(sizeof(CalibEngine)));
   if (!failures)
     std::printf("PASS\n");

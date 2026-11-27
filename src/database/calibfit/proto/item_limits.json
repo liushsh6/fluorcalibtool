@@ -20,7 +20,7 @@
   "signal_data_bytes": 2560,
   "min_collecting_points": 600,
   "max_collecting_points": 1000,
-  "max_points": 16,
+  "max_points": 20,
   "max_scalars": 5,
   "max_segment_coefficients": 6,
   "max_segments": 15,

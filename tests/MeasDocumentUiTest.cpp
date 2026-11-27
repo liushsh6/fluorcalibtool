@@ -267,15 +267,20 @@ private slots:
     add(0, 0, 50);
     add(0, 2, 200);
     add(1, 0, 200);
+    add(0, 19, 150);
     QVERIFY(session.replaceWorking(doc));
     MeasPageWgt page;
     page.onEnter(ETest);
     auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    QVERIFY(solutions);
+    QCOMPARE(solutions->count(), 21); // All solutions + 20 numbered solutions.
+    QCOMPARE(solutions->item(20)->text(), QCoreApplication::translate("MeasPageWgt", "溶液%1").arg(20));
     solutions->setCurrentRow(1); // Transfer ignores the current solution filter.
     QVector<double> means;
     QString error;
     QVERIFY2(page.solutionMeanResponses(0, means, &error), qPrintable(error));
-    QCOMPARE(means.size(), 16);
+    QCOMPARE(means.size(), 20);
+    QCOMPARE(means[19], 3.0);
     QCOMPARE(means[0], 1.0);
     QVERIFY(std::isnan(means[1]));
     QCOMPARE(means[2], 3.0);
