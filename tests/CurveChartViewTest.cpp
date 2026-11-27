@@ -17,6 +17,8 @@ private slots:
   void defaultsToLinearRangeAndResetsToIt();
   void keepsCustomPreviewWhenLinearRangeChanges();
   void fallsBackToSamplesWhenLinearRangeInvalid();
+  void dataRangeIsPreviewOnlyAndSurvivesRefit();
+  void guideLabelRequestsPreciseEdit();
 };
 
 namespace {
@@ -128,6 +130,47 @@ void CurveChartViewTest::fallsBackToSamplesWhenLinearRangeInvalid() {
   QCOMPARE(minimum->value(), 20.0);
   QCOMPARE(maximum->value(), 60.0);
   QVERIFY(!slider->isEnabled());
+}
+
+void CurveChartViewTest::dataRangeIsPreviewOnlyAndSurvivesRefit() {
+  CurveChartView view;
+  auto *minimum = view.findChild<QDoubleSpinBox *>("spinXMin");
+  auto *maximum = view.findChild<QDoubleSpinBox *>("spinXMax");
+  auto curve = linearCurve();
+  view.setCurve(curve);
+  view.setPreviewRangeMode(0);
+  QCOMPARE(minimum->value(), 20.0);
+  QCOMPARE(maximum->value(), 60.0);
+  curve.lineMax = 90.0;
+  view.setCurve(curve);
+  QCOMPARE(minimum->value(), 20.0);
+  QCOMPARE(maximum->value(), 60.0);
+  view.setSegmentGuides({40.0}, true);
+  QVERIFY(view.findChild<QLabel *>("segmentGuideLabel1"));
+  view.setPreviewRangeMode(1);
+  QCOMPARE(minimum->value(), 10.0);
+  QCOMPARE(maximum->value(), 90.0);
+  QCOMPARE(curve.lineMax, 90.0);
+}
+
+void CurveChartViewTest::guideLabelRequestsPreciseEdit() {
+  CurveChartView view;
+  view.resize(700, 400);
+  view.setCurve(linearCurve());
+  view.setPreviewRangeMode(0);
+  view.setSegmentGuides({40.0}, true);
+  view.show();
+  auto *label = view.findChild<QLabel *>("segmentGuideLabel1");
+  auto *chart = view.findChild<QChartView *>("chartView");
+  QVERIFY(label && chart);
+  QTRY_VERIFY(label->isVisible());
+  QSignalSpy request(&view, &CurveChartView::segmentGuideMenuRequested);
+  QTest::mouseClick(chart->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    label->geometry().center());
+  QCOMPARE(request.count(), 1);
+  QCOMPARE(request.at(0).at(0).toInt(), 0);
+  QCOMPARE(request.at(0).at(1).toDouble(), 40.0);
+  QVERIFY(request.at(0).at(3).toBool());
 }
 
 QTEST_MAIN(CurveChartViewTest)

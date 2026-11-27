@@ -174,11 +174,15 @@ private slots:
     auto *live = page.findChild<QCheckBox *>("chkLiveFit");
     QVERIFY(count && verify && live);
     QCOMPARE(count->currentData().toInt(), 2);
+    auto *range = page.findChild<QComboBox *>("comboPreviewRange");
+    QVERIFY(range);
+    QCOMPARE(range->currentIndex(), 0);
     auto *status = page.findChild<QLabel *>("lblSegmentSummary");
     QVERIFY(status);
     QVERIFY(status->isHidden());
     verify->model()->setData(verify->model()->index(99, 0), 35.0);
     page.findChild<QPushButton *>("btnCalcX")->click();
+    page.findChild<QPushButton *>("btnEditBreakpoints")->click();
     auto *knot = page.findChild<QComboBox *>("comboBreakpoint1");
     QVERIFY(knot);
     QVERIFY(knot->findData(30.0) >= 0);
@@ -191,6 +195,13 @@ private slots:
     expected.setDomain(result.lineMin, result.lineMax);
     QVERIFY(std::abs(verify->model()->index(99, 1).data().toDouble() -
                     expected.inverse(35.0)) < 1e-5);
+    auto *undo = page.findChild<QToolButton *>("btnUndoSegments");
+    auto *redo = page.findChild<QToolButton *>("btnRedoSegments");
+    QVERIFY(undo && redo);
+    undo->click();
+    QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{20.0});
+    redo->click();
+    QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
     live->setChecked(false);
     count->setCurrentIndex(count->findData(3));
     QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});

@@ -1,6 +1,8 @@
 #include "CurveChartView.h"
 
 #include <QAbstractAxis>
+#include <QApplication>
+#include <QContextMenuEvent>
 #include <QChart>
 #include <QChartView>
 #include <QColor>
@@ -75,6 +77,7 @@ CurveChartView::CurveChartView(QWidget *parent)
     m_viewMin = lo;
     m_viewMax = hi;
     m_customRange = true;
+    setRangeMode(2);
     m_dragTimer->stop();
     syncRangeControls();
     updatePlot();
@@ -84,14 +87,7 @@ CurveChartView::CurveChartView(QWidget *parent)
   connect(ui->btnResetRange, &QPushButton::clicked, this, [this] {
     if (!m_rangeReady)
       return;
-    const bool valid = std::isfinite(m_rangeMin) && std::isfinite(m_rangeMax) &&
-                       m_rangeMax > m_rangeMin;
-    m_viewMin = valid ? m_rangeMin : m_sampleMin;
-    m_viewMax = valid ? m_rangeMax : m_sampleMax;
-    m_customRange = false;
-    m_dragTimer->stop();
-    syncRangeControls();
-    updatePlot();
+    setPreviewRangeMode(m_defaultRangeMode);
   });
 
   ui->rangeSlider->onChanged = [this] {
@@ -116,6 +112,7 @@ CurveChartView::CurveChartView(QWidget *parent)
       m_viewMax = x;
     }
     m_customRange = true;
+    setRangeMode(2);
     syncRangeControls();
     if (!m_dragTimer->isActive())
       m_dragTimer->start();
@@ -173,6 +170,8 @@ CurveChartView::CurveChartView(QWidget *parent)
 
   chart->legend()->hide();
   ui->chartView->setChart(chart);
+  connect(chart, &QChart::plotAreaChanged, this,
+          [this](const QRectF &) { positionGuideLabels(); });
 
   m_tipLabel = new QLabel(ui->chartView->viewport());
   m_tipLabel->setVisible(false);
@@ -205,6 +204,7 @@ void CurveChartView::applyTheme(ThemeMode theme) {
   m_themeMode = theme;
   applyChartPalette();
   updateTooltipStyle();
+  positionGuideLabels();
 }
 
 void CurveChartView::applyChartPalette() {
@@ -276,51 +276,87 @@ void CurveChartView::hideHover() {
 }
 
 bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
-  if (obj == ui->chartView->viewport()) {
-    if (ev->type() == QEvent::MouseButtonPress) {
-      auto *mouse = static_cast<QMouseEvent *>(ev);
-      if (mouse->button() == Qt::LeftButton) {
-        m_activeGuide = guideAt(mouse->pos());
-        if (m_activeGuide >= 0) {
-          hideHover();
-          ui->chartView->viewport()->setCursor(Qt::SizeHorCursor);
-          return true;
-        }
-      }
-    } else if (ev->type() == QEvent::MouseButtonRelease && m_activeGuide >= 0) {
-      auto *mouse = static_cast<QMouseEvent *>(ev);
-      if (mouse->button() == Qt::LeftButton) {
-        m_activeGuide = -1;
-        ui->chartView->viewport()->unsetCursor();
-        return true;
-      }
-    } else if (ev->type() == QEvent::Leave) {
-      if (m_activeGuide < 0) ui->chartView->viewport()->unsetCursor();
-      hideHover();
-    } else if (ev->type() == QEvent::Resize) {
-      hideHover();
-      m_noDataLabel->move(
-          (ui->chartView->viewport()->width() - m_noDataLabel->width()) / 2,
-          (ui->chartView->viewport()->height() - m_noDataLabel->height()) / 2);
-    } else if (ev->type() == QEvent::MouseMove) {
-      auto *mouse = static_cast<QMouseEvent *>(ev);
-      if (m_activeGuide >= 0 && m_guidesEditable) {
-        const auto pos = viewToChart(mouse->pos());
-        emit segmentGuideMoved(m_activeGuide,
-            ui->chartView->chart()->mapToValue(pos, m_pointsSeries).x());
-        return true;
-      }
-      if (guideAt(mouse->pos()) >= 0) {
-        ui->chartView->viewport()->setCursor(Qt::SizeHorCursor);
+  if (obj != ui->chartView->viewport())
+    return QWidget::eventFilter(obj, ev);
+  auto *viewport = ui->chartView->viewport();
+  auto *chart = ui->chartView->chart();
+  if (ev->type() == QEvent::ContextMenu && m_guidesEditable && m_rangeReady) {
+    auto *menu = static_cast<QContextMenuEvent *>(ev);
+    const int label = guideLabelAt(menu->pos());
+    const int index = label >= 0 ? label : guideAt(menu->pos());
+    const auto pos = viewToChart(menu->pos());
+    if (index >= 0 || chart->plotArea().contains(pos)) {
+      emit segmentGuideMenuRequested(index,
+          chart->mapToValue(pos, m_pointsSeries).x(), menu->globalPos(), false);
+      return true;
+    }
+  } else if (ev->type() == QEvent::MouseButtonPress) {
+    auto *mouse = static_cast<QMouseEvent *>(ev);
+    if (mouse->button() == Qt::LeftButton) {
+      const int label = guideLabelAt(mouse->pos());
+      m_activeGuide = label >= 0 ? label : guideAt(mouse->pos());
+      if (m_activeGuide >= 0) {
+        m_guidePress = mouse->pos();
+        m_guideGrabOffset = chart->mapToValue(viewToChart(mouse->pos()),
+                                              m_pointsSeries).x() -
+                            m_segmentGuides[m_activeGuide];
+        m_guideLabelPressed = label >= 0;
+        m_guideDragged = false;
         hideHover();
+        viewport->setCursor(Qt::SizeHorCursor);
         return true;
       }
-      ui->chartView->viewport()->unsetCursor();
-      if (m_pointsData.isEmpty())
-        return QWidget::eventFilter(obj, ev);
+    }
+  } else if (ev->type() == QEvent::MouseButtonRelease && m_activeGuide >= 0) {
+    auto *mouse = static_cast<QMouseEvent *>(ev);
+    if (mouse->button() == Qt::LeftButton) {
+      const int index = m_activeGuide;
+      const bool edit = m_guideLabelPressed && !m_guideDragged;
+      m_activeGuide = -1;
+      viewport->unsetCursor();
+      if (m_guideDragged) emit segmentDragFinished();
+      m_guideDragged = false;
+      if (edit && index < m_segmentGuides.size())
+        emit segmentGuideMenuRequested(index, m_segmentGuides[index],
+                                        mouse->globalPos(), true);
+      return true;
+    }
+  } else if (ev->type() == QEvent::UngrabMouse && m_activeGuide >= 0) {
+    m_activeGuide = -1;
+    if (m_guideDragged) emit segmentDragFinished();
+    m_guideDragged = false;
+    viewport->unsetCursor();
+  } else if (ev->type() == QEvent::Leave) {
+    if (m_activeGuide < 0) viewport->unsetCursor();
+    hideHover();
+  } else if (ev->type() == QEvent::Resize) {
+    hideHover();
+    positionGuideLabels();
+    m_noDataLabel->move((viewport->width() - m_noDataLabel->width()) / 2,
+                         (viewport->height() - m_noDataLabel->height()) / 2);
+  } else if (ev->type() == QEvent::MouseMove) {
+    auto *mouse = static_cast<QMouseEvent *>(ev);
+    if (m_activeGuide >= 0 && m_guidesEditable) {
+      if (!m_guideDragged &&
+          (mouse->pos() - m_guidePress).manhattanLength() >= QApplication::startDragDistance()) {
+        m_guideDragged = true;
+        emit segmentDragStarted();
+      }
+      if (m_guideDragged)
+        emit segmentGuideMoved(m_activeGuide,
+            chart->mapToValue(viewToChart(mouse->pos()), m_pointsSeries).x() -
+                m_guideGrabOffset);
+      return true;
+    }
+    if (guideLabelAt(mouse->pos()) >= 0 || guideAt(mouse->pos()) >= 0) {
+      viewport->setCursor(Qt::SizeHorCursor);
+      hideHover();
+      return true;
+    }
+    viewport->unsetCursor();
+    if (!m_pointsData.isEmpty()) {
       QPointF picked;
       if (pickNearestPoint(mouse->pos(), picked) <= m_pickRadiusPx) {
-        // Do not repeatedly clear/add an identical hover marker.
         if (!m_hasHover || m_hoveredPoint != picked) {
           m_hoveredPoint = picked;
           m_hasHover = true;
@@ -333,6 +369,35 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
     }
   }
   return QWidget::eventFilter(obj, ev);
+}
+
+void CurveChartView::setRangeMode(int mode) {
+  if (m_previewRangeMode == mode) return;
+  m_previewRangeMode = mode;
+  emit previewRangeModeChanged(mode);
+}
+
+void CurveChartView::setPreviewRangeMode(int mode) {
+  if (mode == 2) {
+    m_customRange = true;
+    setRangeMode(mode);
+    return;
+  }
+  if (mode != 0 && mode != 1) return;
+  m_defaultRangeMode = mode;
+  setRangeMode(mode);
+  m_customRange = false;
+  if (!m_rangeReady) return;
+  const bool linear = mode == 1 && m_rangeMax > m_rangeMin;
+  m_viewMin = linear ? m_rangeMin : m_sampleMin;
+  m_viewMax = linear ? m_rangeMax : m_sampleMax;
+  if (!(m_viewMax > m_viewMin)) {
+    m_viewMin -= 0.5;
+    m_viewMax += 0.5;
+  }
+  m_dragTimer->stop();
+  syncRangeControls();
+  updatePlot();
 }
 
 void CurveChartView::syncRangeControls() {
@@ -404,8 +469,14 @@ void CurveChartView::setCurve(const FittingPo &curve) {
   // Keep a manually adjusted preview only while the same point set is active.
   // When the linear range changes, an automatic preview follows the new range.
   if (reset || !m_customRange) {
-    m_viewMin = linearValid ? curve.lineMin : newXMin;
-    m_viewMax = linearValid ? curve.lineMax : newXMax;
+    if (m_previewRangeMode == 2) setRangeMode(m_defaultRangeMode);
+    const bool linear = m_previewRangeMode == 1 && linearValid;
+    m_viewMin = linear ? curve.lineMin : newXMin;
+    m_viewMax = linear ? curve.lineMax : newXMax;
+    if (!(m_viewMax > m_viewMin)) {
+      m_viewMin -= 0.5;
+      m_viewMax += 0.5;
+    }
     m_customRange = false;
   }
   m_sampleMin = newXMin;
@@ -435,7 +506,7 @@ void CurveChartView::updatePlot() {
     return;
   const bool linearValid = std::isfinite(m_rangeMin) &&
                            std::isfinite(m_rangeMax) && m_rangeMax > m_rangeMin;
-  const int samples = m_customRange ? 240 : 50;
+  const int samples = (m_customRange || m_previewRangeMode == 0) ? 240 : 50;
   double plotYMin = std::numeric_limits<double>::infinity();
   double plotYMax = -std::numeric_limits<double>::infinity();
 
@@ -568,6 +639,8 @@ void CurveChartView::setSegmentGuides(const QVector<double> &knots, bool editabl
   m_segmentGuides = knots;
   m_guidesEditable = editable;
   if (!editable || m_activeGuide >= knots.size()) {
+    if (m_guideDragged) emit segmentDragFinished();
+    m_guideDragged = false;
     m_activeGuide = -1;
     ui->chartView->viewport()->unsetCursor();
   }
@@ -597,6 +670,59 @@ void CurveChartView::updateGuides() {
     const double x = m_segmentGuides[i];
     line->replace(QVector<QPointF>{{x, axisY->min()}, {x, axisY->max()}});
   }
+  positionGuideLabels();
+}
+
+void CurveChartView::positionGuideLabels() {
+  if (!ui->chartView->chart()) return;
+  auto *viewport = ui->chartView->viewport();
+  auto *chart = ui->chartView->chart();
+  while (m_guideLabels.size() < m_segmentGuides.size()) {
+    auto *label = new QLabel(viewport);
+    label->setAttribute(Qt::WA_TransparentForMouseEvents);
+    label->setAlignment(Qt::AlignCenter);
+    label->setObjectName(QStringLiteral("segmentGuideLabel%1").arg(m_guideLabels.size() + 1));
+    m_guideLabels.append(label);
+  }
+  const bool dark = m_themeMode == ThemeMode::VsDark;
+  const QRectF plot = chart->plotArea();
+  const auto topLeft = ui->chartView->mapFromScene(chart->mapToScene(plot.topLeft()));
+  const auto bottomRight = ui->chartView->mapFromScene(chart->mapToScene(plot.bottomRight()));
+  const QRect bounds = QRect(topLeft, bottomRight).intersected(viewport->rect());
+  int rightEdges[3] = {bounds.left() - 4, bounds.left() - 4, bounds.left() - 4};
+  for (int i = 0; i < m_guideLabels.size(); ++i) {
+    auto *label = m_guideLabels[i];
+    label->hide();
+    if (!m_rangeReady || !m_guidesEditable || i >= m_segmentGuides.size() ||
+        bounds.width() < 40 || m_segmentGuides[i] < m_viewMin ||
+        m_segmentGuides[i] > m_viewMax) continue;
+    label->setText(QStringLiteral("X = %1").arg(m_segmentGuides[i], 0, 'g', 8));
+    label->setStyleSheet(dark
+        ? QStringLiteral("QLabel { background:#483922; color:#f5ce85; border:1px solid #d19537; border-radius:3px; padding:2px 5px; }")
+        : QStringLiteral("QLabel { background:#fff5df; color:#805516; border:1px solid #d19537; border-radius:3px; padding:2px 5px; }"));
+    label->adjustSize();
+    if (label->width() > bounds.width()) continue;
+    const int x = qRound(dataToView(QPointF(m_segmentGuides[i], 0)).x());
+    const int left = qBound(bounds.left(), x - label->width() / 2,
+                            bounds.right() - label->width() + 1);
+    for (int row = 0; row < 3; ++row) {
+      const int top = bounds.top() + 3 + row * (label->height() + 3);
+      if (left <= rightEdges[row] + 3 || top + label->height() > bounds.bottom()) continue;
+      label->move(left, top);
+      label->show();
+      label->raise();
+      rightEdges[row] = left + label->width();
+      break;
+    }
+  }
+}
+
+int CurveChartView::guideLabelAt(const QPoint &position) const {
+  if (!m_guidesEditable) return -1;
+  for (int i = 0; i < m_guideLabels.size() && i < m_segmentGuides.size(); ++i)
+    if (!m_guideLabels[i]->isHidden() && m_guideLabels[i]->geometry().contains(position))
+      return i;
+  return -1;
 }
 
 int CurveChartView::guideAt(const QPoint &position) const {

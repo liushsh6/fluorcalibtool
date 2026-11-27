@@ -491,6 +491,50 @@
         <source>%1（上次有效曲线未被覆盖）</source>
         <translation>%1 (last valid curve retained)</translation>
     </message>
+    <message>
+        <source>分段点...</source>
+        <translation>Breakpoints...</translation>
+    </message>
+    <message>
+        <source>定标数据范围</source>
+        <translation>Calibration data range</translation>
+    </message>
+    <message>
+        <source>线性范围</source>
+        <translation>Linear range</translation>
+    </message>
+    <message>
+        <source>自定义范围</source>
+        <translation>Custom range</translation>
+    </message>
+    <message>
+        <source>撤销</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <source>重做</source>
+        <translation>Redo</translation>
+    </message>
+    <message>
+        <source>分段点设置</source>
+        <translation>Breakpoint settings</translation>
+    </message>
+    <message>
+        <source>修改分段点</source>
+        <translation>Edit breakpoint</translation>
+    </message>
+    <message>
+        <source>删除分段点</source>
+        <translation>Remove breakpoint</translation>
+    </message>
+    <message>
+        <source>添加分段点</source>
+        <translation>Add breakpoint</translation>
+    </message>
+    <message>
+        <source>点击分段标签选择浓度，拖动标签或虚线调整分段点，右键增删。</source>
+        <translation>Click a breakpoint label to select a concentration, drag the label or dashed line to move it, or right-click to add or remove.</translation>
+    </message>
 </context>
 <context>
     <name>CalibrationConfigDlg</name>

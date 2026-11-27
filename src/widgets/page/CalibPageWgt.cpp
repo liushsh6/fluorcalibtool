@@ -30,7 +30,14 @@
 #include <QComboBox>
 #include <QCheckBox>
 #include <QHeaderView>
-#include <QScrollBar>
+#include <QScrollArea>
+#include <QVBoxLayout>
+#include <QAction>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QMenu>
+#include <QToolButton>
 #include <QTableWidget>
 #include <QTimer>
 #include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
@@ -200,7 +207,10 @@ CalibPageWgt::CalibPageWgt(QWidget *parent)
           });
 }
 
-CalibPageWgt::~CalibPageWgt() { delete ui; }
+CalibPageWgt::~CalibPageWgt() {
+  closeSegmentEditor();
+  delete ui;
+}
 
 void CalibPageWgt::applyTheme(ThemeMode theme) {
   IPageWidget::applyTheme(theme);
@@ -316,7 +326,11 @@ bool CalibPageWgt::importSolutionResponses(int curveRow,
   return true;
 }
 
-bool CalibPageWgt::onLeave(EPageModel) { return finishEditing(true); }
+bool CalibPageWgt::onLeave(EPageModel) {
+  if (!finishEditing(true)) return false;
+  closeSegmentEditor();
+  return true;
+}
 
 bool CalibPageWgt::save() { return finishEditing(false); }
 
@@ -396,7 +410,7 @@ void CalibPageWgt::on_cbbFittingAlgo_currentIndexChanged(int index) {
   updateSegmentControls();
   if (currentCurve() && currentCurve()->method != qint64(opt.algo)) {
     clearVerificationOutputs();
-    if (isSegmented() && m_segmentReady && ui->chkLiveFit->isChecked())
+    if (isSegmented())
       segmentParametersChanged();
   }
 }
@@ -417,20 +431,6 @@ void CalibPageWgt::initUi() {
   for (int degree = 2; degree <= 5; ++degree)
     ui->comboDegree->addItem(QString::number(degree), degree);
   ui->tableSegmentQuality->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-  // Allocate scrollbar height only when the breakpoint row actually overflows.
-  auto *scroll = ui->scrollSegmentKnots;
-  auto *bar = scroll->horizontalScrollBar();
-  const auto resizeKnots = [this, scroll, bar] {
-    const int height = ui->segmentKnotsContents->sizeHint().height() +
-                       (bar->maximum() > 0 ? bar->sizeHint().height() : 0);
-    if (scroll->height() != height || scroll->minimumHeight() != height ||
-        scroll->maximumHeight() != height)
-      scroll->setFixedHeight(height);
-  };
-  connect(bar, &QScrollBar::rangeChanged, this, [this, resizeKnots](int, int) {
-    QTimer::singleShot(0, this, resizeKnots);
-  });
-
   connect(ui->comboSegmentCount, qOverload<int>(&QComboBox::currentIndexChanged),
           this, [this](int index) {
             if (!m_segmentUpdating && index >= 0)
@@ -439,7 +439,10 @@ void CalibPageWgt::initUi() {
   connect(ui->comboDegree, qOverload<int>(&QComboBox::currentIndexChanged),
           this, [this](int index) {
             if (m_segmentUpdating || index < 0) return;
-            m_segmentDegree = ui->comboDegree->itemData(index).toInt();
+            const int degree = ui->comboDegree->itemData(index).toInt();
+            if (degree == m_segmentDegree) return;
+            rememberSegmentEdit();
+            m_segmentDegree = degree;
             m_segmentPending = true;
             updateSegmentControls();
             segmentParametersChanged();
@@ -454,6 +457,23 @@ void CalibPageWgt::initUi() {
           this, [this](double) { refreshVerification(); });
   connect(ui->wgtGraphics, &CurveChartView::segmentGuideMoved,
           this, &CalibPageWgt::moveSegmentGuide);
+  connect(ui->wgtGraphics, &CurveChartView::segmentDragStarted, this, [this] {
+    m_segmentDragging = true;
+    m_segmentDragRecorded = false;
+  });
+  connect(ui->wgtGraphics, &CurveChartView::segmentDragFinished, this, [this] {
+    m_segmentDragging = false;
+    m_segmentDragRecorded = false;
+  });
+  connect(ui->wgtGraphics, &CurveChartView::segmentGuideMenuRequested,
+          this, &CalibPageWgt::showGuideMenu);
+  connect(ui->comboPreviewRange, qOverload<int>(&QComboBox::activated),
+          ui->wgtGraphics, &CurveChartView::setPreviewRangeMode);
+  connect(ui->wgtGraphics, &CurveChartView::previewRangeModeChanged,
+          this, [this](int mode) {
+    const QSignalBlocker block(ui->comboPreviewRange);
+    ui->comboPreviewRange->setCurrentIndex(mode);
+  });
 }
 
 void CalibPageWgt::initModel() {
@@ -1192,6 +1212,11 @@ bool CalibPageWgt::isSegmented() const {
 }
 
 void CalibPageWgt::resetSegmentContext() {
+  closeSegmentEditor();
+  m_segmentUndo.clear();
+  m_segmentRedo.clear();
+  m_segmentDragging = false;
+  m_segmentDragRecorded = false;
   m_segmentCurveId = 0;
   m_segmentAlgorithm = calibfit::FittingAlgo::Linear;
   m_segmentXs.clear();
@@ -1208,11 +1233,16 @@ void CalibPageWgt::updateSegmentControls() {
   const bool poly = algo == calibfit::FittingAlgo::Poly;
   ui->wgtSegmentConfig->setVisible(segmented);
   ui->wgtGraphics->setToolTip(segmented
-      ? tr("选择分段浓度，或直接拖动曲线中的虚线。") : QString());
+      ? tr("点击分段标签选择浓度，拖动标签或虚线调整分段点，右键增删。") : QString());
   ui->wgtSegmentConfig->setEnabled(currentCurve() != nullptr);
   ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(ui->tabSegmentQuality), segmented);
   if (!segmented || !currentCurve()) {
+    closeSegmentEditor();
     ui->wgtGraphics->setSegmentGuides({}, false);
+    if (m_segmentRangeActive) {
+      m_segmentRangeActive = false;
+      ui->wgtGraphics->setPreviewRangeMode(1);
+    }
     return;
   }
 
@@ -1222,6 +1252,8 @@ void CalibPageWgt::updateSegmentControls() {
     resetSegmentContext();
     m_segmentCurveId = m_currentCurveId;
     m_segmentAlgorithm = algo;
+    m_segmentRangeActive = true;
+    ui->wgtGraphics->setPreviewRangeMode(0);
     const auto *curve = currentCurve();
     if (curve->method == qint64(algo)) {
       m_segmentKnots = curve->breakpoints;
@@ -1244,6 +1276,11 @@ void CalibPageWgt::updateSegmentControls() {
   const int maximum = std::min(int(calibfit::Limits::max_multiline_segments),
                                int(xs.size()) - offset);
   m_segmentReady = validPoints && distinct && maximum >= minimum;
+  if (validPoints && distinct && m_segmentXs != xs) {
+    m_segmentUndo.clear();
+    m_segmentRedo.clear();
+    m_segmentXs = xs;
+  }
   ui->comboDegree->setVisible(poly);
   ui->lblDegree->setVisible(poly);
   ui->comboDegree->setCurrentIndex(ui->comboDegree->findData(m_segmentDegree));
@@ -1276,11 +1313,12 @@ void CalibPageWgt::updateSegmentControls() {
     for (int count = minimum; count <= maximum; ++count)
       ui->comboSegmentCount->addItem(QString::number(count), count);
     ui->comboSegmentCount->setCurrentIndex(ui->comboSegmentCount->findData(desired));
-  } else {
-    m_segmentXs.clear();
   }
   ui->comboSegmentCount->setEnabled(m_segmentReady);
+  ui->btnResetSegments->setVisible(m_segmentPending);
   ui->btnResetSegments->setEnabled(m_segmentPending);
+  ui->btnEditBreakpoints->setEnabled(m_segmentReady && !m_segmentKnots.isEmpty());
+  updateSegmentHistoryActions();
   m_segmentUpdating = false;
   rebuildSegmentSelectors();
   ui->wgtGraphics->setSegmentGuides(m_segmentReady ? m_segmentKnots : QVector<double>{},
@@ -1295,34 +1333,65 @@ void CalibPageWgt::updateSegmentControls() {
     ui->lblSegmentSummary->clear();
 }
 
-void CalibPageWgt::rebuildSegmentSelectors() {
-  auto *layout = ui->layoutSegmentKnots;
-  while (auto *item = layout->takeAt(0)) {
-    if (item->widget()) {
-      for (auto *combo : item->widget()->findChildren<QComboBox *>()) {
-        combo->disconnect(this);
-        combo->setObjectName(QString());
-      }
-      item->widget()->disconnect(this);
-      item->widget()->setObjectName(QString());
-      item->widget()->hide();
-      item->widget()->deleteLater();
-    }
-    delete item;
+void CalibPageWgt::closeSegmentEditor() {
+  if (m_segmentEditor) {
+    auto *editor = m_segmentEditor.data();
+    m_segmentEditor = nullptr;
+    m_segmentEditorLayout = nullptr;
+    editor->close();
   }
-  ui->scrollSegmentKnots->setVisible(m_segmentReady && !m_segmentKnots.isEmpty());
-  if (!m_segmentReady) return;
+}
+
+void CalibPageWgt::on_btnEditBreakpoints_clicked() {
+  if (!m_segmentReady || m_segmentKnots.isEmpty()) return;
+  if (m_segmentEditor) {
+    m_segmentEditor->raise();
+    m_segmentEditor->activateWindow();
+    return;
+  }
+  auto *editor = new QDialog(this, Qt::Tool);
+  editor->setAttribute(Qt::WA_DeleteOnClose);
+  editor->setWindowTitle(tr("分段点设置"));
+  editor->setModal(false);
+  auto *outer = new QVBoxLayout(editor);
+  auto *contents = new QWidget(editor);
+  m_segmentEditorLayout = new QFormLayout(contents);
+  auto *scroll = new QScrollArea(editor);
+  scroll->setWidgetResizable(true);
+  scroll->setWidget(contents);
+  scroll->setMinimumWidth(220);
+  outer->addWidget(scroll);
+  auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, editor);
+  outer->addWidget(buttons);
+  connect(buttons, &QDialogButtonBox::rejected, editor, &QDialog::close);
+  m_segmentEditor = editor;
+  rebuildSegmentSelectors();
+  editor->resize(290, std::min(460, 100 + m_segmentKnots.size() * 36));
+  editor->move(ui->btnEditBreakpoints->mapToGlobal(QPoint(0, ui->btnEditBreakpoints->height())));
+  editor->show();
+}
+
+void CalibPageWgt::rebuildSegmentSelectors() {
+  if (!m_segmentEditor || !m_segmentEditorLayout) return;
+  auto *layout = m_segmentEditorLayout;
+  // Remove old widgets after the current combobox signal has returned.
+  while (layout->rowCount() > 0) {
+    const auto row = layout->takeRow(0);
+    for (auto *item : {row.labelItem, row.fieldItem}) {
+      if (!item) continue;
+      if (auto *widget = item->widget()) {
+        widget->disconnect(this);
+        widget->setObjectName(QString());
+        widget->hide();
+        widget->deleteLater();
+      }
+      delete item;
+    }
+  }
+  if (!m_segmentReady || m_segmentKnots.isEmpty()) return;
   for (int i = 0; i < m_segmentKnots.size(); ++i) {
-    auto *pair = new QWidget(ui->segmentKnotsContents);
-    auto *pairLayout = new QHBoxLayout(pair);
-    pairLayout->setContentsMargins(0, 0, 0, 0);
-    pairLayout->setSpacing(4);
-    pair->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    auto *label = new QLabel(tr("分段点 %1").arg(i + 1), pair);
-    auto *combo = new QComboBox(pair);
+    auto *combo = new QComboBox(m_segmentEditor.data());
     combo->setObjectName(QStringLiteral("comboBreakpoint%1").arg(i + 1));
-    combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    combo->setMinimumWidth(64);
     const double lower = i ? m_segmentKnots[i - 1] : m_segmentXs.front();
     const double upper = i + 1 < m_segmentKnots.size()
         ? m_segmentKnots[i + 1] : m_segmentXs.back();
@@ -1330,28 +1399,129 @@ void CalibPageWgt::rebuildSegmentSelectors() {
       if (value > lower && value < upper)
         combo->addItem(QString::number(value, 'g', 12), value);
     combo->setCurrentIndex(combo->findData(m_segmentKnots[i]));
-    pairLayout->addWidget(label);
-    pairLayout->addWidget(combo);
-    layout->addWidget(pair);
+    layout->addRow(tr("分段点 %1").arg(i + 1), combo);
     connect(combo, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this, combo, i](int index) {
       if (m_segmentUpdating || index < 0 || i >= m_segmentKnots.size()) return;
-      const double value = combo->itemData(index).toDouble();
-      if (value == m_segmentKnots[i]) return;
-      m_segmentKnots[i] = value;
-      segmentParametersChanged();
+      moveSegmentGuide(i, combo->itemData(index).toDouble());
     });
   }
-  layout->addStretch(1);
-  layout->activate();
-  auto *scroll = ui->scrollSegmentKnots;
-  auto *bar = scroll->horizontalScrollBar();
-  scroll->setFixedHeight(ui->segmentKnotsContents->sizeHint().height() +
-                         (bar->maximum() > 0 ? bar->sizeHint().height() : 0));
+}
+
+void CalibPageWgt::showGuideMenu(int index, double value, QPoint globalPos, bool editOnly) {
+  if (!m_segmentReady || !isSegmented()) return;
+  QMenu menu(this);
+  QMenu *choices = &menu;
+  if (index >= 0 && index < m_segmentKnots.size()) {
+    if (!editOnly) choices = menu.addMenu(tr("修改分段点"));
+    const double lower = index ? m_segmentKnots[index - 1] : m_segmentXs.front();
+    const double upper = index + 1 < m_segmentKnots.size()
+        ? m_segmentKnots[index + 1] : m_segmentXs.back();
+    for (double candidate : m_segmentXs) {
+      if (candidate <= lower || candidate >= upper) continue;
+      auto *action = choices->addAction(QString::number(candidate, 'g', 12));
+      action->setCheckable(true);
+      action->setChecked(candidate == m_segmentKnots[index]);
+      connect(action, &QAction::triggered, this, [this, index, candidate] {
+        moveSegmentGuide(index, candidate);
+      });
+    }
+    if (!editOnly) {
+      auto *remove = menu.addAction(tr("删除分段点"));
+      const int minimum = selectedAlgorithm() == calibfit::FittingAlgo::MultiLine ? 2 : 1;
+      remove->setEnabled(m_segmentKnots.size() + 1 > minimum);
+      connect(remove, &QAction::triggered, this, [this, index] { removeSegmentGuide(index); });
+    }
+  } else if (!editOnly) {
+    auto *add = menu.addAction(tr("添加分段点"));
+    add->setEnabled(ui->comboSegmentCount->findData(m_segmentKnots.size() + 2) >= 0);
+    connect(add, &QAction::triggered, this, [this, value] { addSegmentGuide(value); });
+  }
+  if (!editOnly) {
+    menu.addSeparator();
+    auto *all = menu.addAction(tr("分段点设置"));
+    all->setEnabled(!m_segmentKnots.isEmpty());
+    connect(all, &QAction::triggered, this, &CalibPageWgt::on_btnEditBreakpoints_clicked);
+  }
+  if (!menu.actions().isEmpty()) menu.exec(globalPos);
+}
+
+void CalibPageWgt::addSegmentGuide(double value) {
+  if (!m_segmentReady ||
+      ui->comboSegmentCount->findData(m_segmentKnots.size() + 2) < 0) return;
+  bool found = false;
+  double nearest = 0.0;
+  for (size_t i = 1; i + 1 < m_segmentXs.size(); ++i) {
+    const double candidate = m_segmentXs[i];
+    if (m_segmentKnots.contains(candidate)) continue;
+    if (!found || std::abs(candidate - value) < std::abs(nearest - value)) {
+      nearest = candidate;
+      found = true;
+    }
+  }
+  if (!found) return;
+  rememberSegmentEdit();
+  m_segmentKnots.append(nearest);
+  std::sort(m_segmentKnots.begin(), m_segmentKnots.end());
+  segmentParametersChanged();
+}
+
+void CalibPageWgt::removeSegmentGuide(int index) {
+  const int minimum = selectedAlgorithm() == calibfit::FittingAlgo::MultiLine ? 2 : 1;
+  if (!m_segmentReady || index < 0 || index >= m_segmentKnots.size() ||
+      m_segmentKnots.size() + 1 <= minimum) return;
+  rememberSegmentEdit();
+  m_segmentKnots.removeAt(index);
+  segmentParametersChanged();
+}
+
+void CalibPageWgt::rememberSegmentEdit() {
+  if (m_segmentDragging && m_segmentDragRecorded) return;
+  m_segmentUndo.append(SegmentEdit{m_segmentKnots, m_segmentDegree});
+  if (m_segmentUndo.size() > 100) m_segmentUndo.removeFirst();
+  m_segmentRedo.clear();
+  if (m_segmentDragging) m_segmentDragRecorded = true;
+  updateSegmentHistoryActions();
+}
+
+void CalibPageWgt::updateSegmentHistoryActions() {
+  ui->btnUndoSegments->setEnabled(!m_segmentUndo.isEmpty());
+  ui->btnRedoSegments->setEnabled(!m_segmentRedo.isEmpty());
+}
+
+void CalibPageWgt::applySegmentHistory(QVector<SegmentEdit> &from,
+                                       QVector<SegmentEdit> &to) {
+  if (from.isEmpty() || !isSegmented()) return;
+  to.append(SegmentEdit{m_segmentKnots, m_segmentDegree});
+  const auto state = from.takeLast();
+  m_segmentKnots = state.knots;
+  m_segmentDegree = state.degree;
+  m_segmentPending = true;
+  updateSegmentControls();
+  const auto *curve = currentCurve();
+  if (curve && curve->coefficients && curve->method == qint64(selectedAlgorithm()) &&
+      curve->breakpoints == m_segmentKnots && curve->degree == m_segmentDegree) {
+    m_segmentPending = false;
+    m_segmentMessage.clear();
+    displayFittingResult(curve);
+    updateSegmentControls();
+    refreshVerification();
+  } else {
+    segmentParametersChanged();
+  }
+}
+
+void CalibPageWgt::on_btnUndoSegments_clicked() {
+  applySegmentHistory(m_segmentUndo, m_segmentRedo);
+}
+
+void CalibPageWgt::on_btnRedoSegments_clicked() {
+  applySegmentHistory(m_segmentRedo, m_segmentUndo);
 }
 
 void CalibPageWgt::editSegmentCount(int count) {
   if (!m_segmentReady || count < 1 || count == m_segmentKnots.size() + 1) return;
+  rememberSegmentEdit();
   m_segmentKnots.clear();
   for (int k = 1; k < count; ++k)
     m_segmentKnots.append(m_segmentXs[k * (int(m_segmentXs.size()) - 1) / count]);
@@ -1369,6 +1539,7 @@ void CalibPageWgt::moveSegmentGuide(int index, double value) {
         std::abs(candidate - value) < std::abs(nearest - value))
       nearest = candidate;
   if (nearest == m_segmentKnots[index]) return;
+  rememberSegmentEdit();
   m_segmentKnots[index] = nearest;
   segmentParametersChanged();
 }
