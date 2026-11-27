@@ -4223,5 +4223,13 @@ Signal: %4</translation>
         <source>第%1行 %2 系数无效或超出数值范围。</source>
         <translation>Coefficient %2 in row %1 is invalid or out of range.</translation>
     </message>
+    <message>
+        <source>公式系数</source>
+        <translation>Formula coefficients</translation>
+    </message>
+    <message>
+        <source>%1 段</source>
+        <translation>%1 segments</translation>
+    </message>
 </context>
 </TS>

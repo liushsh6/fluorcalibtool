@@ -37,13 +37,13 @@ protected:
 private:
   void setEditing(bool editing);
   void populate();
-  void updateTableLayout();
+  void updateCellAppearance();
   void renderFormula();
   void copyCoefficients();
   void pasteCoefficients();
 
   QLabel *m_formula;
-  QWidget *m_panel;
+  QLabel *m_title;
   QTableView *m_table;
   QStandardItemModel *m_model;
   QPushButton *m_edit, *m_apply, *m_cancel, *m_copy, *m_paste;

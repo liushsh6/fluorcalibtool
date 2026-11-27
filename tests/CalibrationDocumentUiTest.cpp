@@ -13,6 +13,8 @@
 #include <QDoubleSpinBox>
 #include <QLineEdit>
 #include <QLabel>
+#include <QHeaderView>
+#include <QSplitter>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -79,6 +81,35 @@ private slots:
     TableViewClipboard::install(qApp);
   }
   void cleanup() { ItemEditSession::instance().clear(); }
+  void coefficientWorkspaceUsesTopToolbarAndContentSizedColumns() {
+    CoefficientEditorWgt editor;
+    using A = calibfit::FittingAlgo;
+    editor.setResult(A::MultiLine, std::nullopt, {1, 2, 3, 5}, 2, true);
+    editor.resize(1300, 220);
+    editor.show();
+    QCoreApplication::processEvents();
+    auto *table = editor.findChild<QTableView *>("tableViewCoefficients");
+    auto *toolbar = editor.findChild<QWidget *>("coefficientToolbar");
+    auto *splitter = editor.findChild<QSplitter *>("coefficientSplitter");
+    auto *edit = editor.findChild<QPushButton *>("btnEditCoefficients");
+    auto *apply = editor.findChild<QPushButton *>("btnApplyCoefficients");
+    auto *cancel = editor.findChild<QPushButton *>("btnCancelCoefficients");
+    auto *copy = editor.findChild<QPushButton *>("btnCopyCoefficients");
+    QVERIFY(table && toolbar && splitter && edit && apply && cancel && copy);
+    QCOMPARE(table->horizontalHeader()->sectionResizeMode(0), QHeaderView::Interactive);
+    QCOMPARE(table->mapTo(&editor, QPoint()).x(), toolbar->mapTo(&editor, QPoint()).x());
+    QVERIFY(toolbar->mapTo(&editor, QPoint()).y() < table->mapTo(&editor, QPoint()).y());
+    QVERIFY(table->mapTo(&editor, QPoint()).x() -
+            splitter->widget(1)->mapTo(&editor, QPoint()).x() <= 12);
+    QVERIFY(!edit->isHidden() && apply->isHidden());
+    edit->click();
+    QVERIFY(edit->isHidden() && !apply->isHidden() && copy->isHidden());
+    QVERIFY(table->model()->index(0, 1).data(Qt::BackgroundRole).isValid());
+    QVERIFY(!table->model()->index(0, 0).data(Qt::BackgroundRole).isValid());
+    cancel->click();
+    QVERIFY(!edit->isHidden() && apply->isHidden());
+    QVERIFY(!table->model()->index(0, 1).data(Qt::BackgroundRole).isValid());
+  }
   void coefficientTableMatchesAllAlgorithms() {
     using A = calibfit::FittingAlgo;
     CoefficientEditorWgt editor;
