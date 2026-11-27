@@ -366,11 +366,6 @@
         <translation>The fitted curve does not have a unique inverse over the calibration interval. Check the calibration data or try another fitting method.</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="-244"/>
-        <source>分段设置：</source>
-        <translation>Segments:</translation>
-    </message>
-    <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-32"/>
         <location line="+304"/>
         <location line="+7"/>
@@ -398,11 +393,6 @@
         <location line="+13"/>
         <source>设置...</source>
         <translation>Configure...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-281"/>
-        <source>至少需要 2 段及足够的校准点，请先配置分段。</source>
-        <translation>At least 2 segments and sufficient calibration points are required. Configure the segments first.</translation>
     </message>
     <message>
         <location line="-105"/>
@@ -472,10 +462,6 @@
         <translation>Not enough calibration points or duplicate concentrations for segmented fitting.</translation>
     </message>
     <message>
-        <source>选择分段浓度，或直接拖动曲线中的虚线。</source>
-        <translation>Select breakpoint concentrations or drag the dashed lines on the curve.</translation>
-    </message>
-    <message>
         <source>分段点 %1</source>
         <translation>Breakpoint %1</translation>
     </message>
@@ -498,10 +484,6 @@
     <message>
         <source>分段点设置</source>
         <translation>Breakpoint settings</translation>
-    </message>
-    <message>
-        <source>修改分段点</source>
-        <translation>Edit breakpoint</translation>
     </message>
     <message>
         <source>删除分段点</source>
@@ -3943,251 +3925,6 @@ y = %2</translation>
 Samples: %2
 Divisor: %3
 Signal: %4</translation>
-    </message>
-</context>
-<context>
-    <name>SegmentConfigDlg</name>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="+20"/>
-        <source>分段拟合设置</source>
-        <translation>Segmented fitting settings</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>分段拟合</source>
-        <translation>Segmented fitting</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="+57"/>
-        <source>分段线性回归 · 各段连续，所有校准点参与拟合</source>
-        <translation>Piecewise linear regression · continuous fit over all calibrators</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>多项式拟合 · 支持 2～5 次，全局或分段拟合</source>
-        <translation>Polynomial fit · degree 2-5, global or segmented</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="+120"/>
-        <source>多项式次数</source>
-        <translation>Polynomial degree</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="+164"/>
-        <source>1 段即全局多项式，无需设置分段点。</source>
-        <translation>One segment is a global polynomial; no breakpoints needed.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="-78"/>
-        <source>分段参数</source>
-        <translation>Segment parameters</translation>
-    </message>
-    <message>
-        <location line="+105"/>
-        <location line="+63"/>
-        <source>2</source>
-        <translation>2</translation>
-    </message>
-    <message>
-        <location line="-58"/>
-        <location line="+63"/>
-        <source>3</source>
-        <translation>3</translation>
-    </message>
-    <message>
-        <location line="-58"/>
-        <location line="+63"/>
-        <source>4</source>
-        <translation>4</translation>
-    </message>
-    <message>
-        <location line="-58"/>
-        <location line="+63"/>
-        <source>5</source>
-        <translation>5</translation>
-    </message>
-    <message>
-        <location line="-50"/>
-        <source>拟合段数</source>
-        <translation>Segments</translation>
-    </message>
-    <message>
-        <location line="-127"/>
-        <source>分段点（校准浓度）</source>
-        <translation>Breakpoints (calibrator concentration)</translation>
-    </message>
-    <message>
-        <location line="+241"/>
-        <source>分段明细</source>
-        <translation>Segment details</translation>
-    </message>
-    <message>
-        <location line="+37"/>
-        <source>段</source>
-        <translation>Segment</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>浓度范围</source>
-        <translation>Concentration range</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>点数</source>
-        <translation>Points</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>拟合检查</source>
-        <translation>Fit quality</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-131"/>
-        <source>应用拟合</source>
-        <translation>Apply fit</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>取消</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
-        <location line="+143"/>
-        <source>分段点 %1</source>
-        <translation>Breakpoint %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="-256"/>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="+140"/>
-        <source>浓度</source>
-        <translation>Concentration</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.cpp" line="-323"/>
-        <source>三次回归样条 · 支持单段三次曲线，多段函数值及一、二阶导数连续</source>
-        <translation>Cubic regression spline; supports a single cubic curve and continuous values, first and second derivatives across segments</translation>
-    </message>
-    <message>
-        <location line="+168"/>
-        <source>1 段即完整三次多项式，无需设置分段点（至少 4 个校准点）。</source>
-        <translation>One segment is a full cubic polynomial and requires no breakpoints (at least 4 calibration points).</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>校准点不足，无法进行多段拟合。</source>
-        <translation>There are not enough calibration points for a segmented fit.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>选择浓度，或将鼠标移到橙色虚线上拖动调整。</source>
-        <translation>Choose a concentration, or drag an orange dashed line to adjust it.</translation>
-    </message>
-    <message>
-        <location line="+89"/>
-        <source>无法拟合：有效校准点不足</source>
-        <translation>Fit failed: not enough valid calibration points</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>至少需要两个不同浓度的校准点。</source>
-        <translation>At least two calibration points with different concentrations are required.</translation>
-    </message>
-    <message>
-        <location line="+62"/>
-        <source>反应度</source>
-        <translation>Response</translation>
-    </message>
-    <message>
-        <location line="+41"/>
-        <source>通过：曲线连续且单调</source>
-        <translation>Passed: continuous, monotonic curve</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>反应度 RMSE：%1
-最大残差：%2
-请结合独立质控评估偏差。</source>
-        <translation>Response RMSE: %1
-Maximum residual: %2
-Check accuracy with independent quality controls.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>无法拟合：请调整段数或分段点</source>
-        <translation>Fit failed: adjust segments or breakpoints</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>要求曲线单调、可反算，并且参数可稳定求解。</source>
-        <translation>Curve must be monotonic, invertible, and numerically stable.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/widgets/dialog/SegmentConfigDlg.ui" line="-90"/>
-        <source>根据算法设置分段点，预览拟合结果。</source>
-        <translation>Choose breakpoints and preview the fit.</translation>
-    </message>
-    <message>
-        <location line="+198"/>
-        <source>1</source>
-        <translation>1</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>6</source>
-        <translation>6</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>7</source>
-        <translation>7</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>8</source>
-        <translation>8</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>9</source>
-        <translation>9</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>10</source>
-        <translation>10</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>11</source>
-        <translation>11</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>12</source>
-        <translation>12</translation>
-    </message>
-    <message>
-        <location line="+99"/>
-        <source>尚未拟合</source>
-        <translation>Not yet fitted</translation>
-    </message>
-    <message>
-        <location line="-89"/>
-        <source>选择浓度，或拖动曲线中的虚线。</source>
-        <translation>Choose a concentration or drag a dashed guide in the chart.</translation>
-    </message>
-    <message>
-        <location line="-178"/>
-        <source>分段点</source>
-        <translation>Breakpoint</translation>
-    </message>
-</context>
-<context>
-    <name>SegmentedChartView</name>
-    <message>
-        <location filename="../../../src/widgets/chart/SegmentedChartView.h" line="+112"/>
-        <source>拖动调整分段点 %1（浓度：%2）</source>
-        <translation>Drag to adjust breakpoint %1 (concentration: %2)</translation>
     </message>
 </context>
 <context>

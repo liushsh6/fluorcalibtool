@@ -113,13 +113,6 @@ add_core_test(StripRangeWgtTest StripRangeWgtTest.cpp)
 add_core_test(MeasurementWorkflowTest MeasurementWorkflowTest.cpp)
 set_tests_properties(MeasurementWorkflowTest PROPERTIES TIMEOUT 90)
 add_core_test(ItemInfoHtmlRendererTest ItemInfoHtmlRendererTest.cpp)
-# Keep the former dialog's regression tests as a comparison baseline.
-# The production application only uses the inline calibration workspace.
-add_core_test(SegmentConfigDlgTest SegmentConfigDlgTest.cpp
-    "${PROJECT_SOURCE_DIR}/src/widgets/dialog/SegmentConfigDlg.cpp"
-    "${PROJECT_SOURCE_DIR}/src/widgets/dialog/SegmentConfigDlg.h"
-    "${PROJECT_SOURCE_DIR}/src/widgets/dialog/SegmentConfigDlg.ui")
-set_target_properties(SegmentConfigDlgTest PROPERTIES AUTOUIC ON)
 add_core_test(CurveChartViewTest CurveChartViewTest.cpp)
 add_core_test(QrCodeSrvTest QrCodeSrvTest.cpp)
 foreach(test ItemRepositoryTest ItemEditSessionTest PoRelationsTest)

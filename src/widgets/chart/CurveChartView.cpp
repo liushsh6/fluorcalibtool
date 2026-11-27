@@ -280,8 +280,7 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
   auto *chart = ui->chartView->chart();
   if (ev->type() == QEvent::ContextMenu && m_guidesEditable && m_rangeReady) {
     auto *menu = static_cast<QContextMenuEvent *>(ev);
-    const int label = guideLabelAt(menu->pos());
-    const int index = label >= 0 ? label : guideAt(menu->pos());
+    const int index = guideUnderMouse(menu->pos());
     const auto pos = viewToChart(menu->pos());
     if (index >= 0 || chart->plotArea().contains(pos)) {
       emit segmentGuideMenuRequested(index,
@@ -291,8 +290,7 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
   } else if (ev->type() == QEvent::MouseButtonPress) {
     auto *mouse = static_cast<QMouseEvent *>(ev);
     if (mouse->button() == Qt::LeftButton) {
-      const int label = guideLabelAt(mouse->pos());
-      m_activeGuide = label >= 0 ? label : guideAt(mouse->pos());
+      m_activeGuide = guideUnderMouse(mouse->pos());
       if (m_activeGuide >= 0) {
         m_guidePress = mouse->pos();
         m_guideGrabOffset = chart->mapToValue(viewToChart(mouse->pos()),
@@ -647,7 +645,6 @@ void CurveChartView::updateGuides() {
     const double x = m_segmentGuides[i];
     line->replace(QVector<QPointF>{{x, axisY->min()}, {x, axisY->max()}});
   }
-  updateGuideAppearance();
   positionGuideLabels();
 }
 

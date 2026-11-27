@@ -110,8 +110,6 @@ private:
 
   // 参数
   int m_pickRadiusPx{12}; // 拾取半径
-  int m_labelPadding{6};
-  int m_labelRadius{6};
   ThemeMode m_themeMode{ThemeMode::VsDark};
 };
 

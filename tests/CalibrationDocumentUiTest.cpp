@@ -180,6 +180,29 @@ private slots:
       QCOMPARE(tabs->currentWidget(), page.findChild<QWidget *>("tab"));
     }
   }
+  void segmentedAlgorithmsOfferTwelveSegmentsWithEnoughPoints() {
+    auto input = fixture();
+    auto &curve = input.curves[0];
+    curve.lineMax = 150;
+    for (int i = 0; i < 16; ++i)
+      curve.points.append({i * 10.0, i * 15.0 + 2.0});
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *algorithms = page.findChild<QComboBox *>("cbbFittingAlgo");
+    auto *count = page.findChild<QComboBox *>("comboSegmentCount");
+    QVERIFY(algorithms && count);
+    for (const auto *name : {"11.三次样条", "12.分段线性", "13.分段多项式"}) {
+      const int index = algorithms->findText(
+          QCoreApplication::translate("CalibPageWgt", name));
+      QVERIFY(index >= 0);
+      algorithms->setCurrentIndex(index);
+      QVERIFY(count->findData(12) >= 0);
+      if (QString::fromUtf8(name).startsWith("11"))
+        QVERIFY(count->findData(1) >= 0);
+    }
+  }
   void inlineSegmentFittingRecalculatesVerification() {
     auto input = fixture();
     auto &curve = input.curves[0];
@@ -218,6 +241,7 @@ private slots:
     QVERIFY(knot);
     QVERIFY(knot->findData(30.0) >= 0);
     knot->setCurrentIndex(knot->findData(30.0));
+    QCOMPARE(page.findChild<QComboBox *>("comboBreakpoint1"), knot);
     QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
     QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
     calibfit::PcModelAdapter expected;

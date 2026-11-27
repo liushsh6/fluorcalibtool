@@ -36,9 +36,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QMenu>
-#include <QToolButton>
 #include <QTableWidget>
-#include <QTimer>
 #include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
 #include "widgets/widget/ModuleEditGuard.h"
 
@@ -52,6 +50,24 @@ struct AlgoMeta {
 
 constexpr double kDefaultLineMin = 0.0;
 constexpr double kDefaultLineMax = 100.0;
+
+bool isSegmentedAlgorithm(calibfit::FittingAlgo algo) {
+  return algo == calibfit::FittingAlgo::MultiLine ||
+         algo == calibfit::FittingAlgo::SplineCubic ||
+         algo == calibfit::FittingAlgo::Poly;
+}
+
+int minimumSegmentCount(calibfit::FittingAlgo algo) {
+  return algo == calibfit::FittingAlgo::MultiLine ? 2 : 1;
+}
+
+QVector<double> evenlySpacedBreakpoints(const std::vector<double> &xs,
+                                       int segments) {
+  QVector<double> knots;
+  for (int k = 1; k < segments; ++k)
+    knots.append(xs[k * (int(xs.size()) - 1) / segments]);
+  return knots;
+}
 
 // Reject half-filled/invalid rows; (0,0) is a legitimate calibrator.
 bool readCalibrationPoints(const QStandardItemModel *model,
@@ -888,9 +904,7 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
   std::vector<double> x, y;
   if (!readCalibrationPoints(m_calibModel, x, y)) return;
   const auto algo = m_algoOptions[index].algo;
-  const bool segmented = algo == calibfit::FittingAlgo::MultiLine ||
-                         algo == calibfit::FittingAlgo::Poly ||
-                         algo == calibfit::FittingAlgo::SplineCubic;
+  const bool segmented = isSegmentedAlgorithm(algo);
   if (segmented && !m_segmentReady) {
     showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
     return;
@@ -1188,10 +1202,7 @@ calibfit::FittingAlgo CalibPageWgt::selectedAlgorithm() const {
 }
 
 bool CalibPageWgt::isSegmented() const {
-  const auto algo = selectedAlgorithm();
-  return algo == calibfit::FittingAlgo::MultiLine ||
-         algo == calibfit::FittingAlgo::SplineCubic ||
-         algo == calibfit::FittingAlgo::Poly;
+  return isSegmentedAlgorithm(selectedAlgorithm());
 }
 
 void CalibPageWgt::resetSegmentContext() {
@@ -1251,7 +1262,7 @@ void CalibPageWgt::updateSegmentControls() {
   const bool validPoints = readCalibrationPoints(m_calibModel, xs, ys);
   std::sort(xs.begin(), xs.end());
   const bool distinct = std::adjacent_find(xs.begin(), xs.end()) == xs.end();
-  const int minimum = algo == calibfit::FittingAlgo::MultiLine ? 2 : 1;
+  const int minimum = minimumSegmentCount(algo);
   const int offset = poly ? m_segmentDegree :
       (algo == calibfit::FittingAlgo::SplineCubic ? 3 : 1);
   const int maximum = std::min(int(calibfit::Limits::max_multiline_segments),
@@ -1267,7 +1278,6 @@ void CalibPageWgt::updateSegmentControls() {
   ui->comboDegree->setCurrentIndex(ui->comboDegree->findData(m_segmentDegree));
   ui->comboSegmentCount->clear();
   if (m_segmentReady) {
-    m_segmentXs = xs;
     const int desired = std::max(minimum, std::min(maximum, m_segmentKnots.size() + 1));
     bool restore = m_segmentKnots.size() == desired - 1;
     int previous = 0;
@@ -1286,18 +1296,14 @@ void CalibPageWgt::updateSegmentControls() {
         m_segmentKnots[k] = *it;
       }
     }
-    if (!restore) {
-      m_segmentKnots.clear();
-      for (int k = 1; k < desired; ++k)
-        m_segmentKnots.append(xs[k * (int(xs.size()) - 1) / desired]);
-    }
+    if (!restore)
+      m_segmentKnots = evenlySpacedBreakpoints(xs, desired);
     for (int count = minimum; count <= maximum; ++count)
       ui->comboSegmentCount->addItem(QString::number(count), count);
     ui->comboSegmentCount->setCurrentIndex(ui->comboSegmentCount->findData(desired));
   }
   ui->comboSegmentCount->setEnabled(m_segmentReady);
   ui->btnResetSegments->setVisible(m_segmentPending);
-  ui->btnResetSegments->setEnabled(m_segmentPending);
   ui->btnEditBreakpoints->setEnabled(m_segmentReady && !m_segmentKnots.isEmpty());
   updateSegmentHistoryActions();
   m_segmentUpdating = false;
@@ -1353,39 +1359,36 @@ void CalibPageWgt::on_btnEditBreakpoints_clicked() {
 }
 
 void CalibPageWgt::rebuildSegmentSelectors() {
-  if (!m_segmentEditor || !m_segmentEditorLayout) return;
+  if (!m_segmentEditor) return;
   auto *layout = m_segmentEditorLayout;
-  // Remove old widgets after the current combobox signal has returned.
-  while (layout->rowCount() > 0) {
-    const auto row = layout->takeRow(0);
-    for (auto *item : {row.labelItem, row.fieldItem}) {
-      if (!item) continue;
-      if (auto *widget = item->widget()) {
-        widget->disconnect(this);
-        widget->setObjectName(QString());
-        widget->hide();
-        widget->deleteLater();
-      }
-      delete item;
-    }
-  }
-  if (!m_segmentReady || m_segmentKnots.isEmpty()) return;
-  for (int i = 0; i < m_segmentKnots.size(); ++i) {
-    auto *combo = new QComboBox(m_segmentEditor.data());
+  const int count = m_segmentReady ? m_segmentKnots.size() : 0;
+  while (layout->rowCount() < count) {
+    const int i = layout->rowCount();
+    auto *combo = new QComboBox(layout->parentWidget());
     combo->setObjectName(QStringLiteral("comboBreakpoint%1").arg(i + 1));
+    layout->addRow(tr("分段点 %1").arg(i + 1), combo);
+    connect(combo, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            [this, combo, i](int index) {
+      if (index >= 0)
+        moveSegmentGuide(i, combo->itemData(index).toDouble());
+    });
+  }
+
+  for (int i = 0; i < layout->rowCount(); ++i) {
+    auto *combo = qobject_cast<QComboBox *>(
+        layout->itemAt(i, QFormLayout::FieldRole)->widget());
+    const QSignalBlocker blocker(combo);
+    const bool visible = i < count;
+    combo->setVisible(visible);
+    layout->labelForField(combo)->setVisible(visible);
+    combo->clear();
+    if (!visible) continue;
     const double lower = i ? m_segmentKnots[i - 1] : m_segmentXs.front();
-    const double upper = i + 1 < m_segmentKnots.size()
-        ? m_segmentKnots[i + 1] : m_segmentXs.back();
+    const double upper = i + 1 < count ? m_segmentKnots[i + 1] : m_segmentXs.back();
     for (double value : m_segmentXs)
       if (value > lower && value < upper)
         combo->addItem(QString::number(value, 'g', 12), value);
     combo->setCurrentIndex(combo->findData(m_segmentKnots[i]));
-    layout->addRow(tr("分段点 %1").arg(i + 1), combo);
-    connect(combo, qOverload<int>(&QComboBox::currentIndexChanged), this,
-            [this, combo, i](int index) {
-      if (m_segmentUpdating || index < 0 || i >= m_segmentKnots.size()) return;
-      moveSegmentGuide(i, combo->itemData(index).toDouble());
-    });
   }
 }
 
@@ -1394,7 +1397,7 @@ void CalibPageWgt::showGuideMenu(int index, double value, QPoint globalPos) {
   QMenu menu(this);
   if (index >= 0 && index < m_segmentKnots.size()) {
     auto *remove = menu.addAction(tr("删除分段点"));
-    const int minimum = selectedAlgorithm() == calibfit::FittingAlgo::MultiLine ? 2 : 1;
+    const int minimum = minimumSegmentCount(selectedAlgorithm());
     remove->setEnabled(m_segmentKnots.size() + 1 > minimum);
     connect(remove, &QAction::triggered, this, [this, index] { removeSegmentGuide(index); });
   } else {
@@ -1430,7 +1433,7 @@ void CalibPageWgt::addSegmentGuide(double value) {
 }
 
 void CalibPageWgt::removeSegmentGuide(int index) {
-  const int minimum = selectedAlgorithm() == calibfit::FittingAlgo::MultiLine ? 2 : 1;
+  const int minimum = minimumSegmentCount(selectedAlgorithm());
   if (!m_segmentReady || index < 0 || index >= m_segmentKnots.size() ||
       m_segmentKnots.size() + 1 <= minimum) return;
   rememberSegmentEdit();
@@ -1485,9 +1488,7 @@ void CalibPageWgt::on_btnRedoSegments_clicked() {
 void CalibPageWgt::editSegmentCount(int count) {
   if (!m_segmentReady || count < 1 || count == m_segmentKnots.size() + 1) return;
   rememberSegmentEdit();
-  m_segmentKnots.clear();
-  for (int k = 1; k < count; ++k)
-    m_segmentKnots.append(m_segmentXs[k * (int(m_segmentXs.size()) - 1) / count]);
+  m_segmentKnots = evenlySpacedBreakpoints(m_segmentXs, count);
   segmentParametersChanged();
 }
 
@@ -1553,9 +1554,7 @@ void CalibPageWgt::updateSegmentQuality(const FittingPo *curve) {
   table->setRowCount(0);
   if (!curve || !curve->coefficients) return;
   const auto algo = calibfit::FittingAlgo(curve->method);
-  if (algo != calibfit::FittingAlgo::MultiLine &&
-      algo != calibfit::FittingAlgo::SplineCubic && algo != calibfit::FittingAlgo::Poly)
-    return;
+  if (!isSegmentedAlgorithm(algo)) return;
   auto model = modelForCurve(curve);
   if (!model || curve->points.isEmpty()) return;
   std::vector<std::pair<double, double>> sorted;
