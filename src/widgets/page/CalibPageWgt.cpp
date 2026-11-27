@@ -399,7 +399,7 @@ void CalibPageWgt::initModel() {
           if (m_segmentReady)
             fitCurrentCurve(false);
           else
-            showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
+            showPendingSegmentResult();
         } else if (isSegmented()) {
           refreshCoefficientEditor();
         }
@@ -776,7 +776,7 @@ void CalibPageWgt::on_btnClearFP_clicked() {
   syncCalibrationPoints();
   updateSegmentControls();
   if (isSegmented() && currentCurve() && currentCurve()->coefficients)
-    showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
+    showPendingSegmentResult();
   else
     refreshCoefficientEditor();
 }
@@ -790,9 +790,8 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
   const int index = ui->cbbFittingAlgo->currentIndex();
   if (index < 0 || index >= m_algoOptions.size() || !currentCurve())
     return;
-  QString inputError;
-  if (!syncCalibrationPoints(interactive, &inputError)) {
-    if (isSegmented()) showPendingSegmentResult(inputError);
+  if (!syncCalibrationPoints(interactive)) {
+    if (isSegmented()) showPendingSegmentResult();
     return;
   }
   std::vector<double> x, y;
@@ -800,7 +799,7 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
   const auto algo = m_algoOptions[index].algo;
   const bool segmented = isSegmentedAlgorithm(algo);
   if (segmented && !m_segmentReady) {
-    showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
+    showPendingSegmentResult();
     return;
   }
   const auto knots = segmented
@@ -816,6 +815,10 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
                  &diagnostics)) {
     qWarning() << "Calibration fit failed, algorithm:" << int(algo)
                << "status:" << int(diagnostics.status) << "points:" << x.size();
+    if (segmented) {
+      showPendingSegmentResult();
+      return;
+    }
     QString message;
     switch (diagnostics.status) {
     case calibfit::FitStatus::IterationLimit:
@@ -840,8 +843,7 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
       message = tr("拟合失败！");
       break;
     }
-    if (segmented) showPendingSegmentResult(message);
-    else QMessageBox::warning(this, tr("提示"), message);
+    QMessageBox::warning(this, tr("提示"), message);
     return;
   }
   QString error;
@@ -849,7 +851,8 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
     qInfo() << "Calibration fit completed, algorithm:" << int(algo)
             << "points:" << x.size();
   } else if (segmented) {
-    showPendingSegmentResult(error);
+    qWarning() << "Calibration coefficient application failed:" << error;
+    showPendingSegmentResult();
   } else {
     QMessageBox::warning(this, tr("配置无效"), error);
   }
@@ -901,7 +904,6 @@ bool CalibPageWgt::applyCoefficients(const calibfit::PcModelAdapter &model,
   curve->degree = algo == calibfit::FittingAlgo::Poly ? coefficients.degree : 2;
   if (!publish(std::move(next), &error)) return false;
   m_segmentPending = false;
-  m_segmentMessage.clear();
   displayFittingResult(currentCurve());
   updateSegmentControls();
   refreshCoefficientEditor();
@@ -1210,7 +1212,6 @@ void CalibPageWgt::resetSegmentContext() {
   m_segmentKnots.clear();
   m_segmentPending = false;
   m_segmentReady = false;
-  m_segmentMessage.clear();
 }
 
 void CalibPageWgt::updateSegmentControls() {
@@ -1298,14 +1299,6 @@ void CalibPageWgt::updateSegmentControls() {
   rebuildSegmentSelectors();
   ui->wgtGraphics->setSegmentGuides(m_segmentReady ? m_segmentKnots : QVector<double>{},
                                     m_segmentReady);
-  ui->lblSegmentSummary->setVisible(!m_segmentReady || m_segmentPending);
-  if (!m_segmentReady)
-    ui->lblSegmentSummary->setText(tr("校准点不足或浓度重复，无法分段拟合。"));
-  else if (m_segmentPending)
-    ui->lblSegmentSummary->setText(m_segmentMessage.isEmpty()
-        ? tr("分段参数尚未拟合") : m_segmentMessage);
-  else
-    ui->lblSegmentSummary->clear();
 }
 
 void CalibPageWgt::closeSegmentEditor() {
@@ -1456,7 +1449,6 @@ void CalibPageWgt::applySegmentHistory(QVector<SegmentEdit> &from,
   if (curve && curve->coefficients && curve->method == qint64(selectedAlgorithm()) &&
       curve->breakpoints == m_segmentKnots && curve->degree == m_segmentDegree) {
     m_segmentPending = false;
-    m_segmentMessage.clear();
     displayFittingResult(curve);
     updateSegmentControls();
     refreshCoefficientEditor();
@@ -1500,18 +1492,14 @@ void CalibPageWgt::moveSegmentGuide(int index, double value) {
 void CalibPageWgt::segmentParametersChanged() {
   if (!isSegmented() || m_updating) return;
   m_segmentPending = true;
-  m_segmentMessage.clear();
   if (m_segmentReady)
     fitCurrentCurve(false);
   else
-    showPendingSegmentResult(tr("校准点不足或浓度重复，无法分段拟合。"));
+    showPendingSegmentResult();
 }
 
-void CalibPageWgt::showPendingSegmentResult(const QString &message) {
+void CalibPageWgt::showPendingSegmentResult() {
   m_segmentPending = true;
-  m_segmentMessage = currentCurve() && currentCurve()->coefficients
-      ? tr("%1（上次有效曲线未被覆盖）").arg(message)
-      : message;
   if (const auto *curve = currentCurve()) {
     auto preview = *curve;
     preview.coefficients.reset();

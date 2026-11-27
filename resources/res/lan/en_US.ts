@@ -353,13 +353,6 @@
         <translation>Segment settings</translation>
     </message>
     <message>
-        <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="+13"/>
-        <location filename="../../../src/widgets/page/CalibPageWgt.cpp" line="-38"/>
-        <location line="+9"/>
-        <source>未配置</source>
-        <translation>Not configured</translation>
-    </message>
-    <message>
         <location line="-105"/>
         <location line="+196"/>
         <source>校准数据</source>
@@ -403,20 +396,8 @@
         <translation>Discard unapplied segment parameters and switch curves?</translation>
     </message>
     <message>
-        <source>分段参数尚未拟合</source>
-        <translation>Segment parameters not fitted</translation>
-    </message>
-    <message>
-        <source>校准点不足或浓度重复，无法分段拟合。</source>
-        <translation>Not enough calibration points or duplicate concentrations for segmented fitting.</translation>
-    </message>
-    <message>
         <source>分段点 %1</source>
         <translation>Breakpoint %1</translation>
-    </message>
-    <message>
-        <source>%1（上次有效曲线未被覆盖）</source>
-        <translation>%1 (last valid curve retained)</translation>
     </message>
     <message>
         <source>分段点...</source>

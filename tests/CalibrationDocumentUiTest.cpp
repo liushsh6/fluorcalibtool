@@ -518,9 +518,9 @@ private slots:
     QVERIFY(previewMin && previewMax);
     QCOMPARE(previewMin->value(), double(session.current().curves[0].lineMin));
     QCOMPARE(previewMax->value(), double(session.current().curves[0].lineMax));
-    auto *status = page.findChild<QLabel *>("lblSegmentSummary");
-    QVERIFY(status);
-    QVERIFY(status->isHidden());
+    auto *restore = page.findChild<QPushButton *>("btnResetSegments");
+    QVERIFY(restore);
+    QVERIFY(restore->isHidden());
     verify->model()->setData(verify->model()->index(99, 0), 35.0);
     page.findChild<QPushButton *>("btnCalcX")->click();
     page.findChild<QPushButton *>("btnEditBreakpoints")->click();
@@ -556,7 +556,7 @@ private slots:
     QCOMPARE(session.current().curves[0].breakpoints.size(), 2);
     QVERIFY(session.current().curves[0].coefficients.has_value());
     QVERIFY(verify->model()->index(99, 1).data().isValid());
-    QVERIFY(status->isHidden());
+    QVERIFY(restore->isHidden());
     QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
     undo->click();
     QCOMPARE(count->currentData().toInt(), 2);
@@ -566,11 +566,11 @@ private slots:
     QVERIFY(points);
     points->model()->setData(points->model()->index(6, 0), 60.0);
     QVERIFY(!verify->model()->index(99, 1).data().isValid());
-    QVERIFY(!status->isHidden());
+    QVERIFY(!restore->isHidden());
     QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
     points->model()->setData(points->model()->index(6, 0), QVariant());
     QVERIFY(verify->model()->index(99, 1).data().isValid());
-    QVERIFY(status->isHidden());
+    QVERIFY(restore->isHidden());
   }
   void inlinePolynomialDegreeUsesSameFitAndPreservesInputOnPendingEdit() {
     auto input = fixture();

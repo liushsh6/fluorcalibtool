@@ -72,7 +72,7 @@ private:
   void moveSegmentGuide(int index, double concentration);
   void segmentParametersChanged();
   void fitCurrentCurve(bool interactive);
-  void showPendingSegmentResult(const QString &message);
+  void showPendingSegmentResult();
   void refreshVerification();
   void clearVerificationOutputs();
   calibfit::FittingAlgo selectedAlgorithm() const;
@@ -87,7 +87,6 @@ private:
   bool m_segmentPending = false;
   bool m_segmentUpdating = false;
   int m_verificationDirection = -1; // 0: forward, 1: inverse; -1: not chosen
-  QString m_segmentMessage;
   void populateProfileList(EntityId selected = 0);
   void updateFittingRowActions();
   void refreshCoefficientEditor();

@@ -233,7 +233,6 @@
            <item><widget class="QPushButton" name="btnResetSegments"><property name="text"><string>恢复上次拟合</string></property></widget></item>
           </layout>
          </item>
-         <item><widget class="QLabel" name="lblSegmentSummary"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>未配置</string></property></widget></item>
         </layout>
        </widget>
       </item>
