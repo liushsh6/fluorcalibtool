@@ -11,6 +11,7 @@
 #include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QLineEdit>
+#include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -173,6 +174,9 @@ private slots:
     auto *live = page.findChild<QCheckBox *>("chkLiveFit");
     QVERIFY(count && verify && live);
     QCOMPARE(count->currentData().toInt(), 2);
+    auto *status = page.findChild<QLabel *>("lblSegmentSummary");
+    QVERIFY(status);
+    QVERIFY(status->isHidden());
     verify->model()->setData(verify->model()->index(99, 0), 35.0);
     page.findChild<QPushButton *>("btnCalcX")->click();
     auto *knot = page.findChild<QComboBox *>("comboBreakpoint1");
@@ -191,6 +195,7 @@ private slots:
     count->setCurrentIndex(count->findData(3));
     QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
     QVERIFY(!verify->model()->index(99, 1).data().isValid());
+    QVERIFY(!status->isHidden());
     QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
     page.findChild<QPushButton *>("btnResetSegments")->click();
     QCOMPARE(count->currentData().toInt(), 2);

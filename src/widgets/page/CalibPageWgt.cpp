@@ -30,6 +30,7 @@
 #include <QComboBox>
 #include <QCheckBox>
 #include <QHeaderView>
+#include <QScrollBar>
 #include <QTableWidget>
 #include <QTimer>
 #include "widgets/widget/delegate/DoubleSpinBoxDelegate.h"
@@ -416,6 +417,20 @@ void CalibPageWgt::initUi() {
   for (int degree = 2; degree <= 5; ++degree)
     ui->comboDegree->addItem(QString::number(degree), degree);
   ui->tableSegmentQuality->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+  // Allocate scrollbar height only when the breakpoint row actually overflows.
+  auto *scroll = ui->scrollSegmentKnots;
+  auto *bar = scroll->horizontalScrollBar();
+  const auto resizeKnots = [this, scroll, bar] {
+    const int height = ui->segmentKnotsContents->sizeHint().height() +
+                       (bar->maximum() > 0 ? bar->sizeHint().height() : 0);
+    if (scroll->height() != height || scroll->minimumHeight() != height ||
+        scroll->maximumHeight() != height)
+      scroll->setFixedHeight(height);
+  };
+  connect(bar, &QScrollBar::rangeChanged, this, [this, resizeKnots](int, int) {
+    QTimer::singleShot(0, this, resizeKnots);
+  });
+
   connect(ui->comboSegmentCount, qOverload<int>(&QComboBox::currentIndexChanged),
           this, [this](int index) {
             if (!m_segmentUpdating && index >= 0)
@@ -1192,6 +1207,8 @@ void CalibPageWgt::updateSegmentControls() {
   const bool segmented = isSegmented();
   const bool poly = algo == calibfit::FittingAlgo::Poly;
   ui->wgtSegmentConfig->setVisible(segmented);
+  ui->wgtGraphics->setToolTip(segmented
+      ? tr("选择分段浓度，或直接拖动曲线中的虚线。") : QString());
   ui->wgtSegmentConfig->setEnabled(currentCurve() != nullptr);
   ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(ui->tabSegmentQuality), segmented);
   if (!segmented || !currentCurve()) {
@@ -1268,19 +1285,24 @@ void CalibPageWgt::updateSegmentControls() {
   rebuildSegmentSelectors();
   ui->wgtGraphics->setSegmentGuides(m_segmentReady ? m_segmentKnots : QVector<double>{},
                                     m_segmentReady);
+  ui->lblSegmentSummary->setVisible(!m_segmentReady || m_segmentPending);
   if (!m_segmentReady)
     ui->lblSegmentSummary->setText(tr("校准点不足或浓度重复，无法分段拟合。"));
   else if (m_segmentPending)
     ui->lblSegmentSummary->setText(m_segmentMessage.isEmpty()
         ? tr("分段参数尚未拟合") : m_segmentMessage);
   else
-    ui->lblSegmentSummary->setText(tr("选择分段浓度，或直接拖动曲线中的虚线。"));
+    ui->lblSegmentSummary->clear();
 }
 
 void CalibPageWgt::rebuildSegmentSelectors() {
   auto *layout = ui->layoutSegmentKnots;
   while (auto *item = layout->takeAt(0)) {
     if (item->widget()) {
+      for (auto *combo : item->widget()->findChildren<QComboBox *>()) {
+        combo->disconnect(this);
+        combo->setObjectName(QString());
+      }
       item->widget()->disconnect(this);
       item->widget()->setObjectName(QString());
       item->widget()->hide();
@@ -1291,10 +1313,16 @@ void CalibPageWgt::rebuildSegmentSelectors() {
   ui->scrollSegmentKnots->setVisible(m_segmentReady && !m_segmentKnots.isEmpty());
   if (!m_segmentReady) return;
   for (int i = 0; i < m_segmentKnots.size(); ++i) {
-    auto *label = new QLabel(tr("分段点 %1").arg(i + 1), ui->segmentKnotsContents);
-    auto *combo = new QComboBox(ui->segmentKnotsContents);
+    auto *pair = new QWidget(ui->segmentKnotsContents);
+    auto *pairLayout = new QHBoxLayout(pair);
+    pairLayout->setContentsMargins(0, 0, 0, 0);
+    pairLayout->setSpacing(4);
+    pair->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    auto *label = new QLabel(tr("分段点 %1").arg(i + 1), pair);
+    auto *combo = new QComboBox(pair);
     combo->setObjectName(QStringLiteral("comboBreakpoint%1").arg(i + 1));
     combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    combo->setMinimumWidth(64);
     const double lower = i ? m_segmentKnots[i - 1] : m_segmentXs.front();
     const double upper = i + 1 < m_segmentKnots.size()
         ? m_segmentKnots[i + 1] : m_segmentXs.back();
@@ -1302,8 +1330,9 @@ void CalibPageWgt::rebuildSegmentSelectors() {
       if (value > lower && value < upper)
         combo->addItem(QString::number(value, 'g', 12), value);
     combo->setCurrentIndex(combo->findData(m_segmentKnots[i]));
-    layout->addWidget(label);
-    layout->addWidget(combo);
+    pairLayout->addWidget(label);
+    pairLayout->addWidget(combo);
+    layout->addWidget(pair);
     connect(combo, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this, combo, i](int index) {
       if (m_segmentUpdating || index < 0 || i >= m_segmentKnots.size()) return;
@@ -1314,6 +1343,11 @@ void CalibPageWgt::rebuildSegmentSelectors() {
     });
   }
   layout->addStretch(1);
+  layout->activate();
+  auto *scroll = ui->scrollSegmentKnots;
+  auto *bar = scroll->horizontalScrollBar();
+  scroll->setFixedHeight(ui->segmentKnotsContents->sizeHint().height() +
+                         (bar->maximum() > 0 ? bar->sizeHint().height() : 0));
 }
 
 void CalibPageWgt::editSegmentCount(int count) {

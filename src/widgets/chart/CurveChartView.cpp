@@ -129,6 +129,7 @@ CurveChartView::CurveChartView(QWidget *parent)
       QGraphicsView::BoundingRectViewportUpdate);
 
   auto *chart = new QChart();
+  chart->setMargins(QMargins(8, 4, 8, 4));
   chart->setAnimationOptions(QChart::NoAnimation);
   auto *axisX = new QValueAxis();
   auto *axisY = new QValueAxis();
