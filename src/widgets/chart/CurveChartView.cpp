@@ -1,6 +1,8 @@
 #include "CurveChartView.h"
 
 #include <QAbstractAxis>
+#include <QApplication>
+#include <QContextMenuEvent>
 #include <QChart>
 #include <QChartView>
 #include <QColor>
@@ -82,20 +84,13 @@ CurveChartView::CurveChartView(QWidget *parent)
   connect(ui->spinXMin, &QDoubleSpinBox::editingFinished, this, acceptInput);
   connect(ui->spinXMax, &QDoubleSpinBox::editingFinished, this, acceptInput);
   connect(ui->btnResetRange, &QPushButton::clicked, this, [this] {
-    if (!m_model)
+    if (!m_rangeReady)
       return;
-    const bool valid = std::isfinite(m_rangeMin) && std::isfinite(m_rangeMax) &&
-                       m_rangeMax > m_rangeMin;
-    m_viewMin = valid ? m_rangeMin : m_sampleMin;
-    m_viewMax = valid ? m_rangeMax : m_sampleMax;
-    m_customRange = false;
-    m_dragTimer->stop();
-    syncRangeControls();
-    updatePlot();
+    resetPreviewRange();
   });
 
   ui->rangeSlider->onChanged = [this] {
-    if (!m_model || !(m_rangeMax > m_rangeMin))
+    if (!m_rangeReady || !(m_rangeMax > m_rangeMin))
       return;
     const auto value = [this](int p) {
       return m_rangeMin + (m_rangeMax - m_rangeMin) * p / 1000.0;
@@ -129,6 +124,7 @@ CurveChartView::CurveChartView(QWidget *parent)
       QGraphicsView::BoundingRectViewportUpdate);
 
   auto *chart = new QChart();
+  chart->setMargins(QMargins(8, 4, 8, 4));
   chart->setAnimationOptions(QChart::NoAnimation);
   auto *axisX = new QValueAxis();
   auto *axisY = new QValueAxis();
@@ -172,6 +168,8 @@ CurveChartView::CurveChartView(QWidget *parent)
 
   chart->legend()->hide();
   ui->chartView->setChart(chart);
+  connect(chart, &QChart::plotAreaChanged, this,
+          [this](const QRectF &) { positionGuideLabels(); });
 
   m_tipLabel = new QLabel(ui->chartView->viewport());
   m_tipLabel->setVisible(false);
@@ -204,6 +202,7 @@ void CurveChartView::applyTheme(ThemeMode theme) {
   m_themeMode = theme;
   applyChartPalette();
   updateTooltipStyle();
+  positionGuideLabels();
 }
 
 void CurveChartView::applyChartPalette() {
@@ -275,21 +274,80 @@ void CurveChartView::hideHover() {
 }
 
 bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
-  if (obj == ui->chartView->viewport()) {
-    if (ev->type() == QEvent::Leave) {
+  if (obj != ui->chartView->viewport())
+    return QWidget::eventFilter(obj, ev);
+  auto *viewport = ui->chartView->viewport();
+  auto *chart = ui->chartView->chart();
+  if (ev->type() == QEvent::ContextMenu && m_guidesEditable && m_rangeReady) {
+    auto *menu = static_cast<QContextMenuEvent *>(ev);
+    const int index = guideUnderMouse(menu->pos());
+    const auto pos = viewToChart(menu->pos());
+    if (index >= 0 || chart->plotArea().contains(pos)) {
+      emit segmentGuideMenuRequested(index,
+          chart->mapToValue(pos, m_pointsSeries).x(), menu->globalPos());
+      return true;
+    }
+  } else if (ev->type() == QEvent::MouseButtonPress) {
+    auto *mouse = static_cast<QMouseEvent *>(ev);
+    if (mouse->button() == Qt::LeftButton) {
+      m_activeGuide = guideUnderMouse(mouse->pos());
+      if (m_activeGuide >= 0) {
+        m_guidePress = mouse->pos();
+        m_guideGrabOffset = chart->mapToValue(viewToChart(mouse->pos()),
+                                              m_pointsSeries).x() -
+                            m_segmentGuides[m_activeGuide];
+        m_guideDragged = false;
+        hideHover();
+        setHoveredGuide(m_activeGuide);
+        return true;
+      }
+    }
+  } else if (ev->type() == QEvent::MouseButtonRelease && m_activeGuide >= 0) {
+    auto *mouse = static_cast<QMouseEvent *>(ev);
+    if (mouse->button() == Qt::LeftButton) {
+      m_activeGuide = -1;
+      if (m_guideDragged) emit segmentDragFinished();
+      m_guideDragged = false;
+      setHoveredGuide(guideUnderMouse(mouse->pos()));
+      return true;
+    }
+  } else if (ev->type() == QEvent::UngrabMouse && m_activeGuide >= 0) {
+    m_activeGuide = -1;
+    if (m_guideDragged) emit segmentDragFinished();
+    m_guideDragged = false;
+    setHoveredGuide(-1);
+  } else if (ev->type() == QEvent::Leave) {
+    if (m_activeGuide < 0) setHoveredGuide(-1);
+    hideHover();
+  } else if (ev->type() == QEvent::Resize) {
+    hideHover();
+    positionGuideLabels();
+    m_noDataLabel->move((viewport->width() - m_noDataLabel->width()) / 2,
+                         (viewport->height() - m_noDataLabel->height()) / 2);
+  } else if (ev->type() == QEvent::MouseMove) {
+    auto *mouse = static_cast<QMouseEvent *>(ev);
+    if (m_activeGuide >= 0 && m_guidesEditable) {
+      if (!m_guideDragged &&
+          (mouse->pos() - m_guidePress).manhattanLength() >= QApplication::startDragDistance()) {
+        m_guideDragged = true;
+        emit segmentDragStarted();
+      }
+      if (m_guideDragged)
+        emit segmentGuideMoved(m_activeGuide,
+            chart->mapToValue(viewToChart(mouse->pos()), m_pointsSeries).x() -
+                m_guideGrabOffset);
+      if (m_activeGuide >= 0) setHoveredGuide(m_activeGuide);
+      return true;
+    }
+    const int hovered = guideUnderMouse(mouse->pos());
+    setHoveredGuide(hovered);
+    if (hovered >= 0) {
       hideHover();
-    } else if (ev->type() == QEvent::Resize) {
-      hideHover();
-      m_noDataLabel->move(
-          (ui->chartView->viewport()->width() - m_noDataLabel->width()) / 2,
-          (ui->chartView->viewport()->height() - m_noDataLabel->height()) / 2);
-    } else if (ev->type() == QEvent::MouseMove) {
-      if (m_pointsData.isEmpty())
-        return QWidget::eventFilter(obj, ev);
-      auto *mouse = static_cast<QMouseEvent *>(ev);
+      return true;
+    }
+    if (!m_pointsData.isEmpty()) {
       QPointF picked;
       if (pickNearestPoint(mouse->pos(), picked) <= m_pickRadiusPx) {
-        // Do not repeatedly clear/add an identical hover marker.
         if (!m_hasHover || m_hoveredPoint != picked) {
           m_hoveredPoint = picked;
           m_hasHover = true;
@@ -302,6 +360,22 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
     }
   }
   return QWidget::eventFilter(obj, ev);
+}
+
+void CurveChartView::resetPreviewRange() {
+  m_customRange = false;
+  if (!m_rangeReady) return;
+  const bool linear = std::isfinite(m_rangeMin) && std::isfinite(m_rangeMax) &&
+                      m_rangeMax > m_rangeMin;
+  m_viewMin = linear ? m_rangeMin : m_sampleMin;
+  m_viewMax = linear ? m_rangeMax : m_sampleMax;
+  if (!(m_viewMax > m_viewMin)) {
+    m_viewMin -= 0.5;
+    m_viewMax += 0.5;
+  }
+  m_dragTimer->stop();
+  syncRangeControls();
+  updatePlot();
 }
 
 void CurveChartView::syncRangeControls() {
@@ -320,19 +394,19 @@ void CurveChartView::syncRangeControls() {
 
 void CurveChartView::setCurve(const FittingPo &curve) {
   m_dragTimer->stop();
-  auto model = std::make_shared<calibfit::PcModelAdapter>();
-  if (!curve.coefficients || !model->create(calibfit::FittingAlgo(curve.method),
-                                            *curve.coefficients)) {
-    clearAll();
-    return;
+  std::shared_ptr<calibfit::PcModelAdapter> model;
+  if (curve.coefficients) {
+    model = std::make_shared<calibfit::PcModelAdapter>();
+    if (!model->create(calibfit::FittingAlgo(curve.method), *curve.coefficients))
+      model.reset();
   }
-  model->setDomain(curve.lineMin, curve.lineMax);
+  if (model) model->setDomain(curve.lineMin, curve.lineMax);
   std::vector<double> xs, ys;
   for (const auto &point : curve.points) {
     xs.push_back(point.concentration);
     ys.push_back(point.response);
   }
-  model->setPoint(xs, ys);
+  if (model) model->setPoint(xs, ys);
   if (xs.empty() || xs.size() != ys.size()) {
     clearAll();
     return;
@@ -369,12 +443,15 @@ void CurveChartView::setCurve(const FittingPo &curve) {
       curve.id != m_lastCurveId || !m_rangeReady || m_pointsData != points;
   m_lastCurveId = curve.id;
   m_model = std::move(model);
-  // Default to the configured linear range instead of the calibrator extrema.
-  // Keep a manually adjusted preview only while the same point set is active.
-  // When the linear range changes, an automatic preview follows the new range.
+  // Keep a manually adjusted preview while the same point set is active.
+  // Otherwise use the configured linear range for every fitting algorithm.
   if (reset || !m_customRange) {
     m_viewMin = linearValid ? curve.lineMin : newXMin;
     m_viewMax = linearValid ? curve.lineMax : newXMax;
+    if (!(m_viewMax > m_viewMin)) {
+      m_viewMin -= 0.5;
+      m_viewMax += 0.5;
+    }
     m_customRange = false;
   }
   m_sampleMin = newXMin;
@@ -396,7 +473,7 @@ void CurveChartView::setCurve(const FittingPo &curve) {
 }
 
 void CurveChartView::updatePlot() {
-  if (!m_model || !m_rangeReady)
+  if (!m_rangeReady)
     return;
   const double viewMin = m_viewMin;
   const double viewMax = m_viewMax;
@@ -415,7 +492,7 @@ void CurveChartView::updatePlot() {
                               double hi) {
     QVector<QVector<QPointF>> runs;
     QVector<QPointF> run;
-    if (hi > lo) {
+    if (m_model && hi > lo) {
       const int count = qBound(2,
                                static_cast<int>(std::ceil(samples * (hi - lo) /
                                                           (viewMax - viewMin))),
@@ -504,6 +581,7 @@ void CurveChartView::updatePlot() {
     m_noDataLabel->move(
         (ui->chartView->viewport()->width() - m_noDataLabel->width()) / 2,
         (ui->chartView->viewport()->height() - m_noDataLabel->height()) / 2);
+  updateGuides();
   // The hover marker is independent of curve redraw and stays green.
   hideHover();
 }
@@ -515,6 +593,7 @@ void CurveChartView::clearAll() {
   m_rangeReady = false;
   m_customRange = false;
   m_pointsData.clear();
+  setSegmentGuides({}, false);
   m_linearSeries->clear();
   m_extraLeftSeries->clear();
   m_extraRightSeries->clear();
@@ -529,6 +608,155 @@ void CurveChartView::clearAll() {
   ui->spinXMin->setEnabled(false);
   ui->spinXMax->setEnabled(false);
   ui->btnResetRange->setEnabled(false);
+}
+
+void CurveChartView::setSegmentGuides(const QVector<double> &knots, bool editable) {
+  m_segmentGuides = knots;
+  m_guidesEditable = editable;
+  if (!editable || m_activeGuide >= knots.size()) {
+    if (m_guideDragged) emit segmentDragFinished();
+    m_guideDragged = false;
+    m_activeGuide = -1;
+    setHoveredGuide(-1);
+  }
+  if (m_hoveredGuide >= knots.size()) setHoveredGuide(-1);
+  updateGuides();
+}
+
+void CurveChartView::updateGuides() {
+  auto *chart = ui->chartView->chart();
+  auto *axisX = qobject_cast<QValueAxis *>(chart->axes(Qt::Horizontal).first());
+  auto *axisY = qobject_cast<QValueAxis *>(chart->axes(Qt::Vertical).first());
+  while (m_guideSeries.size() < m_segmentGuides.size()) {
+    auto *line = new QLineSeries(chart);
+    chart->addSeries(line);
+    line->attachAxis(axisX);
+    line->attachAxis(axisY);
+    line->setObjectName(QStringLiteral("segmentGuideLine%1").arg(m_guideSeries.size() + 1));
+    m_guideSeries.append(line);
+  }
+  for (int i = 0; i < m_guideSeries.size(); ++i) {
+    auto *line = m_guideSeries[i].data();
+    if (i >= m_segmentGuides.size() || m_segmentGuides[i] < axisX->min() ||
+        m_segmentGuides[i] > axisX->max()) {
+      line->clear();
+      continue;
+    }
+    const double x = m_segmentGuides[i];
+    line->replace(QVector<QPointF>{{x, axisY->min()}, {x, axisY->max()}});
+  }
+  positionGuideLabels();
+}
+
+int CurveChartView::guideUnderMouse(const QPoint &position) const {
+  const int label = guideLabelAt(position);
+  return label >= 0 ? label : guideAt(position);
+}
+
+void CurveChartView::setHoveredGuide(int index) {
+  const bool valid = m_guidesEditable && index >= 0 && index < m_segmentGuides.size();
+  const int next = valid ? index : -1;
+  const bool changed = m_hoveredGuide != next;
+  m_hoveredGuide = next;
+  auto *viewport = ui->chartView->viewport();
+  if (valid) {
+    viewport->setCursor(Qt::SizeHorCursor);
+    viewport->setToolTip(tr("拖动调整分段点 %1（浓度：%2）")
+        .arg(index + 1).arg(m_segmentGuides[index], 0, 'g', 8));
+  } else {
+    viewport->unsetCursor();
+    viewport->setToolTip(QString());
+  }
+  if (changed) updateGuideAppearance();
+}
+
+void CurveChartView::updateGuideAppearance() {
+  const int highlighted = m_activeGuide >= 0 ? m_activeGuide : m_hoveredGuide;
+  const bool dark = m_themeMode == ThemeMode::VsDark;
+  for (int i = 0; i < m_guideSeries.size(); ++i) {
+    const bool active = m_guidesEditable && i == highlighted;
+    const QPen pen(active ? QColor(dark ? "#f3b342" : "#b87513")
+                          : QColor("#d19537"),
+                   active ? 2.7 : 1.5, Qt::DashLine);
+    if (m_guideSeries[i]->pen() != pen) m_guideSeries[i]->setPen(pen);
+  }
+  for (int i = 0; i < m_guideLabels.size(); ++i) {
+    const bool active = m_guidesEditable && i == highlighted;
+    const QString style = dark
+        ? (active
+            ? QStringLiteral("QLabel { background:#d19537; color:#202020; border:1px solid #f3b342; border-radius:3px; padding:2px 5px; }")
+            : QStringLiteral("QLabel { background:#483922; color:#f5ce85; border:1px solid #d19537; border-radius:3px; padding:2px 5px; }"))
+        : (active
+            ? QStringLiteral("QLabel { background:#d19537; color:#202020; border:1px solid #b87513; border-radius:3px; padding:2px 5px; }")
+            : QStringLiteral("QLabel { background:#fff5df; color:#805516; border:1px solid #d19537; border-radius:3px; padding:2px 5px; }"));
+    auto *label = m_guideLabels[i];
+    if (label->styleSheet() != style) label->setStyleSheet(style);
+  }
+}
+
+void CurveChartView::positionGuideLabels() {
+  if (!ui->chartView->chart()) return;
+  auto *viewport = ui->chartView->viewport();
+  auto *chart = ui->chartView->chart();
+  while (m_guideLabels.size() < m_segmentGuides.size()) {
+    auto *label = new QLabel(viewport);
+    label->setAttribute(Qt::WA_TransparentForMouseEvents);
+    label->setAlignment(Qt::AlignCenter);
+    label->setObjectName(QStringLiteral("segmentGuideLabel%1").arg(m_guideLabels.size() + 1));
+    m_guideLabels.append(label);
+  }
+  updateGuideAppearance();
+  const QRectF plot = chart->plotArea();
+  const auto topLeft = ui->chartView->mapFromScene(chart->mapToScene(plot.topLeft()));
+  const auto bottomRight = ui->chartView->mapFromScene(chart->mapToScene(plot.bottomRight()));
+  const QRect bounds = QRect(topLeft, bottomRight).intersected(viewport->rect());
+  int rightEdges[3] = {bounds.left() - 4, bounds.left() - 4, bounds.left() - 4};
+  for (int i = 0; i < m_guideLabels.size(); ++i) {
+    auto *label = m_guideLabels[i];
+    label->hide();
+    if (!m_rangeReady || !m_guidesEditable || i >= m_segmentGuides.size() ||
+        bounds.width() < 40 || m_segmentGuides[i] < m_viewMin ||
+        m_segmentGuides[i] > m_viewMax) continue;
+    label->setText(QStringLiteral("X = %1").arg(m_segmentGuides[i], 0, 'g', 8));
+    label->adjustSize();
+    if (label->width() > bounds.width()) continue;
+    const int x = qRound(dataToView(QPointF(m_segmentGuides[i], 0)).x());
+    const int left = qBound(bounds.left(), x - label->width() / 2,
+                            bounds.right() - label->width() + 1);
+    for (int row = 0; row < 3; ++row) {
+      const int top = bounds.top() + 3 + row * (label->height() + 3);
+      if (left <= rightEdges[row] + 3 || top + label->height() > bounds.bottom()) continue;
+      label->move(left, top);
+      label->show();
+      label->raise();
+      rightEdges[row] = left + label->width();
+      break;
+    }
+  }
+}
+
+int CurveChartView::guideLabelAt(const QPoint &position) const {
+  if (!m_guidesEditable) return -1;
+  for (int i = 0; i < m_guideLabels.size() && i < m_segmentGuides.size(); ++i)
+    if (!m_guideLabels[i]->isHidden() && m_guideLabels[i]->geometry().contains(position))
+      return i;
+  return -1;
+}
+
+int CurveChartView::guideAt(const QPoint &position) const {
+  if (!m_guidesEditable || !m_rangeReady) return -1;
+  auto *chart = ui->chartView->chart();
+  const auto pos = viewToChart(position);
+  if (!chart->plotArea().contains(pos)) return -1;
+  int result = -1;
+  double nearest = 10.0;
+  for (int i = 0; i < m_segmentGuides.size(); ++i) {
+    const double px = chart->mapToPosition(QPointF(m_segmentGuides[i], 0),
+                                          m_pointsSeries).x();
+    const double distance = std::abs(px - pos.x());
+    if (distance < nearest) { nearest = distance; result = i; }
+  }
+  return result;
 }
 
 // ─────────────────────────────── 坐标转换 helpers

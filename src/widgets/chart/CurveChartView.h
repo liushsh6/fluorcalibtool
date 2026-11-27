@@ -35,6 +35,12 @@ public:
   void setCurve(const FittingPo &curve);
   void clearAll();
   void applyTheme(ThemeMode theme);
+  void setSegmentGuides(const QVector<double> &knots, bool editable);
+signals:
+  void segmentGuideMoved(int index, double concentration);
+  void segmentDragStarted();
+  void segmentDragFinished();
+  void segmentGuideMenuRequested(int index, double concentration, QPoint globalPos);
 
 protected:
   bool eventFilter(QObject *obj, QEvent *ev) override;
@@ -42,6 +48,14 @@ protected:
 private:
   // helpers
   void updatePlot();
+  void updateGuides();
+  void positionGuideLabels();
+  void setHoveredGuide(int index);
+  void updateGuideAppearance();
+  int guideUnderMouse(const QPoint &position) const;
+  int guideLabelAt(const QPoint &position) const;
+  void resetPreviewRange();
+  int guideAt(const QPoint &position) const;
   void syncRangeControls();
   void hideHover();
   void showTipAt(const QPointF &dataPt); // 数据→显示标签
@@ -63,6 +77,15 @@ private:
   QPointer<QScatterSeries> m_pointsSeries;
   QPointer<QScatterSeries> m_hoverSeries;
   QVector<QPointF> m_pointsData;
+  QVector<double> m_segmentGuides;
+  QVector<QPointer<QLineSeries>> m_guideSeries;
+  bool m_guidesEditable = false;
+  int m_activeGuide = -1;
+  QVector<QLabel *> m_guideLabels;
+  QPoint m_guidePress;
+  double m_guideGrabOffset = 0.0;
+  int m_hoveredGuide = -1;
+  bool m_guideDragged = false;
   QPointF m_hoveredPoint;
   bool m_hasHover{false};
   std::shared_ptr<calibfit::PcModelAdapter> m_model;
@@ -87,8 +110,6 @@ private:
 
   // 参数
   int m_pickRadiusPx{12}; // 拾取半径
-  int m_labelPadding{6};
-  int m_labelRadius{6};
   ThemeMode m_themeMode{ThemeMode::VsDark};
 };
 

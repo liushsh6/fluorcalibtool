@@ -8,8 +8,10 @@
 #include "widgets/widget/SubItemWgt.h"
 #include "widgets/widget/TableViewClipboard.h"
 #include <QComboBox>
+#include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QLineEdit>
+#include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -150,6 +152,166 @@ private slots:
     QVERIFY(!table->model()->index(99, 0).data().isValid());
     QVERIFY(!table->model()->index(99, 1).data().isValid());
     QVERIFY(session.current() == before);
+  }
+  void segmentQualityTabOnlyVisibleForSegmentedAlgorithms() {
+    auto input = fixture();
+    input.curves[0].method = qint64(calibfit::FittingAlgo::Linear);
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *tabs = page.findChild<QTabWidget *>("tabWidget");
+    auto *quality = page.findChild<QWidget *>("tabSegmentQuality");
+    auto *algorithms = page.findChild<QComboBox *>("cbbFittingAlgo");
+    QVERIFY(tabs && quality && algorithms);
+    const int qualityIndex = tabs->indexOf(quality);
+    QVERIFY(qualityIndex >= 0);
+    QVERIFY(!tabs->isTabVisible(qualityIndex));
+    for (const auto *name : {"11.三次样条", "12.分段线性", "13.分段多项式"}) {
+      const int index = algorithms->findText(
+          QCoreApplication::translate("CalibPageWgt", name));
+      QVERIFY(index >= 0);
+      algorithms->setCurrentIndex(index);
+      QVERIFY(tabs->isTabVisible(qualityIndex));
+      tabs->setCurrentWidget(quality);
+      QCOMPARE(tabs->currentWidget(), quality);
+      algorithms->setCurrentIndex(0);
+      QVERIFY(!tabs->isTabVisible(qualityIndex));
+      QCOMPARE(tabs->currentWidget(), page.findChild<QWidget *>("tab"));
+    }
+  }
+  void segmentedAlgorithmsOfferTwelveSegmentsWithEnoughPoints() {
+    auto input = fixture();
+    auto &curve = input.curves[0];
+    curve.lineMax = 150;
+    for (int i = 0; i < 16; ++i)
+      curve.points.append({i * 10.0, i * 15.0 + 2.0});
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *algorithms = page.findChild<QComboBox *>("cbbFittingAlgo");
+    auto *count = page.findChild<QComboBox *>("comboSegmentCount");
+    QVERIFY(algorithms && count);
+    for (const auto *name : {"11.三次样条", "12.分段线性", "13.分段多项式"}) {
+      const int index = algorithms->findText(
+          QCoreApplication::translate("CalibPageWgt", name));
+      QVERIFY(index >= 0);
+      algorithms->setCurrentIndex(index);
+      QVERIFY(count->findData(12) >= 0);
+      if (QString::fromUtf8(name).startsWith("11"))
+        QVERIFY(count->findData(1) >= 0);
+    }
+  }
+  void inlineSegmentFittingRecalculatesVerification() {
+    auto input = fixture();
+    auto &curve = input.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::MultiLine);
+    curve.points = {{0, 1}, {10, 11}, {20, 21}, {30, 35}, {40, 55}, {50, 75}};
+    curve.breakpoints = {20};
+    curve.lineMax = 50;
+    calibfit::PcModelAdapter fit;
+    fit.setDomain(0, 50);
+    QVERIFY(fit.fit(calibfit::FittingAlgo::MultiLine, {0,10,20,30,40,50},
+                    {1,11,21,35,55,75}, {20}));
+    curve.coefficients = fit.coefficients();
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *count = page.findChild<QComboBox *>("comboSegmentCount");
+    auto *verify = page.findChild<QTableView *>("tableViewVerify");
+    QVERIFY(count && verify);
+    QVERIFY(!page.findChild<QCheckBox *>("chkLiveFit"));
+    QVERIFY(!page.findChild<QCheckBox *>("chkAutoVerify"));
+    QCOMPARE(count->currentData().toInt(), 2);
+    QVERIFY(!page.findChild<QComboBox *>("comboPreviewRange"));
+    auto *previewMin = page.findChild<QDoubleSpinBox *>("spinXMin");
+    auto *previewMax = page.findChild<QDoubleSpinBox *>("spinXMax");
+    QVERIFY(previewMin && previewMax);
+    QCOMPARE(previewMin->value(), double(session.current().curves[0].lineMin));
+    QCOMPARE(previewMax->value(), double(session.current().curves[0].lineMax));
+    auto *status = page.findChild<QLabel *>("lblSegmentSummary");
+    QVERIFY(status);
+    QVERIFY(status->isHidden());
+    verify->model()->setData(verify->model()->index(99, 0), 35.0);
+    page.findChild<QPushButton *>("btnCalcX")->click();
+    page.findChild<QPushButton *>("btnEditBreakpoints")->click();
+    auto *knot = page.findChild<QComboBox *>("comboBreakpoint1");
+    QVERIFY(knot);
+    QVERIFY(knot->findData(30.0) >= 0);
+    knot->setCurrentIndex(knot->findData(30.0));
+    QCOMPARE(page.findChild<QComboBox *>("comboBreakpoint1"), knot);
+    QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
+    QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
+    calibfit::PcModelAdapter expected;
+    const auto &result = session.current().curves[0];
+    QVERIFY(expected.create(calibfit::FittingAlgo::MultiLine, *result.coefficients));
+    expected.setDomain(result.lineMin, result.lineMax);
+    QVERIFY(std::abs(verify->model()->index(99, 1).data().toDouble() -
+                    expected.inverse(35.0)) < 1e-5);
+    auto *factor = page.findChild<QDoubleSpinBox *>("dsbxYCoefficient");
+    QVERIFY(factor);
+    factor->setValue(1.2);
+    QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
+    QVERIFY(std::abs(verify->model()->index(99, 1).data().toDouble() -
+                    expected.inverse(35.0) * 1.2) < 1e-5);
+    factor->setValue(1.0);
+    auto *undo = page.findChild<QToolButton *>("btnUndoSegments");
+    auto *redo = page.findChild<QToolButton *>("btnRedoSegments");
+    QVERIFY(undo && redo);
+    undo->click();
+    QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{20.0});
+    redo->click();
+    QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
+    QVERIFY(count->findData(3) >= 0);
+    count->setCurrentIndex(count->findData(3));
+    QCOMPARE(session.current().curves[0].breakpoints.size(), 2);
+    QVERIFY(session.current().curves[0].coefficients.has_value());
+    QVERIFY(verify->model()->index(99, 1).data().isValid());
+    QVERIFY(status->isHidden());
+    QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
+    undo->click();
+    QCOMPARE(count->currentData().toInt(), 2);
+    QCOMPARE(session.current().curves[0].breakpoints, QVector<double>{30.0});
+    QVERIFY(verify->model()->index(99, 1).data().isValid());
+    auto *points = page.findChild<QTableView *>("tableViewCalib");
+    QVERIFY(points);
+    points->model()->setData(points->model()->index(6, 0), 60.0);
+    QVERIFY(!verify->model()->index(99, 1).data().isValid());
+    QVERIFY(!status->isHidden());
+    QCOMPARE(verify->model()->index(99, 0).data().toDouble(), 35.0);
+    points->model()->setData(points->model()->index(6, 0), QVariant());
+    QVERIFY(verify->model()->index(99, 1).data().isValid());
+    QVERIFY(status->isHidden());
+  }
+  void inlinePolynomialDegreeUsesSameFitAndPreservesInputOnPendingEdit() {
+    auto input = fixture();
+    auto &curve = input.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::Poly);
+    curve.degree = 2;
+    curve.lineMax = 10;
+    for (int i = 0; i <= 10; ++i)
+      curve.points.append({double(i), 1 + 2.0 * i + 0.1 * i * i});
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *degree = page.findChild<QComboBox *>("comboDegree");
+    auto *count = page.findChild<QComboBox *>("comboSegmentCount");
+    auto *verify = page.findChild<QTableView *>("tableViewVerify");
+    QVERIFY(degree && count && verify);
+    QCOMPARE(count->currentData().toInt(), 1);
+    degree->setCurrentIndex(degree->findData(3));
+    QCOMPARE(session.current().curves[0].degree, qint64(3));
+    QVERIFY(session.current().curves[0].coefficients.has_value());
+    verify->model()->setData(verify->model()->index(0, 1), 5.0);
+    page.findChild<QPushButton *>("btnCalcY")->click();
+    QVERIFY(verify->model()->index(0, 0).data().isValid());
+    degree->setCurrentIndex(degree->findData(2));
+    QCOMPARE(session.current().curves[0].degree, qint64(2));
+    QCOMPARE(verify->model()->index(0, 1).data().toDouble(), 5.0);
+    QVERIFY(std::abs(verify->model()->index(0, 0).data().toDouble() - 13.5) < 1e-4);
   }
   void clipboardBlankRowsStayAbsentWhenFittingAndSaving() {
     auto input = fixture();
