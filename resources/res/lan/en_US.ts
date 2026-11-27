@@ -4231,5 +4231,25 @@ Signal: %4</translation>
         <source>%1 段</source>
         <translation>%1 segments</translation>
     </message>
+    <message>
+        <source>参数</source>
+        <translation>Parameter</translation>
+    </message>
+    <message>
+        <source>数值</source>
+        <translation>Value</translation>
+    </message>
+    <message>
+        <source>提示</source>
+        <translation>Notice</translation>
+    </message>
+    <message>
+        <source>粘贴完整系数，不包含参数名或起始浓度。</source>
+        <translation>Paste all coefficient values without parameter names or start concentrations.</translation>
+    </message>
+    <message>
+        <source>粘贴数据尺寸与当前系数表不一致，请仅复制系数数值。</source>
+        <translation>The pasted data dimensions do not match the coefficient table. Copy coefficient values only.</translation>
+    </message>
 </context>
 </TS>

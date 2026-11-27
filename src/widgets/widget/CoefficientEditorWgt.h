@@ -49,6 +49,7 @@ private:
   QPushButton *m_edit, *m_apply, *m_cancel, *m_copy, *m_paste;
   QString m_icon;
   ThemeMode m_theme = ThemeMode::VsDark;
+  calibfit::FittingAlgo m_algo = calibfit::FittingAlgo::Linear;
   calibfit::Coefficients m_shape{};
   std::optional<calibfit::Coefficients> m_saved;
   bool m_available = false;

@@ -15,6 +15,7 @@
 #include <QLabel>
 #include <QHeaderView>
 #include <QSplitter>
+#include <QScrollBar>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -81,11 +82,13 @@ private slots:
     TableViewClipboard::install(qApp);
   }
   void cleanup() { ItemEditSession::instance().clear(); }
-  void coefficientWorkspaceCentersFormulaAndTableTogether() {
+  void coefficientWorkspaceResizesWithoutLosingDraft() {
     CoefficientEditorWgt editor;
     using A = calibfit::FittingAlgo;
-    editor.setResult(A::MultiLine, std::nullopt, {1, 2, 3, 5}, 2, true);
-    editor.resize(1300, 220);
+    QVector<double> origins;
+    for (int i = 0; i < 12; ++i) origins.append(i * 10.0);
+    editor.setResult(A::Poly, std::nullopt, origins, 5, true);
+    editor.resize(1300, 240);
     editor.show();
     QCoreApplication::processEvents();
     auto *table = editor.findChild<QTableView *>("tableViewCoefficients");
@@ -97,35 +100,36 @@ private slots:
     auto *copy = editor.findChild<QPushButton *>("btnCopyCoefficients");
     QVERIFY(table && toolbar && splitter && edit && apply && cancel && copy);
     QCOMPARE(table->horizontalHeader()->sectionResizeMode(0), QHeaderView::Interactive);
-    QCOMPARE(table->mapTo(&editor, QPoint()).x(), toolbar->mapTo(&editor, QPoint()).x());
-    QVERIFY(toolbar->mapTo(&editor, QPoint()).y() < table->mapTo(&editor, QPoint()).y());
-    QVERIFY(table->mapTo(&editor, QPoint()).x() -
-            splitter->widget(1)->mapTo(&editor, QPoint()).x() <= 12);
-    auto checkAlignment = [&] {
-      QCoreApplication::processEvents();
-      const QRect pair(splitter->mapTo(&editor, QPoint()), splitter->size());
-      const int formulaCenter = splitter->widget(0)->mapTo(&editor, QPoint()).y() +
-                                splitter->widget(0)->height() / 2;
-      const int editorTop = toolbar->mapTo(&editor, QPoint()).y();
-      const int editorBottom = table->mapTo(&editor, QPoint()).y() + table->height();
-      QVERIFY(qAbs(pair.center().x() - editor.rect().center().x()) <= 3);
-      QVERIFY(qAbs(formulaCenter - (editorTop + editorBottom) / 2) <= 4);
-      QVERIFY(pair.right() <= editor.rect().right());
-      QVERIFY(pair.bottom() <= editor.rect().bottom());
-    };
-    checkAlignment();
-    editor.setResult(A::Logist5P, std::nullopt, {}, 2, true);
-    checkAlignment();
-    editor.setResult(A::MultiLine, std::nullopt, {1, 2, 3, 5}, 2, true);
-    checkAlignment();
-    QVERIFY(!edit->isHidden() && apply->isHidden());
     edit->click();
-    QVERIFY(edit->isHidden() && !apply->isHidden() && copy->isHidden());
+    QVERIFY(TableViewClipboard::pasteText(table, "1.23456789e-15"));
+    for (const QSize size : {QSize(1300,240), QSize(820,180), QSize(500,140),
+                            QSize(1600,300)}) {
+      editor.resize(size);
+      QCoreApplication::processEvents();
+      QCOMPARE(editor.size(), size);
+      QVERIFY(toolbar->width() >= editor.width() - 16);
+      QVERIFY(splitter->width() >= editor.width() - 16);
+      QVERIFY(toolbar->geometry().bottom() < splitter->geometry().top());
+      QVERIFY(splitter->widget(0)->width() <= 320);
+      QVERIFY(table->width() > 100 && table->height() > 30);
+      QVERIFY(table->verticalScrollBar()->maximum() > 0);
+      QVERIFY(table->model()->index(0, 1).data().toString() ==
+              QStringLiteral("1.23456789e-15"));
+      QVERIFY(editor.isEditing());
+    }
+    QVERIFY(!apply->isHidden() && copy->isHidden());
     QVERIFY(table->model()->index(0, 1).data(Qt::BackgroundRole).isValid());
     QVERIFY(!table->model()->index(0, 0).data(Qt::BackgroundRole).isValid());
     cancel->click();
     QVERIFY(!edit->isHidden() && apply->isHidden());
-    QVERIFY(!table->model()->index(0, 1).data(Qt::BackgroundRole).isValid());
+    editor.setResult(A::Logist5P, std::nullopt, {}, 2, true);
+    QCOMPARE(table->model()->rowCount(), 5);
+    QCOMPARE(table->model()->columnCount(), 2);
+    QCOMPARE(table->horizontalHeader()->sectionResizeMode(1), QHeaderView::Stretch);
+    editor.resize(500, 140);
+    QCoreApplication::processEvents();
+    QCOMPARE(editor.size(), QSize(500,140));
+    QVERIFY(table->verticalScrollBar()->maximum() > 0);
   }
   void coefficientTableMatchesAllAlgorithms() {
     using A = calibfit::FittingAlgo;
@@ -135,10 +139,11 @@ private slots:
     const int scalarCounts[] = {2,2,2,2,3,3,4,5,5,4};
     for (int i = 0; i < 10; ++i) {
       editor.setResult(A(i + 1), std::nullopt, {}, 2, true);
-      QCOMPARE(table->model()->rowCount(), 1);
-      QCOMPARE(table->model()->columnCount(), scalarCounts[i]);
-      QCOMPARE(table->model()->headerData(0, Qt::Horizontal).toString(),
+      QCOMPARE(table->model()->rowCount(), scalarCounts[i]);
+      QCOMPARE(table->model()->columnCount(), 2);
+      QCOMPARE(table->model()->index(0, 0).data().toString(),
                i == 0 ? QStringLiteral("k") : QStringLiteral("a"));
+      QVERIFY(!table->model()->index(0, 0).flags().testFlag(Qt::ItemIsEditable));
     }
     for (const auto algo : {A::MultiLine, A::SplineCubic, A::Poly}) {
       editor.setResult(algo, std::nullopt, {0,20,50}, 5, true);
@@ -158,7 +163,7 @@ private slots:
     auto *edit = page.findChild<QPushButton *>("btnEditCoefficients");
     QVERIFY(table && edit && edit->isEnabled());
     edit->click();
-    QVERIFY(TableViewClipboard::pasteText(table, "2e0\t-1e0"));
+    QVERIFY(TableViewClipboard::pasteText(table, "2e0\n-1e0"));
     page.findChild<QPushButton *>("btnApplyCoefficients")->click();
     const auto &curve = session.current().curves[0];
     QVERIFY(curve.points.isEmpty());
@@ -188,28 +193,28 @@ private slots:
     auto *cancel = page.findChild<QPushButton *>("btnCancelCoefficients");
     auto *verify = page.findChild<QTableView *>("tableViewVerify");
     QVERIFY(table && edit && apply && cancel && verify);
-    QCOMPARE(table->model()->rowCount(), 1);
+    QCOMPARE(table->model()->rowCount(), 2);
     QCOMPARE(table->model()->columnCount(), 2);
-    QVERIFY(!table->model()->index(0, 0).flags().testFlag(Qt::ItemIsEditable));
+    QVERIFY(!table->model()->index(0, 1).flags().testFlag(Qt::ItemIsEditable));
     verify->model()->setData(verify->model()->index(0, 0), 13.0);
     page.findChild<QPushButton *>("btnCalcX")->click();
     edit->click();
-    QVERIFY(table->model()->index(0, 0).flags().testFlag(Qt::ItemIsEditable));
-    QVERIFY(TableViewClipboard::pasteText(table, "3\t1"));
+    QVERIFY(table->model()->index(0, 1).flags().testFlag(Qt::ItemIsEditable));
+    QVERIFY(TableViewClipboard::pasteText(table, "3\n1"));
     QCOMPARE(session.current().curves[0].coefficients->scalars[0], 2.0f);
     cancel->click();
-    QCOMPARE(table->model()->index(0, 0).data().toDouble(), 2.0);
+    QCOMPARE(table->model()->index(0, 1).data().toDouble(), 2.0);
     edit->click();
-    QVERIFY(TableViewClipboard::pasteText(table, "3\t1"));
+    QVERIFY(TableViewClipboard::pasteText(table, "3\n1"));
     apply->click();
     QCOMPARE(session.current().curves[0].coefficients->scalars[0], 3.0f);
     QCOMPARE(verify->model()->index(0, 1).data().toDouble(), 4.0);
     edit->click();
-    QVERIFY(TableViewClipboard::pasteText(table, "0\t1"));
+    QVERIFY(TableViewClipboard::pasteText(table, "0\n1"));
     auto prompt = answerPrompt(QMessageBox::Ok);
     apply->click();
     QCOMPARE(session.current().curves[0].coefficients->scalars[0], 3.0f);
-    QVERIFY(table->model()->index(0, 0).flags().testFlag(Qt::ItemIsEditable));
+    QVERIFY(table->model()->index(0, 1).flags().testFlag(Qt::ItemIsEditable));
     cancel->click();
   }
   void manualSegmentCoefficientsKeepOrigins() {

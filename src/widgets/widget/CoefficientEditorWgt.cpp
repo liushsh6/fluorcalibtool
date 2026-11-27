@@ -12,9 +12,9 @@
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
-#include <QScrollBar>
 #include <QSplitter>
 #include <QStandardItemModel>
 #include <QStringList>
@@ -26,32 +26,6 @@
 #include <limits>
 
 namespace {
-// Size the complete formula/editor pair from its contents instead of
-// stretching either half independently across the result tab.
-class FormulaLabel final : public QLabel {
-public:
-  using QLabel::QLabel;
-  QSize sizeHint() const override { return QSize(280, 100); }
-  QSize minimumSizeHint() const override { return QSize(120, 48); }
-};
-
-
-class CoefficientTableView final : public QTableView {
-public:
-  using QTableView::QTableView;
-
-  QSize sizeHint() const override {
-    const int border = 2 * frameWidth();
-    const int rowHeader = verticalHeader()->isHidden()
-        ? 0 : verticalHeader()->sizeHint().width();
-    return QSize(horizontalHeader()->length() + rowHeader + border +
-                     verticalScrollBar()->sizeHint().width(),
-                 horizontalHeader()->sizeHint().height() +
-                     verticalHeader()->length() + border +
-                     horizontalScrollBar()->sizeHint().height());
-  }
-};
-
 QPixmap themedFormulaPixmap(const QString &iconName, ThemeMode theme,
                             const QSize &availableSize,
                             qreal devicePixelRatio) {
@@ -113,36 +87,21 @@ QString number(float value) {
 }
 
 CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
-    : QWidget(parent), m_formula(new FormulaLabel(this)),
+    : QWidget(parent), m_formula(new QLabel(this)),
       m_title(new QLabel(this)),
-      m_table(new CoefficientTableView(this)), m_model(new QStandardItemModel(this)),
+      m_table(new QTableView(this)), m_model(new QStandardItemModel(this)),
       m_edit(new QPushButton(tr("编辑系数"), this)),
       m_apply(new QPushButton(tr("确定"), this)),
       m_cancel(new QPushButton(tr("取消"), this)),
       m_copy(new QPushButton(tr("复制系数"), this)),
       m_paste(new QPushButton(tr("粘贴系数"), this)) {
-  auto *outer = new QHBoxLayout(this);
-  outer->setContentsMargins(12, 4, 12, 4);
-  auto *splitter = new QSplitter(Qt::Horizontal, this);
-  splitter->setObjectName("coefficientSplitter");
-  splitter->setChildrenCollapsible(false);
-  splitter->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-  outer->addWidget(splitter, 0, Qt::AlignCenter);
+  // One full-width command bar, one resizable result pane. No independent
+  // centering, fixed-size table container, or per-algorithm layout.
+  auto *outer = new QVBoxLayout(this);
+  outer->setContentsMargins(6, 4, 6, 4);
+  outer->setSpacing(4);
 
-  m_formula->setObjectName("lblFunc");
-  m_formula->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-  m_formula->setMinimumWidth(120);
-  m_formula->setAlignment(Qt::AlignCenter);
-  m_formula->installEventFilter(this);
-  splitter->addWidget(m_formula);
-
-  auto *workspace = new QWidget(splitter);
-  auto *layout = new QVBoxLayout(workspace);
-  layout->setContentsMargins(8, 0, 0, 0);
-  layout->setSpacing(4);
-  layout->addStretch(1);
-
-  auto *toolbar = new QWidget(workspace);
+  auto *toolbar = new QWidget(this);
   toolbar->setObjectName("coefficientToolbar");
   auto *actions = new QHBoxLayout(toolbar);
   actions->setContentsMargins(0, 0, 0, 0);
@@ -158,11 +117,33 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   actions->addWidget(m_edit);
   actions->addWidget(m_cancel);
   actions->addWidget(m_apply);
-  layout->addWidget(toolbar);
+  outer->addWidget(toolbar);
+
+  auto *splitter = new QSplitter(Qt::Horizontal, this);
+  splitter->setObjectName("coefficientSplitter");
+  splitter->setChildrenCollapsible(false);
+  splitter->setHandleWidth(5);
+  outer->addWidget(splitter, 1);
+
+  auto *formulaPane = new QWidget(splitter);
+  formulaPane->setMinimumWidth(110);
+  formulaPane->setMaximumWidth(320);
+  auto *formulaLayout = new QVBoxLayout(formulaPane);
+  formulaLayout->setContentsMargins(4, 2, 4, 0);
+  formulaLayout->setSpacing(0);
+  m_formula->setObjectName("lblFunc");
+  m_formula->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+  m_formula->setMaximumHeight(112);
+  m_formula->setAlignment(Qt::AlignCenter);
+  m_formula->installEventFilter(this);
+  formulaLayout->addWidget(m_formula, 1);
+  formulaLayout->addStretch();
+  splitter->addWidget(formulaPane);
 
   m_table->setObjectName("tableViewCoefficients");
   m_table->setModel(m_model);
-  m_table->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+  m_table->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+  m_table->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
   m_table->setMinimumSize(0, 0);
   m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);
   m_table->setSelectionBehavior(QAbstractItemView::SelectItems);
@@ -174,20 +155,15 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   auto *header = m_table->horizontalHeader();
   header->setSectionResizeMode(QHeaderView::Interactive);
   header->setDefaultAlignment(Qt::AlignCenter);
-  header->setMinimumSectionSize(96);
-  header->setDefaultSectionSize(132);
+  header->setMinimumSectionSize(90);
   header->setStretchLastSection(false);
   m_table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
-  m_table->verticalHeader()->setDefaultSectionSize(26);
-  layout->addWidget(m_table);
-  layout->addStretch(1);
-  connect(header, &QHeaderView::sectionResized, m_table,
-          [this](int, int, int) { m_table->updateGeometry(); });
-
-  splitter->addWidget(workspace);
-  splitter->setStretchFactor(0, 0);
-  splitter->setStretchFactor(1, 1);
-  splitter->setSizes({280, 400});
+  m_table->verticalHeader()->setDefaultSectionSize(
+      qMax(25, m_table->fontMetrics().height() + 8));
+  splitter->addWidget(m_table);
+  splitter->setStretchFactor(0, 1);
+  splitter->setStretchFactor(1, 3);
+  splitter->setSizes({220, 660});
 
   m_edit->setObjectName("btnEditCoefficients");
   m_apply->setObjectName("btnApplyCoefficients");
@@ -195,6 +171,7 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   m_copy->setObjectName("btnCopyCoefficients");
   m_paste->setObjectName("btnPasteCoefficients");
   m_edit->setToolTip(tr("手动替换当前系数。再次拟合将重新计算系数。"));
+  m_paste->setToolTip(tr("粘贴完整系数，不包含参数名或起始浓度。"));
   connect(m_edit, &QPushButton::clicked, this, [this] { setEditing(true); });
   connect(m_cancel, &QPushButton::clicked, this, [this] {
     populate();
@@ -226,7 +203,6 @@ void CoefficientEditorWgt::applyTheme(ThemeMode theme) {
       .arg(dark ? QStringLiteral("#252526") : QStringLiteral("#f6f7f9")));
   renderFormula();
   updateCellAppearance();
-  m_table->updateGeometry();
 }
 
 bool CoefficientEditorWgt::eventFilter(QObject *watched, QEvent *event) {
@@ -262,54 +238,66 @@ void CoefficientEditorWgt::setResult(
       m_shape.segments[i].x0 = float(origins[i]);
   }
   m_available = m_available && (m_shape.scalar_count || m_shape.segment_count);
-  const bool linear = algo == A::Linear || algo == A::MultiLine;
+  m_algo = algo;
+  const bool segmented = m_shape.segment_count != 0;
   QStringList headers;
-  if (m_shape.segment_count) headers << tr("起始浓度");
-  const int count = m_shape.scalar_count ? m_shape.scalar_count : m_shape.coeff_count;
-  if (linear && count == 2) headers << "k" << "b";
-  else for (int i = 0; i < count; ++i)
-    headers << QString(QChar('a' + i));
+  if (segmented) {
+    headers << tr("起始浓度");
+    if (algo == A::MultiLine) headers << "k" << "b";
+    else for (int i = 0; i < m_shape.coeff_count; ++i)
+      headers << QString(QChar('a' + i));
+  } else if (m_shape.scalar_count) {
+    headers << tr("参数") << tr("数值");
+  }
+
   m_model->clear();
-  m_model->setColumnCount(headers.size());
   m_model->setHorizontalHeaderLabels(headers);
   populate();
+
+  auto *header = m_table->horizontalHeader();
+  header->setSectionResizeMode(QHeaderView::Interactive);
   m_table->resizeColumnsToContents();
-  // Reserve room for a signed float with nine significant digits, including
-  // scientific notation. Only grow individual columns when their text needs it.
-  const int valueWidth = m_table->fontMetrics().horizontalAdvance(
-      QStringLiteral("-1.23456789e-38")) + 24;
-  for (int col = 0; col < m_model->columnCount(); ++col) {
-    const int preferred = (m_shape.segment_count && col == 0)
-        ? 104 : valueWidth;
-    m_table->setColumnWidth(col, qMax(preferred, m_table->columnWidth(col)));
+  if (segmented) {
+    // Preserve readable numbers on small windows; the horizontal scrollbar
+    // is preferable to clipping values or stretching them across a wide screen.
+    const int valueWidth = m_table->fontMetrics().horizontalAdvance(
+        QStringLiteral("-1.23456789e-38")) + 24;
+    for (int col = 0; col < headers.size(); ++col)
+      m_table->setColumnWidth(col, qMax(col == 0 ? 104 : valueWidth,
+                                       m_table->columnWidth(col)));
+  } else if (m_shape.scalar_count) {
+    m_table->setColumnWidth(0, qMax(100, m_table->columnWidth(0)));
+    header->setSectionResizeMode(1, QHeaderView::Stretch);
   }
   setEditing(false);
-  m_table->updateGeometry();
-  m_table->parentWidget()->updateGeometry();
-  updateGeometry();
 }
 
 void CoefficientEditorWgt::populate() {
   const bool segmented = m_shape.segment_count != 0;
-  const int rows = segmented ? m_shape.segment_count : (m_shape.scalar_count ? 1 : 0);
-  const int count = segmented ? m_shape.coeff_count : m_shape.scalar_count;
+  const int rows = segmented ? m_shape.segment_count : m_shape.scalar_count;
   m_model->setRowCount(rows);
   m_table->verticalHeader()->setVisible(segmented);
   for (int row = 0; row < rows; ++row) {
-    if (segmented) {
-      auto *origin = new QStandardItem(number(m_shape.segments[row].x0));
-      origin->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-      origin->setEditable(false);
-      m_model->setItem(row, 0, origin);
-    }
+    const QString key = segmented ? number(m_shape.segments[row].x0)
+        : m_algo == calibfit::FittingAlgo::Linear
+            ? QString(row == 0 ? "k" : "b")
+            : QString(QChar('a' + row));
+    auto *label = new QStandardItem(key);
+    label->setTextAlignment((segmented ? Qt::AlignRight : Qt::AlignLeft) |
+                            Qt::AlignVCenter);
+    label->setEditable(false);
+    m_model->setItem(row, 0, label);
+
+    const int count = segmented ? m_shape.coeff_count : 1;
     for (int j = 0; j < count; ++j) {
       QString value;
       if (m_saved)
         value = number(segmented ? m_saved->segments[row].coeffs[j] :
-                                   m_saved->scalars[j]);
+                                   m_saved->scalars[row]);
       auto *item = new QStandardItem(value);
-      item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-      m_model->setItem(row, j + int(segmented), item);
+      item->setTextAlignment((segmented ? Qt::AlignRight : Qt::AlignLeft) |
+                             Qt::AlignVCenter);
+      m_model->setItem(row, j + 1, item);
     }
   }
 }
@@ -318,9 +306,8 @@ void CoefficientEditorWgt::setEditing(bool editing) {
   const bool next = editing && m_available;
   const bool changed = m_editing != next;
   m_editing = next;
-  const int first = m_shape.segment_count ? 1 : 0;
   for (int row = 0; row < m_model->rowCount(); ++row)
-    for (int col = first; col < m_model->columnCount(); ++col)
+    for (int col = 1; col < m_model->columnCount(); ++col)
       m_model->item(row, col)->setEditable(m_editing);
   m_table->setEditTriggers(m_editing
       ? QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed |
@@ -335,7 +322,7 @@ void CoefficientEditorWgt::setEditing(bool editing) {
   m_paste->setVisible(m_editing);
   if (m_editing) {
     m_table->clearSelection();
-    m_table->setCurrentIndex(m_model->index(0, first));
+    m_table->setCurrentIndex(m_model->index(0, 1));
     m_table->setFocus();
   }
   QString title = m_editing ? tr("编辑系数") : tr("公式系数");
@@ -353,9 +340,9 @@ void CoefficientEditorWgt::updateCellAppearance() {
   for (int row = 0; row < m_model->rowCount(); ++row) {
     for (int col = 0; col < m_model->columnCount(); ++col) {
       auto *item = m_model->item(row, col);
-      const bool origin = m_shape.segment_count && col == 0;
-      item->setData(origin ? QVariant(originText) : QVariant(), Qt::ForegroundRole);
-      item->setData(m_editing && !origin ? QVariant(editableBackground) : QVariant(),
+      const bool readOnly = col == 0;
+      item->setData(readOnly ? QVariant(originText) : QVariant(), Qt::ForegroundRole);
+      item->setData(m_editing && !readOnly ? QVariant(editableBackground) : QVariant(),
                     Qt::BackgroundRole);
     }
   }
@@ -367,18 +354,20 @@ bool CoefficientEditorWgt::readCoefficients(calibfit::Coefficients &result,
   result = m_shape;
   const bool segmented = result.segment_count != 0;
   for (int row = 0; row < m_model->rowCount(); ++row) {
-    for (int col = int(segmented); col < m_model->columnCount(); ++col) {
+    for (int col = 1; col < m_model->columnCount(); ++col) {
       bool ok = false;
       const double value = m_model->index(row, col).data(Qt::EditRole).toString().trimmed().toDouble(&ok);
       if (!ok || !std::isfinite(value) ||
           std::abs(value) > std::numeric_limits<float>::max() ||
           (value != 0 && float(value) == 0)) {
         error = tr("第%1行 %2 系数无效或超出数值范围。")
-            .arg(row + 1).arg(m_model->headerData(col, Qt::Horizontal).toString());
+            .arg(row + 1).arg(segmented
+                ? m_model->headerData(col, Qt::Horizontal).toString()
+                : m_model->index(row, 0).data().toString());
         return false;
       }
       if (segmented) result.segments[row].coeffs[col - 1] = float(value);
-      else result.scalars[col] = float(value);
+      else result.scalars[row] = float(value);
     }
   }
   return true;
@@ -388,7 +377,7 @@ void CoefficientEditorWgt::copyCoefficients() {
   QStringList rows;
   for (int row = 0; row < m_model->rowCount(); ++row) {
     QStringList cells;
-    for (int col = m_shape.segment_count ? 1 : 0; col < m_model->columnCount(); ++col)
+    for (int col = 1; col < m_model->columnCount(); ++col)
       cells << m_model->index(row, col).data().toString();
     rows << cells.join('\t');
   }
@@ -397,7 +386,24 @@ void CoefficientEditorWgt::copyCoefficients() {
 
 void CoefficientEditorWgt::pasteCoefficients() {
   if (!m_editing) return;
+  QString text = QApplication::clipboard()->text().trimmed();
+  text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+  text.replace(QChar('\r'), QChar('\n'));
+  QStringList rows = text.split(QChar('\n'), Qt::KeepEmptyParts);
+  // External fitting software commonly exports scalar parameters as one row.
+  // Accept both a row and a column without changing the on-screen property grid.
+  if (m_shape.scalar_count && rows.size() == 1)
+    rows = rows.first().split(QChar('\t'), Qt::KeepEmptyParts);
+  const int columns = m_model->columnCount() - 1;
+  bool matches = rows.size() == m_model->rowCount();
+  for (const auto &row : rows)
+    matches = matches && row.split(QChar('\t'), Qt::KeepEmptyParts).size() == columns;
+  if (!matches) {
+    QMessageBox::warning(this, tr("提示"),
+        tr("粘贴数据尺寸与当前系数表不一致，请仅复制系数数值。"));
+    return;
+  }
   m_table->clearSelection();
-  m_table->setCurrentIndex(m_model->index(0, m_shape.segment_count ? 1 : 0));
-  TableViewClipboard::pasteText(m_table, QApplication::clipboard()->text());
+  m_table->setCurrentIndex(m_model->index(0, 1));
+  TableViewClipboard::pasteText(m_table, rows.join(QChar('\n')));
 }
