@@ -20,7 +20,7 @@ private slots:
   void defaultsToLinearRangeAndResetsToIt();
   void keepsCustomPreviewWhenLinearRangeChanges();
   void fallsBackToSamplesWhenLinearRangeInvalid();
-  void dataRangeIsPreviewOnlyAndSurvivesRefit();
+  void segmentGuidesPreserveLinearAndCustomPreview();
   void guideHoverHighlightsLineAndLabelWithoutClickMenu();
 };
 
@@ -135,41 +135,40 @@ void CurveChartViewTest::fallsBackToSamplesWhenLinearRangeInvalid() {
   QVERIFY(!slider->isEnabled());
 }
 
-void CurveChartViewTest::dataRangeIsPreviewOnlyAndSurvivesRefit() {
+void CurveChartViewTest::segmentGuidesPreserveLinearAndCustomPreview() {
   CurveChartView view;
   auto *minimum = view.findChild<QDoubleSpinBox *>("spinXMin");
   auto *maximum = view.findChild<QDoubleSpinBox *>("spinXMax");
+  auto *slider = view.findChild<XRangeSlider *>("rangeSlider");
+  auto *reset = view.findChild<QPushButton *>("btnResetRange");
+  QVERIFY(minimum && maximum && slider && reset);
   auto curve = linearCurve();
   view.setCurve(curve);
-  view.setDefaultSampleRange(true);
-  QCOMPARE(minimum->value(), 20.0);
-  QCOMPARE(maximum->value(), 60.0);
+  view.setSegmentGuides({40.0}, true);
+  QCOMPARE(minimum->value(), 10.0);
+  QCOMPARE(maximum->value(), 80.0);
+  QCOMPARE(slider->leftValue(), 0);
+  QCOMPARE(slider->rightValue(), 1000);
+  QVERIFY(view.findChild<QLabel *>("segmentGuideLabel1"));
+  minimum->setValue(25.0);
+  maximum->setValue(65.0);
+  QVERIFY(QMetaObject::invokeMethod(maximum, "editingFinished", Qt::DirectConnection));
   curve.lineMax = 90.0;
   view.setCurve(curve);
-  QCOMPARE(minimum->value(), 20.0);
-  QCOMPARE(maximum->value(), 60.0);
-  view.setSegmentGuides({40.0}, true);
-  QVERIFY(view.findChild<QLabel *>("segmentGuideLabel1"));
-  minimum->setValue(15.0);
-  maximum->setValue(85.0);
-  QVERIFY(QMetaObject::invokeMethod(maximum, "editingFinished", Qt::DirectConnection));
-  view.setCurve(curve);
-  QCOMPARE(minimum->value(), 15.0);
-  QCOMPARE(maximum->value(), 85.0);
-  view.findChild<QPushButton *>("btnResetRange")->click();
-  QCOMPARE(minimum->value(), 20.0);
-  QCOMPARE(maximum->value(), 60.0);
-  view.setDefaultSampleRange(false);
+  view.setSegmentGuides({50.0}, true);
+  QCOMPARE(minimum->value(), 25.0);
+  QCOMPARE(maximum->value(), 65.0);
+  reset->click();
   QCOMPARE(minimum->value(), 10.0);
   QCOMPARE(maximum->value(), 90.0);
-  QCOMPARE(curve.lineMax, 90.0);
+  QCOMPARE(slider->leftValue(), 0);
+  QCOMPARE(slider->rightValue(), 1000);
 }
 
 void CurveChartViewTest::guideHoverHighlightsLineAndLabelWithoutClickMenu() {
   CurveChartView view;
   view.resize(700, 400);
   view.setCurve(linearCurve());
-  view.setDefaultSampleRange(true);
   view.setSegmentGuides({40.0}, true);
   view.show();
   auto *label = view.findChild<QLabel *>("segmentGuideLabel1");

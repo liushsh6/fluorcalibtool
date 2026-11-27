@@ -88,7 +88,6 @@ private:
   calibfit::FittingAlgo m_segmentAlgorithm = calibfit::FittingAlgo::Linear;
   int m_segmentDegree = 2;
   bool m_segmentReady = false;
-  bool m_segmentRangeActive = false;
   bool m_segmentPending = false;
   bool m_segmentUpdating = false;
   int m_verificationDirection = -1; // 0: forward, 1: inverse; -1: not chosen

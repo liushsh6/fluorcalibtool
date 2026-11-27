@@ -1222,10 +1222,6 @@ void CalibPageWgt::updateSegmentControls() {
   if (!segmented || !currentCurve()) {
     closeSegmentEditor();
     ui->wgtGraphics->setSegmentGuides({}, false);
-    if (m_segmentRangeActive) {
-      m_segmentRangeActive = false;
-      ui->wgtGraphics->setDefaultSampleRange(false);
-    }
     return;
   }
 
@@ -1235,8 +1231,6 @@ void CalibPageWgt::updateSegmentControls() {
     resetSegmentContext();
     m_segmentCurveId = m_currentCurveId;
     m_segmentAlgorithm = algo;
-    m_segmentRangeActive = true;
-    ui->wgtGraphics->setDefaultSampleRange(true);
     const auto *curve = currentCurve();
     if (curve->method == qint64(algo)) {
       m_segmentKnots = curve->breakpoints;

@@ -176,6 +176,11 @@ private slots:
     QVERIFY(!page.findChild<QCheckBox *>("chkAutoVerify"));
     QCOMPARE(count->currentData().toInt(), 2);
     QVERIFY(!page.findChild<QComboBox *>("comboPreviewRange"));
+    auto *previewMin = page.findChild<QDoubleSpinBox *>("spinXMin");
+    auto *previewMax = page.findChild<QDoubleSpinBox *>("spinXMax");
+    QVERIFY(previewMin && previewMax);
+    QCOMPARE(previewMin->value(), double(session.current().curves[0].lineMin));
+    QCOMPARE(previewMax->value(), double(session.current().curves[0].lineMax));
     auto *status = page.findChild<QLabel *>("lblSegmentSummary");
     QVERIFY(status);
     QVERIFY(status->isHidden());

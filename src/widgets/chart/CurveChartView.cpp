@@ -364,15 +364,11 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
   return QWidget::eventFilter(obj, ev);
 }
 
-void CurveChartView::setDefaultSampleRange(bool enabled) {
-  m_defaultSampleRange = enabled;
-  resetPreviewRange();
-}
-
 void CurveChartView::resetPreviewRange() {
   m_customRange = false;
   if (!m_rangeReady) return;
-  const bool linear = !m_defaultSampleRange && m_rangeMax > m_rangeMin;
+  const bool linear = std::isfinite(m_rangeMin) && std::isfinite(m_rangeMax) &&
+                      m_rangeMax > m_rangeMin;
   m_viewMin = linear ? m_rangeMin : m_sampleMin;
   m_viewMax = linear ? m_rangeMax : m_sampleMax;
   if (!(m_viewMax > m_viewMin)) {
@@ -450,11 +446,10 @@ void CurveChartView::setCurve(const FittingPo &curve) {
   m_lastCurveId = curve.id;
   m_model = std::move(model);
   // Keep a manually adjusted preview while the same point set is active.
-  // Otherwise use the default range for the current fitting workspace.
+  // Otherwise use the configured linear range for every fitting algorithm.
   if (reset || !m_customRange) {
-    const bool linear = !m_defaultSampleRange && linearValid;
-    m_viewMin = linear ? curve.lineMin : newXMin;
-    m_viewMax = linear ? curve.lineMax : newXMax;
+    m_viewMin = linearValid ? curve.lineMin : newXMin;
+    m_viewMax = linearValid ? curve.lineMax : newXMax;
     if (!(m_viewMax > m_viewMin)) {
       m_viewMin -= 0.5;
       m_viewMax += 0.5;
@@ -488,7 +483,7 @@ void CurveChartView::updatePlot() {
     return;
   const bool linearValid = std::isfinite(m_rangeMin) &&
                            std::isfinite(m_rangeMax) && m_rangeMax > m_rangeMin;
-  const int samples = (m_customRange || m_defaultSampleRange) ? 240 : 50;
+  const int samples = m_customRange ? 240 : 50;
   double plotYMin = std::numeric_limits<double>::infinity();
   double plotYMax = -std::numeric_limits<double>::infinity();
 

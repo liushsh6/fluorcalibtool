@@ -36,8 +36,6 @@ public:
   void clearAll();
   void applyTheme(ThemeMode theme);
   void setSegmentGuides(const QVector<double> &knots, bool editable);
-  // Segmented fitting defaults to calibrator extrema; other fits to linear range.
-  void setDefaultSampleRange(bool enabled);
 signals:
   void segmentGuideMoved(int index, double concentration);
   void segmentDragStarted();
@@ -88,7 +86,6 @@ private:
   double m_guideGrabOffset = 0.0;
   int m_hoveredGuide = -1;
   bool m_guideDragged = false;
-  bool m_defaultSampleRange = false;
   QPointF m_hoveredPoint;
   bool m_hasHover{false};
   std::shared_ptr<calibfit::PcModelAdapter> m_model;
