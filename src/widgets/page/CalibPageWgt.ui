@@ -268,33 +268,53 @@
    </item>
    <item row="0" column="2">
     <widget class="QGroupBox" name="groupBox">
+     <property name="minimumSize">
+      <size>
+       <width>250</width>
+       <height>0</height>
+      </size>
+     </property>
      <property name="title">
       <string>计算验证</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_3">
-      <item row="2" column="1">
-       <widget class="QPushButton" name="btnCalcY">
+      <item row="0" column="0">
+       <widget class="QLabel" name="label_2">
         <property name="text">
-         <string>求反应度</string>
+         <string>溶度后置处理：</string>
         </property>
        </widget>
       </item>
-      <item row="0" column="0" colspan="5">
+      <item row="1" column="0" colspan="2">
        <widget class="QTableView" name="tableViewVerify"/>
       </item>
-      <item row="2" column="3">
-       <widget class="QPushButton" name="btnCalcX">
-        <property name="text">
-         <string>求浓度</string>
-        </property>
-       </widget>
+      <item row="2" column="0" colspan="2">
+       <layout class="QHBoxLayout" name="horizontalLayout_3">
+        <item>
+         <widget class="QPushButton" name="btnCalcY">
+          <property name="text">
+           <string>求反应度</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnClear">
+          <property name="text">
+           <string>清空</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnCalcX">
+          <property name="text">
+           <string>求浓度</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
       </item>
-      <item row="2" column="2">
-       <widget class="QPushButton" name="btnClear">
-        <property name="text">
-         <string>清空</string>
-        </property>
-       </widget>
+      <item row="0" column="1">
+       <widget class="QDoubleSpinBox" name="dsbxYCoefficient"/>
       </item>
      </layout>
     </widget>
