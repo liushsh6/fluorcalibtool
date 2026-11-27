@@ -1,4 +1,5 @@
 #include "database/item/ItemValidation.h"
+#include "database/calibfit/core/ItemLimits.hpp"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "database/codec/ItemPackageCodec.h"
 #include "database/codec/ItemProtoMapper.h"
@@ -818,7 +819,10 @@ private slots:
                     "curves[0].lineMax"));
     QVERIFY(validateModuleInputs(d, ValidationModule::Project));
     d.curves[0].lineMax = 100;
-    d.curves[0].points = QVector<FittPointPo>(17, {1, 2});
+    const auto maxPoints = int(calibfit::ItemLimits::max_points);
+    d.curves[0].points = QVector<FittPointPo>(maxPoints, {1, 2});
+    QVERIFY(validateModuleInputs(d, ValidationModule::Calibration));
+    d.curves[0].points.append(FittPointPo{1, 2});
     QVERIFY(hasPath(validateModuleInputs(d, ValidationModule::Calibration),
                     "curves[0].points"));
     d.curves[0].points.clear();

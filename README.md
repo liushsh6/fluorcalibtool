@@ -115,7 +115,7 @@ Windows 和 macOS 分别使用 `windows-release`、`macos-release`。Windows 本
 - Linux x64：`.deb`
 - macOS arm64：`.dmg`
 
-安装阶段会收集 Qt 插件、SQLite 驱动、QxOrm、ZXing 及其他运行库。无签名凭据时 Windows/macOS 文件名带 `unsigned`。
+安装阶段会收集 Qt 插件、SQLite 驱动、QxOrm、ZXing 及其他运行库。GitHub Actions 使用已配置的签名凭据签署 Windows 和 macOS 安装包。
 
 ## 应用数据
 

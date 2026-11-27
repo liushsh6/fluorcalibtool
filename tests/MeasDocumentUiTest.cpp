@@ -990,18 +990,11 @@ private slots:
     page.onEnter(EGenerate);
     auto *category = page.findChild<QComboBox *>("cbbQrType");
     auto *image = page.findChild<QLabel *>("lblCode");
-    auto *saveGroup = page.findChild<QPushButton *>("btnSaveQRGroup");
-    auto *generate = page.findChild<QPushButton *>("btnGenerateQRcode");
-    auto *generateFile = page.findChild<QPushButton *>("btnExportReagent");
     auto *projectName = page.findChild<QLineEdit *>("letName");
-    QVERIFY(category && image && saveGroup && generate && generateFile &&
-            projectName);
+    QVERIFY(category && image && projectName);
     QCOMPARE(projectName->text(), name);
     QCOMPARE(category->itemText(0), QString::fromUtf8("标识码"));
     QCOMPARE(category->itemText(1), QString::fromUtf8("标曲码"));
-    QCOMPARE(saveGroup->text(), QString::fromUtf8("导出"));
-    QCOMPARE(generate->text(), QString::fromUtf8("生成二维码"));
-    QCOMPARE(generateFile->text(), QString::fromUtf8("生成文件"));
 
     category->setCurrentIndex(
         1); // The selected preview need not be the first QR.

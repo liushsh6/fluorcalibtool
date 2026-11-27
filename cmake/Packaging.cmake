@@ -191,6 +191,8 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/packaging/windows/FluorCalibToolExtra.iss")
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop")
+    # Install resources and notices before sealing the app bundle.
+    set(CPACK_MONOLITHIC_INSTALL ON)
     set(CPACK_DMG_VOLUME_NAME "FluorCalibTool")
     set(CPACK_PACKAGE_FILE_NAME
         "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-macOS-${CMAKE_SYSTEM_PROCESSOR}")

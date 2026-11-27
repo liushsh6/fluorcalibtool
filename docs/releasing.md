@@ -8,7 +8,7 @@
 
 ## 第一次准备缓存
 
-推送本次 CI 修改到默认分支 `main` 后，`Build and package` 会自动运行三个平台的依赖构建、测试和打包，并将 vcpkg 二进制缓存保存到默认分支作用域。
+应用源码、资源、测试、打包文件或构建依赖更新推送到默认分支 `main` 后，`Build and package` 会自动运行三个平台的构建、测试和打包，并将 vcpkg 二进制缓存保存到默认分支作用域。
 
 注意：**GitHub Actions 不能直接在新标签读取旧的 `v4.0` 标签作用域缓存。** 因此第一次 `main` 预热可能需要重新编译一次 Qt；此后标签可以恢复 `main` 分支缓存。
 
@@ -40,8 +40,10 @@
 
 ## 缓存与构建结果说明
 
+- 如果工作流显示失败且任务没有任何执行步骤，先查看任务摘要中的注释。遇到付款失败或支出上限提示时，在 GitHub 的 `Billing & plans` 处理后重新运行工作流。
+- macOS 本地打包可运行 VS Code 的 `Pipeline(Release)`，也可在已准备依赖的 Mac 上运行 `cmake --preset macos-release && cmake --build --preset macos-release && ctest --preset macos-release && cpack --preset macos-release`。测试失败会阻止生成安装包，首个失败步骤会显示具体错误。
 - `Configure` 中的 `Restored N package(s)` 表示 vcpkg 恢复二进制包，不等于是否命中 Actions 缓存；同时查看 `Restore vcpkg binaries` 的 `Cache restored from key`。
 - `sccache --show-stats` 统计的是应用编译器调用结果，和 vcpkg 的包级二进制缓存不同。
 - 默认分支定期预热会触及 GitHub Actions 缓存，降低 7 天默认过期风险，但被仓库配额淘汰或依赖 ABI 改变时仍需重新构建。
 - 手动运行工作流只验证打包，不生成 Actions Artifacts；正式安装包通过版本标签上传至 GitHub Release，避免 Actions Artifact 配额耗尽导致失败。
-- 未配置签名凭据时，Windows 安装程序和 macOS DMG 会以未签名版本生成；如要签名或公证，请按现有 Actions secrets 配置凭据。
+- 本地 macOS 打包会对 `.app` 进行临时签名（ad hoc）并校验资源完整性。可通过 Actions secrets 配置 Developer ID 签名和 Apple 公证。Windows 安装程序在没有签名凭据时以未签名版本生成。

@@ -11,7 +11,15 @@ on:
       - CMakeLists.txt
       - CMakePresets.json
       - cmake/**
+      - src/**
+      - resources/**
+      - packaging/**
       - tests/**
+      - tools/generate-item-limits.py
+      - tools/export-schema.py
+      - mcu/po/**
+      - mcu/schema_v2.sql
+      - third_party/licenses/**
       - vcpkg.json
       - vcpkg/ports/**
       - vcpkg/triplets/**
@@ -41,17 +49,17 @@ jobs:
           - os: ubuntu-22.04
             preset: linux-release
             triplet: x64-linux-dynamic-release
-            artifact: linux-x64
+            package_extension: deb
 
           - os: windows-2022
             preset: windows-release
             triplet: x64-windows-release
-            artifact: windows-x64
+            package_extension: exe
 
           - os: macos-15
             preset: macos-release
             triplet: arm64-osx-release
-            artifact: macos-arm64
+            package_extension: dmg
 
     runs-on: ${{ matrix.os }}
 
@@ -445,6 +453,10 @@ jobs:
               -print \
               -quit
           )
+          if [ ! -f "$UNSIGNED_DMG" ]; then
+            echo "CPack did not produce a macOS DMG." >&2
+            exit 1
+          fi
 
           MOUNT="$RUNNER_TEMP/dmg"
           SIGNED_ROOT="$RUNNER_TEMP/signed"
@@ -470,7 +482,7 @@ jobs:
             --sign "$APPLE_SIGNING_IDENTITY" \
             "$SIGNED_ROOT/FluorCalibTool.app"
 
-          SIGNED_DMG="${UNSIGNED_DMG%-unsigned.dmg}.dmg"
+          SIGNED_DMG="$RUNNER_TEMP/$(basename "$UNSIGNED_DMG")"
 
           hdiutil create \
             -volname FluorCalibTool \
@@ -478,8 +490,6 @@ jobs:
             -ov \
             -format UDZO \
             "$SIGNED_DMG"
-
-          rm "$UNSIGNED_DMG"
 
           xcrun notarytool submit \
             "$SIGNED_DMG" \
@@ -489,6 +499,7 @@ jobs:
             --wait
 
           xcrun stapler staple "$SIGNED_DMG"
+          mv -f "$SIGNED_DMG" "$UNSIGNED_DMG"
 
       # GitHub Actions artifacts are not needed for a tagged release.
       # Upload release assets directly to a draft GitHub Release instead;
@@ -503,7 +514,4 @@ jobs:
         with:
           draft: true
           fail_on_unmatched_files: true
-          files: |
-            build/${{ matrix.preset }}/*.exe
-            build/${{ matrix.preset }}/*.dmg
-            build/${{ matrix.preset }}/*.deb
+          files: build/${{ matrix.preset }}/*.${{ matrix.package_extension }}

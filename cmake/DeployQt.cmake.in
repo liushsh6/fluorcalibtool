@@ -1,4 +1,7 @@
 set(_install_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+if(APPLE)
+    set(_app "${_install_root}/FluorCalibTool.app")
+endif()
 
 if(@QT_IS_STATIC@)
     set(_deploy_result 0)
@@ -397,9 +400,9 @@ elseif(WIN32)
  
   
 elseif(APPLE)
-    set(_app "${_install_root}/FluorCalibTool.app")
     execute_process(
-        COMMAND "@QT_INSTALL_BINS@/macdeployqt" "${_app}" -always-overwrite
+        COMMAND "@QT_INSTALL_BINS@/macdeployqt" "${_app}"
+            -always-overwrite -codesign=-
         RESULT_VARIABLE _deploy_result
     )
 else()
@@ -470,4 +473,17 @@ if(NOT _deploy_result EQUAL 0)
         "stdout:\n${_deploy_output}\n"
         "stderr:\n${_deploy_error}"
     )
+endif()
+
+if(APPLE)
+    if(@QT_IS_STATIC@)
+        # The arm64 linker's signature seals only the executable. Sign the
+        # installed bundle after its resources and notices are in place.
+        execute_process(
+            COMMAND /usr/bin/codesign --force --sign - "${_app}"
+            COMMAND_ERROR_IS_FATAL ANY)
+    endif()
+    execute_process(
+        COMMAND /usr/bin/codesign --verify --deep --strict "${_app}"
+        COMMAND_ERROR_IS_FATAL ANY)
 endif()

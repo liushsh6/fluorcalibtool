@@ -1,3 +1,4 @@
+#include "database/calibfit/core/ItemLimits.hpp"
 #include "database/codec/ItemPackageCodec.h"
 #include "database/po/ItemPo.h"
 #include "database/store/DatabaseInitializer.hpp"
@@ -15,10 +16,12 @@
 #include <QLabel>
 #include <QHeaderView>
 #include <QClipboard>
+#include <QInputDialog>
 #include <QSplitter>
 #include <QScrollBar>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStyledItemDelegate>
 #include <QTableView>
@@ -751,17 +754,23 @@ private slots:
   }
   void openingDraftDoesNotTruncatePointValues() {
     auto input = fixture();
-    for (int i = 0; i < 17; ++i)
+    const auto maxPoints = int(calibfit::ItemLimits::max_points);
+    for (int i = 0; i <= maxPoints; ++i)
       input.curves[0].points.append({double(i), double(i * 2)});
-    ItemEditSession::instance().create(input);
+    QVERIFY(ItemEditSession::instance().create(input));
     QToolButton button;
     CalibPageWgt page;
     page.bindButton(QStringLiteral("Calib"), &button);
     page.onEnter(EItem);
-    auto answer = answerPrompt(QMessageBox::Cancel);
+    bool saveAvailable = true;
+    auto answer = answerPrompt(QMessageBox::Cancel, nullptr, &saveAvailable);
     QVERIFY(!page.onLeave(ETest));
-    QCOMPARE(ItemEditSession::instance().current().curves.first().points.size(),
-             17);
+    QVERIFY(!saveAvailable);
+    const auto &points =
+        ItemEditSession::instance().current().curves.first().points;
+    QCOMPARE(points.size(), maxPoints + 1);
+    QCOMPARE(points.last().concentration, double(maxPoints));
+    QCOMPARE(points.last().response, double(maxPoints * 2));
   }
   void leaveSavesUnfittedCurveWithPartialBinding() {
     auto input = fixture();
@@ -1142,19 +1151,42 @@ private slots:
   void configurationLabelCapacityAndErrorFocus_data() {
     QTest::addColumn<QString>("label");
     QTest::addColumn<bool>("accepted");
-    QTest::newRow("chinese-30") << QStringLiteral("标").repeated(30) << true;
-    QTest::newRow("chinese-31") << QStringLiteral("标").repeated(31) << false;
-    QTest::newRow("supplementary-30")
-        << QStringLiteral("𠀀").repeated(30) << true;
-    QTest::newRow("supplementary-31")
-        << QStringLiteral("𠀀").repeated(31) << false;
+    QTest::newRow("chinese-120") << QStringLiteral("标").repeated(120) << true;
+    QTest::newRow("chinese-121") << QStringLiteral("标").repeated(121) << false;
+    QTest::newRow("supplementary-120")
+        << QStringLiteral("𠀀").repeated(120) << true;
+    QTest::newRow("supplementary-121")
+        << QStringLiteral("𠀀").repeated(121) << false;
+    QTest::newRow("multiline") << QStringLiteral("正常范围\n请结合临床结果")
+                               << true;
   }
   void configurationLabelCapacityAndErrorFocus() {
     QFETCH(QString, label);
     QFETCH(bool, accepted);
     CalibrationConfigDlg dialog(fixture());
     auto *table = dialog.findChild<QTableWidget *>("rangeRows");
-    table->item(2, 2)->setText(label);
+    bool edited = false;
+    {
+      QTimer timer;
+      connect(&timer, &QTimer::timeout, &dialog, [&] {
+        auto *modal = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!modal)
+          return;
+        timer.stop();
+        if (auto *inputDialog = qobject_cast<QInputDialog *>(modal)) {
+          if (auto *editor = inputDialog->findChild<QPlainTextEdit *>()) {
+            editor->setPlainText(label);
+            edited = true;
+            inputDialog->accept();
+            return;
+          }
+        }
+        modal->reject();
+      });
+      timer.start(0);
+      table->itemActivated(table->item(2, 2));
+    }
+    QVERIFY(edited);
     QString error;
     auto answer = answerPrompt(QMessageBox::Ok, &error);
     dialog.accept();
@@ -1181,17 +1213,17 @@ private slots:
     auto *tabs = dialog.findChild<QTabWidget *>("tabs");
     tabs->setCurrentWidget(dialog.findChild<QWidget *>("tabRanges"));
     auto *table = dialog.findChild<QTableWidget *>("rangeRows");
-    table->setCurrentCell(0, 2);
-    table->editItem(table->item(0, 2));
+    table->setCurrentCell(0, 0);
+    table->editItem(table->item(0, 0));
     auto *editor = table->findChild<QLineEdit *>();
     QVERIFY(editor);
     editor->setFocus();
     QTRY_VERIFY(editor->hasFocus());
-    editor->setText(QStringLiteral("正常范围"));
+    editor->setText(QStringLiteral("-1.25"));
     dialog.accept();
     QCOMPARE(dialog.result(), int(QDialog::Accepted));
-    QCOMPARE(dialog.document().rangeProfiles.first().ranges.first().label,
-             QStringLiteral("正常范围"));
+    QCOMPARE(dialog.document().rangeProfiles.first().ranges.first().minValue,
+             -1.25);
   }
   void clearingBothSidesRemovesBinding() {
     auto input = fixture();
