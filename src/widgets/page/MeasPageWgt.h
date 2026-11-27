@@ -32,6 +32,11 @@ public:
   void giveUp() override;
   void applyTheme(ThemeMode theme) override;
   bool exportData(const QString &filePath, QString *errorMessage = nullptr);
+  // One entry per solution number (zero-based); absent groups are NaN.
+  bool solutionMeanResponses(int subItemRow, QVector<double> &out,
+                             QString *error = nullptr);
+signals:
+  void fittingRequested(int curveRow, const QVector<double> &responses);
 
 private slots:
   void onSwitchRawData();
@@ -47,6 +52,7 @@ private slots:
   void on_btnCalcResult_clicked();
 
   void on_btnExport_clicked();
+  void on_commandLinkButton_clicked();
 
 private:
   void initUi();

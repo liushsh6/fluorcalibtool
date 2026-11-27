@@ -18,6 +18,7 @@ public:
   bool save() override;
   void giveUp() override;
   void applyTheme(ThemeMode) override;
+  bool importSolutionResponses(int curveRow, const QVector<double> &responses);
 protected:
   bool eventFilter(QObject *, QEvent *) override;
 
@@ -63,6 +64,9 @@ private:
   void focusValidationError(const QString &path,
                             const QModelIndex &invalidCell = {});
   void refreshItem();
+  void calculateVerification(bool inverse);
+  void resetVerificationFactor();
+  EntityId m_verificationItemId = 0;
   struct AlgoOption {
     calibfit::FittingAlgo algo;
     QString iconName;

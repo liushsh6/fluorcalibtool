@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -262,6 +263,53 @@ void CalibPageWgt::updateParameterPalette() {
 
 void CalibPageWgt::onEnter(EPageModel) { refreshItem(); }
 
+bool CalibPageWgt::importSolutionResponses(int curveRow,
+                                           const QVector<double> &responses) {
+  auto &session = ItemEditSession::instance();
+  if (!session.hasItem() || responses.isEmpty() || responses.size() > 16 ||
+      std::none_of(responses.cbegin(), responses.cend(),
+                   [](double v) { return std::isfinite(v); }))
+    return false;
+  auto next = session.current();
+  if (curveRow < -1 || curveRow >= next.curves.size())
+    return false;
+  if (curveRow == -1) {
+    FittingPo curve;
+    curve.id = TemporaryIdAllocator(next).next();
+    int number = next.curves.size() + 1;
+    do {
+      curve.name = tr("曲线 %1").arg(number++);
+    } while (std::any_of(next.curves.cbegin(), next.curves.cend(),
+                        [&](const FittingPo &c) { return c.name == curve.name; }));
+    next.curves.append(curve);
+    curveRow = next.curves.size() - 1;
+  }
+  auto &curve = next.curves[curveRow];
+  const auto target = curve.id;
+  // The newly transferred calibrators must be fitted again before export.
+  curve.coefficients.reset();
+  curve.coefficientBlob.clear();
+  if (!publish(std::move(next))) return false;
+  if (m_currentCurveId != target) resetVerificationFactor();
+  m_currentCurveId = target;
+  refreshItem();
+  {
+    QSignalBlocker block(m_calibModel);
+    for (int row = 0; row < responses.size(); ++row)
+      if (std::isfinite(responses[row]))
+        m_calibModel->setData(m_calibModel->index(row, 1), responses[row]);
+  }
+  // Preserve existing X values; missing concentrations stay genuinely blank.
+  // The normal edit guard prevents saving or fitting an incomplete row.
+  QModelIndex missing;
+  if (!syncCalibrationPoints(false, nullptr, &missing)) {
+    setValueChange();
+    if (missing.isValid()) focusValidationError({}, missing);
+  }
+  updateSegmentControls();
+  return true;
+}
+
 bool CalibPageWgt::onLeave(EPageModel) { return finishEditing(true); }
 
 bool CalibPageWgt::save() { return finishEditing(false); }
@@ -306,6 +354,7 @@ void CalibPageWgt::onSwitchFitting() {
     populateProfileList(m_currentCurveId);
     return;
   }
+  if (m_currentCurveId != next) resetVerificationFactor();
   m_currentCurveId = next;
   const auto *curve = currentCurve();
   ui->groupBox_2->setEnabled(curve);
@@ -334,6 +383,9 @@ void CalibPageWgt::initUi() {
   // The Designer-named buttons are connected by setupUi/connectSlotsByName.
   ui->ledBiasR->setReadOnly(true);
   ui->ledBiasR->setPlaceholderText(QStringLiteral(""));
+  ui->dsbxYCoefficient->setDecimals(6);
+  ui->dsbxYCoefficient->setRange(0.000001, 999999999.0);
+  ui->dsbxYCoefficient->setValue(1.0);
 }
 
 void CalibPageWgt::initModel() {
@@ -361,7 +413,7 @@ void CalibPageWgt::initModel() {
 
   m_verifyModel = new QStandardItemModel(20, 2, this);
   m_verifyModel->setHeaderData(0, Qt::Horizontal, tr("反应度"));
-  m_verifyModel->setHeaderData(1, Qt::Horizontal, tr("浓度"));
+  m_verifyModel->setHeaderData(1, Qt::Horizontal, tr("校准后浓度"));
 
   ui->tableViewVerify->setItemDelegateForColumn(
       0, delegate = new DoubleSpinBoxDelegate(6, this));
@@ -706,7 +758,7 @@ void CalibPageWgt::focusValidationError(const QString &path,
 void CalibPageWgt::on_btnClear_clicked() {
   for (int i = 0; i < m_verifyModel->rowCount(); i++) {
     for (int j = 0; j < m_verifyModel->columnCount(); j++) {
-      m_verifyModel->setData(m_verifyModel->index(i, j), 0);
+      m_verifyModel->setData(m_verifyModel->index(i, j), QVariant());
     }
   }
 }
@@ -791,33 +843,40 @@ void CalibPageWgt::on_btnFitting_clicked() {
   }
 }
 
-void CalibPageWgt::on_btnCalcX_clicked() {
-  auto model = currentFitModel();
-  if (!model)
-    return;
+void CalibPageWgt::on_btnCalcX_clicked() { calculateVerification(true); }
 
-  for (int i = 0; i < 20; i++) {
-    auto y = m_verifyModel->data(m_verifyModel->index(i, 0)).toDouble();
-    if (y == 0)
-      break;
+void CalibPageWgt::on_btnCalcY_clicked() { calculateVerification(false); }
 
-    auto x = model->inverse(y);
-    m_verifyModel->setData(m_verifyModel->index(i, 1), x);
-  }
+void CalibPageWgt::resetVerificationFactor() {
+  ui->dsbxYCoefficient->setValue(1.0);
+  on_btnClear_clicked();
 }
 
-void CalibPageWgt::on_btnCalcY_clicked() {
+void CalibPageWgt::calculateVerification(bool inverse) {
+  finishActiveEditor(this);
   auto model = currentFitModel();
-  if (!model)
-    return;
-
-  for (int i = 0; i < 20; i++) {
-    auto x = m_verifyModel->data(m_verifyModel->index(i, 1)).toDouble();
-    if (x == 0)
-      break;
-
-    auto y = model->forward(x);
-    m_verifyModel->setData(m_verifyModel->index(i, 0), y);
+  if (!model) return;
+  const double factor = ui->dsbxYCoefficient->value();
+  const int source = inverse ? 0 : 1;
+  const int destination = inverse ? 1 : 0;
+  for (int row = 0; row < m_verifyModel->rowCount(); ++row) {
+    const auto input = m_verifyModel->data(m_verifyModel->index(row, source));
+    const auto target = m_verifyModel->index(row, destination);
+    if (!input.isValid() || input.toString().trimmed().isEmpty()) {
+      m_verifyModel->setData(target, QVariant());
+      continue;
+    }
+    bool ok = false;
+    const double value = input.toDouble(&ok);
+    double result = std::numeric_limits<double>::quiet_NaN();
+    if (ok && std::isfinite(value)) {
+      // Verification concentration is the final concentration, after the
+      // same multiplicative correction used by the instrument binding.
+      result = inverse ? model->inverse(value) * factor
+                       : model->forward(value / factor);
+    }
+    m_verifyModel->setData(target, std::isfinite(result) ? QVariant(result)
+                                     : QVariant(QStringLiteral("N/A")));
   }
 }
 
@@ -1088,11 +1147,17 @@ bool CalibPageWgt::publish(ItemPo next, QString *error) {
 void CalibPageWgt::refreshItem() {
   m_updating = true;
   auto &session = ItemEditSession::instance();
+  const EntityId itemId = session.hasItem() ? session.current().id : 0;
+  const auto previousCurve = m_currentCurveId;
   if (session.hasItem())
     initAlgo(DeviceType(session.current().deviceType));
   populateProfileList(m_currentCurveId);
   auto *entry = ui->listSubItem->currentItem();
   m_currentCurveId = entry ? entry->data(Qt::UserRole).toLongLong() : 0;
+  if (itemId != m_verificationItemId || previousCurve != m_currentCurveId) {
+    resetVerificationFactor();
+    m_verificationItemId = itemId;
+  }
   displayFittingPointData(currentCurve());
   displayFittingResult(currentCurve());
   ui->groupBox_2->setEnabled(currentCurve());

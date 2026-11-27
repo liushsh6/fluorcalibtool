@@ -5,6 +5,7 @@
 #include <QDebug>
 #include <QFileDialog>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QMap>
 #include <QMessageBox>
@@ -37,6 +38,7 @@ namespace {
 
 constexpr int kMaxUiPeaks = static_cast<int>(kMaxPeaks);
 constexpr std::size_t kMaxRawBytes = calibfit::ItemLimits::signal_data_bytes;
+constexpr int kSolutionCount = 16;
 constexpr int kAllSolubRow = 0; // 溶液列表第 0 行表示“全部溶液”
 
 } // namespace
@@ -301,7 +303,7 @@ void MeasPageWgt::initUi() {
   auto *allItem = new QListWidgetItem(tr("全部溶液"));
   allItem->setSizeHint(QSize(0, 27));
   ui->listSlobIndex->addItem(allItem);
-  for (int i = 0; i < 16; ++i) {
+  for (int i = 0; i < kSolutionCount; ++i) {
     auto *item = new QListWidgetItem(tr("溶液%1").arg(i + 1));
     item->setSizeHint(QSize(0, 27));
     ui->listSlobIndex->addItem(item);
@@ -562,6 +564,106 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
       m_statisModel->setData(m_statisModel->index(col, i),
                              SignalExport::number(metrics[i]));
   }
+}
+
+bool MeasPageWgt::solutionMeanResponses(int subItemRow, QVector<double> &out,
+                                        QString *error) {
+  if (error) error->clear();
+  const auto &session = ItemEditSession::instance();
+  const int sampleRow = ui->listSampType->currentRow();
+  const auto fail = [&](const QString &message) {
+    if (error) *error = message;
+    return false;
+  };
+  if (!session.hasItem())
+    return fail(tr("项目数据为空"));
+  const auto &item = session.current();
+  if (sampleRow < 0 || sampleRow >= item.sampleTypes.size() ||
+      subItemRow < 0 || subItemRow >= item.subItems.size())
+    return fail(tr("请先选择有效的样本类型和检测项目。"));
+  const auto sampleId = item.sampleTypes[sampleRow].id;
+  std::array<std::vector<double>, kSolutionCount> grouped;
+  for (const auto &record : item.measurements) {
+    if (record.sampleTypeId != sampleId)
+      continue;
+    if (record.solutionIndex < 0 || record.solutionIndex >= kSolutionCount)
+      return fail(tr("实验记录的溶液序号超出拟合点范围。"));
+    QString reason;
+    const auto payload = waveform(record, &reason);
+    if (!reason.isEmpty())
+      return fail(reason);
+    const auto result = computeRawData(payload);
+    const double value = result.formulas.value(subItemRow,
+        FormulaCalculation{}).result;
+    grouped[record.solutionIndex].push_back(value);
+  }
+  QVector<double> means(kSolutionCount, kInvalidSignalResult);
+  bool any = false;
+  for (int i = 0; i < kSolutionCount; ++i) {
+    if (grouped[i].empty()) continue;
+    means[i] = SignalExport::statistics(grouped[i]).mean;
+    if (!std::isfinite(means[i]))
+      return fail(tr("溶液%1没有有效的反应度，无法转入拟合。").arg(i + 1));
+    any = true;
+  }
+  if (!any)
+    return fail(tr("当前样本类型没有可用于拟合的实验数据。"));
+  out = std::move(means);
+  return true;
+}
+
+void MeasPageWgt::on_commandLinkButton_clicked() {
+  auto &session = ItemEditSession::instance();
+  if (!session.hasItem()) return;
+  const auto &item = session.current();
+  const int sampleRow = ui->listSampType->currentRow();
+  if (sampleRow < 0 || sampleRow >= item.sampleTypes.size() ||
+      item.subItems.isEmpty()) {
+    QMessageBox::warning(this, tr("提示"), tr("请先选择有效的样本类型和检测项目。"));
+    return;
+  }
+  QStringList projects;
+  for (int i = 0; i < item.subItems.size(); ++i)
+    projects << QString("%1. %2").arg(i + 1).arg(item.subItems[i].name);
+  bool ok = true;
+  const auto project = projects.size() == 1 ? projects.first() :
+      QInputDialog::getItem(this, tr("按溶液序号去拟合"),
+          tr("选择反应度对应的检测项目："), projects, 0, false, &ok);
+  if (!ok) return;
+  const int subRow = projects.indexOf(project);
+  QVector<double> means;
+  QString error;
+  if (!solutionMeanResponses(subRow, means, &error)) {
+    QMessageBox::warning(this, tr("提示"), error);
+    return;
+  }
+
+  QStringList curves;
+  int preferred = 0;
+  const auto sampleId = item.sampleTypes[sampleRow].id;
+  const auto subId = item.subItems[subRow].id;
+  EntityId bound = 0;
+  for (const auto &binding : item.bindings)
+    if (binding.sampleTypeId == sampleId && binding.subItemId == subId)
+      bound = binding.curveId;
+  for (int i = 0; i < item.curves.size(); ++i) {
+    curves << QString("%1. %2").arg(i + 1).arg(item.curves[i].name);
+    if (bound && item.curves[i].id == bound) preferred = i;
+  }
+  if (!bound) preferred = curves.size();
+  curves << tr("新增拟合曲线");
+  const auto target = curves.size() == 1 ? curves.first() :
+      QInputDialog::getItem(this, tr("按溶液序号去拟合"),
+          tr("选择目标曲线（有实验数据的对应行将被替换，其他行保留）："),
+          curves, preferred, false, &ok);
+  if (!ok) return;
+  int curveRow = curves.indexOf(target);
+  if (curveRow < 0) return;
+  if (curveRow == item.curves.size()) curveRow = -1;
+  // Persist measurements before leaving; a discard must never be followed
+  // by transferring the discarded experimental results.
+  if (session.isDirty() && !save()) return;
+  emit fittingRequested(curveRow, means);
 }
 
 bool MeasPageWgt::exportData(const QString &filePath, QString *errorMessage) {

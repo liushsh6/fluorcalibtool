@@ -1,9 +1,12 @@
 #include "DoubleSpinBoxDelegate.h"
 
 #include <cmath>
+#include <QLineEdit>
 
 namespace {
 constexpr auto kInitialEditorValue = "initialEditorValue";
+constexpr auto kInitialEditorBlank = "initialEditorBlank";
+constexpr auto kEditorTextEdited = "editorTextEdited";
 }
 
 DoubleSpinBoxDelegate::DoubleSpinBoxDelegate(QObject *parent)
@@ -28,6 +31,10 @@ QWidget *DoubleSpinBoxDelegate::createEditor(QWidget *parent,
   editor->setDecimals(m_decimals);
   editor->setRange(m_min, m_max);
   editor->setButtonSymbols(QAbstractSpinBox::NoButtons);
+  if (auto *line = editor->findChild<QLineEdit *>())
+    connect(line, &QLineEdit::textEdited, editor, [editor] {
+      editor->setProperty(kEditorTextEdited, true);
+    });
   return editor;
 }
 
@@ -38,6 +45,10 @@ void DoubleSpinBoxDelegate::setEditorData(QWidget *editor,
   lineEdit->setDecimals(m_decimals);
   lineEdit->setValue(value);
   lineEdit->setProperty(kInitialEditorValue, lineEdit->value());
+  const auto stored = index.data(Qt::EditRole);
+  lineEdit->setProperty(kInitialEditorBlank,
+                        !stored.isValid() || stored.toString().trimmed().isEmpty());
+  lineEdit->setProperty(kEditorTextEdited, false);
 }
 
 void DoubleSpinBoxDelegate::setModelData(QWidget *editor,
@@ -47,7 +58,9 @@ void DoubleSpinBoxDelegate::setModelData(QWidget *editor,
   const double value = lineEdit->value();
   const auto initial = lineEdit->property(kInitialEditorValue);
   // Opening a rounded or clamped editor must preserve the stored value.
-  if (initial.isValid() && value == initial.toDouble())
+  if (initial.isValid() && value == initial.toDouble() &&
+      !(lineEdit->property(kInitialEditorBlank).toBool() &&
+        lineEdit->property(kEditorTextEdited).toBool()))
     return;
   model->setData(index, value);
 }

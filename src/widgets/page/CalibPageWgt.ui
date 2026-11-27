@@ -281,7 +281,7 @@
       <item row="0" column="0">
        <widget class="QLabel" name="label_2">
         <property name="text">
-         <string>溶度后置处理：</string>
+         <string>浓度校准系数：</string>
         </property>
        </widget>
       </item>
@@ -314,7 +314,18 @@
        </layout>
       </item>
       <item row="0" column="1">
-       <widget class="QDoubleSpinBox" name="dsbxYCoefficient"/>
+       <widget class="QDoubleSpinBox" name="dsbxYCoefficient">
+        <property name="buttonSymbols">
+         <enum>QAbstractSpinBox::NoButtons</enum>
+        </property>
+        <property name="toolTip">
+         <string>仅用于计算验证：反算浓度乘以校准系数，不修改拟合曲线或试剂配置。</string>
+        </property>
+        <property name="decimals"><number>6</number></property>
+        <property name="minimum"><double>0.000001000000000</double></property>
+        <property name="maximum"><double>999999999.000000000000000</double></property>
+        <property name="value"><double>1.000000000000000</double></property>
+       </widget>
       </item>
      </layout>
     </widget>

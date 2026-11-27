@@ -285,7 +285,7 @@
       <item row="5" column="0" colspan="4">
        <widget class="QCommandLinkButton" name="commandLinkButton">
         <property name="text">
-         <string>按溶度序号去拟合</string>
+         <string>按溶液序号去拟合</string>
         </property>
        </widget>
       </item>

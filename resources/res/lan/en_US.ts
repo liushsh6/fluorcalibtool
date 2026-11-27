@@ -415,6 +415,18 @@
         <source>校准点不完整或包含无效数值，无法排序。</source>
         <translation>Incomplete or invalid calibration points cannot be sorted.</translation>
     </message>
+    <message>
+        <source>浓度校准系数：</source>
+        <translation>Concentration Correction Factor:</translation>
+    </message>
+    <message>
+        <source>校准后浓度</source>
+        <translation>Corrected Concentration</translation>
+    </message>
+    <message>
+        <source>仅用于计算验证：反算浓度乘以校准系数，不修改拟合曲线或试剂配置。</source>
+        <translation>Verification only: multiply the inverse concentration by the correction factor without changing the calibration curve or reagent configuration.</translation>
+    </message>
 </context>
 <context>
     <name>CalibrationConfigDlg</name>
@@ -3358,6 +3370,10 @@ Warning: Deleting the database will remove existing projects and measurement dat
         <source>导出仪器试剂二维码</source>
         <translation>Export Instrument Reagent QR Code</translation>
     </message>
+    <message>
+        <source>反应度已转入拟合，请核对浓度后重新拟合。</source>
+        <translation>Responses transferred. Verify concentrations and refit the curve.</translation>
+    </message>
 </context>
 <context>
     <name>MeasPageWgt</name>
@@ -3624,6 +3640,38 @@ Warning: Deleting the database will remove existing projects and measurement dat
         <location line="+23"/>
         <source>计算结果</source>
         <translation>Calculation Results</translation>
+    </message>
+    <message>
+        <source>按溶液序号去拟合</source>
+        <translation>Fit by Solution Number</translation>
+    </message>
+    <message>
+        <source>请先选择有效的样本类型和检测项目。</source>
+        <translation>Select a valid sample type and analyte first.</translation>
+    </message>
+    <message>
+        <source>实验记录的溶液序号超出拟合点范围。</source>
+        <translation>An experimental solution number is outside the calibration point range.</translation>
+    </message>
+    <message>
+        <source>溶液%1没有有效的反应度，无法转入拟合。</source>
+        <translation>Solution %1 has no valid response and cannot be transferred.</translation>
+    </message>
+    <message>
+        <source>当前样本类型没有可用于拟合的实验数据。</source>
+        <translation>No experimental data for fitting in the selected sample type.</translation>
+    </message>
+    <message>
+        <source>选择反应度对应的检测项目：</source>
+        <translation>Select the analyte for the response:</translation>
+    </message>
+    <message>
+        <source>新增拟合曲线</source>
+        <translation>New Calibration Curve</translation>
+    </message>
+    <message>
+        <source>选择目标曲线（有实验数据的对应行将被替换，其他行保留）：</source>
+        <translation>Select the target curve (rows with experimental data will be replaced; other rows are retained):</translation>
     </message>
 </context>
 <context>

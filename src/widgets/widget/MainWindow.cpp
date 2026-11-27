@@ -245,6 +245,13 @@ void MainWindow::createPages() {
   connect(&ItemEditSession::instance(), &ItemEditSession::dirtyChanged, this,
           refreshItemState);
   refreshItemState();
+  connect(measurePage, &MeasPageWgt::fittingRequested, this,
+          [this, calibPage](int curveRow, const QVector<double> &responses) {
+            switchPage(EFitting);
+            if (ui->stackedWidget->currentIndex() == EFitting &&
+                calibPage->importSolutionResponses(curveRow, responses))
+              ui->statusBar->showMessage(tr("反应度已转入拟合，请核对浓度后重新拟合。"), 5000);
+          });
   connect(itemPage, &ItemPageWgt::peakRangesChanged, this,
           &MainWindow::refreshStrip);
   connect(debugPage, &DebugPageWgt::peakRangesChanged, this,

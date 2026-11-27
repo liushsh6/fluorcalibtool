@@ -40,6 +40,7 @@
 #include <QtEndian>
 #include <QtTest>
 #include <algorithm>
+#include <cmath>
 #include <memory>
 
 namespace {
@@ -247,6 +248,43 @@ private slots:
   }
   void init() { ItemEditSession::instance().create(fixture()); }
   void cleanup() { ItemEditSession::instance().clear(); }
+  void solutionMeansUseSelectedSampleAndProjectFormula() {
+    auto &session = ItemEditSession::instance();
+    auto doc = session.current();
+    doc.measurements.clear();
+    doc.subItems[0].p1 = qint64(PeakType::PT_T1);
+    doc.subItems[0].p2 = qint64(PeakType::PT_C);
+    doc.subItems[0].formulaType = qint64(FormulaType::P1OverP2);
+    TemporaryIdAllocator ids(doc);
+    auto wave = signal();
+    auto add = [&](int sample, int solution, quint16 peak) {
+      qToLittleEndian<quint16>(peak,
+          reinterpret_cast<uchar *>(wave.data()) + 140 * 2);
+      doc.measurements.append({ids.next(), doc.sampleTypes[sample].id,
+                               solution, QByteArray(4, 0) + wave});
+    };
+    add(0, 2, 100);
+    add(0, 0, 50);
+    add(0, 2, 200);
+    add(1, 0, 200);
+    QVERIFY(session.replaceWorking(doc));
+    MeasPageWgt page;
+    page.onEnter(ETest);
+    auto *solutions = page.findChild<QListWidget *>("listSlobIndex");
+    solutions->setCurrentRow(1); // Transfer ignores the current solution filter.
+    QVector<double> means;
+    QString error;
+    QVERIFY2(page.solutionMeanResponses(0, means, &error), qPrintable(error));
+    QCOMPARE(means.size(), 16);
+    QCOMPARE(means[0], 1.0);
+    QVERIFY(std::isnan(means[1]));
+    QCOMPARE(means[2], 3.0);
+    page.findChild<QListWidget *>("listSampType")->setCurrentRow(1);
+    QVERIFY(page.solutionMeanResponses(0, means, &error));
+    QCOMPARE(means[0], 4.0);
+    QVERIFY(std::isnan(means[2]));
+    discardAndLeave(page);
+  }
   void allProjectFormulasAndPeakSignalsAreVisible() {
     MeasPageWgt page;
     page.onEnter(ETest);

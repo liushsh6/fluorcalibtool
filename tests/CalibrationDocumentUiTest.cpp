@@ -23,6 +23,7 @@
 #include <QtTest>
 #include <cmath>
 #include <memory>
+#include <limits>
 
 class CalibrationDocumentUiTest : public QObject {
   Q_OBJECT
@@ -75,6 +76,74 @@ private slots:
     TableViewClipboard::install(qApp);
   }
   void cleanup() { ItemEditSession::instance().clear(); }
+  void transferredResponsesKeepSolutionRowsAndConcentrations() {
+    auto input = fixture();
+    input.curves[0].points = {{1, 10}, {2, 20}, {3, 30}};
+    calibfit::PcModelAdapter model;
+    QVERIFY(model.fit(calibfit::FittingAlgo::Linear, {1, 2, 3}, {10, 20, 30}));
+    input.curves[0].coefficients = model.coefficients();
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    const double missing = std::numeric_limits<double>::quiet_NaN();
+    QVERIFY(page.importSolutionResponses(0, {11, missing, 33, 44}));
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    QCOMPARE(table->model()->index(0, 0).data().toDouble(), 1.0);
+    QCOMPARE(table->model()->index(0, 1).data().toDouble(), 11.0);
+    QCOMPARE(table->model()->index(1, 1).data().toDouble(), 20.0);
+    QCOMPARE(table->model()->index(2, 1).data().toDouble(), 33.0);
+    QVERIFY(!table->model()->index(3, 0).data().isValid());
+    QCOMPARE(table->model()->index(3, 1).data().toDouble(), 44.0);
+    QVERIFY(!session.current().curves[0].coefficients.has_value());
+    table->model()->setData(table->model()->index(3, 0), 4.0);
+    QCOMPARE(session.current().curves[0].points.size(), 4);
+    QCOMPARE(session.current().curves[0].points[3].response, 44.0);
+  }
+  void newCurveTransferDoesNotInventConcentrations() {
+    auto input = fixture();
+    input.curves.clear();
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    QVERIFY(page.importSolutionResponses(-1, {12.0, 34.0}));
+    QCOMPARE(session.current().curves.size(), 1);
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    QVERIFY(!table->model()->index(0, 0).data().isValid());
+    QCOMPARE(table->model()->index(0, 1).data().toDouble(), 12.0);
+    QVERIFY(!table->model()->index(1, 0).data().isValid());
+    QCOMPARE(table->model()->index(1, 1).data().toDouble(), 34.0);
+    table->model()->setData(table->model()->index(0, 0), 0.0);
+    table->model()->setData(table->model()->index(1, 0), 10.0);
+    QCOMPARE(session.current().curves[0].points.size(), 2);
+    QCOMPARE(session.current().curves[0].points[0].concentration, 0.0);
+  }
+  void verificationAppliesFactorWithoutChangingCurve() {
+    auto input = fixture();
+    input.curves[0].points = {{0, 0}, {5, 10}, {10, 20}};
+    calibfit::PcModelAdapter model;
+    QVERIFY(model.fit(calibfit::FittingAlgo::Linear, {0, 5, 10}, {0, 10, 20}));
+    input.curves[0].coefficients = model.coefficients();
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    const auto before = session.current();
+    CalibPageWgt page;
+    page.onEnter(ETest);
+    auto *factor = page.findChild<QDoubleSpinBox *>("dsbxYCoefficient");
+    auto *table = page.findChild<QTableView *>("tableViewVerify");
+    QCOMPARE(factor->value(), 1.0);
+    factor->setValue(1.2);
+    table->model()->setData(table->model()->index(0, 0), 0.0);
+    table->model()->setData(table->model()->index(2, 0), 10.0);
+    page.findChild<QPushButton *>("btnCalcX")->click();
+    QVERIFY(std::abs(table->model()->index(0, 1).data().toDouble()) < 1e-5);
+    QVERIFY(!table->model()->index(1, 1).data().isValid());
+    QVERIFY(std::abs(table->model()->index(2, 1).data().toDouble() - 6.0) < 1e-5);
+    page.findChild<QPushButton *>("btnCalcY")->click();
+    QVERIFY(std::abs(table->model()->index(2, 0).data().toDouble() - 10.0) < 1e-5);
+    QVERIFY(session.current() == before);
+  }
   void clipboardBlankRowsStayAbsentWhenFittingAndSaving() {
     auto input = fixture();
     input.name = input.code = QStringLiteral("ClipboardBlankRows");
