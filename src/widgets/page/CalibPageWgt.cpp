@@ -1233,7 +1233,7 @@ void CalibPageWgt::updateSegmentControls() {
   const bool poly = algo == calibfit::FittingAlgo::Poly;
   ui->wgtSegmentConfig->setVisible(segmented);
   ui->wgtGraphics->setToolTip(segmented
-      ? tr("点击分段标签选择浓度，拖动标签或虚线调整分段点，右键增删。") : QString());
+      ? tr("拖动标签或虚线调整分段点，精确设置请使用“分段点...”，右键增删。") : QString());
   ui->wgtSegmentConfig->setEnabled(currentCurve() != nullptr);
   ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(ui->tabSegmentQuality), segmented);
   if (!segmented || !currentCurve()) {
@@ -1408,42 +1408,24 @@ void CalibPageWgt::rebuildSegmentSelectors() {
   }
 }
 
-void CalibPageWgt::showGuideMenu(int index, double value, QPoint globalPos, bool editOnly) {
+void CalibPageWgt::showGuideMenu(int index, double value, QPoint globalPos) {
   if (!m_segmentReady || !isSegmented()) return;
   QMenu menu(this);
-  QMenu *choices = &menu;
   if (index >= 0 && index < m_segmentKnots.size()) {
-    if (!editOnly) choices = menu.addMenu(tr("修改分段点"));
-    const double lower = index ? m_segmentKnots[index - 1] : m_segmentXs.front();
-    const double upper = index + 1 < m_segmentKnots.size()
-        ? m_segmentKnots[index + 1] : m_segmentXs.back();
-    for (double candidate : m_segmentXs) {
-      if (candidate <= lower || candidate >= upper) continue;
-      auto *action = choices->addAction(QString::number(candidate, 'g', 12));
-      action->setCheckable(true);
-      action->setChecked(candidate == m_segmentKnots[index]);
-      connect(action, &QAction::triggered, this, [this, index, candidate] {
-        moveSegmentGuide(index, candidate);
-      });
-    }
-    if (!editOnly) {
-      auto *remove = menu.addAction(tr("删除分段点"));
-      const int minimum = selectedAlgorithm() == calibfit::FittingAlgo::MultiLine ? 2 : 1;
-      remove->setEnabled(m_segmentKnots.size() + 1 > minimum);
-      connect(remove, &QAction::triggered, this, [this, index] { removeSegmentGuide(index); });
-    }
-  } else if (!editOnly) {
+    auto *remove = menu.addAction(tr("删除分段点"));
+    const int minimum = selectedAlgorithm() == calibfit::FittingAlgo::MultiLine ? 2 : 1;
+    remove->setEnabled(m_segmentKnots.size() + 1 > minimum);
+    connect(remove, &QAction::triggered, this, [this, index] { removeSegmentGuide(index); });
+  } else {
     auto *add = menu.addAction(tr("添加分段点"));
     add->setEnabled(ui->comboSegmentCount->findData(m_segmentKnots.size() + 2) >= 0);
     connect(add, &QAction::triggered, this, [this, value] { addSegmentGuide(value); });
   }
-  if (!editOnly) {
-    menu.addSeparator();
-    auto *all = menu.addAction(tr("分段点设置"));
-    all->setEnabled(!m_segmentKnots.isEmpty());
-    connect(all, &QAction::triggered, this, &CalibPageWgt::on_btnEditBreakpoints_clicked);
-  }
-  if (!menu.actions().isEmpty()) menu.exec(globalPos);
+  menu.addSeparator();
+  auto *all = menu.addAction(tr("分段点设置"));
+  all->setEnabled(!m_segmentKnots.isEmpty());
+  connect(all, &QAction::triggered, this, &CalibPageWgt::on_btnEditBreakpoints_clicked);
+  menu.exec(globalPos);
 }
 
 void CalibPageWgt::addSegmentGuide(double value) {

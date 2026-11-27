@@ -1,7 +1,10 @@
 #include <QtTest>
+#include <QApplication>
 
 #include <QChart>
 #include <QChartView>
+#include <QLineSeries>
+#include <QMouseEvent>
 #include <QDoubleSpinBox>
 #include <QPushButton>
 #include <QValueAxis>
@@ -18,7 +21,7 @@ private slots:
   void keepsCustomPreviewWhenLinearRangeChanges();
   void fallsBackToSamplesWhenLinearRangeInvalid();
   void dataRangeIsPreviewOnlyAndSurvivesRefit();
-  void guideLabelRequestsPreciseEdit();
+  void guideHoverHighlightsLineAndLabelWithoutClickMenu();
 };
 
 namespace {
@@ -153,7 +156,7 @@ void CurveChartViewTest::dataRangeIsPreviewOnlyAndSurvivesRefit() {
   QCOMPARE(curve.lineMax, 90.0);
 }
 
-void CurveChartViewTest::guideLabelRequestsPreciseEdit() {
+void CurveChartViewTest::guideHoverHighlightsLineAndLabelWithoutClickMenu() {
   CurveChartView view;
   view.resize(700, 400);
   view.setCurve(linearCurve());
@@ -164,13 +167,39 @@ void CurveChartViewTest::guideLabelRequestsPreciseEdit() {
   auto *chart = view.findChild<QChartView *>("chartView");
   QVERIFY(label && chart);
   QTRY_VERIFY(label->isVisible());
+  QLineSeries *line = nullptr;
+  for (auto *series : chart->chart()->series())
+    if (series->objectName() == QStringLiteral("segmentGuideLine1"))
+      line = qobject_cast<QLineSeries *>(series);
+  QVERIFY(line);
+  auto *viewport = chart->viewport();
+  const auto move = [viewport](QPoint position) {
+    QMouseEvent event(QEvent::MouseMove, QPointF(position), Qt::NoButton,
+                      Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(viewport, &event);
+  };
+  move(QPoint(0, 0));
+  const auto normal = label->styleSheet();
+  QCOMPARE(line->pen().widthF(), 1.5);
+  move(label->geometry().center());
+  QCOMPARE(line->pen().widthF(), 2.7);
+  QVERIFY(label->styleSheet() != normal);
+  QVERIFY(!viewport->toolTip().isEmpty());
   QSignalSpy request(&view, &CurveChartView::segmentGuideMenuRequested);
-  QTest::mouseClick(chart->viewport(), Qt::LeftButton, Qt::NoModifier,
+  QTest::mouseClick(viewport, Qt::LeftButton, Qt::NoModifier,
                     label->geometry().center());
-  QCOMPARE(request.count(), 1);
-  QCOMPARE(request.at(0).at(0).toInt(), 0);
-  QCOMPARE(request.at(0).at(1).toDouble(), 40.0);
-  QVERIFY(request.at(0).at(3).toBool());
+  QCOMPARE(request.count(), 0);
+  move(QPoint(0, 0));
+  QCOMPARE(line->pen().widthF(), 1.5);
+  QCOMPARE(label->styleSheet(), normal);
+  const QPointF chartPoint = chart->chart()->mapToPosition(QPointF(40, 40), line);
+  move(chart->mapFromScene(chart->chart()->mapToScene(chartPoint)));
+  QCOMPARE(line->pen().widthF(), 2.7);
+  QVERIFY(label->styleSheet() != normal);
+  QEvent leave(QEvent::Leave);
+  QApplication::sendEvent(viewport, &leave);
+  QCOMPARE(line->pen().widthF(), 1.5);
+  QCOMPARE(label->styleSheet(), normal);
 }
 
 QTEST_MAIN(CurveChartViewTest)

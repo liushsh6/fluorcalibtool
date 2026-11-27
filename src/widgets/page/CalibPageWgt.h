@@ -58,7 +58,7 @@ private:
   void handleLineRangeEdit(bool);
   void updateSegmentControls();
   void rebuildSegmentSelectors();
-  void showGuideMenu(int index, double value, QPoint globalPos, bool editOnly);
+  void showGuideMenu(int index, double value, QPoint globalPos);
   void addSegmentGuide(double concentration);
   void removeSegmentGuide(int index);
   void rememberSegmentEdit();

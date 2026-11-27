@@ -532,8 +532,8 @@
         <translation>Add breakpoint</translation>
     </message>
     <message>
-        <source>点击分段标签选择浓度，拖动标签或虚线调整分段点，右键增删。</source>
-        <translation>Click a breakpoint label to select a concentration, drag the label or dashed line to move it, or right-click to add or remove.</translation>
+        <source>拖动标签或虚线调整分段点，精确设置请使用“分段点...”，右键增删。</source>
+        <translation>Drag the label or dashed line to move a breakpoint, use Breakpoints... for precise settings, or right-click to add or remove.</translation>
     </message>
 </context>
 <context>
@@ -1186,6 +1186,10 @@ Resp. Y    %2</translation>
         <location line="+1"/>
         <source>重置</source>
         <translation>Reset</translation>
+    </message>
+    <message>
+        <source>拖动调整分段点 %1（浓度：%2）</source>
+        <translation>Drag breakpoint %1 (concentration: %2)</translation>
     </message>
 </context>
 <context>

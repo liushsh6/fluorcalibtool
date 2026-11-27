@@ -42,7 +42,7 @@ signals:
   void segmentGuideMoved(int index, double concentration);
   void segmentDragStarted();
   void segmentDragFinished();
-  void segmentGuideMenuRequested(int index, double concentration, QPoint globalPos, bool editOnly);
+  void segmentGuideMenuRequested(int index, double concentration, QPoint globalPos);
   void previewRangeModeChanged(int mode);
 
 protected:
@@ -53,6 +53,9 @@ private:
   void updatePlot();
   void updateGuides();
   void positionGuideLabels();
+  void setHoveredGuide(int index);
+  void updateGuideAppearance();
+  int guideUnderMouse(const QPoint &position) const;
   int guideLabelAt(const QPoint &position) const;
   void setRangeMode(int mode);
   int guideAt(const QPoint &position) const;
@@ -84,7 +87,7 @@ private:
   QVector<QLabel *> m_guideLabels;
   QPoint m_guidePress;
   double m_guideGrabOffset = 0.0;
-  bool m_guideLabelPressed = false;
+  int m_hoveredGuide = -1;
   bool m_guideDragged = false;
   int m_previewRangeMode = 1;
   int m_defaultRangeMode = 1;
