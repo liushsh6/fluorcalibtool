@@ -365,6 +365,27 @@
      <height>28</height>
     </rect>
    </property>
+   <widget class="QMenu" name="menuFile">
+    <property name="title"><string>文件</string></property>
+    <addaction name="actionSave"/>
+    <addaction name="separator"/>
+    <addaction name="actionImportProject"/>
+    <addaction name="actionExportProject"/>
+    <addaction name="separator"/>
+    <addaction name="actionImportReagent"/>
+    <addaction name="actionImportQr"/>
+    <addaction name="actionExportReagent"/>
+    <addaction name="actionExportQr"/>
+    <addaction name="separator"/>
+    <addaction name="actionBackupDatabase"/>
+    <addaction name="actionRestoreDatabase"/>
+    <addaction name="separator"/>
+    <addaction name="actionExit"/>
+   </widget>
+   <widget class="QMenu" name="menuDevice">
+    <property name="title"><string>仪器</string></property>
+    <addaction name="actionNet"/>
+   </widget>
    <widget class="QMenu" name="menu">
     <property name="title">
      <string>首选项</string>
@@ -383,12 +404,8 @@
      <addaction name="actionThemeDark"/>
      <addaction name="actionThemeLight"/>
     </widget>
-    <addaction name="separator"/>
     <addaction name="menu_2"/>
     <addaction name="menuTheme"/>
-    <addaction name="actionNet"/>
-    <addaction name="separator"/>
-    <addaction name="actionSave"/>
    </widget>
    <widget class="QMenu" name="menu_4">
     <property name="title">
@@ -403,10 +420,48 @@
     <addaction name="separator"/>
     <addaction name="actionAbout"/>
    </widget>
+   <addaction name="menuFile"/>
    <addaction name="menu"/>
+   <addaction name="menuDevice"/>
    <addaction name="menu_4"/>
   </widget>
   <widget class="QStatusBar" name="statusBar"/>
+  <action name="actionImportProject">
+   <property name="text"><string>导入试剂项目</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionExportProject">
+   <property name="text"><string>导出试剂项目</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionImportReagent">
+   <property name="text"><string>导入仪器试剂文件</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionImportQr">
+   <property name="text"><string>导入仪器试剂二维码</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionExportReagent">
+   <property name="text"><string>导出仪器试剂文件</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionExportQr">
+   <property name="text"><string>导出仪器试剂二维码</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionBackupDatabase">
+   <property name="text"><string>备份数据库</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionRestoreDatabase">
+   <property name="text"><string>恢复数据库</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
+  <action name="actionExit">
+   <property name="text"><string>退出</string></property>
+   <property name="menuRole"><enum>QAction::NoRole</enum></property>
+  </action>
   <action name="actionCardBoard">
    <property name="text">
     <string>刷卡版</string>

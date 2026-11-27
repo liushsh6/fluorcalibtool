@@ -77,6 +77,41 @@ bool sameSchema(QSqlDatabase &database, QSqlDatabase &reference,
   return true;
 }
 } // namespace
+bool DatabaseInitializer::prepareArchive(QSqlDatabase &database, bool create,
+                                         QString *error) {
+  if (error) error->clear();
+  if (create) {
+    if (!database.transaction())
+      return fail(error, database.lastError().text());
+    if (!createTablesOnConnection(database, error)) {
+      database.rollback();
+      return false;
+    }
+    if (!database.commit()) {
+      const auto reason = database.lastError().text();
+      database.rollback();
+      return fail(error, reason);
+    }
+    return true;
+  }
+  const QString name = "archive-reference-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
+  bool valid = false;
+  {
+    auto reference = QSqlDatabase::addDatabase("QSQLITE", name);
+    reference.setDatabaseName(":memory:");
+    if (reference.open() && createTablesOnConnection(reference, error))
+      valid = sameSchema(database, reference, error);
+    else if (!reference.isOpen())
+      fail(error, reference.lastError().text());
+    reference.close();
+  }
+  QSqlDatabase::removeDatabase(name);
+  if (!valid) return false;
+  QSqlQuery check(database);
+  return (check.exec("PRAGMA integrity_check") && check.next() &&
+          check.value(0).toString() == "ok" && !check.next()) ||
+         fail(error, QCoreApplication::translate("DatabaseInitializer", "数据库完整性检查失败。"));
+}
 bool DatabaseInitializer::createTables(const QString &file, QString *error) {
   if (error)
     error->clear();

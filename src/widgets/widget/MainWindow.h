@@ -50,6 +50,8 @@ private:
   void refreshStrip();
   void initStatusBar();
   void setupThemeMenu();
+  bool goHomeForData();
+  bool saveForExport();
   void openHelpDocument(const QString &section = {});
   void applyTheme(ThemeMode theme, bool initial = false);
   void notifyThemeChanged(ThemeMode theme);
@@ -62,6 +64,15 @@ private slots:
 
   void on_actionSave_triggered();
   void on_actionNet_triggered();
+  void on_actionImportProject_triggered();
+  void on_actionExportProject_triggered();
+  void on_actionImportReagent_triggered();
+  void on_actionImportQr_triggered();
+  void on_actionExportReagent_triggered();
+  void on_actionExportQr_triggered();
+  void on_actionBackupDatabase_triggered();
+  void on_actionRestoreDatabase_triggered();
+  void on_actionExit_triggered();
   void on_actionUserManual_triggered();
   void on_actionGettingStarted_triggered();
   void on_actionFAQ_triggered();
@@ -71,6 +82,7 @@ private slots:
 
 private:
   Ui::MainWindow *ui;
+  QString m_databasePath;
   QButtonGroup *m_navBtnGroup;
   ClickableLabel *m_netLed;
 

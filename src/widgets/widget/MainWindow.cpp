@@ -42,12 +42,25 @@
 #include "widgets/widget/StripRangeWgt.h"
 
 #include "database/store/DatabaseInitializer.hpp"
+#include "database/store/ItemRepository.h"
+#include <QDateTime>
+#include <QFileInfo>
 #include "middle/service/ItemEditSession.h"
 
 namespace {
 bool isDocumentPage(int page) {
   return page == EItem || page == EFitting || page == ETest ||
          page == EGenerate;
+}
+QString saveArchivePath(QWidget *parent, const QString &title,
+                        const QString &suggested, const QString &filter,
+                        const QString &suffix) {
+  QFileDialog dialog(parent, title, suggested, filter);
+  dialog.setAcceptMode(QFileDialog::AcceptSave);
+  dialog.setFileMode(QFileDialog::AnyFile);
+  dialog.setDefaultSuffix(suffix);
+  if (dialog.exec() != QDialog::Accepted) return {};
+  return dialog.selectedFiles().value(0);
 }
 } // namespace
 
@@ -169,6 +182,7 @@ void MainWindow::createSet() {
 void MainWindow::createDb(const QString &dataDirectory) {
   QString error;
   const QString path = app::prepareDataFile("database_v2.db", dataDirectory);
+  m_databasePath = path;
   if (!DatabaseInitializer::createTables(path, &error)) {
     qCritical("Failed to initialize V2 database");
     QMessageBox dialog(QMessageBox::Critical, tr("数据库初始化失败"),
@@ -221,6 +235,9 @@ void MainWindow::createPages() {
     ui->tbtnTest->setEnabled(enabled);
     ui->tbtnFitting->setEnabled(enabled);
     ui->tbtnGenerate->setEnabled(enabled);
+    ui->actionExportProject->setEnabled(enabled);
+    ui->actionExportReagent->setEnabled(enabled);
+    ui->actionExportQr->setEnabled(enabled);
     refreshStrip();
   };
   connect(&ItemEditSession::instance(), &ItemEditSession::itemChanged, this,
@@ -534,6 +551,109 @@ void MainWindow::on_actionSave_triggered() {
     ui->statusBar->showMessage(tr("保存成功"), 5000);
   refreshStrip();
 }
+
+bool MainWindow::goHomeForData() {
+  if (auto *debug = qobject_cast<DebugPageWgt *>(ui->stackedWidget->currentWidget()))
+    if (!debug->confirmCloseWithCachedData()) return false;
+  switchPage(EHome);
+  return ui->stackedWidget->currentIndex() == EHome &&
+         !ItemEditSession::instance().isDirty();
+}
+bool MainWindow::saveForExport() {
+  if (!ItemEditSession::instance().hasItem()) return false;
+  if (isDocumentPage(ui->stackedWidget->currentIndex())) {
+    auto *page = qobject_cast<IPageWidget *>(ui->stackedWidget->currentWidget());
+    if (page && !page->save()) return false;
+  }
+  return !ItemEditSession::instance().isDirty();
+}
+void MainWindow::on_actionImportProject_triggered() {
+  if (!goHomeForData()) return;
+  const auto path = QFileDialog::getOpenFileName(this, tr("导入试剂项目"), QDir::homePath(),
+                                                tr("试剂项目包 (*.fprj)"));
+  if (path.isEmpty()) return;
+  ItemPo item;
+  QString error;
+  if (!ItemRepository::importProject(path, item, &error)) {
+    QMessageBox::warning(this, tr("导入失败"), error);
+    return;
+  }
+  auto *home = qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome));
+  if (home->importItem(std::move(item)))
+    ui->statusBar->showMessage(tr("试剂项目已导入"), 5000);
+}
+void MainWindow::on_actionExportProject_triggered() {
+  if (!saveForExport()) return;
+  const auto &item = ItemEditSession::instance().current();
+  const auto path = saveArchivePath(this, tr("导出试剂项目"),
+      QDir::home().filePath(item.code + "-" + item.batchNumber + ".fprj"),
+      tr("试剂项目包 (*.fprj)"), "fprj");
+  if (path.isEmpty()) return;
+  QString error;
+  if (!ItemRepository::instance().exportProject(item.id, path, &error)) {
+    QMessageBox::warning(this, tr("导出失败"), error);
+    return;
+  }
+  ui->statusBar->showMessage(tr("试剂项目已导出"), 5000);
+}
+void MainWindow::on_actionImportReagent_triggered() {
+  if (goHomeForData())
+    qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->on_btnImportReagent_clicked();
+}
+void MainWindow::on_actionImportQr_triggered() {
+  if (goHomeForData())
+    qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->on_btnLoadQRcode_clicked();
+}
+void MainWindow::on_actionExportReagent_triggered() {
+  if (!saveForExport()) return;
+  switchPage(EGenerate);
+  if (ui->stackedWidget->currentIndex() == EGenerate)
+    qobject_cast<CardPageWgt *>(ui->stackedWidget->widget(EGenerate))->on_btnExportReagent_clicked();
+}
+void MainWindow::on_actionExportQr_triggered() {
+  if (!saveForExport()) return;
+  switchPage(EGenerate);
+  if (ui->stackedWidget->currentIndex() == EGenerate)
+    qobject_cast<CardPageWgt *>(ui->stackedWidget->widget(EGenerate))->on_btnSaveQRGroup_clicked();
+}
+void MainWindow::on_actionBackupDatabase_triggered() {
+  if (!goHomeForData()) return;
+  const auto path = saveArchivePath(this, tr("备份数据库"),
+      QDir::home().filePath("Fluor-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss") + ".fbak"),
+      tr("数据库备份 (*.fbak)"), "fbak");
+  if (path.isEmpty()) return;
+  QString error;
+  if (!ItemRepository::instance().backupDatabase(path, &error)) {
+    QMessageBox::warning(this, tr("备份失败"), error);
+    return;
+  }
+  ui->statusBar->showMessage(tr("数据库备份成功"), 5000);
+}
+void MainWindow::on_actionRestoreDatabase_triggered() {
+  if (!goHomeForData()) return;
+  const auto path = QFileDialog::getOpenFileName(this, tr("恢复数据库"),
+      QDir::homePath(), tr("数据库备份 (*.fbak)"));
+  if (path.isEmpty()) return;
+  if (QMessageBox::question(this, tr("恢复数据库"),
+      tr("恢复将替换当前数据库中的所有试剂项目和实验记录。请确认已备份当前数据。是否继续？"),
+      QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) return;
+  // Keep a recovery snapshot before replacing any data.
+  auto &repo = ItemRepository::instance();
+  const auto folder = QFileInfo(m_databasePath).absoluteDir().filePath("recovery");
+  const auto safety = QDir(folder).filePath("Fluor-" +
+      QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz") + ".fbak");
+  QString error;
+  if (!QDir().mkpath(folder) || !repo.backupDatabase(safety, &error) ||
+      !repo.restoreDatabase(path, &error)) {
+    QMessageBox::warning(this, tr("恢复失败"), error.isEmpty() ? tr("无法创建恢复备份。") : error);
+    return;
+  }
+  ItemEditSession::instance().clear();
+  qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->refreshAfterRestore();
+  QMessageBox::information(this, tr("恢复数据库"),
+      tr("数据库恢复成功。恢复前备份：\n%1").arg(QDir::toNativeSeparators(safety)));
+}
+void MainWindow::on_actionExit_triggered() { close(); }
 
 void MainWindow::on_actionNet_triggered() {
   ClientOnlineDlg dlg(this);

@@ -3264,6 +3264,100 @@ If the database schema is incompatible, back up and delete the following databas
 
 Warning: Deleting the database will remove existing projects and measurement data.</translation>
     </message>
+    <message>
+        <source>文件</source>
+        <translation>File</translation>
+    </message>
+    <message>
+        <source>仪器</source>
+        <translation>Instrument</translation>
+    </message>
+    <message>
+        <source>退出</source>
+        <translation>Exit</translation>
+    </message>
+    <message>
+        <source>导入试剂项目</source>
+        <translation>Import Reagent Project</translation>
+    </message>
+    <message>
+        <source>导出试剂项目</source>
+        <translation>Export Reagent Project</translation>
+    </message>
+    <message>
+        <source>试剂项目包 (*.fprj)</source>
+        <translation>Reagent Project Package (*.fprj)</translation>
+    </message>
+    <message>
+        <source>试剂项目已导入</source>
+        <translation>Reagent project imported</translation>
+    </message>
+    <message>
+        <source>试剂项目已导出</source>
+        <translation>Reagent project exported</translation>
+    </message>
+    <message>
+        <source>备份数据库</source>
+        <translation>Back Up Database</translation>
+    </message>
+    <message>
+        <source>恢复数据库</source>
+        <translation>Restore Database</translation>
+    </message>
+    <message>
+        <source>数据库备份 (*.fbak)</source>
+        <translation>Database Backup (*.fbak)</translation>
+    </message>
+    <message>
+        <source>备份失败</source>
+        <translation>Backup Failed</translation>
+    </message>
+    <message>
+        <source>数据库备份成功</source>
+        <translation>Database backed up</translation>
+    </message>
+    <message>
+        <source>恢复失败</source>
+        <translation>Restore Failed</translation>
+    </message>
+    <message>
+        <source>恢复将替换当前数据库中的所有试剂项目和实验记录。请确认已备份当前数据。是否继续？</source>
+        <translation>Restoring replaces all current reagent projects and experimental records. Confirm that your current data has been backed up. Continue?</translation>
+    </message>
+    <message>
+        <source>无法创建恢复备份。</source>
+        <translation>Unable to create a recovery backup.</translation>
+    </message>
+    <message>
+        <source>数据库恢复成功。恢复前备份：
+%1</source>
+        <translation>Database restored. Pre-restore backup:
+%1</translation>
+    </message>
+    <message>
+        <source>导入失败</source>
+        <translation>Import Failed</translation>
+    </message>
+    <message>
+        <source>导出失败</source>
+        <translation>Export Failed</translation>
+    </message>
+    <message>
+        <source>导入仪器试剂文件</source>
+        <translation>Import Instrument Reagent File</translation>
+    </message>
+    <message>
+        <source>导入仪器试剂二维码</source>
+        <translation>Import Instrument Reagent QR Code</translation>
+    </message>
+    <message>
+        <source>导出仪器试剂文件</source>
+        <translation>Export Instrument Reagent File</translation>
+    </message>
+    <message>
+        <source>导出仪器试剂二维码</source>
+        <translation>Export Instrument Reagent QR Code</translation>
+    </message>
 </context>
 <context>
     <name>MeasPageWgt</name>
@@ -4095,6 +4189,10 @@ Check accuracy with independent quality controls.</translation>
         <source>V2 数据库结构不符：%1；请另行重建内部数据库。</source>
         <translation>V2 database schema mismatch: %1. Please recreate the internal database.</translation>
     </message>
+    <message>
+        <source>数据库完整性检查失败。</source>
+        <translation>Database integrity check failed.</translation>
+    </message>
 </context>
 <context>
     <name>QrExportDlg</name>
@@ -4165,6 +4263,29 @@ Check accuracy with independent quality controls.</translation>
     <message>
         <source>二维码已保存到：%1</source>
         <translation>QR codes saved to: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ItemArchive</name>
+    <message>
+        <source>文件类型不匹配。</source>
+        <translation>File type does not match.</translation>
+    </message>
+    <message>
+        <source>文件读写失败。</source>
+        <translation>File read or write failed.</translation>
+    </message>
+    <message>
+        <source>不能覆盖正在使用的数据库。</source>
+        <translation>Cannot overwrite the active database.</translation>
+    </message>
+    <message>
+        <source>项目包必须包含一个试剂项目。</source>
+        <translation>A project package must contain exactly one reagent project.</translation>
+    </message>
+    <message>
+        <source>数据库完整性检查失败。</source>
+        <translation>Database integrity check failed.</translation>
     </message>
 </context>
 </TS>

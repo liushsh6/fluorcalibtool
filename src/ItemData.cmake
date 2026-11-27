@@ -2,6 +2,7 @@ add_library(ItemData STATIC
     middle/service/ItemEditSession.cpp middle/service/ItemEditSession.h
     database/item/ItemValueOps.cpp database/item/ItemValidation.cpp
     database/store/DatabaseInitializer.cpp database/store/ItemRepository.cpp
+    database/store/ItemArchive.cpp
     database/po/ItemPo.cpp database/po/ItemPo.h
     database/po/SubItemPo.cpp database/po/SubItemPo.h
     database/po/SampTypePo.cpp database/po/SampTypePo.h

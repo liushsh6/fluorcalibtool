@@ -28,6 +28,10 @@ public:
   bool exportQrGroup(const QString &directory, bool overwrite = false,
                      QString *error = nullptr) const;
 
+public slots:
+  void on_btnSaveQRGroup_clicked();
+  void on_btnExportReagent_clicked();
+
 private slots:
   void on_tbtnRefreshPort_clicked();
 
@@ -44,8 +48,6 @@ private slots:
 
   void on_btnClear_clicked();
   void on_btnGenerateQRcode_clicked();
-  void on_btnSaveQRGroup_clicked();
-  void on_btnExportReagent_clicked();
   void on_cbbQrType_currentIndexChanged(int index);
 
 private:

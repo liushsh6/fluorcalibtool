@@ -152,6 +152,13 @@ cmake --build build/linux-debug --target export-firmware-schema
 Windows 日志保存到 `%LOCALAPPDATA%/Fluor/FluorCalibTool/logs/now.log`，
 不依赖安装目录的写入权限；日志文件无法打开时不会中止程序。
 
+## 数据管理
+
+- **试剂包（仪器）**：继续使用 V2 协议，文件名 `FluorReagent` 和标曲二维码不变；不包含定标点、原始扫描及未绑定的研发配置。
+- **试剂项目包（研发）**：`.fprj` 是带独立类型标识的单项目 SQLite V2 文件，包含定标点、原始波形、全部曲线和参考范围；可导出合法的草稿。导入时重新分配本地实体 ID，并沿用重复试剂确认流程。
+- **数据库备份**：`.fbak` 是一致性 SQLite 快照，恢复前验证类型、版本、结构及完整性；恢复会事务性替换全部试剂数据，并在用户数据目录的 `recovery/` 自动保存恢复前备份。配置、日志不在数据库备份内。
+- 菜单“文件”集中提供三类入口，原主页与生成页的快捷入口继续可用。
+
 ## CI 与签名
 
 GitHub Actions 在 Ubuntu 22.04、Windows Server 2022 和 Apple Silicon macOS 上构建、测试并打包。标签 `v*` 会发布安装包到 GitHub Release。

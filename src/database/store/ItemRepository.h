@@ -26,6 +26,10 @@ public:
   ItemRepository();
   explicit ItemRepository(QSqlDatabase database);
   static ItemRepository &instance();
+  bool exportProject(EntityId id, const QString &path, QString *error = nullptr) const;
+  static bool importProject(const QString &path, ItemPo &out, QString *error = nullptr);
+  bool backupDatabase(const QString &path, QString *error = nullptr) const;
+  bool restoreDatabase(const QString &path, QString *error = nullptr);
   bool load(EntityId itemId, ItemPo &out, QString *error = nullptr) const;
   bool save(const ItemPo &base, const ItemPo &working, SaveResult &out,
             QString *error = nullptr);

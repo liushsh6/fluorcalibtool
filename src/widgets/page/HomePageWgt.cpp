@@ -62,6 +62,13 @@ bool HomePageWgt::selectItem(EntityId id) {
   emit hasSelectRow(selectedRow);
   return true;
 }
+void HomePageWgt::refreshAfterRestore() {
+  QScopedValueRollback<bool> refreshing(m_refreshing, true);
+  ui->tableView->clearSelection();
+  m_model->fetchFirstPage();
+  ui->btnDel->setEnabled(false);
+  emit hasSelectRow(-1);
+}
 void HomePageWgt::showEvent(QShowEvent *event) {
   EntityId selected = 0;
   const auto &session = ItemEditSession::instance();

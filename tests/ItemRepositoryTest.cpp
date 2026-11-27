@@ -9,6 +9,43 @@ class ItemRepositoryTest : public QObject {
   Q_OBJECT
 private slots:
   void init() { qx::QxSqlDatabase::clearAllDatabases(); }
+  void archivesKeepResearchDataAndSeparateBackup() {
+    QTemporaryDir dir;
+    QString error;
+    QVERIFY(DatabaseInitializer::createTables(dir.filePath("active.db"), &error));
+    ItemRepository repo;
+    auto doc = makeDefaultItemPo();
+    doc.code = "Archive"; doc.name = "Archive"; doc.batchNumber = "B";
+    TemporaryIdAllocator ids(doc);
+    FittingPo curve;
+    curve.id = ids.next(); curve.name = "Draft curve"; curve.points = {{1, 2}, {2, 3}};
+    doc.curves.append(curve);
+    doc.bindings.append({doc.subItems[0].id, doc.sampleTypes[0].id, curve.id, doc.rangeProfiles[0].id});
+    doc.measurements.append({ids.next(), doc.sampleTypes[0].id, 0, "wave"});
+    SaveResult saved;
+    QVERIFY2(repo.save({}, doc, saved, &error), qPrintable(error));
+    const auto project = dir.filePath("a.fprj"), backup = dir.filePath("a.fbak");
+    QVERIFY2(repo.exportProject(saved.document.id, project, &error), qPrintable(error));
+    QVERIFY2(repo.backupDatabase(backup, &error), qPrintable(error));
+    ItemPo imported;
+    QVERIFY(!ItemRepository::importProject(backup, imported, &error));
+    QVERIFY(!repo.restoreDatabase(project, &error));
+    QVERIFY2(ItemRepository::importProject(project, imported, &error), qPrintable(error));
+    QVERIFY(imported.id < 0);
+    QCOMPARE(imported.curves[0].points.size(), 2);
+    QCOMPARE(imported.measurements[0].newPayload, QByteArray("wave"));
+    QCOMPARE(imported.bindings[0].curveId, imported.curves[0].id);
+    QCOMPARE(imported.bindings[0].sampleTypeId, imported.sampleTypes[0].id);
+    imported.code = "Copy"; imported.name = "Copy";
+    SaveResult copy;
+    QVERIFY2(repo.save({}, imported, copy, &error), qPrintable(error));
+    QCOMPARE(repo.count(), qint64(2));
+    QVERIFY2(repo.restoreDatabase(backup, &error), qPrintable(error));
+    QCOMPARE(repo.count(), qint64(1));
+    QByteArray wave;
+    QVERIFY(repo.readWaveform(saved.document.measurements[0].id, wave, &error));
+    QCOMPARE(wave, QByteArray("wave"));
+  }
   void foreignIdentitiesAreRejectedBeforeWrites_data() {
     QTest::addColumn<int>("category");
     QTest::addColumn<bool>("forgedBase");

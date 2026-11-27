@@ -14,6 +14,10 @@ public:
   void showEvent(QShowEvent *event) override;
   bool selectItem(EntityId id);
   bool importItem(ItemPo document);
+  void refreshAfterRestore();
+public slots:
+  void on_btnLoadQRcode_clicked();
+  void on_btnImportReagent_clicked();
 signals:
   void hasSelectRow(int row);
 private slots:
@@ -21,8 +25,6 @@ private slots:
                           const QItemSelection &deselected);
   void on_btnAdd_clicked();
   void on_btnDel_clicked();
-  void on_btnLoadQRcode_clicked();
-  void on_btnImportReagent_clicked();
 
 private:
   void initTable();
