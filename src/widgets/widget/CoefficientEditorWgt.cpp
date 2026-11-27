@@ -82,7 +82,31 @@ int scalarCount(calibfit::FittingAlgo algo) {
 }
 
 QString number(float value) {
-  return QString::number(double(value), 'g', std::numeric_limits<float>::max_digits10);
+  // Nine significant digits round-trip a float. Expand the exponent rather
+  // than rounding to a fixed number of decimal places (which can erase small
+  // but meaningful coefficients). Use the exact integer for the float limit.
+  if (std::abs(value) == std::numeric_limits<float>::max())
+    return QString::number(double(value), 'f', 0);
+  QString text = QString::number(double(value), 'g',
+                                 std::numeric_limits<float>::max_digits10);
+  const int e = text.indexOf(QLatin1Char('e'), 0, Qt::CaseInsensitive);
+  if (e < 0) return text;
+
+  const int exponent = text.mid(e + 1).toInt();
+  QString digits = text.left(e);
+  const bool negative = digits.startsWith(QLatin1Char('-'));
+  if (negative) digits.remove(0, 1);
+  const int dot = digits.indexOf(QLatin1Char('.'));
+  const int decimal = (dot < 0 ? digits.size() : dot) + exponent;
+  digits.remove(QLatin1Char('.'));
+  if (decimal <= 0)
+    digits.prepend(QStringLiteral("0.") + QString(-decimal, QLatin1Char('0')));
+  else if (decimal >= digits.size())
+    digits.append(QString(decimal - digits.size(), QLatin1Char('0')));
+  else
+    digits.insert(decimal, QLatin1Char('.'));
+  if (negative) digits.prepend(QLatin1Char('-'));
+  return digits;
 }
 }
 
@@ -183,6 +207,23 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   });
   connect(m_copy, &QPushButton::clicked, this, &CoefficientEditorWgt::copyCoefficients);
   connect(m_paste, &QPushButton::clicked, this, &CoefficientEditorWgt::pasteCoefficients);
+  // Excel or another fitting tool may still supply exponential notation.
+  // Normalize valid input immediately, without changing the persisted float.
+  connect(m_model, &QStandardItemModel::itemChanged, this, [this](QStandardItem *item) {
+    if (!m_editing || item->column() == 0 ||
+        !item->text().contains(QLatin1Char('e'), Qt::CaseInsensitive))
+      return;
+    bool ok = false;
+    const double value = item->text().trimmed().toDouble(&ok);
+    if (!ok || !std::isfinite(value) ||
+        std::abs(value) > std::numeric_limits<float>::max() ||
+        (value != 0 && float(value) == 0))
+      return;
+    item->setText(number(float(value)));
+    m_table->setColumnWidth(item->column(),
+        qMax(m_table->columnWidth(item->column()),
+             m_table->fontMetrics().horizontalAdvance(item->text()) + 24));
+  });
   setEditing(false);
   applyTheme(m_theme);
 }
@@ -255,20 +296,16 @@ void CoefficientEditorWgt::setResult(
   populate();
 
   auto *header = m_table->horizontalHeader();
+  header->setStretchLastSection(false);
   header->setSectionResizeMode(QHeaderView::Interactive);
   m_table->resizeColumnsToContents();
-  if (segmented) {
-    // Preserve readable numbers on small windows; the horizontal scrollbar
-    // is preferable to clipping values or stretching them across a wide screen.
-    const int valueWidth = m_table->fontMetrics().horizontalAdvance(
-        QStringLiteral("-1.23456789e-38")) + 24;
-    for (int col = 0; col < headers.size(); ++col)
-      m_table->setColumnWidth(col, qMax(col == 0 ? 104 : valueWidth,
-                                       m_table->columnWidth(col)));
-  } else if (m_shape.scalar_count) {
-    m_table->setColumnWidth(0, qMax(100, m_table->columnWidth(0)));
-    header->setSectionResizeMode(1, QHeaderView::Stretch);
+  // Decimal notation can be long. Keep content-sized columns and scroll
+  // horizontally when needed instead of truncating significant digits.
+  for (int col = 0; col < headers.size(); ++col) {
+    const int minimum = col == 0 ? 104 : 132;
+    m_table->setColumnWidth(col, qMax(minimum, m_table->columnWidth(col)));
   }
+  header->setStretchLastSection(!segmented && m_shape.scalar_count);
   setEditing(false);
 }
 

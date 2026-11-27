@@ -14,6 +14,7 @@
 #include <QLineEdit>
 #include <QLabel>
 #include <QHeaderView>
+#include <QClipboard>
 #include <QSplitter>
 #include <QScrollBar>
 #include <QListWidget>
@@ -101,7 +102,7 @@ private slots:
     QVERIFY(table && toolbar && splitter && edit && apply && cancel && copy);
     QCOMPARE(table->horizontalHeader()->sectionResizeMode(0), QHeaderView::Interactive);
     edit->click();
-    QVERIFY(TableViewClipboard::pasteText(table, "1.23456789e-15"));
+    QVERIFY(TableViewClipboard::pasteText(table, "0.00000000000000123456789"));
     for (const QSize size : {QSize(1300,240), QSize(820,180), QSize(500,140),
                             QSize(1600,300)}) {
       editor.resize(size);
@@ -114,7 +115,7 @@ private slots:
       QVERIFY(table->width() > 100 && table->height() > 30);
       QVERIFY(table->verticalScrollBar()->maximum() > 0);
       QVERIFY(table->model()->index(0, 1).data().toString() ==
-              QStringLiteral("1.23456789e-15"));
+              QStringLiteral("0.00000000000000123456789"));
       QVERIFY(editor.isEditing());
     }
     QVERIFY(!apply->isHidden() && copy->isHidden());
@@ -125,11 +126,47 @@ private slots:
     editor.setResult(A::Logist5P, std::nullopt, {}, 2, true);
     QCOMPARE(table->model()->rowCount(), 5);
     QCOMPARE(table->model()->columnCount(), 2);
-    QCOMPARE(table->horizontalHeader()->sectionResizeMode(1), QHeaderView::Stretch);
+    QVERIFY(table->horizontalHeader()->stretchLastSection());
     editor.resize(500, 140);
     QCoreApplication::processEvents();
     QCOMPARE(editor.size(), QSize(500,140));
     QVERIFY(table->verticalScrollBar()->maximum() > 0);
+  }
+  void coefficientDisplayAndCopyUseDecimalNotation() {
+    using A = calibfit::FittingAlgo;
+    CoefficientEditorWgt editor;
+    auto *table = editor.findChild<QTableView *>("tableViewCoefficients");
+    auto *edit = editor.findChild<QPushButton *>("btnEditCoefficients");
+    auto *copy = editor.findChild<QPushButton *>("btnCopyCoefficients");
+    QVERIFY(table && edit && copy);
+    calibfit::Coefficients coefficients{};
+    coefficients.scalar_count = 5;
+    coefficients.scalars[0] = 6.38085685e18f;
+    coefficients.scalars[1] = -4.6629367e-15f;
+    coefficients.scalars[2] = std::numeric_limits<float>::denorm_min();
+    coefficients.scalars[3] = std::numeric_limits<float>::max();
+    coefficients.scalars[4] = 1.25f;
+    editor.setResult(A::Logist5P, coefficients, {}, 2, true);
+    for (int row = 0; row < 5; ++row) {
+      const QString value = table->model()->index(row, 1).data().toString();
+      QVERIFY(!value.contains(QLatin1Char('e'), Qt::CaseInsensitive));
+      bool ok = false;
+      const double parsed = value.toDouble(&ok);
+      QVERIFY(ok);
+      QCOMPARE(float(parsed), coefficients.scalars[row]);
+    }
+    copy->click();
+    QVERIFY(!QApplication::clipboard()->text().contains(QLatin1Char('e'), Qt::CaseInsensitive));
+    edit->click();
+    calibfit::Coefficients restored{};
+    QString error;
+    QVERIFY2(editor.readCoefficients(restored, error), qPrintable(error));
+    for (int row = 0; row < 5; ++row)
+      QCOMPARE(restored.scalars[row], coefficients.scalars[row]);
+    table->model()->setData(table->model()->index(0, 1), QStringLiteral("2.5e-10"));
+    const QString pasted = table->model()->index(0, 1).data().toString();
+    QVERIFY(!pasted.contains(QLatin1Char('e'), Qt::CaseInsensitive));
+    QCOMPARE(float(pasted.toDouble()), 2.5e-10f);
   }
   void coefficientTableMatchesAllAlgorithms() {
     using A = calibfit::FittingAlgo;
