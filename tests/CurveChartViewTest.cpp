@@ -141,7 +141,7 @@ void CurveChartViewTest::dataRangeIsPreviewOnlyAndSurvivesRefit() {
   auto *maximum = view.findChild<QDoubleSpinBox *>("spinXMax");
   auto curve = linearCurve();
   view.setCurve(curve);
-  view.setPreviewRangeMode(0);
+  view.setDefaultSampleRange(true);
   QCOMPARE(minimum->value(), 20.0);
   QCOMPARE(maximum->value(), 60.0);
   curve.lineMax = 90.0;
@@ -150,7 +150,16 @@ void CurveChartViewTest::dataRangeIsPreviewOnlyAndSurvivesRefit() {
   QCOMPARE(maximum->value(), 60.0);
   view.setSegmentGuides({40.0}, true);
   QVERIFY(view.findChild<QLabel *>("segmentGuideLabel1"));
-  view.setPreviewRangeMode(1);
+  minimum->setValue(15.0);
+  maximum->setValue(85.0);
+  QVERIFY(QMetaObject::invokeMethod(maximum, "editingFinished", Qt::DirectConnection));
+  view.setCurve(curve);
+  QCOMPARE(minimum->value(), 15.0);
+  QCOMPARE(maximum->value(), 85.0);
+  view.findChild<QPushButton *>("btnResetRange")->click();
+  QCOMPARE(minimum->value(), 20.0);
+  QCOMPARE(maximum->value(), 60.0);
+  view.setDefaultSampleRange(false);
   QCOMPARE(minimum->value(), 10.0);
   QCOMPARE(maximum->value(), 90.0);
   QCOMPARE(curve.lineMax, 90.0);
@@ -160,7 +169,7 @@ void CurveChartViewTest::guideHoverHighlightsLineAndLabelWithoutClickMenu() {
   CurveChartView view;
   view.resize(700, 400);
   view.setCurve(linearCurve());
-  view.setPreviewRangeMode(0);
+  view.setDefaultSampleRange(true);
   view.setSegmentGuides({40.0}, true);
   view.show();
   auto *label = view.findChild<QLabel *>("segmentGuideLabel1");

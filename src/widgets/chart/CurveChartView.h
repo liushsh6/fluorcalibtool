@@ -36,14 +36,13 @@ public:
   void clearAll();
   void applyTheme(ThemeMode theme);
   void setSegmentGuides(const QVector<double> &knots, bool editable);
-  // Range mode affects the plot only: 0 data, 1 linear, 2 custom.
-  void setPreviewRangeMode(int mode);
+  // Segmented fitting defaults to calibrator extrema; other fits to linear range.
+  void setDefaultSampleRange(bool enabled);
 signals:
   void segmentGuideMoved(int index, double concentration);
   void segmentDragStarted();
   void segmentDragFinished();
   void segmentGuideMenuRequested(int index, double concentration, QPoint globalPos);
-  void previewRangeModeChanged(int mode);
 
 protected:
   bool eventFilter(QObject *obj, QEvent *ev) override;
@@ -57,7 +56,7 @@ private:
   void updateGuideAppearance();
   int guideUnderMouse(const QPoint &position) const;
   int guideLabelAt(const QPoint &position) const;
-  void setRangeMode(int mode);
+  void resetPreviewRange();
   int guideAt(const QPoint &position) const;
   void syncRangeControls();
   void hideHover();
@@ -89,8 +88,7 @@ private:
   double m_guideGrabOffset = 0.0;
   int m_hoveredGuide = -1;
   bool m_guideDragged = false;
-  int m_previewRangeMode = 1;
-  int m_defaultRangeMode = 1;
+  bool m_defaultSampleRange = false;
   QPointF m_hoveredPoint;
   bool m_hasHover{false};
   std::shared_ptr<calibfit::PcModelAdapter> m_model;

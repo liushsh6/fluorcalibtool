@@ -496,18 +496,6 @@
         <translation>Breakpoints...</translation>
     </message>
     <message>
-        <source>定标数据范围</source>
-        <translation>Calibration data range</translation>
-    </message>
-    <message>
-        <source>线性范围</source>
-        <translation>Linear range</translation>
-    </message>
-    <message>
-        <source>自定义范围</source>
-        <translation>Custom range</translation>
-    </message>
-    <message>
         <source>撤销</source>
         <translation>Undo</translation>
     </message>
@@ -1179,8 +1167,8 @@ Resp. Y    %2</translation>
     </message>
     <message>
         <location line="+19"/>
-        <source>恢复线性范围的默认显示区间</source>
-        <translation>Restore the default view of the linear range</translation>
+        <source>恢复默认显示区间</source>
+        <translation>Restore the default preview range</translation>
     </message>
     <message>
         <location line="+1"/>

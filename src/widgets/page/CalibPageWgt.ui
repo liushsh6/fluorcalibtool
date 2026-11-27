@@ -227,12 +227,6 @@
             <property name="sizeAdjustPolicy"><enum>QComboBox::AdjustToContents</enum></property>
            </widget></item>
            <item><widget class="QPushButton" name="btnEditBreakpoints"><property name="text"><string>分段点...</string></property></widget></item>
-           <item><widget class="QComboBox" name="comboPreviewRange">
-            <property name="sizeAdjustPolicy"><enum>QComboBox::AdjustToContents</enum></property>
-            <item><property name="text"><string>定标数据范围</string></property></item>
-            <item><property name="text"><string>线性范围</string></property></item>
-            <item><property name="text"><string>自定义范围</string></property></item>
-           </widget></item>
            <item><spacer name="segmentSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property></spacer></item>
            <item><widget class="QCheckBox" name="chkLiveFit"><property name="text"><string>实时拟合</string></property><property name="checked"><bool>true</bool></property></widget></item>
            <item><widget class="QToolButton" name="btnUndoSegments"><property name="toolTip"><string>撤销</string></property><property name="text"><string>撤销</string></property><property name="enabled"><bool>false</bool></property></widget></item>

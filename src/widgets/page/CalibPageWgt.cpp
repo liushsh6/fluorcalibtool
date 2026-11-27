@@ -467,13 +467,6 @@ void CalibPageWgt::initUi() {
   });
   connect(ui->wgtGraphics, &CurveChartView::segmentGuideMenuRequested,
           this, &CalibPageWgt::showGuideMenu);
-  connect(ui->comboPreviewRange, qOverload<int>(&QComboBox::activated),
-          ui->wgtGraphics, &CurveChartView::setPreviewRangeMode);
-  connect(ui->wgtGraphics, &CurveChartView::previewRangeModeChanged,
-          this, [this](int mode) {
-    const QSignalBlocker block(ui->comboPreviewRange);
-    ui->comboPreviewRange->setCurrentIndex(mode);
-  });
 }
 
 void CalibPageWgt::initModel() {
@@ -1241,7 +1234,7 @@ void CalibPageWgt::updateSegmentControls() {
     ui->wgtGraphics->setSegmentGuides({}, false);
     if (m_segmentRangeActive) {
       m_segmentRangeActive = false;
-      ui->wgtGraphics->setPreviewRangeMode(1);
+      ui->wgtGraphics->setDefaultSampleRange(false);
     }
     return;
   }
@@ -1253,7 +1246,7 @@ void CalibPageWgt::updateSegmentControls() {
     m_segmentCurveId = m_currentCurveId;
     m_segmentAlgorithm = algo;
     m_segmentRangeActive = true;
-    ui->wgtGraphics->setPreviewRangeMode(0);
+    ui->wgtGraphics->setDefaultSampleRange(true);
     const auto *curve = currentCurve();
     if (curve->method == qint64(algo)) {
       m_segmentKnots = curve->breakpoints;

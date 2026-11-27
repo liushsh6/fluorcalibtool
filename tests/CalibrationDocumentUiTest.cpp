@@ -174,9 +174,7 @@ private slots:
     auto *live = page.findChild<QCheckBox *>("chkLiveFit");
     QVERIFY(count && verify && live);
     QCOMPARE(count->currentData().toInt(), 2);
-    auto *range = page.findChild<QComboBox *>("comboPreviewRange");
-    QVERIFY(range);
-    QCOMPARE(range->currentIndex(), 0);
+    QVERIFY(!page.findChild<QComboBox *>("comboPreviewRange"));
     auto *status = page.findChild<QLabel *>("lblSegmentSummary");
     QVERIFY(status);
     QVERIFY(status->isHidden());

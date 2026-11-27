@@ -77,7 +77,6 @@ CurveChartView::CurveChartView(QWidget *parent)
     m_viewMin = lo;
     m_viewMax = hi;
     m_customRange = true;
-    setRangeMode(2);
     m_dragTimer->stop();
     syncRangeControls();
     updatePlot();
@@ -87,7 +86,7 @@ CurveChartView::CurveChartView(QWidget *parent)
   connect(ui->btnResetRange, &QPushButton::clicked, this, [this] {
     if (!m_rangeReady)
       return;
-    setPreviewRangeMode(m_defaultRangeMode);
+    resetPreviewRange();
   });
 
   ui->rangeSlider->onChanged = [this] {
@@ -112,7 +111,6 @@ CurveChartView::CurveChartView(QWidget *parent)
       m_viewMax = x;
     }
     m_customRange = true;
-    setRangeMode(2);
     syncRangeControls();
     if (!m_dragTimer->isActive())
       m_dragTimer->start();
@@ -366,24 +364,15 @@ bool CurveChartView::eventFilter(QObject *obj, QEvent *ev) {
   return QWidget::eventFilter(obj, ev);
 }
 
-void CurveChartView::setRangeMode(int mode) {
-  if (m_previewRangeMode == mode) return;
-  m_previewRangeMode = mode;
-  emit previewRangeModeChanged(mode);
+void CurveChartView::setDefaultSampleRange(bool enabled) {
+  m_defaultSampleRange = enabled;
+  resetPreviewRange();
 }
 
-void CurveChartView::setPreviewRangeMode(int mode) {
-  if (mode == 2) {
-    m_customRange = true;
-    setRangeMode(mode);
-    return;
-  }
-  if (mode != 0 && mode != 1) return;
-  m_defaultRangeMode = mode;
-  setRangeMode(mode);
+void CurveChartView::resetPreviewRange() {
   m_customRange = false;
   if (!m_rangeReady) return;
-  const bool linear = mode == 1 && m_rangeMax > m_rangeMin;
+  const bool linear = !m_defaultSampleRange && m_rangeMax > m_rangeMin;
   m_viewMin = linear ? m_rangeMin : m_sampleMin;
   m_viewMax = linear ? m_rangeMax : m_sampleMax;
   if (!(m_viewMax > m_viewMin)) {
@@ -460,12 +449,10 @@ void CurveChartView::setCurve(const FittingPo &curve) {
       curve.id != m_lastCurveId || !m_rangeReady || m_pointsData != points;
   m_lastCurveId = curve.id;
   m_model = std::move(model);
-  // Default to the configured linear range instead of the calibrator extrema.
-  // Keep a manually adjusted preview only while the same point set is active.
-  // When the linear range changes, an automatic preview follows the new range.
+  // Keep a manually adjusted preview while the same point set is active.
+  // Otherwise use the default range for the current fitting workspace.
   if (reset || !m_customRange) {
-    if (m_previewRangeMode == 2) setRangeMode(m_defaultRangeMode);
-    const bool linear = m_previewRangeMode == 1 && linearValid;
+    const bool linear = !m_defaultSampleRange && linearValid;
     m_viewMin = linear ? curve.lineMin : newXMin;
     m_viewMax = linear ? curve.lineMax : newXMax;
     if (!(m_viewMax > m_viewMin)) {
@@ -501,7 +488,7 @@ void CurveChartView::updatePlot() {
     return;
   const bool linearValid = std::isfinite(m_rangeMin) &&
                            std::isfinite(m_rangeMax) && m_rangeMax > m_rangeMin;
-  const int samples = (m_customRange || m_previewRangeMode == 0) ? 240 : 50;
+  const int samples = (m_customRange || m_defaultSampleRange) ? 240 : 50;
   double plotYMin = std::numeric_limits<double>::infinity();
   double plotYMax = -std::numeric_limits<double>::infinity();
 
