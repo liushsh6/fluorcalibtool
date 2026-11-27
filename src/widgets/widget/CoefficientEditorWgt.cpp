@@ -8,7 +8,7 @@
 #include <QEvent>
 #include <QFontMetrics>
 #include <QHeaderView>
-#include <QGridLayout>
+#include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
@@ -26,8 +26,16 @@
 #include <limits>
 
 namespace {
-// Let the layout use the actual table content size. The grid places the
-// workspace against the splitter and gives spare space to the trailing column.
+// Size the complete formula/editor pair from its contents instead of
+// stretching either half independently across the result tab.
+class FormulaLabel final : public QLabel {
+public:
+  using QLabel::QLabel;
+  QSize sizeHint() const override { return QSize(280, 100); }
+  QSize minimumSizeHint() const override { return QSize(120, 48); }
+};
+
+
 class CoefficientTableView final : public QTableView {
 public:
   using QTableView::QTableView;
@@ -105,7 +113,7 @@ QString number(float value) {
 }
 
 CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
-    : QWidget(parent), m_formula(new QLabel(this)),
+    : QWidget(parent), m_formula(new FormulaLabel(this)),
       m_title(new QLabel(this)),
       m_table(new CoefficientTableView(this)), m_model(new QStandardItemModel(this)),
       m_edit(new QPushButton(tr("编辑系数"), this)),
@@ -114,28 +122,25 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
       m_copy(new QPushButton(tr("复制系数"), this)),
       m_paste(new QPushButton(tr("粘贴系数"), this)) {
   auto *outer = new QHBoxLayout(this);
-  outer->setContentsMargins(4, 2, 4, 2);
+  outer->setContentsMargins(12, 4, 12, 4);
   auto *splitter = new QSplitter(Qt::Horizontal, this);
   splitter->setObjectName("coefficientSplitter");
   splitter->setChildrenCollapsible(false);
-  outer->addWidget(splitter);
+  splitter->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+  outer->addWidget(splitter, 0, Qt::AlignCenter);
 
   m_formula->setObjectName("lblFunc");
-  m_formula->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+  m_formula->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
   m_formula->setMinimumWidth(120);
   m_formula->setAlignment(Qt::AlignCenter);
   m_formula->installEventFilter(this);
   splitter->addWidget(m_formula);
 
   auto *workspace = new QWidget(splitter);
-  auto *layout = new QGridLayout(workspace);
-  layout->setContentsMargins(6, 0, 0, 0);
-  layout->setHorizontalSpacing(0);
-  layout->setVerticalSpacing(4);
-  // A trailing stretch absorbs spare width instead of centering the table.
-  // A bottom stretch keeps short tables at the top of the result pane.
-  layout->setColumnStretch(1, 1);
-  layout->setRowStretch(2, 1);
+  auto *layout = new QVBoxLayout(workspace);
+  layout->setContentsMargins(8, 0, 0, 0);
+  layout->setSpacing(4);
+  layout->addStretch(1);
 
   auto *toolbar = new QWidget(workspace);
   toolbar->setObjectName("coefficientToolbar");
@@ -153,7 +158,7 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   actions->addWidget(m_edit);
   actions->addWidget(m_cancel);
   actions->addWidget(m_apply);
-  layout->addWidget(toolbar, 0, 0);
+  layout->addWidget(toolbar);
 
   m_table->setObjectName("tableViewCoefficients");
   m_table->setModel(m_model);
@@ -174,14 +179,15 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   header->setStretchLastSection(false);
   m_table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
   m_table->verticalHeader()->setDefaultSectionSize(26);
-  layout->addWidget(m_table, 1, 0);
+  layout->addWidget(m_table);
+  layout->addStretch(1);
   connect(header, &QHeaderView::sectionResized, m_table,
           [this](int, int, int) { m_table->updateGeometry(); });
 
   splitter->addWidget(workspace);
-  splitter->setStretchFactor(0, 1);
-  splitter->setStretchFactor(1, 3);
-  splitter->setSizes({250, 750});
+  splitter->setStretchFactor(0, 0);
+  splitter->setStretchFactor(1, 1);
+  splitter->setSizes({280, 400});
 
   m_edit->setObjectName("btnEditCoefficients");
   m_apply->setObjectName("btnApplyCoefficients");
@@ -279,6 +285,8 @@ void CoefficientEditorWgt::setResult(
   }
   setEditing(false);
   m_table->updateGeometry();
+  m_table->parentWidget()->updateGeometry();
+  updateGeometry();
 }
 
 void CoefficientEditorWgt::populate() {

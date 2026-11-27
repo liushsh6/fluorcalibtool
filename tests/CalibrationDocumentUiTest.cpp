@@ -81,7 +81,7 @@ private slots:
     TableViewClipboard::install(qApp);
   }
   void cleanup() { ItemEditSession::instance().clear(); }
-  void coefficientWorkspaceUsesTopToolbarAndContentSizedColumns() {
+  void coefficientWorkspaceCentersFormulaAndTableTogether() {
     CoefficientEditorWgt editor;
     using A = calibfit::FittingAlgo;
     editor.setResult(A::MultiLine, std::nullopt, {1, 2, 3, 5}, 2, true);
@@ -101,6 +101,23 @@ private slots:
     QVERIFY(toolbar->mapTo(&editor, QPoint()).y() < table->mapTo(&editor, QPoint()).y());
     QVERIFY(table->mapTo(&editor, QPoint()).x() -
             splitter->widget(1)->mapTo(&editor, QPoint()).x() <= 12);
+    auto checkAlignment = [&] {
+      QCoreApplication::processEvents();
+      const QRect pair(splitter->mapTo(&editor, QPoint()), splitter->size());
+      const int formulaCenter = splitter->widget(0)->mapTo(&editor, QPoint()).y() +
+                                splitter->widget(0)->height() / 2;
+      const int editorTop = toolbar->mapTo(&editor, QPoint()).y();
+      const int editorBottom = table->mapTo(&editor, QPoint()).y() + table->height();
+      QVERIFY(qAbs(pair.center().x() - editor.rect().center().x()) <= 3);
+      QVERIFY(qAbs(formulaCenter - (editorTop + editorBottom) / 2) <= 4);
+      QVERIFY(pair.right() <= editor.rect().right());
+      QVERIFY(pair.bottom() <= editor.rect().bottom());
+    };
+    checkAlignment();
+    editor.setResult(A::Logist5P, std::nullopt, {}, 2, true);
+    checkAlignment();
+    editor.setResult(A::MultiLine, std::nullopt, {1, 2, 3, 5}, 2, true);
+    checkAlignment();
     QVERIFY(!edit->isHidden() && apply->isHidden());
     edit->click();
     QVERIFY(edit->isHidden() && !apply->isHidden() && copy->isHidden());
