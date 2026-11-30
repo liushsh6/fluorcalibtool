@@ -107,6 +107,13 @@
             </widget>
            </item>
            <item>
+            <widget class="QPushButton" name="btnRenameProfile">
+             <property name="text">
+              <string>重命名</string>
+             </property>
+            </widget>
+           </item>
+           <item>
             <widget class="QPushButton" name="btnDeleteProfile">
              <property name="maximumSize">
               <size>
@@ -126,21 +133,18 @@
        <item row="1" column="1">
         <layout class="QVBoxLayout" name="layoutRangeDetail">
          <item>
-          <layout class="QHBoxLayout" name="layoutProfileName">
-           <item>
-            <widget class="QLabel" name="labelProfileName">
-             <property name="text">
-              <string>配置名称</string>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QLineEdit" name="editProfileName"/>
-           </item>
-          </layout>
-         </item>
-         <item>
           <widget class="QTableWidget" name="rangeRows">
+           <property name="styleSheet">
+            <string notr="true">QTableWidget#rangeRows::indicator {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #000000;
+    background-color: #ffffff;
+}
+QTableWidget#rangeRows::indicator:checked {
+    image: url(:/Res/icon/CheckBlack.svg);
+}</string>
+           </property>
            <column>
             <property name="text">
              <string>最小值</string>

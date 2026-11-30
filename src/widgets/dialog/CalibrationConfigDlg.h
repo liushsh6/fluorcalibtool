@@ -18,10 +18,10 @@ public slots:
   void accept() override;
 private slots:
   void on_btnAddProfile_clicked();
+  void on_btnRenameProfile_clicked();
   void on_btnDeleteProfile_clicked();
   void on_btnAddRow_clicked();
   void on_btnRemoveRow_clicked();
-  void onProfileNameChanged(const QString &text);
   void onRangeCellChanged(QTableWidgetItem *cell);
 
 private:

@@ -451,6 +451,14 @@
 <context>
     <name>CalibrationConfigDlg</name>
     <message>
+        <source>重命名</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>重命名参考范围</source>
+        <translation>Rename reference range</translation>
+    </message>
+    <message>
         <location filename="../../../src/widgets/dialog/CalibrationConfigDlg.ui" line="+100"/>
         <location line="+85"/>
         <source>新增</source>

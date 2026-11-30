@@ -7,6 +7,7 @@
 #include <QComboBox>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QRegularExpression>
 #include <QSignalBlocker>
@@ -39,10 +40,6 @@ CalibrationConfigDlg::CalibrationConfigDlg(const ItemPo &document,
   connect(ui->rangeRows->selectionModel(),
           &QItemSelectionModel::selectionChanged, this,
           &CalibrationConfigDlg::updateRowActions);
-  connect(ui->editProfileName, &QLineEdit::textChanged, this,
-          &CalibrationConfigDlg::onProfileNameChanged);
-  connect(ui->editProfileName, &QLineEdit::editingFinished, this,
-          &CalibrationConfigDlg::refreshRangeCombos);
   connect(ui->rangeRows, &QTableWidget::itemChanged, this,
           &CalibrationConfigDlg::onRangeCellChanged);
   connect(ui->rangeRows, &QTableWidget::itemActivated, this,
@@ -168,16 +165,14 @@ void CalibrationConfigDlg::updateRowActions() {
   ui->btnAddRow->setEnabled(selected && selected->ranges.size() < 6);
   ui->btnRemoveRow->setEnabled(selected && selected->ranges.size() > 1 &&
                                selectedRangeRow() >= 0);
+  ui->btnRenameProfile->setEnabled(selected);
   ui->btnDeleteProfile->setEnabled(selected);
   ui->btnAddProfile->setEnabled(m_profiles.size() < 30);
 }
 void CalibrationConfigDlg::showProfile() {
   const auto *selected = profile(selectedProfile());
-  const QSignalBlocker nameBlocker(ui->editProfileName),
-      tableBlocker(ui->rangeRows);
-  ui->editProfileName->setEnabled(selected);
+  const QSignalBlocker tableBlocker(ui->rangeRows);
   ui->rangeRows->setEnabled(selected);
-  ui->editProfileName->setText(selected ? selected->name : QString());
   ui->rangeRows->setRowCount(0);
   if (selected)
     for (const auto &range : selected->ranges) {
@@ -226,12 +221,6 @@ void CalibrationConfigDlg::refreshProfiles(EntityId wanted) {
   showProfile();
   refreshRangeCombos();
 }
-void CalibrationConfigDlg::onProfileNameChanged(const QString &text) {
-  if (auto *draft = profile(selectedProfile())) {
-    draft->name = text;
-    ui->referenceRangeLibrary->currentItem()->setText(text);
-  }
-}
 void CalibrationConfigDlg::onRangeCellChanged(QTableWidgetItem *cell) {
   auto *draft = profile(selectedProfile());
   if (!draft || !cell || cell->row() < 0 || cell->row() >= draft->ranges.size())
@@ -273,8 +262,21 @@ void CalibrationConfigDlg::on_btnAddProfile_clicked() {
                   [&name](const ProfileDraft &p) { return p.name == name; }));
   m_profiles.append({id, name, defaultRanges()});
   refreshProfiles(id);
-  ui->editProfileName->setFocus();
-  ui->editProfileName->selectAll();
+}
+void CalibrationConfigDlg::on_btnRenameProfile_clicked() {
+  auto *draft = profile(selectedProfile());
+  if (!draft)
+    return;
+  bool ok = false;
+  const QString name =
+      QInputDialog::getText(this, tr("重命名参考范围"), tr("配置名称"),
+                            QLineEdit::Normal, draft->name, &ok)
+          .trimmed();
+  if (!ok || name.isEmpty() || name == draft->name)
+    return;
+  draft->name = name;
+  ui->referenceRangeLibrary->currentItem()->setText(name);
+  refreshRangeCombos();
 }
 void CalibrationConfigDlg::on_btnDeleteProfile_clicked() {
   const EntityId id = selectedProfile();
@@ -397,8 +399,7 @@ void CalibrationConfigDlg::focusValidationError(const QString &path) {
       ui->referenceRangeLibrary->setCurrentRow(
           match.captured(1).toInt(), QItemSelectionModel::ClearAndSelect);
       if (path.endsWith(".name")) {
-        editor = ui->editProfileName;
-        ui->editProfileName->selectAll();
+        editor = ui->btnRenameProfile;
       } else if (!match.captured(2).isEmpty()) {
         const int row = match.captured(2).toInt();
         const int column = path.endsWith(".maxValue")   ? 1

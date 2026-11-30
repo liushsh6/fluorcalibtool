@@ -17,6 +17,9 @@
 #include <QHeaderView>
 #include <QClipboard>
 #include <QInputDialog>
+#include <QImage>
+#include <QPainter>
+#include <QStyleOptionViewItem>
 #include <QSplitter>
 #include <QScrollBar>
 #include <QListWidget>
@@ -1068,11 +1071,102 @@ private slots:
     const auto input = fixture();
     auto original = input;
     CalibrationConfigDlg dialog(input);
-    dialog.findChild<QLineEdit *>("editProfileName")
-        ->setText(QStringLiteral("Changed"));
     dialog.findChild<QPushButton *>("btnAddProfile")->click();
     dialog.reject();
     QVERIFY(input == original);
+  }
+  void referenceRangeRenamePreservesIdentityAndBinding() {
+    auto input = fixture();
+    const auto profileId = input.rangeProfiles.first().id;
+    input.bindings.append({input.subItems.first().id,
+                           input.sampleTypes.first().id, 0, profileId});
+    CalibrationConfigDlg dialog(input);
+    auto *list = dialog.findChild<QListWidget *>("referenceRangeLibrary");
+    auto *rename = dialog.findChild<QPushButton *>("btnRenameProfile");
+    auto *combo = qobject_cast<QComboBox *>(
+        dialog.findChild<QTableWidget *>("bindingMatrix")->cellWidget(0, 3));
+    QVERIFY(list && rename && combo);
+    QVERIFY(!dialog.findChild<QLineEdit *>("editProfileName"));
+    auto changeName = [&](const QString &name, bool accept) {
+      bool opened = false;
+      QTimer timer;
+      connect(&timer, &QTimer::timeout, &dialog, [&] {
+        auto *modal = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+        if (!modal)
+          return;
+        timer.stop();
+        opened = true;
+        modal->setTextValue(name);
+        if (accept)
+          modal->accept();
+        else
+          modal->reject();
+      });
+      timer.start(0);
+      rename->click();
+      return opened;
+    };
+    QVERIFY(changeName(QStringLiteral("  Renamed  "), true));
+    QCOMPARE(list->currentItem()->text(), QStringLiteral("Renamed"));
+    QCOMPARE(combo->currentText(), QStringLiteral("Renamed"));
+    QCOMPARE(combo->currentData().toLongLong(), profileId);
+    QVERIFY(changeName(QStringLiteral("Cancelled"), false));
+    QVERIFY(changeName(QStringLiteral("   "), true));
+    QCOMPARE(list->currentItem()->text(), QStringLiteral("Renamed"));
+    dialog.accept();
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    QCOMPARE(dialog.document().rangeProfiles.first().name, QStringLiteral("Renamed"));
+    QCOMPARE(dialog.document().rangeProfiles.first().id, profileId);
+    QCOMPARE(dialog.document().bindings.first().rangeProfileId, profileId);
+    QVERIFY(dialog.document().rangeProfiles.first().ranges ==
+            input.rangeProfiles.first().ranges);
+  }
+  void normalRangeIndicatorKeepsBlackCheckWhenSelected() {
+    CalibrationConfigDlg dialog(fixture());
+    auto *table = dialog.findChild<QTableWidget *>("rangeRows");
+    QVERIFY(table);
+    dialog.findChild<QTabWidget *>("tabs")->setCurrentWidget(
+        dialog.findChild<QWidget *>("tabRanges"));
+    dialog.show();
+    table->ensurePolished();
+    auto render = [&](bool selected, bool checked) {
+      QImage image(14, 14, QImage::Format_ARGB32_Premultiplied);
+      image.fill(Qt::transparent);
+      QPainter painter(&image);
+      QStyleOptionViewItem option;
+      option.initFrom(table);
+      option.widget = table;
+      option.rect = image.rect();
+      option.state = QStyle::State_Enabled |
+                     (checked ? QStyle::State_On : QStyle::State_Off);
+      if (selected)
+        option.state |= QStyle::State_Selected;
+      table->style()->drawPrimitive(QStyle::PE_IndicatorItemViewItemCheck,
+                                    &option, &painter, table);
+      painter.end();
+      return image;
+    };
+    const auto checked = render(false, true);
+    const auto unchecked = render(false, false);
+    QVERIFY(checked == render(true, true));
+    QVERIFY(unchecked == render(true, false));
+    bool blackCheck = false;
+    for (int y = 2; y < 12; ++y)
+      for (int x = 2; x < 12; ++x)
+        if (checked.pixelColor(x, y).lightness() < 64 &&
+            unchecked.pixelColor(x, y).lightness() > 200)
+          blackCheck = true;
+    QVERIFY(blackCheck);
+    table->item(1, 3)->setCheckState(Qt::Checked);
+    table->selectRow(0);
+    table->selectRow(1);
+    QVERIFY(table->item(1, 3)->flags().testFlag(Qt::ItemIsEnabled));
+    QCOMPARE(table->item(0, 3)->checkState(), Qt::Checked);
+    QCOMPARE(table->item(1, 3)->checkState(), Qt::Checked);
+    dialog.accept();
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    QVERIFY(dialog.document().rangeProfiles.first().ranges[0].isNormal);
+    QVERIFY(dialog.document().rangeProfiles.first().ranges[1].isNormal);
   }
   void acceptedDialogReturnsPartialBindingWithStableIds() {
     const auto input = fixture();
