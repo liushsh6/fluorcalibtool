@@ -642,14 +642,14 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
 
     auto *projects = new QComboBox(&dialog);
     projects->setObjectName(QStringLiteral("fittingProject"));
-    for (int i = 0; i < item.subItems.size(); ++i)
-      projects->addItem(QString("%1. %2").arg(i + 1).arg(item.subItems[i].name));
+    for (const auto &sub : item.subItems)
+      projects->addItem(sub.name);
     form->addRow(tr("检测项目："), projects);
 
     auto *curves = new QComboBox(&dialog);
     curves->setObjectName(QStringLiteral("fittingTargetCurve"));
-    for (int i = 0; i < item.curves.size(); ++i)
-      curves->addItem(QString("%1. %2").arg(i + 1).arg(item.curves[i].name));
+    for (const auto &curve : item.curves)
+      curves->addItem(curve.name);
     curves->addItem(tr("新增拟合曲线"));
     form->addRow(tr("目标曲线："), curves);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);

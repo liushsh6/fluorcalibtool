@@ -362,6 +362,10 @@ private slots:
           curves->isEnabled() &&
           projects->count() == (multipleProjects ? 5 : 1) &&
           curves->count() == (existingCurves ? 6 : 1);
+      for (int i = 0; i < doc.subItems.size(); ++i)
+        controlsValid = controlsValid && projects->itemText(i) == doc.subItems[i].name;
+      for (int i = 0; i < doc.curves.size(); ++i)
+        controlsValid = controlsValid && curves->itemText(i) == doc.curves[i].name;
       preferredValid = preferredValid && curves->currentIndex() == 0;
       if (multipleProjects)
         projects->setCurrentIndex(1);
