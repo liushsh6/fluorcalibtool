@@ -634,14 +634,16 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
     QDialog dialog(this);
     dialog.setWindowTitle(tr("按溶液序号去拟合"));
     auto *layout = new QVBoxLayout(&dialog);
+    layout->setContentsMargins(10, 10, 10, 10);
+    layout->setSpacing(6);
     auto *form = new QFormLayout;
+    form->setVerticalSpacing(6);
     layout->addLayout(form);
 
     auto *projects = new QComboBox(&dialog);
     projects->setObjectName(QStringLiteral("fittingProject"));
     for (int i = 0; i < item.subItems.size(); ++i)
       projects->addItem(QString("%1. %2").arg(i + 1).arg(item.subItems[i].name));
-    projects->setEnabled(projects->count() > 1);
     form->addRow(tr("检测项目："), projects);
 
     auto *curves = new QComboBox(&dialog);
@@ -649,7 +651,6 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
     for (int i = 0; i < item.curves.size(); ++i)
       curves->addItem(QString("%1. %2").arg(i + 1).arg(item.curves[i].name));
     curves->addItem(tr("新增拟合曲线"));
-    curves->setEnabled(curves->count() > 1);
     form->addRow(tr("目标曲线："), curves);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
@@ -674,7 +675,6 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
     selectBoundCurve(projects->currentIndex());
 
     auto *hint = new QLabel(tr("有实验数据的对应行将被替换，其他行保留。"), &dialog);
-    hint->setWordWrap(true);
     layout->addWidget(hint);
     auto *buttons = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -682,6 +682,7 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
     dialog.setMinimumWidth(420);
+    dialog.adjustSize();
     if (dialog.exec() != QDialog::Accepted)
       return;
     subRow = projects->currentIndex();

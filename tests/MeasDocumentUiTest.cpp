@@ -358,9 +358,10 @@ private slots:
         modal->reject();
         return;
       }
-      controlsValid = controlsValid &&
-          projects->isEnabled() == multipleProjects &&
-          curves->isEnabled() == existingCurves;
+      controlsValid = controlsValid && projects->isEnabled() &&
+          curves->isEnabled() &&
+          projects->count() == (multipleProjects ? 5 : 1) &&
+          curves->count() == (existingCurves ? 6 : 1);
       preferredValid = preferredValid && curves->currentIndex() == 0;
       if (multipleProjects)
         projects->setCurrentIndex(1);
