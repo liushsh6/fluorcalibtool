@@ -49,11 +49,8 @@ private:
   // helpers
   void updatePlot();
   void updateGuides();
-  void positionGuideLabels();
   void setHoveredGuide(int index);
   void updateGuideAppearance();
-  int guideUnderMouse(const QPoint &position) const;
-  int guideLabelAt(const QPoint &position) const;
   void resetPreviewRange();
   int guideAt(const QPoint &position) const;
   void syncRangeControls();
@@ -81,7 +78,6 @@ private:
   QVector<QPointer<QLineSeries>> m_guideSeries;
   bool m_guidesEditable = false;
   int m_activeGuide = -1;
-  QVector<QLabel *> m_guideLabels;
   QPoint m_guidePress;
   double m_guideGrabOffset = 0.0;
   int m_hoveredGuide = -1;

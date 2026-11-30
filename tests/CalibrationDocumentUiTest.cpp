@@ -420,6 +420,19 @@ private slots:
     QCOMPARE(session.current().curves[0].points.size(), 2);
     QCOMPARE(session.current().curves[0].points[0].concentration, 0.0);
   }
+  void verificationButtonsKeepSpacingAtMinimumSize() {
+    CalibPageWgt page;
+    page.show();
+    page.resize(page.minimumSizeHint());
+    auto *calcY = page.findChild<QPushButton *>("btnCalcY");
+    auto *clear = page.findChild<QPushButton *>("btnClear");
+    auto *calcX = page.findChild<QPushButton *>("btnCalcX");
+    QVERIFY(calcY && clear && calcX);
+    QTRY_VERIFY(clear->x() - (calcY->x() + calcY->width()) >= 8);
+    QTRY_VERIFY(calcX->x() - (clear->x() + clear->width()) >= 8);
+    for (auto *button : {calcY, clear, calcX})
+      QVERIFY(button->width() >= button->minimumSizeHint().width());
+  }
   void verificationAppliesFactorWithoutChangingCurve() {
     auto input = fixture();
     input.curves[0].points = {{0, 0}, {5, 10}, {10, 20}};
