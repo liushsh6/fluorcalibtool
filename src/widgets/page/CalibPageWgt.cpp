@@ -8,6 +8,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSignalBlocker>
+#include <QSet>
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -62,40 +63,39 @@ QVector<double> evenlySpacedBreakpoints(const std::vector<double> &xs,
   return knots;
 }
 
-// Reject half-filled/invalid rows; (0,0) is a legitimate calibrator.
-bool readCalibrationPoints(const QStandardItemModel *model,
-                           std::vector<double> &xs, std::vector<double> &ys,
-                           std::vector<int> *sourceRows = nullptr,
-                           QModelIndex *invalidCell = nullptr) {
-  xs.clear();
-  ys.clear();
-  if (sourceRows)
-    sourceRows->clear();
+// Preserve solution-number slots, including interior blank rows. A missing
+// value is distinct from zero and can be saved, but cannot be fitted.
+bool readCalibrationRows(const QStandardItemModel *model,
+                         QVector<FittPointPo> &points,
+                         QModelIndex *invalidCell = nullptr) {
+  points.clear();
   for (int row = 0; row < model->rowCount(); ++row) {
-    const QVariant xv = model->data(model->index(row, 0), Qt::EditRole);
-    const QVariant yv = model->data(model->index(row, 1), Qt::EditRole);
-    const bool blankX = !xv.isValid() || xv.toString().trimmed().isEmpty();
-    const bool blankY = !yv.isValid() || yv.toString().trimmed().isEmpty();
-    if (blankX && blankY)
-      continue;
-    if (blankX || blankY) {
-      if (invalidCell)
-        *invalidCell = model->index(row, blankX ? 0 : 1);
-      return false;
+    FittPointPo point;
+    point.id = model->data(model->index(row, 0), Qt::UserRole).toLongLong();
+    for (int col = 0; col < 2; ++col) {
+      const auto cell = model->index(row, col);
+      const auto value = cell.data(Qt::EditRole);
+      if (value.isNull() || value.toString().trimmed().isEmpty())
+        continue;
+      bool ok = false;
+      const double number = value.toDouble(&ok);
+      if (!ok || !std::isfinite(number)) {
+        if (invalidCell)
+          *invalidCell = cell;
+        return false;
+      }
+      (col == 0 ? point.concentration : point.response) = number;
     }
-    bool okX = false, okY = false;
-    const double x = xv.toDouble(&okX), y = yv.toDouble(&okY);
-    if (!okX || !okY || !std::isfinite(x) || !std::isfinite(y)) {
-      if (invalidCell)
-        *invalidCell = model->index(row, !okX || !std::isfinite(x) ? 0 : 1);
-      return false;
-    }
-    xs.push_back(x);
-    ys.push_back(y);
-    if (sourceRows)
-      sourceRows->push_back(row);
+    points.append(point);
   }
+  while (!points.isEmpty() && points.last().empty())
+    points.removeLast();
   return true;
+}
+
+bool hasIncompletePoints(const FittingPo *curve) {
+  return curve && std::any_of(curve->points.cbegin(), curve->points.cend(),
+      [](const FittPointPo &point) { return !point.empty() && !point.complete(); });
 }
 
 static const AlgoMeta kAlgoMeta[] = {
@@ -127,6 +127,27 @@ static const AlgoMeta kAlgoMeta[] = {
      calibfit::FittingAlgo::Poly, false},
 };
 
+// Extract complete points and report the first half-filled solution row.
+int curveData(const QVector<FittPointPo> &points, std::vector<double> &x,
+              std::vector<double> &y) {
+  x.clear();
+  y.clear();
+  int incomplete = -1;
+  for (int row = 0; row < points.size(); ++row) {
+    const auto &point = points[row];
+    if (point.empty())
+      continue;
+    if (!point.complete()) {
+      if (incomplete < 0)
+        incomplete = row;
+      continue;
+    }
+    x.push_back(point.concentration.toDouble());
+    y.push_back(point.response.toDouble());
+  }
+  return incomplete;
+}
+
 std::shared_ptr<calibfit::PcModelAdapter>
 modelForCurve(const FittingPo *curve) {
   if (!curve || !curve->coefficients)
@@ -137,20 +158,9 @@ modelForCurve(const FittingPo *curve) {
     return {};
   model->setDomain(curve->lineMin, curve->lineMax);
   std::vector<double> x, y;
-  for (const auto &point : curve->points) {
-    x.push_back(point.concentration);
-    y.push_back(point.response);
-  }
+  curveData(curve->points, x, y);
   model->setPoint(x, y);
   return model;
-}
-void curveData(const FittingPo *curve, std::vector<double> &x,
-               std::vector<double> &y) {
-  if (curve)
-    for (const auto &point : curve->points) {
-      x.push_back(point.concentration);
-      y.push_back(point.response);
-    }
 }
 } // namespace
 
@@ -185,52 +195,63 @@ void CalibPageWgt::applyTheme(ThemeMode theme) {
 
 void CalibPageWgt::onEnter(EPageModel) { refreshItem(); }
 
-bool CalibPageWgt::importSolutionResponses(int curveRow,
-                                           const QVector<double> &responses) {
+bool CalibPageWgt::importSolutionResponses(
+    const QVector<int> &curveRows, const QVector<QVector<double>> &responses) {
   auto &session = ItemEditSession::instance();
-  if (!session.hasItem() || responses.isEmpty() || responses.size() > kMaxCalibrationPoints ||
-      std::none_of(responses.cbegin(), responses.cend(),
-                   [](double v) { return std::isfinite(v); }))
+  if (!session.hasItem() || curveRows.isEmpty() ||
+      curveRows.size() != responses.size())
     return false;
   auto next = session.current();
-  if (curveRow < -1 || curveRow >= next.curves.size())
+  const int existing = next.curves.size();
+  QSet<int> targets;
+  EntityId firstTarget = 0;
+  TemporaryIdAllocator ids(next);
+  for (int index = 0; index < curveRows.size(); ++index) {
+    int row = curveRows[index];
+    const auto &values = responses[index];
+    if (row < -1 || row >= existing || values.isEmpty() ||
+        values.size() > kMaxCalibrationPoints ||
+        std::none_of(values.cbegin(), values.cend(),
+                     [](double v) { return std::isfinite(v); }) ||
+        (row >= 0 && targets.contains(row)))
+      return false;
+    if (row == -1) {
+      if (next.curves.size() >= int(calibfit::ItemLimits::max_fittings))
+        return false;
+      FittingPo curve;
+      curve.id = ids.next();
+      int number = next.curves.size() + 1;
+      do {
+        curve.name = tr("曲线 %1").arg(number++);
+      } while (std::any_of(next.curves.cbegin(), next.curves.cend(),
+                          [&](const FittingPo &c) { return c.name == curve.name; }));
+      next.curves.append(curve);
+      row = next.curves.size() - 1;
+    } else {
+      targets.insert(row);
+    }
+
+    auto &curve = next.curves[row];
+    if (!firstTarget)
+      firstTarget = curve.id;
+    for (int i = 0; i < values.size(); ++i) {
+      if (!std::isfinite(values[i]))
+        continue;
+      if (i >= curve.points.size())
+        curve.points.resize(i + 1);
+      curve.points[i].response = values[i];
+    }
+    // Imported data requires refitting. Never invent a missing concentration.
+    curve.coefficients.reset();
+    curve.coefficientBlob.clear();
+  }
+  if (!publish(std::move(next)))
     return false;
-  if (curveRow == -1) {
-    FittingPo curve;
-    curve.id = TemporaryIdAllocator(next).next();
-    int number = next.curves.size() + 1;
-    do {
-      curve.name = tr("曲线 %1").arg(number++);
-    } while (std::any_of(next.curves.cbegin(), next.curves.cend(),
-                        [&](const FittingPo &c) { return c.name == curve.name; }));
-    next.curves.append(curve);
-    curveRow = next.curves.size() - 1;
-  }
-  auto &curve = next.curves[curveRow];
-  const auto target = curve.id;
-  // The newly transferred calibrators must be fitted again before export.
-  curve.coefficients.reset();
-  curve.coefficientBlob.clear();
-  if (!publish(std::move(next))) return false;
   resetSegmentContext();
-  if (m_currentCurveId != target) resetVerificationFactor();
-  m_currentCurveId = target;
+  if (m_currentCurveId != firstTarget)
+    resetVerificationFactor();
+  m_currentCurveId = firstTarget;
   refreshItem();
-  {
-    QSignalBlocker block(m_calibModel);
-    for (int row = 0; row < responses.size(); ++row)
-      if (std::isfinite(responses[row]))
-        m_calibModel->setData(m_calibModel->index(row, 1), responses[row]);
-  }
-  // Preserve existing X values; missing concentrations stay genuinely blank.
-  // The normal edit guard prevents saving or fitting an incomplete row.
-  QModelIndex missing;
-  if (!syncCalibrationPoints(false, nullptr, &missing)) {
-    setValueChange();
-    if (missing.isValid()) focusValidationError({}, missing);
-  }
-  updateSegmentControls();
-  refreshCoefficientEditor();
   return true;
 }
 
@@ -262,7 +283,7 @@ bool CalibPageWgt::finishEditing(bool leaving) {
       path = validation.errors.first().path;
     }
   }
-  if (error.isEmpty() && m_segmentPending)
+  if (error.isEmpty() && m_segmentPending && !hasIncompletePoints(currentCurve()))
     error = tr("分段参数尚未成功拟合。请完成拟合或恢复上次拟合。");
   const bool finished =
       finishModuleEditing(this, error, session.isDirty() || isChangeData() ||
@@ -294,6 +315,7 @@ void CalibPageWgt::onSwitchFitting() {
     return;
   }
   if (m_currentCurveId != next && m_segmentPending &&
+      !hasIncompletePoints(currentCurve()) &&
       QMessageBox::question(this, tr("分段设置"),
           tr("放弃尚未应用的分段参数并切换曲线？"),
           QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
@@ -518,29 +540,16 @@ void CalibPageWgt::displayFittingPointData(const FittingPo *fitPtr) {
 
   syncLineRangeControls(fitPtr);
 
-  std::vector<double> xVect;
-  std::vector<double> yVect;
-  if (fitPtr) {
-    curveData(fitPtr, xVect, yVect);
-  }
-
-  m_calibModel->setRowCount(std::max(kMaxCalibrationPoints, fitPtr ? fitPtr->points.size() : 0));
-  const int rowCount = m_calibModel->rowCount();
-  const std::size_t limit = static_cast<std::size_t>(rowCount);
-  const std::size_t pointCount = std::min({xVect.size(), yVect.size(), limit});
-  for (int row = 0; row < rowCount; ++row) {
-    if (static_cast<std::size_t>(row) < pointCount) {
-      m_calibModel->setData(m_calibModel->index(row, 0), xVect[row]);
-      m_calibModel->setData(m_calibModel->index(row, 1), yVect[row]);
-      m_calibModel->setData(m_calibModel->index(row, 0),
-                            QVariant::fromValue(fitPtr->points[row].id),
-                            Qt::UserRole);
-    } else {
-      m_calibModel->setData(m_calibModel->index(row, 0), QVariant());
-      m_calibModel->setData(m_calibModel->index(row, 1), QVariant());
-      m_calibModel->setData(m_calibModel->index(row, 0),
-                            QVariant::fromValue(qint64(0)), Qt::UserRole);
-    }
+  const int pointCount = fitPtr ? fitPtr->points.size() : 0;
+  m_calibModel->setRowCount(std::max(kMaxCalibrationPoints, pointCount));
+  for (int row = 0; row < m_calibModel->rowCount(); ++row) {
+    const FittPointPo point = row < pointCount ? fitPtr->points[row] : FittPointPo{};
+    m_calibModel->setData(m_calibModel->index(row, 0),
+                          point.concentration.isNull() ? QVariant() : point.concentration);
+    m_calibModel->setData(m_calibModel->index(row, 1),
+                          point.response.isNull() ? QVariant() : point.response);
+    m_calibModel->setData(m_calibModel->index(row, 0),
+                          QVariant::fromValue(point.id), Qt::UserRole);
   }
 }
 
@@ -579,7 +588,7 @@ void CalibPageWgt::displayFittingResult(const FittingPo *fitPtr) {
 
   std::vector<double> xVect;
   std::vector<double> yVect;
-  curveData(fitPtr, xVect, yVect);
+  curveData(fitPtr->points, xVect, yVect);
   const double r2 = model->calculate_deviation_r2();
   ui->ledBiasR->setText(std::isfinite(r2)
                             ? QString::number(r2, 'f', 6)
@@ -673,15 +682,11 @@ bool CalibPageWgt::syncCalibrationPoints(bool showError, QString *error,
                                          QModelIndex *invalidCell) {
   if (m_updating || !currentCurve())
     return true;
-  std::vector<double> x, y;
-  std::vector<int> sourceRows;
+  QVector<FittPointPo> points;
   QModelIndex cell;
-  if (!readCalibrationPoints(m_calibModel, x, y, &sourceRows, &cell)) {
-    const QString message =
-        (cell.data().toString().trimmed().isEmpty() ? tr("第%1行%2未填写完整。")
-                                                    : tr("第%1行%2无效。"))
-            .arg(cell.row() + 1)
-            .arg(cell.column() == 0 ? tr("浓度") : tr("反应度"));
+  if (!readCalibrationRows(m_calibModel, points, &cell)) {
+    const QString message = tr("第%1行%2无效。").arg(cell.row() + 1)
+        .arg(cell.column() == 0 ? tr("浓度") : tr("反应度"));
     if (error)
       *error = message;
     if (invalidCell)
@@ -694,15 +699,6 @@ bool CalibPageWgt::syncCalibrationPoints(bool showError, QString *error,
   }
   ItemPo next = ItemEditSession::instance().current();
   auto *curve = findEntityById(next.curves, m_currentCurveId);
-  QVector<FittPointPo> points;
-  for (std::size_t i = 0; i < x.size(); ++i) {
-    const QModelIndex xCell = m_calibModel->index(sourceRows[i], 0);
-    FittPointPo point;
-    point.id = m_calibModel->data(xCell, Qt::UserRole).toLongLong();
-    point.concentration = x[i];
-    point.response = y[i];
-    points.append(point);
-  }
   if (curve->points == points) {
     setItemDirty(ItemEditSession::instance().isDirty());
     return true;
@@ -736,12 +732,8 @@ void CalibPageWgt::focusValidationError(const QString &path,
     }
     editor = ui->listSubItem;
     if (!match.captured(2).isEmpty()) {
-      std::vector<double> x, y;
-      std::vector<int> sourceRows;
       const int point = match.captured(2).toInt();
-      readCalibrationPoints(m_calibModel, x, y, &sourceRows);
-      cell = m_calibModel->index(
-          point < int(sourceRows.size()) ? sourceRows[point] : point,
+      cell = m_calibModel->index(point,
           path.endsWith(".response") ? 1 : 0);
       editor = ui->tableViewCalib;
     } else if (path.endsWith(".lineMin")) {
@@ -795,7 +787,19 @@ void CalibPageWgt::fitCurrentCurve(bool interactive) {
     return;
   }
   std::vector<double> x, y;
-  if (!readCalibrationPoints(m_calibModel, x, y)) return;
+  const auto &points = currentCurve()->points;
+  const int incomplete = curveData(points, x, y);
+  if (incomplete >= 0) {
+    if (interactive) {
+      const auto missing = m_calibModel->index(
+          incomplete, points[incomplete].concentration.isNull() ? 0 : 1);
+      QMessageBox::warning(this, tr("校准数据"),
+          tr("第%1行%2未填写完整。").arg(missing.row() + 1)
+              .arg(missing.column() == 0 ? tr("浓度") : tr("反应度")));
+      focusValidationError({}, missing);
+    }
+    return;
+  }
   const auto algo = m_algoOptions[index].algo;
   const bool segmented = isSegmentedAlgorithm(algo);
   if (segmented && !m_segmentReady) {
@@ -871,18 +875,20 @@ bool CalibPageWgt::applyCoefficients(const calibfit::PcModelAdapter &model,
     error = tr("系数无效，或曲线不连续、在线性范围内不能唯一反算。");
     return false;
   }
-  for (const auto &point : curve->points) {
-    if (!std::isfinite(model.forward(point.concentration))) {
+  std::vector<double> x, y;
+  if (curveData(curve->points, x, y) >= 0) {
+    error = tr("校准点未填写完整。");
+    return false;
+  }
+  for (double concentration : x) {
+    if (!std::isfinite(model.forward(concentration))) {
       error = tr("系数无法计算全部校准点。");
       return false;
     }
   }
-  if (!curve->points.isEmpty()) {
-    const auto bounds = std::minmax_element(curve->points.cbegin(), curve->points.cend(),
-        [](const FittPointPo &a, const FittPointPo &b) {
-          return a.concentration < b.concentration;
-        });
-    if (!model.valid_on_domain({bounds.first->concentration, bounds.second->concentration})) {
+  if (!x.empty()) {
+    const auto bounds = std::minmax_element(x.cbegin(), x.cend());
+    if (!model.valid_on_domain({*bounds.first, *bounds.second})) {
       error = tr("拟合曲线在校准区间内不能唯一反算。请检查校准数据或尝试其他"
                  "拟合方法。");
       return false;
@@ -1028,8 +1034,10 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
   // 预分配内存以提高性能
   xy.reserve(m_calibModel->rowCount());
 
+  QVector<FittPointPo> points;
   std::vector<double> validX, validY;
-  if (!readCalibrationPoints(m_calibModel, validX, validY)) {
+  if (!readCalibrationRows(m_calibModel, points) ||
+      curveData(points, validX, validY) >= 0) {
     QMessageBox::warning(this, tr("校准数据"),
                          tr("校准点不完整或包含无效数值，无法排序。"));
     return;
@@ -1247,8 +1255,10 @@ void CalibPageWgt::updateSegmentControls() {
   m_segmentUpdating = true;
   const QSignalBlocker countBlock(ui->comboSegmentCount);
   const QSignalBlocker degreeBlock(ui->comboDegree);
+  QVector<FittPointPo> points;
   std::vector<double> xs, ys;
-  const bool validPoints = readCalibrationPoints(m_calibModel, xs, ys);
+  const bool validPoints = readCalibrationRows(m_calibModel, points) &&
+                           curveData(points, xs, ys) < 0;
   std::sort(xs.begin(), xs.end());
   const bool distinct = std::adjacent_find(xs.begin(), xs.end()) == xs.end();
   const int minimum = minimumSegmentCount(algo);

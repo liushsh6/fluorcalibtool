@@ -18,6 +18,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -277,18 +278,20 @@ private slots:
     QCOMPARE(solutions->count(), 21); // All solutions + 20 numbered solutions.
     QCOMPARE(solutions->item(20)->text(), QCoreApplication::translate("MeasPageWgt", "溶液%1").arg(20));
     solutions->setCurrentRow(1); // Transfer ignores the current solution filter.
-    QVector<double> means;
+    QVector<QVector<double>> means;
     QString error;
-    QVERIFY2(page.solutionMeanResponses(0, means, &error), qPrintable(error));
-    QCOMPARE(means.size(), 20);
-    QCOMPARE(means[19], 3.0);
-    QCOMPARE(means[0], 1.0);
-    QVERIFY(std::isnan(means[1]));
-    QCOMPARE(means[2], 3.0);
+    QVERIFY2(page.solutionMeanResponses({0, 1}, means, &error), qPrintable(error));
+    QCOMPARE(means.size(), 2);
+    QCOMPARE(means[0].size(), 20);
+    QCOMPARE(means[0][19], 3.0);
+    QCOMPARE(means[0][0], 1.0);
+    QVERIFY(std::isnan(means[0][1]));
+    QCOMPARE(means[0][2], 3.0);
+    QCOMPARE(means[1][2], 50.0);
     page.findChild<QListWidget *>("listSampType")->setCurrentRow(1);
-    QVERIFY(page.solutionMeanResponses(0, means, &error));
-    QCOMPARE(means[0], 4.0);
-    QVERIFY(std::isnan(means[2]));
+    QVERIFY(page.solutionMeanResponses({0}, means, &error));
+    QCOMPARE(means[0][0], 4.0);
+    QVERIFY(std::isnan(means[0][2]));
     discardAndLeave(page);
   }
   void fittingTransferSelection_data() {
@@ -310,8 +313,8 @@ private slots:
     QFETCH(bool, manualCurve);
     auto &session = ItemEditSession::instance();
     auto doc = session.current();
-    doc.code = QStringLiteral("FT%1%2%3%4")
-                   .arg(multipleProjects).arg(existingCurves).arg(cancel).arg(manualCurve);
+    doc.name = doc.code = QStringLiteral("FT%1%2%3%4")
+        .arg(multipleProjects).arg(existingCurves).arg(cancel).arg(manualCurve);
     if (!multipleProjects) {
       doc.subItems.resize(1);
       doc.bindings.erase(
@@ -321,7 +324,7 @@ private slots:
                          }), doc.bindings.end());
     } else {
       doc.subItems[1].p1 = qint64(PeakType::PT_T1);
-      // Project 2 is deliberately bound to curve 3 for the current sample.
+      // Project 2 shares curve 3 with project 3: conflicts must be resolved.
       for (auto &b : doc.bindings)
         if (b.subItemId == doc.subItems[1].id &&
             b.sampleTypeId == doc.sampleTypes[0].id)
@@ -337,13 +340,13 @@ private slots:
     page.onEnter(ETest);
     int dialogs = 0;
     bool controlsValid = true;
-    bool preferredValid = true;
-    int target = -2;
-    QVector<double> responses;
+    QVector<int> actualTargets;
+    QVector<QVector<double>> actual;
     connect(&page, &MeasPageWgt::fittingRequested, this,
-            [&](int row, const QVector<double> &values) {
-              target = row;
-              responses = values;
+            [&](const QVector<int> &curveRows,
+                const QVector<QVector<double>> &responses) {
+              actualTargets = curveRows;
+              actual = responses;
             });
     QTimer timer;
     connect(&timer, &QTimer::timeout, &page, [&] {
@@ -351,49 +354,55 @@ private slots:
       if (!modal)
         return;
       ++dialogs;
-      auto *projects = modal->findChild<QComboBox *>("fittingProject");
-      auto *curves = modal->findChild<QComboBox *>("fittingTargetCurve");
-      if (!projects || !curves) {
+      const auto selectors = modal->findChildren<QComboBox *>("fittingTargetCurve");
+      auto *buttons = modal->findChild<QDialogButtonBox *>();
+      if (selectors.size() != doc.subItems.size() || !buttons) {
         controlsValid = false;
         modal->reject();
         return;
       }
-      controlsValid = controlsValid && projects->isEnabled() &&
-          curves->isEnabled() &&
-          projects->count() == (multipleProjects ? 5 : 1) &&
-          curves->count() == (existingCurves ? 6 : 1);
-      for (int i = 0; i < doc.subItems.size(); ++i)
-        controlsValid = controlsValid && projects->itemText(i) == doc.subItems[i].name;
-      for (int i = 0; i < doc.curves.size(); ++i)
-        controlsValid = controlsValid && curves->itemText(i) == doc.curves[i].name;
-      preferredValid = preferredValid && curves->currentIndex() == 0;
-      if (multipleProjects)
-        projects->setCurrentIndex(1);
-      preferredValid = preferredValid &&
-          curves->currentIndex() == (existingCurves && multipleProjects ? 2 : 0);
-      if (manualCurve)
-        curves->setCurrentIndex(curves->count() - 1);
-      if (cancel)
+      auto *ok = buttons->button(QDialogButtonBox::Ok);
+      for (auto *combo : selectors) {
+        controlsValid &= combo->isEnabled() &&
+                         combo->count() == doc.curves.size() + 2;
+        for (int i = 0; i < doc.curves.size(); ++i)
+          controlsValid &= combo->itemText(combo->findData(i)) == doc.curves[i].name;
+      }
+      controlsValid &= selectors[0]->currentData().toInt() == (existingCurves ? 0 : -1);
+      if (multipleProjects) {
+        controlsValid &= selectors[1]->currentData().toInt() == (existingCurves ? 2 : -1);
+        if (existingCurves)
+          controlsValid &= !ok->isEnabled(); // Shared target conflict.
+        for (int i = 2; i < selectors.size(); ++i)
+          selectors[i]->setCurrentIndex(selectors[i]->findData(-2));
+        controlsValid &= ok->isEnabled();
+        if (manualCurve)
+          selectors[1]->setCurrentIndex(selectors[1]->findData(-1));
+      }
+      if (cancel || !ok->isEnabled())
         modal->reject();
       else
-        modal->accept();
+        ok->click();
     });
     timer.start(0);
     QVERIFY(QMetaObject::invokeMethod(&page, "on_commandLinkButton_clicked"));
     timer.stop();
     QCOMPARE(dialogs, multipleProjects || existingCurves ? 1 : 0);
     QVERIFY(controlsValid);
-    QVERIFY(preferredValid);
     if (cancel) {
-      QCOMPARE(target, -2);
-      QVERIFY(responses.isEmpty());
+      QVERIFY(actual.isEmpty());
       QVERIFY(session.isDirty());
     } else {
-      QCOMPARE(target, !existingCurves || manualCurve ? -1 :
-                       multipleProjects ? 2 : 0);
-      QCOMPARE(responses.size(), 20);
-      QCOMPARE(responses[0], multipleProjects ? 60.0 : 50.0);
-      QVERIFY(std::isnan(responses[1]));
+      QCOMPARE(actual.size(), multipleProjects ? 2 : 1);
+      QCOMPARE(actualTargets.size(), actual.size());
+      QCOMPARE(actualTargets[0], existingCurves ? 0 : -1);
+      QCOMPARE(actual[0].size(), 20);
+      QCOMPARE(actual[0][0], 50.0);
+      QVERIFY(std::isnan(actual[0][1]));
+      if (multipleProjects) {
+        QCOMPARE(actualTargets[1], existingCurves && !manualCurve ? 2 : -1);
+        QCOMPARE(actual[1][0], 60.0);
+      }
       QVERIFY(!session.isDirty());
     }
   }

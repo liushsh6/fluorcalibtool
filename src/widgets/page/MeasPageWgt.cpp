@@ -10,6 +10,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QVBoxLayout>
 #include <QItemSelectionModel>
 #include <QMap>
@@ -571,7 +572,8 @@ void MeasPageWgt::on_btnCalcResult_clicked() {
   }
 }
 
-bool MeasPageWgt::solutionMeanResponses(int subItemRow, QVector<double> &out,
+bool MeasPageWgt::solutionMeanResponses(const QVector<int> &projectRows,
+                                        QVector<QVector<double>> &out,
                                         QString *error) {
   if (error) error->clear();
   const auto &session = ItemEditSession::instance();
@@ -584,10 +586,15 @@ bool MeasPageWgt::solutionMeanResponses(int subItemRow, QVector<double> &out,
     return fail(tr("项目数据为空"));
   const auto &item = session.current();
   if (sampleRow < 0 || sampleRow >= item.sampleTypes.size() ||
-      subItemRow < 0 || subItemRow >= item.subItems.size())
+      projectRows.isEmpty() ||
+      std::any_of(projectRows.cbegin(), projectRows.cend(), [&](int row) {
+        return row < 0 || row >= item.subItems.size();
+      }))
     return fail(tr("请先选择有效的样本类型和检测项目。"));
   const auto sampleId = item.sampleTypes[sampleRow].id;
-  std::array<std::vector<double>, kSolutionCount> grouped;
+  using Solutions = std::array<std::vector<double>, kSolutionCount>;
+  QVector<Solutions> grouped(projectRows.size());
+  bool any = false;
   for (const auto &record : item.measurements) {
     if (record.sampleTypeId != sampleId)
       continue;
@@ -598,21 +605,26 @@ bool MeasPageWgt::solutionMeanResponses(int subItemRow, QVector<double> &out,
     if (!reason.isEmpty())
       return fail(reason);
     const auto result = computeRawData(payload);
-    const double value = result.formulas.value(subItemRow,
-        FormulaCalculation{}).result;
-    grouped[record.solutionIndex].push_back(value);
-  }
-  QVector<double> means(kSolutionCount, kInvalidSignalResult);
-  bool any = false;
-  for (int i = 0; i < kSolutionCount; ++i) {
-    if (grouped[i].empty()) continue;
-    means[i] = SignalExport::statistics(grouped[i]).mean;
-    if (!std::isfinite(means[i]))
-      return fail(tr("溶液%1没有有效的反应度，无法转入拟合。").arg(i + 1));
+    for (int i = 0; i < projectRows.size(); ++i)
+      grouped[i][record.solutionIndex].push_back(
+          result.formulas.value(projectRows[i], FormulaCalculation{}).result);
     any = true;
   }
   if (!any)
     return fail(tr("当前样本类型没有可用于拟合的实验数据。"));
+
+  QVector<QVector<double>> means(projectRows.size(),
+                                QVector<double>(kSolutionCount, kInvalidSignalResult));
+  for (int project = 0; project < projectRows.size(); ++project) {
+    for (int i = 0; i < kSolutionCount; ++i) {
+      if (grouped[project][i].empty())
+        continue;
+      means[project][i] = SignalExport::statistics(grouped[project][i]).mean;
+      if (!std::isfinite(means[project][i]))
+        return fail(item.subItems[projectRows[project]].name + ": " +
+            tr("溶液%1没有有效的反应度，无法转入拟合。").arg(i + 1));
+    }
+  }
   out = std::move(means);
   return true;
 }
@@ -627,10 +639,12 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
     QMessageBox::warning(this, tr("提示"), tr("请先选择有效的样本类型和检测项目。"));
     return;
   }
-  int subRow = 0;
-  int curveRow = -1;
-  // With only one project and no existing curves there is nothing to choose.
-  if (item.subItems.size() > 1 || !item.curves.isEmpty()) {
+  QVector<int> projectRows;
+  QVector<int> curveRows;
+  if (item.subItems.size() == 1 && item.curves.isEmpty()) {
+    projectRows.append(0);
+    curveRows.append(-1);
+  } else {
     QDialog dialog(this);
     dialog.setWindowTitle(tr("按溶液序号去拟合"));
     auto *layout = new QVBoxLayout(&dialog);
@@ -638,28 +652,21 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
     layout->setSpacing(6);
     auto *form = new QFormLayout;
     form->setVerticalSpacing(6);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     layout->addLayout(form);
 
-    auto *projects = new QComboBox(&dialog);
-    projects->setObjectName(QStringLiteral("fittingProject"));
-    for (const auto &sub : item.subItems)
-      projects->addItem(sub.name);
-    form->addRow(tr("检测项目："), projects);
-
-    auto *curves = new QComboBox(&dialog);
-    curves->setObjectName(QStringLiteral("fittingTargetCurve"));
-    for (const auto &curve : item.curves)
-      curves->addItem(curve.name);
-    curves->addItem(tr("新增拟合曲线"));
-    form->addRow(tr("目标曲线："), curves);
-    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-
     const auto sampleId = item.sampleTypes[sampleRow].id;
-    const auto selectBoundCurve = [&](int projectRow) {
-      const auto subId = item.subItems[projectRow].id;
-      int preferred = item.curves.size(); // New curve if no binding exists.
+    QVector<QComboBox *> selectors;
+    for (const auto &sub : item.subItems) {
+      auto *combo = new QComboBox(&dialog);
+      combo->setObjectName(QStringLiteral("fittingTargetCurve"));
+      combo->addItem(tr("不导入"), -2);
+      for (int i = 0; i < item.curves.size(); ++i)
+        combo->addItem(item.curves[i].name, i);
+      combo->addItem(tr("新增拟合曲线"), -1);
+      int preferred = -1;
       for (const auto &binding : item.bindings) {
-        if (binding.sampleTypeId != sampleId || binding.subItemId != subId)
+        if (binding.sampleTypeId != sampleId || binding.subItemId != sub.id)
           continue;
         for (int i = 0; i < item.curves.size(); ++i)
           if (item.curves[i].id == binding.curveId) {
@@ -668,38 +675,68 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
           }
         break;
       }
-      curves->setCurrentIndex(preferred);
-    };
-    connect(projects, qOverload<int>(&QComboBox::currentIndexChanged),
-            &dialog, selectBoundCurve);
-    selectBoundCurve(projects->currentIndex());
+      combo->setCurrentIndex(combo->findData(preferred));
+      selectors.append(combo);
+      form->addRow(sub.name, combo);
+    }
 
-    auto *hint = new QLabel(tr("有实验数据的对应行将被替换，其他行保留。"), &dialog);
+    auto *hint = new QLabel(&dialog);
     layout->addWidget(hint);
     auto *buttons = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(buttons);
+    const auto updateSelection = [&] {
+      QSet<int> used;
+      int selected = 0, newCurves = 0;
+      bool duplicate = false;
+      for (const auto *combo : selectors) {
+        const int target = combo->currentData().toInt();
+        if (target == -2)
+          continue;
+        ++selected;
+        if (target == -1)
+          ++newCurves;
+        else {
+          duplicate |= used.contains(target);
+          used.insert(target);
+        }
+      }
+      const bool tooMany = newCurves > 0 &&
+          item.curves.size() + newCurves > int(calibfit::ItemLimits::max_fittings);
+      hint->setText(duplicate ? tr("多个检测项目不能写入同一条目标曲线。")
+                   : tooMany ? tr("曲线数量超出上限。")
+                             : tr("有实验数据的对应行将被替换，其他行保留。"));
+      buttons->button(QDialogButtonBox::Ok)->setEnabled(selected > 0 && !duplicate && !tooMany);
+    };
+    for (auto *combo : selectors)
+      connect(combo, qOverload<int>(&QComboBox::currentIndexChanged),
+              &dialog, updateSelection);
+    updateSelection();
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    layout->addWidget(buttons);
     dialog.setMinimumWidth(420);
     dialog.adjustSize();
     if (dialog.exec() != QDialog::Accepted)
       return;
-    subRow = projects->currentIndex();
-    if (curves->currentIndex() < item.curves.size())
-      curveRow = curves->currentIndex();
+    for (int i = 0; i < selectors.size(); ++i) {
+      const int target = selectors[i]->currentData().toInt();
+      if (target == -2)
+        continue;
+      projectRows.append(i);
+      curveRows.append(target);
+    }
   }
 
-  QVector<double> means;
+  QVector<QVector<double>> means;
   QString error;
-  if (!solutionMeanResponses(subRow, means, &error)) {
+  if (!solutionMeanResponses(projectRows, means, &error)) {
     QMessageBox::warning(this, tr("提示"), error);
     return;
   }
   // Persist measurements before leaving; a discard must never be followed
   // by transferring the discarded experimental results.
   if (session.isDirty() && !save()) return;
-  emit fittingRequested(curveRow, means);
+  emit fittingRequested(curveRows, means);
 }
 
 bool MeasPageWgt::exportData(const QString &filePath, QString *errorMessage) {

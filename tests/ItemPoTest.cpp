@@ -24,7 +24,7 @@ private slots:
     original.curves[0].points.append({1, 2});
     auto edited = original;
     edited.curves[0].points[0].response = 99;
-    QCOMPARE(original.curves[0].points[0].response, 2.0);
+    QCOMPARE(original.curves[0].points[0].response.toDouble(), 2.0);
     QVERIFY(edited != original);
   }
   void bindingCopyHasIndependentScalarReferences() {

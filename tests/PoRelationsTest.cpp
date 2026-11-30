@@ -112,8 +112,8 @@ private slots:
       order(item.curves[1].points);
       QCOMPARE(item.curves[0].points.size(), 3);
       QCOMPARE(item.curves[1].points.size(), 2);
-      QCOMPARE(item.curves[0].points[2].response, 6.0);
-      QCOMPARE(item.curves[1].points[0].concentration, 10.0);
+      QCOMPARE(item.curves[0].points[2].response.toDouble(), 6.0);
+      QCOMPARE(item.curves[1].points[0].concentration.toDouble(), 10.0);
       QCOMPARE(item.curves[1].points[0].curveId, expected.curves[1].id);
     } else if (path == "rangeProfiles->ranges") {
       order(item.rangeProfiles);
@@ -358,7 +358,8 @@ private slots:
     QCOMPARE(loaded.rangeProfiles[0].ranges[0].id, rangeId);
 
     auto modified = loaded;
-    modified.curves[0].points[0].response += 1.0;
+    modified.curves[0].points[0].response =
+        modified.curves[0].points[0].response.toDouble() + 1.0;
     modified.rangeProfiles[0].ranges[0].maxValue -= 1.0;
     modified.peaks[0].endPos += 1;
     modified.bindings[0].rangeProfileId = 0;

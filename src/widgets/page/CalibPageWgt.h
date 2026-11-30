@@ -21,7 +21,8 @@ public:
   bool save() override;
   void giveUp() override;
   void applyTheme(ThemeMode) override;
-  bool importSolutionResponses(int curveRow, const QVector<double> &responses);
+  bool importSolutionResponses(const QVector<int> &curveRows,
+                               const QVector<QVector<double>> &responses);
 private slots:
   void onSwitchFitting();
   void on_cbbFittingAlgo_currentIndexChanged(int);

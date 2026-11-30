@@ -367,10 +367,10 @@ private slots:
     QCOMPARE(y->model()->rowCount(), 20);
     QVector<double> responses(20, std::numeric_limits<double>::quiet_NaN());
     responses[19] = 41.0;
-    QVERIFY(page.importSolutionResponses(0, responses));
+    QVERIFY(page.importSolutionResponses({0}, {responses}));
     QCOMPARE(points->model()->index(19, 0).data().toDouble(), 20.0);
     QCOMPARE(points->model()->index(19, 1).data().toDouble(), 41.0);
-    QVERIFY(!page.importSolutionResponses(0, QVector<double>(21, 1.0)));
+    QVERIFY(!page.importSolutionResponses({0}, {QVector<double>(21, 1.0)}));
     QString failure;
     const auto prompt = answerPrompt(QMessageBox::Ok, &failure);
     page.findChild<QPushButton *>("btnFitting")->click();
@@ -391,7 +391,7 @@ private slots:
     CalibPageWgt page;
     page.onEnter(ETest);
     const double missing = std::numeric_limits<double>::quiet_NaN();
-    QVERIFY(page.importSolutionResponses(0, {11, missing, 33, 44}));
+    QVERIFY(page.importSolutionResponses({0}, {{11, missing, 33, 44}}));
     auto *table = page.findChild<QTableView *>("tableViewCalib");
     QCOMPARE(table->model()->index(0, 0).data().toDouble(), 1.0);
     QCOMPARE(table->model()->index(0, 1).data().toDouble(), 11.0);
@@ -402,7 +402,7 @@ private slots:
     QVERIFY(!session.current().curves[0].coefficients.has_value());
     table->model()->setData(table->model()->index(3, 0), 4.0);
     QCOMPARE(session.current().curves[0].points.size(), 4);
-    QCOMPARE(session.current().curves[0].points[3].response, 44.0);
+    QCOMPARE(session.current().curves[0].points[3].response.toDouble(), 44.0);
   }
   void newCurveTransferDoesNotInventConcentrations() {
     auto input = fixture();
@@ -411,7 +411,7 @@ private slots:
     QVERIFY(session.create(input));
     CalibPageWgt page;
     page.onEnter(ETest);
-    QVERIFY(page.importSolutionResponses(-1, {12.0, 34.0}));
+    QVERIFY(page.importSolutionResponses({-1}, {{12.0, 34.0}}));
     QCOMPARE(session.current().curves.size(), 1);
     auto *table = page.findChild<QTableView *>("tableViewCalib");
     QVERIFY(!table->model()->index(0, 0).data().isValid());
@@ -421,7 +421,71 @@ private slots:
     table->model()->setData(table->model()->index(0, 0), 0.0);
     table->model()->setData(table->model()->index(1, 0), 10.0);
     QCOMPARE(session.current().curves[0].points.size(), 2);
-    QCOMPARE(session.current().curves[0].points[0].concentration, 0.0);
+    QCOMPARE(session.current().curves[0].points[0].concentration.toDouble(), 0.0);
+  }
+  void batchTransferPersistsPartialPointsAndPreservesSolutionSlots() {
+    auto input = fixture();
+    input.name = input.code = QStringLiteral("BatchXY");
+    auto second = input.curves.first();
+    second.id = TemporaryIdAllocator(input).next();
+    second.name = QStringLiteral("Second");
+    input.curves.append(second);
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    CalibPageWgt page;
+    page.onEnter(EItem);
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    auto *list = page.findChild<QListWidget *>("listSubItem");
+    QVERIFY(table && list);
+    auto *model = table->model();
+    model->setData(model->index(0, 0), 0.0);
+    model->setData(model->index(2, 0), 20.0);
+    list->setCurrentRow(1);
+    model->setData(model->index(0, 0), 5.0);
+    model->setData(model->index(2, 0), 50.0);
+    QVERIFY(page.save());
+    QVERIFY(!session.isDirty());
+    const auto before = session.current();
+    const double missing = std::numeric_limits<double>::quiet_NaN();
+    QVERIFY(!page.importSolutionResponses({0, 0}, {{1}, {2}}));
+    QVERIFY(session.current() == before);
+    QVERIFY(!page.importSolutionResponses({0, 1}, {{1}}));
+    QVERIFY(session.current() == before);
+    QVERIFY(page.importSolutionResponses({0, 1, -1, -1},
+        {{12, missing, 34}, {56, missing, 78}, {missing, missing, 90}, {100}}));
+    QCOMPARE(session.current().curves.size(), 4);
+    QCOMPARE(session.current().curves[0].points[0].concentration.toDouble(), 0.0);
+    QCOMPARE(session.current().curves[0].points[2].response.toDouble(), 34.0);
+    QCOMPARE(session.current().curves[1].points[2].concentration.toDouble(), 50.0);
+    QCOMPARE(session.current().curves[1].points[2].response.toDouble(), 78.0);
+    QVERIFY(session.current().curves[2].points[0].empty());
+    QVERIFY(session.current().curves[2].points[1].empty());
+    QVERIFY(session.current().curves[2].points[2].concentration.isNull());
+    QCOMPARE(session.current().curves[2].points[2].response.toDouble(), 90.0);
+    QVERIFY(session.current().curves[3].points[0].concentration.isNull());
+    QVERIFY(session.current().curves[2].id != session.current().curves[3].id);
+    list->setCurrentRow(2);
+    QVERIFY(!model->index(2, 0).data().isValid());
+    QCOMPARE(model->index(2, 1).data().toDouble(), 90.0);
+    QString failure;
+    {
+      auto prompt = answerPrompt(QMessageBox::Ok, &failure);
+      page.findChild<QPushButton *>("btnFitting")->click();
+    }
+    QCOMPARE(failure, QStringLiteral("第3行浓度未填写完整。"));
+    QVERIFY(page.save());
+    const auto saved = session.current();
+    ItemPo loaded;
+    QString error;
+    QVERIFY2(ItemRepository::instance().load(saved.id, loaded, &error), qPrintable(error));
+    QVERIFY(loaded == saved);
+    QCOMPARE(loaded.curves[2].points.size(), 3);
+    QVERIFY(loaded.curves[2].points[2].concentration.isNull());
+    QCOMPARE(loaded.curves[2].points[2].response.toDouble(), 90.0);
+    list->setCurrentRow(0);
+    QCOMPARE(model->index(0, 0).data().toDouble(), 0.0);
+    QVERIFY(!model->index(1, 0).data().isValid());
+    QCOMPARE(model->index(2, 1).data().toDouble(), 34.0);
   }
   void verificationButtonsKeepSpacingAtMinimumSize() {
     CalibPageWgt page;
@@ -620,7 +684,7 @@ private slots:
     QCOMPARE(verify->model()->index(0, 1).data().toDouble(), 5.0);
     QVERIFY(std::abs(verify->model()->index(0, 0).data().toDouble() - 13.5) < 1e-4);
   }
-  void clipboardBlankRowsStayAbsentWhenFittingAndSaving() {
+  void clipboardBlankRowsRetainSolutionNumbersWhenFittingAndSaving() {
     auto input = fixture();
     input.name = input.code = QStringLiteral("ClipboardBlankRows");
     input.batchNumber = QStringLiteral("ui");
@@ -632,13 +696,15 @@ private slots:
     QVERIFY(table);
     pasteCalibrationRows(table, QStringLiteral("0\t0\n\t\n1\t3\n \t \n2\t5"));
     const auto points = session.current().curves.first().points;
-    QCOMPARE(points.size(), 3);
-    QCOMPARE(points[0].concentration, 0.0);
-    QCOMPARE(points[0].response, 0.0);
-    QCOMPARE(points[1].concentration, 1.0);
-    QCOMPARE(points[1].response, 3.0);
-    QCOMPARE(points[2].concentration, 2.0);
-    QCOMPARE(points[2].response, 5.0);
+    QCOMPARE(points.size(), 5);
+    QCOMPARE(points[0].concentration.toDouble(), 0.0);
+    QCOMPARE(points[0].response.toDouble(), 0.0);
+    QVERIFY(points[1].empty());
+    QCOMPARE(points[2].concentration.toDouble(), 1.0);
+    QCOMPARE(points[2].response.toDouble(), 3.0);
+    QVERIFY(points[3].empty());
+    QCOMPARE(points[4].concentration.toDouble(), 2.0);
+    QCOMPARE(points[4].response.toDouble(), 5.0);
     page.findChild<QPushButton *>("btnFitting")->click();
     const auto &fitted = session.current().curves.first();
     QVERIFY(fitted.coefficients.has_value());
@@ -651,13 +717,8 @@ private slots:
     QVERIFY2(
         ItemRepository::instance().load(session.current().id, loaded, &error),
         qPrintable(error));
-    QCOMPARE(loaded.curves.first().points.size(), 3);
-    QCOMPARE(loaded.curves.first().points[0].concentration, 0.0);
-    QCOMPARE(loaded.curves.first().points[0].response, 0.0);
-    QCOMPARE(loaded.curves.first().points[1].concentration, 1.0);
-    QCOMPARE(loaded.curves.first().points[1].response, 3.0);
-    QCOMPARE(loaded.curves.first().points[2].concentration, 2.0);
-    QCOMPARE(loaded.curves.first().points[2].response, 5.0);
+    QCOMPARE(loaded.curves.first().points.size(), 5);
+    QVERIFY(loaded.curves.first().points == points);
     QVERIFY(loaded.curves.first().coefficients.has_value());
     QCOMPARE(loaded.curves.first().coefficients->scalars[0], 2.5f);
   }
@@ -679,34 +740,29 @@ private slots:
     QVERIFY(table);
     pasteCalibrationRows(table, QStringLiteral("\t"));
     const auto points = session.current().curves.first().points;
-    QCOMPARE(points.size(), 2);
-    QCOMPARE(points[0].id, original[1].id);
-    QCOMPARE(points[0].concentration, 1.0);
-    QCOMPARE(points[0].response, 3.0);
-    QCOMPARE(points[1].id, original[2].id);
-    QCOMPARE(points[1].concentration, 2.0);
-    QCOMPARE(points[1].response, 5.0);
+    QCOMPARE(points.size(), 3);
+    QVERIFY(points[0].empty());
+    QCOMPARE(points[0].id, original[0].id);
+    QCOMPARE(points[1].id, original[1].id);
+    QCOMPARE(points[2].id, original[2].id);
     page.save();
     QVERIFY(!session.isDirty());
     ItemPo loaded;
-    QVERIFY2(
-        ItemRepository::instance().load(session.current().id, loaded, &error),
-        qPrintable(error));
-    QCOMPARE(loaded.curves.first().points.size(), 2);
-    QCOMPARE(loaded.curves.first().points[0].id, original[1].id);
-    QCOMPARE(loaded.curves.first().points[1].id, original[2].id);
+    QVERIFY2(ItemRepository::instance().load(session.current().id, loaded, &error),
+             qPrintable(error));
+    QVERIFY(loaded.curves.first().points == points);
+    for (int i = 0; i < points.size(); ++i)
+      QCOMPARE(loaded.curves.first().points[i].id, original[i].id);
   }
-  void invalidClipboardRowDoesNotPublish_data() {
+  void invalidClipboardRowCannotBeFitted_data() {
     QTest::addColumn<QString>("text");
-    QTest::newRow("missing-response") << QStringLiteral("3\t");
-    QTest::newRow("missing-concentration") << QStringLiteral("\t7");
     QTest::newRow("invalid-concentration") << QStringLiteral("bad\t7");
     QTest::newRow("invalid-response") << QStringLiteral("3\tbad");
     QTest::newRow("nan") << QStringLiteral("3\tnan");
     QTest::newRow("infinity") << QStringLiteral("inf\t7");
     QTest::newRow("overflow") << QStringLiteral("3\t1e9999");
   }
-  void invalidClipboardRowDoesNotPublish() {
+  void invalidClipboardRowCannotBeFitted() {
     QFETCH(QString, text);
     auto input = fixture();
     input.curves[0].points = {{1, 3}, {2, 5}};
@@ -722,16 +778,24 @@ private slots:
     QVERIFY(table);
     QSignalSpy changed(&session, &ItemEditSession::itemChanged);
     pasteCalibrationRows(table, text, 2);
-    QVERIFY(session.current() == original);
-    QCOMPARE(changed.count(), 0);
+    auto expected = original;
+    // A valid X is an independent edit even when the following Y is invalid.
+    const bool validX = text.startsWith(QStringLiteral("3\t"));
+    if (validX) {
+      FittPointPo point;
+      point.concentration = 3.0;
+      expected.curves[0].points.append(point);
+    }
+    QVERIFY(session.current() == expected);
+    QCOMPARE(changed.count(), validX ? 1 : 0);
     QTimer::singleShot(0, [] {
       if (auto *box =
               qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
         box->accept();
     });
     page.findChild<QPushButton *>("btnFitting")->click();
-    QVERIFY(session.current() == original);
-    QCOMPARE(changed.count(), 0);
+    QVERIFY(session.current() == expected);
+    QCOMPARE(changed.count(), validX ? 1 : 0);
   }
   void clearingPointsPublishesValueListAndKeepsLastFit() {
     auto input = fixture();
@@ -763,10 +827,10 @@ private slots:
     const auto &points =
         ItemEditSession::instance().current().curves.first().points;
     QCOMPARE(points.size(), 3);
-    QCOMPARE(points[0].concentration, 1.0);
-    QCOMPARE(points[0].response, 3.0);
-    QCOMPARE(points[2].concentration, 3.0);
-    QCOMPARE(points[2].response, 7.0);
+    QCOMPARE(points[0].concentration.toDouble(), 1.0);
+    QCOMPARE(points[0].response.toDouble(), 3.0);
+    QCOMPARE(points[2].concentration.toDouble(), 3.0);
+    QCOMPARE(points[2].response.toDouble(), 7.0);
   }
   void openingDraftDoesNotTruncatePointValues() {
     auto input = fixture();
@@ -785,8 +849,8 @@ private slots:
     const auto &points =
         ItemEditSession::instance().current().curves.first().points;
     QCOMPARE(points.size(), maxPoints + 1);
-    QCOMPARE(points.last().concentration, double(maxPoints));
-    QCOMPARE(points.last().response, double(maxPoints * 2));
+    QCOMPARE(points.last().concentration.toDouble(), double(maxPoints));
+    QCOMPARE(points.last().response.toDouble(), double(maxPoints * 2));
   }
   void leaveSavesUnfittedCurveWithPartialBinding() {
     auto input = fixture();
@@ -905,9 +969,14 @@ private slots:
     CalibPageWgt page;
     page.onEnter(EItem);
     auto *table = page.findChild<QTableView *>("tableViewCalib");
-    pasteCalibrationRows(table, QStringLiteral("3\t"), 2);
+    pasteCalibrationRows(table, QStringLiteral("3\tbad"), 2);
     QVERIFY(page.isChangeData());
-    QVERIFY(!session.isDirty());
+    QVERIFY(session.isDirty());
+    const auto partial = session.current();
+    QCOMPARE(partial.curves[0].points.size(), 3);
+    QVERIFY(partial.curves[0].points[1].empty());
+    QCOMPARE(partial.curves[0].points[2].concentration.toDouble(), 3.0);
+    QVERIFY(partial.curves[0].points[2].response.isNull());
     QString error;
     bool saveAvailable = true;
     {
@@ -915,11 +984,11 @@ private slots:
       QVERIFY(!page.onLeave(ETest));
     }
     QVERIFY(!saveAvailable);
-    QCOMPARE(error, QStringLiteral("第3行反应度未填写完整。"));
+    QCOMPARE(error, QStringLiteral("第3行反应度无效。"));
     QCOMPARE(table->currentIndex(), table->model()->index(2, 1));
     QCOMPARE(table->model()->data(table->model()->index(2, 0)).toString(),
              QStringLiteral("3"));
-    QVERIFY(session.current() == original);
+    QVERIFY(session.current() == partial);
     {
       auto answer = answerPrompt(QMessageBox::Discard);
       QVERIFY(page.onLeave(ETest));
@@ -952,7 +1021,7 @@ private slots:
     editor->setValue(7);
     QVERIFY(page.save());
     QVERIFY(!session.isDirty());
-    QCOMPARE(session.current().curves.first().points.first().response, 7.0);
+    QCOMPARE(session.current().curves.first().points.first().response.toDouble(), 7.0);
   }
   void restoringOriginalPointsLeavesWithoutSavePrompt() {
     auto input = fixture();
@@ -1050,10 +1119,10 @@ private slots:
     QVERIFY(fitted.create(calibfit::FittingAlgo::Logist5P,
                           *curve.coefficients));
     const double responseSpan =
-        input.curves[0].points.first().response -
-        input.curves[0].points.last().response;
+        input.curves[0].points.first().response.toDouble() -
+        input.curves[0].points.last().response.toDouble();
     for (const auto &point : input.curves[0].points)
-      QVERIFY(std::fabs(fitted.forward(point.concentration) - point.response) <
+      QVERIFY(std::fabs(fitted.forward(point.concentration.toDouble()) - point.response.toDouble()) <
               1e-4 * responseSpan);
   }
   void detectionItemEditsDoNotMutateInput() {

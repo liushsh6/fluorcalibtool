@@ -260,10 +260,11 @@ void MainWindow::createPages() {
           refreshItemState);
   refreshItemState();
   connect(measurePage, &MeasPageWgt::fittingRequested, this,
-          [this, calibPage](int curveRow, const QVector<double> &responses) {
+          [this, calibPage](const QVector<int> &curveRows,
+                            const QVector<QVector<double>> &responses) {
             switchPage(EFitting);
             if (ui->stackedWidget->currentIndex() == EFitting &&
-                calibPage->importSolutionResponses(curveRow, responses))
+                calibPage->importSolutionResponses(curveRows, responses))
               ui->statusBar->showMessage(tr("反应度已转入拟合，请核对浓度后重新拟合。"), 5000);
           });
   connect(homePage, &HomePageWgt::importProjectRequested, this,

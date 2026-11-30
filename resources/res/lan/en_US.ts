@@ -47,6 +47,10 @@
 <context>
     <name>CalibPageWgt</name>
     <message>
+        <source>校准点未填写完整。</source>
+        <translation>Calibration point is incomplete.</translation>
+    </message>
+    <message>
         <location filename="../../../src/widgets/page/CalibPageWgt.ui" line="+49"/>
         <source>新增</source>
         <translation>Add</translation>
@@ -2871,13 +2875,13 @@ This will replace the existing reagent and measurement data.</translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>浓度必须有限。</source>
-        <translation>The concentration must be a finite number.</translation>
+        <source>%1必须为有限数值。</source>
+        <translation>%1 must be a finite number.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>响应必须有限。</source>
-        <translation>The response must be a finite number.</translation>
+        <source>校准点未填写完整。</source>
+        <translation>Calibration point is incomplete.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -3718,16 +3722,20 @@ Warning: Deleting the database will remove existing projects and measurement dat
         <translation>No experimental data for fitting in the selected sample type.</translation>
     </message>
     <message>
-        <source>检测项目：</source>
-        <translation>Analyte:</translation>
+        <source>不导入</source>
+        <translation>Do not transfer</translation>
     </message>
     <message>
         <source>新增拟合曲线</source>
         <translation>New Calibration Curve</translation>
     </message>
     <message>
-        <source>目标曲线：</source>
-        <translation>Target curve:</translation>
+        <source>多个检测项目不能写入同一条目标曲线。</source>
+        <translation>Multiple analytes cannot write to the same target curve.</translation>
+    </message>
+    <message>
+        <source>曲线数量超出上限。</source>
+        <translation>Too many calibration curves.</translation>
     </message>
     <message>
         <source>有实验数据的对应行将被替换，其他行保留。</source>

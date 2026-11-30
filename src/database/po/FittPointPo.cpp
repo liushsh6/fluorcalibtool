@@ -9,7 +9,7 @@ template <> void register_class(QxClass<FittPointPo> &t) {
   t.setName("d_fitt_point");
   t.id(&FittPointPo::id, "id");
   t.data(&FittPointPo::curveId, "fitting_id");
-  t.data(&FittPointPo::concentration, "solubility");
-  t.data(&FittPointPo::response, "reactivity");
+  t.data(&FittPointPo::concentration, "solubility")->setSqlType("FLOAT");
+  t.data(&FittPointPo::response, "reactivity")->setSqlType("FLOAT");
 }
 } // namespace qx

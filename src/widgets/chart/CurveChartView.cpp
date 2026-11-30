@@ -400,8 +400,10 @@ void CurveChartView::setCurve(const FittingPo &curve) {
   if (model) model->setDomain(curve.lineMin, curve.lineMax);
   std::vector<double> xs, ys;
   for (const auto &point : curve.points) {
-    xs.push_back(point.concentration);
-    ys.push_back(point.response);
+    if (!point.complete())
+      continue;
+    xs.push_back(point.concentration.toDouble());
+    ys.push_back(point.response.toDouble());
   }
   if (model) model->setPoint(xs, ys);
   QVector<QPointF> points;

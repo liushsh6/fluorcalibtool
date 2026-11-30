@@ -755,6 +755,53 @@ private slots:
     QCOMPARE(loaded.bindings[0].id, bindingId);
     QCOMPARE(loaded.bindings[0].calibrationFactor, 1.75);
   }
+  void nullableCalibrationPointsRoundTripWithoutChangingSchema() {
+    QTemporaryDir dir;
+    QString error;
+    QVERIFY2(DatabaseInitializer::createTables(dir.filePath("nullable.db"), &error),
+             qPrintable(error));
+    ItemRepository repo;
+    auto doc = makeDefaultItemPo();
+    doc.name = doc.code = "Nullable";
+    TemporaryIdAllocator ids(doc);
+    FittingPo curve;
+    curve.id = ids.next();
+    curve.name = "Draft";
+    curve.points.resize(4);
+    curve.points[0].concentration = 0.0;
+    curve.points[2].response = 0.0;
+    curve.points[3] = FittPointPo(10, 20);
+    doc.curves.append(curve);
+    SaveResult saved;
+    QVERIFY2(repo.save({}, doc, saved, &error), qPrintable(error));
+    QSqlQuery sql(qx::QxSqlDatabase::getDatabase());
+    QVERIFY(sql.exec("SELECT solubility, reactivity FROM d_fitt_point ORDER BY id"));
+    QVERIFY(sql.next());
+    QVERIFY(!sql.isNull(0) && sql.isNull(1));
+    QCOMPARE(sql.value(0).toDouble(), 0.0);
+    QVERIFY(sql.next());
+    QVERIFY(sql.isNull(0) && sql.isNull(1));
+    QVERIFY(sql.next());
+    QVERIFY(sql.isNull(0) && !sql.isNull(1));
+    QCOMPARE(sql.value(1).toDouble(), 0.0);
+    sql.finish();
+    ItemPo loaded;
+    QVERIFY2(repo.load(saved.document.id, loaded, &error), qPrintable(error));
+    QVERIFY(loaded.curves[0].points == curve.points);
+    auto next = loaded;
+    next.curves[0].points[0].response = 7.0;
+    next.curves[0].points[3].concentration = QVariant();
+    SaveResult updated;
+    QVERIFY2(repo.save(loaded, next, updated, &error), qPrintable(error));
+    QVERIFY2(repo.load(updated.document.id, loaded, &error), qPrintable(error));
+    QVERIFY(loaded.curves[0].points == next.curves[0].points);
+    QCOMPARE(loaded.curves[0].points[0].id, saved.document.curves[0].points[0].id);
+    const auto project = dir.filePath("nullable.fprj");
+    QVERIFY2(repo.exportProject(loaded.id, project, &error), qPrintable(error));
+    ItemPo imported;
+    QVERIFY2(ItemRepository::importProject(project, imported, &error), qPrintable(error));
+    QVERIFY(imported.curves[0].points == next.curves[0].points);
+  }
   void savesIdsPointsAndWaveformsAtomically() {
     QTemporaryDir dir;
     QString error;

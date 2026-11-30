@@ -66,8 +66,12 @@ bool operator==(const PeakPo &a, const PeakPo &b) {
          std::tie(b.peakType, b.startPos, b.endPos, b.number);
 }
 bool operator==(const FittPointPo &a, const FittPointPo &b) {
-  return std::tie(a.concentration, a.response) ==
-         std::tie(b.concentration, b.response);
+  const auto equal = [](const QVariant &x, const QVariant &y) {
+    return x.isNull() == y.isNull() &&
+           (x.isNull() || x.toDouble() == y.toDouble());
+  };
+  return equal(a.concentration, b.concentration) &&
+         equal(a.response, b.response);
 }
 namespace {
 bool equalCoefficients(const calibfit::Coefficients &a,

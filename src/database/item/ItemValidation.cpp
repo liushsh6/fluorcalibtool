@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QSet>
 #include <QStringList>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <type_traits>
@@ -197,13 +198,19 @@ public:
               tr("多项式次数必须为2至5。"));
       for (int j = 0; j < curve.points.size(); ++j) {
         const auto p = path + "." + indexed("points", j);
-        require(std::isfinite(curve.points[j].concentration),
-                p + ".concentration", tr("浓度必须有限。"));
-        require(std::isfinite(curve.points[j].response), p + ".response",
-                tr("响应必须有限。"));
-        wireFloat(curve.points[j].concentration, p + ".concentration",
-                  tr("浓度"));
-        wireFloat(curve.points[j].response, p + ".response", tr("反应度"));
+        const auto &point = curve.points[j];
+        const auto number = [&](const QVariant &value, const QString &field,
+                                const QString &label) {
+          if (value.isNull())
+            return;
+          bool ok = false;
+          const double n = value.toDouble(&ok);
+          require(ok && std::isfinite(n), p + field,
+                  tr("%1必须为有限数值。").arg(label));
+          wireFloat(n, p + field, label);
+        };
+        number(point.concentration, ".concentration", tr("浓度"));
+        number(point.response, ".response", tr("反应度"));
       }
       for (int j = 0; j < curve.breakpoints.size(); ++j)
         require(std::isfinite(curve.breakpoints[j]) &&
@@ -227,6 +234,16 @@ public:
   void exportCurveDomains(const ItemPo &d) {
     for (int i = 0; i < d.curves.size(); ++i) {
       const auto &curve = d.curves[i];
+      const bool bound = std::any_of(d.bindings.cbegin(), d.bindings.cend(),
+          [&](const BindingPo &binding) { return binding.curveId == curve.id; });
+      if (bound) {
+        for (int j = 0; j < curve.points.size(); ++j) {
+          const auto &point = curve.points[j];
+          require(point.empty() || point.complete(),
+                  indexed("curves", i) + "." + indexed("points", j),
+                  tr("校准点未填写完整。"));
+        }
+      }
       const auto *model = curveModel(curve);
       if (!curve.coefficients || !model || !model->valid(*curve.coefficients))
         continue; // Missing or invalid fitted state is checked by curves/bindings.

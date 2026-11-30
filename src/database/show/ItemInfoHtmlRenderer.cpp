@@ -20,6 +20,9 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
   auto num = [](double v, int dec = 3) {
     return QLocale::c().toString(v, 'f', qBound(0, dec, 9));
   };
+  auto pointNumber = [&](const QVariant &value) {
+    return value.isNull() ? QString() : num(value.toDouble(), 6);
+  };
   // Use the HTML 4 attributes supported by QTextDocument rather than
   // browser-only layout features. Keep a common four-column parameter grid.
   auto kv = [&](const QString &key, const QString &value, bool wide = false) {
@@ -292,8 +295,8 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
           h += trrow(QString("<td align=\"center\">%1</td>"
                              "<td align=\"right\">%2</td>"
                              "<td align=\"right\">%3</td>")
-                         .arg(QString::number(k + 1), num(point.concentration, 6),
-                              num(point.response, 6)), k);
+                         .arg(QString::number(k + 1), pointNumber(point.concentration),
+                              pointNumber(point.response)), k);
         }
         h += "</table>\n";
       }

@@ -33,10 +33,12 @@ public:
   void applyTheme(ThemeMode theme) override;
   bool exportData(const QString &filePath, QString *errorMessage = nullptr);
   // One entry per solution number (zero-based); absent groups are NaN.
-  bool solutionMeanResponses(int subItemRow, QVector<double> &out,
+  bool solutionMeanResponses(const QVector<int> &projectRows,
+                             QVector<QVector<double>> &out,
                              QString *error = nullptr);
 signals:
-  void fittingRequested(int curveRow, const QVector<double> &responses);
+  void fittingRequested(const QVector<int> &curveRows,
+                        const QVector<QVector<double>> &responses);
 
 private slots:
   void onSwitchRawData();

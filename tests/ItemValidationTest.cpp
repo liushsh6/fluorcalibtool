@@ -586,6 +586,24 @@ private slots:
     d.bindings = {{-2, -3, -3, -5}}; // sample identity is not a curve identity
     QVERIFY(hasPath(validateItem(d), "bindings[0].curveId"));
   }
+  void partialCalibrationPointsCanBeSavedButNotExported() {
+    auto d = completeFixture();
+    FittPointPo point;
+    point.concentration = 0.0;
+    d.curves[0].points.append(point);
+    QVERIFY(validateItem(d, ValidationMode::Draft));
+    QVERIFY(validateModuleInputs(d, ValidationModule::Calibration));
+    QVERIFY(hasPath(validateItem(d, ValidationMode::Export), "curves[0].points[0]"));
+    auto unused = d.curves[0];
+    unused.id = TemporaryIdAllocator(d).next();
+    unused.name = "Unused";
+    unused.coefficients.reset();
+    d.curves.append(unused);
+    d.curves[0].points.last().response = 0.0;
+    QVERIFY(validateItem(d, ValidationMode::Export));
+    d.curves[0].points.last().response = QStringLiteral("invalid");
+    QVERIFY(!validateItem(d, ValidationMode::Draft));
+  }
   void draftAllowsPartialBindings() {
     auto d = fixture();
     d.bindings = {{-2, -3, -4, 0}};
