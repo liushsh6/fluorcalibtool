@@ -17,12 +17,11 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QChartView>
-#include <QClipboard>
+#include <QStringList>
 #include <QFile>
 #include <QLegendMarker>
 #include <QLegend>
 #include <QLineSeries>
-#include <QKeySequence>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -325,11 +324,14 @@ private slots:
     QVERIFY(qAbs(stats->model()->index(0, 0).data().toDouble() - total / 2) <
             qMax(1.0, qAbs(total)) * 1e-14);
     for (auto *table : {data, result}) {
-      table->setFocus();
-      QTest::keySequence(table, QKeySequence(QKeySequence::Copy));
-      const auto copied = QApplication::clipboard()->text().trimmed();
-      QCOMPARE(copied.count(QLatin1Char('\t')) + 1,
-               visibleColumns(table).size());
+      const auto copied = TableViewClipboard::selectedText(table);
+      QVERIFY(!copied.isEmpty());
+      const auto columns = visibleColumns(table);
+      const auto cells = copied.split(QLatin1Char('\t'));
+      QCOMPARE(cells.size(), columns.size());
+      for (int i = 0; i < columns.size(); ++i)
+        QCOMPARE(cells.at(i), table->model()->index(0, columns.at(i))
+                                  .data(Qt::DisplayRole).toString());
     }
     const auto temporary = firstRow.data(Qt::UserRole).toLongLong();
     QVERIFY(temporary < 0);

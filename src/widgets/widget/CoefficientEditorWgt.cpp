@@ -202,7 +202,9 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
     finishActiveEditor(this);
     emit applyRequested();
   });
-  connect(m_copy, &QPushButton::clicked, this, &CoefficientEditorWgt::copyCoefficients);
+  connect(m_copy, &QPushButton::clicked, this, [this] {
+    QApplication::clipboard()->setText(coefficientsText());
+  });
   setEditing(false);
   applyTheme(m_theme);
 }
@@ -382,7 +384,7 @@ bool CoefficientEditorWgt::readCoefficients(calibfit::Coefficients &result,
   return true;
 }
 
-void CoefficientEditorWgt::copyCoefficients() {
+QString CoefficientEditorWgt::coefficientsText() const {
   QStringList rows;
   for (int row = 0; row < m_model->rowCount(); ++row) {
     QStringList cells;
@@ -390,6 +392,6 @@ void CoefficientEditorWgt::copyCoefficients() {
       cells << m_model->index(row, col).data().toString();
     rows << cells.join('\t');
   }
-  QApplication::clipboard()->setText(rows.join('\n'));
+  return rows.join('\n');
 }
 

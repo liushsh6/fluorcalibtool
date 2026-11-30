@@ -27,6 +27,7 @@ public:
                  const QVector<double> &segmentR2);
   bool isEditing() const { return m_editing; }
   bool readCoefficients(calibfit::Coefficients &result, QString &error) const;
+  QString coefficientsText() const;
 
 signals:
   void editingChanged(bool editing);
@@ -41,7 +42,6 @@ private:
   int coefficientColumnCount() const;
   void updateCellAppearance();
   void renderFormula();
-  void copyCoefficients();
 
   QLabel *m_formula;
   QLabel *m_title;

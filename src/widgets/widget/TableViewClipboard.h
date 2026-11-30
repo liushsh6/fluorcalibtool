@@ -12,8 +12,8 @@ class TableViewClipboard : public QObject {
 public:
   static void install(QApplication *application);
 
-  // Apply the same paste logic without depending on the OS clipboard.
-  // Used by UI tests; Ctrl+V still reads from QApplication::clipboard().
+  // Generate or apply TSV text without accessing the OS clipboard.
+  static QString selectedText(QTableView *view);
   static bool pasteText(QTableView *view, const QString &text);
 
 protected:
@@ -22,6 +22,5 @@ protected:
 private:
   explicit TableViewClipboard(QObject *parent = nullptr);
 
-  static QString selectedText(QTableView *view);
   static bool paste(QTableView *view);
 };

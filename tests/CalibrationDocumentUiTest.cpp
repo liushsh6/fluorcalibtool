@@ -15,7 +15,7 @@
 #include <QLineEdit>
 #include <QLabel>
 #include <QHeaderView>
-#include <QClipboard>
+#include <QStringList>
 #include <QInputDialog>
 #include <QImage>
 #include <QPainter>
@@ -175,8 +175,14 @@ private slots:
       QVERIFY(ok);
       QCOMPARE(float(parsed), coefficients.scalars[row]);
     }
-    copy->click();
-    QVERIFY(!QApplication::clipboard()->text().contains(QLatin1Char('e'), Qt::CaseInsensitive));
+    QVERIFY(copy->isEnabled());
+    const auto copied = editor.coefficientsText().split(QLatin1Char('\n'));
+    QCOMPARE(copied.size(), 5);
+    for (int row = 0; row < copied.size(); ++row) {
+      QVERIFY(!copied.at(row).isEmpty());
+      QVERIFY(!copied.at(row).contains(QLatin1Char('e'), Qt::CaseInsensitive));
+      QCOMPARE(copied.at(row), table->model()->index(row, 1).data().toString());
+    }
     edit->click();
     calibfit::Coefficients restored{};
     QString error;
@@ -324,9 +330,19 @@ private slots:
     QCOMPARE(table->model()->columnCount(), 4);
     QCOMPARE(table->model()->headerData(3, Qt::Horizontal).toString(), QStringLiteral("R²"));
     const auto before = table->model()->index(0, 3).data().toString();
-    page.findChild<QPushButton *>("btnCopyCoefficients")->click();
-    for (const auto &line : QApplication::clipboard()->text().split('\n'))
-      QCOMPARE(line.split('\t').size(), 2);
+    auto *editor = page.findChild<CoefficientEditorWgt *>();
+    auto *copy = page.findChild<QPushButton *>("btnCopyCoefficients");
+    QVERIFY(editor && copy && copy->isEnabled());
+    const auto copied = editor->coefficientsText().split(QLatin1Char('\n'));
+    QCOMPARE(copied.size(), 2);
+    for (int row = 0; row < copied.size(); ++row) {
+      const auto cells = copied.at(row).split(QLatin1Char('\t'));
+      QCOMPARE(cells.size(), 2);
+      for (int col = 0; col < cells.size(); ++col) {
+        QVERIFY(!cells.at(col).isEmpty());
+        QCOMPARE(cells.at(col), table->model()->index(row, col + 1).data().toString());
+      }
+    }
     page.findChild<QPushButton *>("btnEditCoefficients")->click();
     QVERIFY(!table->model()->index(0, 3).flags().testFlag(Qt::ItemIsEditable));
     QVERIFY(!table->model()->index(0, 3).data(Qt::BackgroundRole).isValid());
