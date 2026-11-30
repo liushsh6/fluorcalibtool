@@ -172,6 +172,40 @@ private slots:
     QCOMPARE(table->model()->index(0, 0).data().toInt(),
              before.peaks[0].startPos);
   }
+  void sampleTypeButtonsMoveSelectionAndPersistOrder() {
+    QVERIFY(savedFixture());
+    auto &session = ItemEditSession::instance();
+    ItemPageWgt page;
+    page.onEnter(EHome);
+    auto *samples = page.findChild<QListView *>("listViewSamp");
+    auto *up = page.findChild<QToolButton *>("btnMoveStUp");
+    auto *down = page.findChild<QToolButton *>("btnMoveStDown");
+    auto *add = page.findChild<QPushButton *>("btnAddSt");
+    QVERIFY(samples && up && down && add);
+    QVERIFY(!up->isEnabled() && !down->isEnabled());
+    add->click();
+    QCOMPARE(samples->currentIndex().row(), 1);
+    QVERIFY(up->isEnabled() && !down->isEnabled());
+    const auto before = session.current().sampleTypes;
+    up->click();
+    QCOMPARE(samples->currentIndex().row(), 0);
+    QCOMPARE(session.current().sampleTypes[0].id, before[1].id);
+    QCOMPARE(session.current().sampleTypes[1].id, before[0].id);
+    QVERIFY(!up->isEnabled() && down->isEnabled());
+    down->click();
+    QCOMPARE(samples->currentIndex().row(), 1);
+    QVERIFY(session.current().sampleTypes == before);
+    up->click();
+    QString error;
+    QVERIFY2(session.commit(&error), qPrintable(error));
+    QCOMPARE(session.current().sampleTypes[0].sampleType, before[1].sampleType);
+    QCOMPARE(session.current().sampleTypes[1].sampleType, before[0].sampleType);
+    const auto id = session.current().id;
+    session.clear();
+    QVERIFY2(session.open(id, &error), qPrintable(error));
+    QCOMPARE(samples->model()->index(0, 0).data().toInt(), int(before[1].sampleType));
+    QCOMPARE(samples->model()->index(1, 0).data().toInt(), int(before[0].sampleType));
+  }
   void deletingItemKeepsWaveformsAndSampleDeletionRemovesThem() {
     auto &session = ItemEditSession::instance();
     auto doc = session.current();

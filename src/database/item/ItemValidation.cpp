@@ -53,7 +53,8 @@ public:
     };
     QSet<EntityId> itemIds;
     identity(d.id, itemIds, "id");
-    const auto rows = [&](const auto &entities, const char *field) {
+    const auto rows = [&](const auto &entities, const char *field,
+                          bool requireOrder = true) {
       QSet<EntityId> ids;
       EntityId previous = 0;
       bool fresh = false;
@@ -63,15 +64,16 @@ public:
         if (id < 0)
           fresh = true;
         else {
-          require(!fresh && id > previous, path,
-                  tr("已有实体必须按ID递增排列，并位于新实体之前。"));
+          if (requireOrder)
+            require(!fresh && id > previous, path,
+                    tr("已有实体必须按ID递增排列，并位于新实体之前。"));
           previous = id;
         }
         identity(id, ids, path);
       }
     };
     rows(d.subItems, "subItems");
-    rows(d.sampleTypes, "sampleTypes");
+    rows(d.sampleTypes, "sampleTypes", false);
     rows(d.curves, "curves");
     rows(d.rangeProfiles, "rangeProfiles");
     rows(d.measurements, "measurements");

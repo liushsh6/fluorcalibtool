@@ -5,6 +5,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 #include <QxOrm.h>
+#include <algorithm>
 class ItemRepositoryTest : public QObject {
   Q_OBJECT
 private slots:
@@ -246,6 +247,100 @@ private slots:
     QVERIFY(!error.isEmpty());
     QVERIFY(source.open(QIODevice::ReadOnly));
     QCOMPARE(source.readAll(), before);
+  }
+  void sampleOrderRoundTrip_data() {
+    QTest::addColumn<bool>("moveNewSample");
+    QTest::addColumn<bool>("injectedFailure");
+    QTest::newRow("existing") << false << false;
+    QTest::newRow("new-before-existing") << true << false;
+    QTest::newRow("rollback") << false << true;
+  }
+  void sampleOrderRoundTrip() {
+    QFETCH(bool, moveNewSample);
+    QFETCH(bool, injectedFailure);
+    QTemporaryDir dir;
+    QString error;
+    QVERIFY2(DatabaseInitializer::createTables(dir.filePath("sample-order.db"),
+                                               &error), qPrintable(error));
+    ItemRepository repo;
+    auto doc = makeDefaultItemPo();
+    TemporaryIdAllocator ids(doc);
+    doc.sampleTypes.append({ids.next(), SampType::Serum});
+    FittingPo curve;
+    curve.id = ids.next();
+    curve.name = "Curve";
+    doc.curves.append(curve);
+    for (int i = 0; i < doc.sampleTypes.size(); ++i) {
+      const auto sample = doc.sampleTypes[i].id;
+      doc.bindings.append({doc.subItems[0].id, sample, curve.id,
+                           doc.rangeProfiles[0].id, 1.0 + i});
+      doc.measurements.append({ids.next(), sample, i,
+                               QByteArray::number(i)});
+    }
+    SaveResult first;
+    QVERIFY2(repo.save({}, doc, first, &error), qPrintable(error));
+    const auto &base = first.document;
+    auto next = base;
+    if (moveNewSample) {
+      TemporaryIdAllocator fresh(next);
+      next.sampleTypes.append({fresh.next(), SampType::Plasma});
+      next.sampleTypes.move(2, 0);
+      next.measurements.append({fresh.next(), next.sampleTypes[0].id, 2, "new"});
+    } else {
+      next.sampleTypes.move(1, 0);
+    }
+    QSqlQuery injection(qx::QxSqlDatabase::getDatabase());
+    if (injectedFailure)
+      QVERIFY(injection.exec(
+          "CREATE TRIGGER reject_sample_move BEFORE UPDATE OF samp_type_id ON "
+          "d_raw_data BEGIN SELECT RAISE(ABORT,'sample move failed'); END"));
+    SaveResult output;
+    const bool saved = repo.save(base, next, output, &error);
+    QCOMPARE(saved, !injectedFailure);
+    ItemPo loaded;
+    QVERIFY2(repo.load(base.id, loaded, &error), qPrintable(error));
+    if (injectedFailure) {
+      QVERIFY(loaded == base);
+    } else {
+      QVERIFY(loaded == output.document);
+      QCOMPARE(loaded.sampleTypes.size(), next.sampleTypes.size());
+      for (int i = 0; i < next.sampleTypes.size(); ++i)
+        QCOMPARE(loaded.sampleTypes[i].sampleType, next.sampleTypes[i].sampleType);
+      QCOMPARE(loaded.subItems[0].id, base.subItems[0].id);
+      QCOMPARE(loaded.curves[0].id, base.curves[0].id);
+      QCOMPARE(loaded.rangeProfiles[0].id, base.rangeProfiles[0].id);
+      for (int i = 0; i < base.sampleTypes.size(); ++i) {
+        const auto &oldSample = base.sampleTypes[i];
+        const auto found = std::find_if(loaded.sampleTypes.cbegin(),
+            loaded.sampleTypes.cend(), [&](const SampTypePo &sample) {
+              return sample.sampleType == oldSample.sampleType;
+            });
+        QVERIFY(found != loaded.sampleTypes.cend());
+        QVERIFY(found->id != oldSample.id);
+        QCOMPARE(loaded.bindings[i].id, base.bindings[i].id);
+        QCOMPARE(loaded.bindings[i].sampleTypeId, found->id);
+        QCOMPARE(loaded.bindings[i].curveId, base.curves[0].id);
+        QCOMPARE(loaded.bindings[i].rangeProfileId, base.rangeProfiles[0].id);
+        QCOMPARE(loaded.bindings[i].subItemId, base.subItems[0].id);
+        QCOMPARE(loaded.bindings[i].calibrationFactor, 1.0 + i);
+        QCOMPARE(loaded.measurements[i].id, base.measurements[i].id);
+        QCOMPARE(loaded.measurements[i].sampleTypeId, found->id);
+      }
+      if (moveNewSample) {
+        QCOMPARE(output.assignedIds.value(next.sampleTypes[0].id),
+                 loaded.sampleTypes[0].id);
+        QCOMPARE(loaded.measurements.last().sampleTypeId, loaded.sampleTypes[0].id);
+      }
+      SaveResult unchanged;
+      QVERIFY2(repo.save(loaded, loaded, unchanged, &error), qPrintable(error));
+      QVERIFY(unchanged.document == loaded);
+      QVERIFY(unchanged.assignedIds.isEmpty());
+    }
+    for (int i = 0; i < base.measurements.size(); ++i) {
+      QByteArray wave;
+      QVERIFY(repo.readWaveform(base.measurements[i].id, wave, &error));
+      QCOMPARE(wave, QByteArray::number(i));
+    }
   }
   void rejectedReorderingAndAcceptedAppendRoundTrip() {
     QTemporaryDir dir;

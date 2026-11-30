@@ -28,6 +28,8 @@ private slots:
   void on_cbxIsTop_clicked(bool checked);
   void on_cbxIsBootom_clicked(bool checked);
   void on_btnAddSt_clicked();
+  void on_btnMoveStUp_clicked();
+  void on_btnMoveStDown_clicked();
   void on_btnDelSt_clicked();
 
 private:
@@ -35,7 +37,9 @@ private:
   void initTable();
   void bindUiToItem();
   void reload();
+  void reloadSampleTypes(int selectedRow);
   void updateSampleRowActions();
+  void moveSampleType(int offset);
   void refreshProjectTitles();
   bool publish(ItemPo next, bool reloadUi = false);
   bool flushEditors(QString *error = nullptr);

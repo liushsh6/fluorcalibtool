@@ -385,16 +385,7 @@ void ItemPageWgt::reload() {
       m_peakModel->setData(m_peakModel->index(row, 2), peak.number);
     }
   }
-  const int selectedSample = ui->listViewSamp->currentIndex().row();
-  for (int row = 0; row < m_sampTypeMax; ++row) {
-    ui->listViewSamp->setRowHidden(row, row >= p.sampleTypes.size());
-    if (row < p.sampleTypes.size())
-      m_sampTypeModel->setData(m_sampTypeModel->index(row, 0),
-                               int(p.sampleTypes[row].sampleType));
-  }
-  if (!p.sampleTypes.isEmpty())
-    ui->listViewSamp->setCurrentIndex(m_sampTypeModel->index(
-        qBound(0, selectedSample, p.sampleTypes.size() - 1), 0));
+  reloadSampleTypes(ui->listViewSamp->currentIndex().row());
   ui->cbbSubItemSize->setCurrentIndex(p.subItems.size() - 1);
   const int selectedTab = ui->tabWidget->currentIndex();
   ui->tabWidget->clear();
@@ -407,7 +398,6 @@ void ItemPageWgt::reload() {
     ui->tabWidget->setCurrentIndex(
         qBound(0, selectedTab, ui->tabWidget->count() - 1));
   refreshProjectTitles();
-  updateSampleRowActions();
 }
 void ItemPageWgt::initUi() {
   const QRegularExpression ascii("^[A-Za-z0-9_-]+$");
@@ -464,6 +454,20 @@ void ItemPageWgt::initTable() {
           &QItemSelectionModel::selectionChanged, this,
           [this] { updateSampleRowActions(); });
 }
+void ItemPageWgt::reloadSampleTypes(int selectedRow) {
+  QScopedValueRollback<bool> loading(m_loading, true);
+  const auto &samples = ItemEditSession::instance().current().sampleTypes;
+  for (int row = 0; row < m_sampTypeMax; ++row) {
+    ui->listViewSamp->setRowHidden(row, row >= samples.size());
+    if (row < samples.size())
+      m_sampTypeModel->setData(m_sampTypeModel->index(row, 0),
+                               int(samples[row].sampleType));
+  }
+  if (!samples.isEmpty())
+    ui->listViewSamp->setCurrentIndex(m_sampTypeModel->index(
+        qBound(0, selectedRow, samples.size() - 1), 0));
+  updateSampleRowActions();
+}
 void ItemPageWgt::updateSampleRowActions() {
   const auto &session = ItemEditSession::instance();
   const int count =
@@ -471,6 +475,8 @@ void ItemPageWgt::updateSampleRowActions() {
   ui->btnAddSt->setEnabled(count > 0 && count < m_sampTypeMax);
   const int row = ui->listViewSamp->currentIndex().row();
   ui->btnDelSt->setEnabled(count > 1 && row >= 0 && row < count);
+  ui->btnMoveStUp->setEnabled(row > 0 && row < count);
+  ui->btnMoveStDown->setEnabled(row >= 0 && row + 1 < count);
 }
 void ItemPageWgt::refreshProjectTitles() {
   const auto &session = ItemEditSession::instance();
@@ -557,6 +563,22 @@ void ItemPageWgt::on_btnAddSt_clicked() {
     ui->listViewSamp->setCurrentIndex(
         m_sampTypeModel->index(session.current().sampleTypes.size() - 1, 0));
   updateSampleRowActions();
+}
+void ItemPageWgt::on_btnMoveStUp_clicked() { moveSampleType(-1); }
+void ItemPageWgt::on_btnMoveStDown_clicked() { moveSampleType(1); }
+void ItemPageWgt::moveSampleType(int offset) {
+  auto &session = ItemEditSession::instance();
+  if (m_loading || !session.hasItem())
+    return;
+  const int row = ui->listViewSamp->currentIndex().row();
+  const int target = row + offset;
+  const int count = session.current().sampleTypes.size();
+  if (row < 0 || row >= count || target < 0 || target >= count)
+    return;
+  auto candidate = session.current();
+  candidate.sampleTypes.move(row, target);
+  if (publish(std::move(candidate)))
+    reloadSampleTypes(target);
 }
 void ItemPageWgt::on_btnDelSt_clicked() {
   auto &session = ItemEditSession::instance();

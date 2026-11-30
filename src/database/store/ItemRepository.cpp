@@ -243,6 +243,15 @@ bool ItemRepository::save(const ItemPo &base, const ItemPo &working,
     assigned.insert(candidate.id, item.id);
   candidate.id = item.id;
   const EntityId owner = item.id;
+  // Persist the chosen sample order using insertion order. Existing rows can
+  // be retained only if their IDs ascend and precede all new rows.
+  const bool rebuildSamples = !std::is_sorted(
+      candidate.sampleTypes.cbegin(), candidate.sampleTypes.cend(),
+      [](const SampTypePo &a, const SampTypePo &b) {
+        return a.id > 0 && (b.id < 0 || a.id < b.id);
+      });
+  // Positive IDs are table-local: do not put them in the shared temporary map.
+  IdMap sampleIds;
   // Bindings and measurements are synchronized from the final candidate below.
   // Retained rows may move away from a parent deleted in this save.
   if (!removed(base.subItems, candidate.subItems,
@@ -251,7 +260,8 @@ bool ItemRepository::save(const ItemPo &base, const ItemPo &working,
                      "DELETE FROM t_sub_item WHERE id = ? AND item_id = ?",
                      {id, owner});
                }) ||
-      !removed(base.sampleTypes, candidate.sampleTypes,
+      !removed(base.sampleTypes,
+                rebuildSamples ? QVector<SampTypePo>{} : candidate.sampleTypes,
                [&](EntityId id) {
                  return execute(
                      "DELETE FROM t_samp_type WHERE id = ? AND item_id = ?",
@@ -289,8 +299,9 @@ bool ItemRepository::save(const ItemPo &base, const ItemPo &working,
   for (auto &sample : candidate.sampleTypes) {
     SampTypePo row = sample;
     row.itemId = owner;
-    if (!persist(row, sample.id < 0, db, error))
+    if (!persist(row, rebuildSamples || sample.id < 0, db, error))
       return abort();
+    sampleIds.insert(sample.id, row.id);
     if (sample.id < 0)
       assigned.insert(sample.id, row.id);
     sample.id = row.id;
@@ -346,7 +357,7 @@ bool ItemRepository::save(const ItemPo &base, const ItemPo &working,
     return abort();
   for (auto &binding : candidate.bindings) {
     binding.subItemId = mapped(binding.subItemId, assigned);
-    binding.sampleTypeId = mapped(binding.sampleTypeId, assigned);
+    binding.sampleTypeId = sampleIds.value(binding.sampleTypeId);
     binding.curveId = mapped(binding.curveId, assigned);
     binding.rangeProfileId = mapped(binding.rangeProfileId, assigned);
   }
@@ -360,7 +371,7 @@ bool ItemRepository::save(const ItemPo &base, const ItemPo &working,
       }))
     return abort();
   for (auto &record : candidate.measurements) {
-    record.sampleTypeId = mapped(record.sampleTypeId, assigned);
+    record.sampleTypeId = sampleIds.value(record.sampleTypeId);
     if (record.id < 0) {
       RawDataPo row = record;
       row.itemId = owner;

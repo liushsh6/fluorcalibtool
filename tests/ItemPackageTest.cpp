@@ -342,6 +342,36 @@ private slots:
       }
     }
   }
+  void customSampleOrderPreservesPackageBindingIndices() {
+    auto d = complete();
+    d.sampleTypes.move(1, 0);
+    d.sampleTypes.move(5, 1);
+    for (auto &binding : d.bindings) {
+      const auto *sample = findEntityById(d.sampleTypes, binding.sampleTypeId);
+      QVERIFY(sample);
+      binding.calibrationFactor = 1.0 + sample->sampleType;
+    }
+    for (bool card : {false, true}) {
+      QByteArray bytes;
+      QString error;
+      QVERIFY2(card ? ItemPackageCodec::encodeCard(d, 4000, bytes, &error)
+                    : ItemPackageCodec::encodeQr(d, bytes, &error),
+               qPrintable(error));
+      ItemPo decoded;
+      QVERIFY2(card ? ItemPackageCodec::decodeCard(bytes, decoded, &error)
+                    : ItemPackageCodec::decodeQr(bytes, decoded, &error),
+               qPrintable(error));
+      QCOMPARE(decoded.sampleTypes.size(), d.sampleTypes.size());
+      QCOMPARE(decoded.bindings.size(), d.bindings.size());
+      for (int i = 0; i < d.sampleTypes.size(); ++i)
+        QCOMPARE(decoded.sampleTypes[i].sampleType, d.sampleTypes[i].sampleType);
+      for (const auto &binding : decoded.bindings) {
+        const auto *sample = findEntityById(decoded.sampleTypes, binding.sampleTypeId);
+        QVERIFY(sample);
+        QCOMPARE(binding.calibrationFactor, 1.0 + sample->sampleType);
+      }
+    }
+  }
   void fiveItemsSixSamplesRoundTrip() {
     auto d = complete();
     QByteArray bytes;

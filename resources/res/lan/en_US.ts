@@ -2331,6 +2331,14 @@ This will replace the existing reagent and measurement data.</translation>
 <context>
     <name>ItemPageWgt</name>
     <message>
+        <source>上移</source>
+        <translation>Move up</translation>
+    </message>
+    <message>
+        <source>下移</source>
+        <translation>Move down</translation>
+    </message>
+    <message>
         <location filename="../../../src/widgets/page/ItemPageWgt.ui" line="+114"/>
         <source>新增</source>
         <translation>Add</translation>
