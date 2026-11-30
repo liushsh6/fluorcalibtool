@@ -2025,6 +2025,10 @@ This will replace the existing reagent and measurement data.</translation>
 <context>
     <name>ItemInfoHtmlRenderer</name>
     <message>
+        <source>孵育时间</source>
+        <translation>Incubation time</translation>
+    </message>
+    <message>
         <location filename="../../../src/database/show/ItemInfoHtmlRenderer.cpp" line="+4"/>
         <source>试剂配置信息</source>
         <translation>Reagent config</translation>

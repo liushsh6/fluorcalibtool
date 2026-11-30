@@ -1,5 +1,9 @@
 #include "database/show/ItemInfoHtmlRenderer.h"
 
+#include <QTextBlock>
+#include <QTextBrowser>
+#include <QTextDocument>
+#include <QTextTable>
 #include <QtTest>
 
 class ItemInfoHtmlRendererTest : public QObject {
@@ -39,6 +43,63 @@ class ItemInfoHtmlRendererTest : public QObject {
   }
 
 private slots:
+  void incubationTimeIsShownInTestParameters() {
+    auto item = makeItem();
+    item.incubationTime = 123;
+    const QString html = ItemInfoHtmlRenderer::buildHtml(item);
+    const int start = html.indexOf(QStringLiteral("二、测试参数"));
+    const int end = html.indexOf(QStringLiteral("三、峰值区间"));
+    QVERIFY(start >= 0 && end > start);
+    const QString section = html.mid(start, end - start);
+    QVERIFY(section.contains(QStringLiteral(
+        "<b>孵育时间</b></td><td width=\"30%\">123 s</td>")));
+    item.incubationTime = 0;
+    QVERIFY(ItemInfoHtmlRenderer::buildHtml(item).contains(QStringLiteral(
+        "<b>孵育时间</b></td><td width=\"30%\">0 s</td>")));
+  }
+  void reportUsesConsistentTableLayoutAndTheme() {
+    auto item = makeItem();
+    item.incubationTime = 123;
+    item.curves[0].points.append({1, 2});
+    ItemInfoHtmlRenderer::HtmlOptions options;
+    options.sectionBg = QStringLiteral("#2d2d30");
+    options.alternateRowBg = QStringLiteral("#252526");
+    options.bodyBg = QStringLiteral("#1e1e1e");
+    options.bodyTextColor = QStringLiteral("#d4d4d4");
+    const auto html = ItemInfoHtmlRenderer::buildHtml(item, options);
+    QVERIFY(!html.contains(QStringLiteral("width=\"60%\"")));
+    QVERIFY(!html.contains(QStringLiteral("width=\"40%\"")));
+    QVERIFY(html.contains(QStringLiteral("<td colspan=\"4\" bgcolor=\"#2d2d30\"")));
+    QVERIFY(html.contains(QStringLiteral("<tr bgcolor=\"#252526\">")));
+    QVERIFY(html.contains(QStringLiteral("<td width=\"20%\" bgcolor=\"#252526\">")));
+    QVERIFY(html.contains(QStringLiteral("background-color:#1e1e1e")));
+    QVERIFY(html.contains(QStringLiteral("<td align=\"right\">1.000000</td>")));
+
+    // Inspect the tables after Qt's own HTML parser has imported the report.
+    QTextBrowser browser;
+    browser.resize(800, 600);
+    browser.setHtml(html);
+    const auto frames = browser.document()->rootFrame()->childFrames();
+    QVector<QTextTable *> tables;
+    for (auto *frame : frames)
+      if (auto *table = qobject_cast<QTextTable *>(frame))
+        tables.append(table);
+    QVERIFY(tables.size() >= 3);
+    auto *basic = tables.at(1);
+    auto *test = tables.at(2);
+    QCOMPARE(basic->columns(), 4);
+    QCOMPARE(basic->rows(), 5);
+    QCOMPARE(basic->cellAt(0, 0).columnSpan(), 4);
+    QCOMPARE(basic->cellAt(4, 1).columnSpan(), 3);
+    QCOMPARE(test->columns(), 4);
+    QCOMPARE(test->rows(), 3);
+    QCOMPARE(test->cellAt(1, 2).firstCursorPosition().block().text(),
+             QStringLiteral("孵育时间"));
+    QCOMPARE(test->cellAt(1, 3).firstCursorPosition().block().text(),
+             QStringLiteral("123 s"));
+    QCOMPARE(test->format().width().type(), QTextLength::PercentageLength);
+    QCOMPARE(test->format().width().rawValue(), qreal(100));
+  }
   void sectionsAndBindingLinks() {
     const ItemPo item = makeItem();
     const QString html = ItemInfoHtmlRenderer::buildHtml(item);
@@ -89,7 +150,7 @@ private slots:
     QVERIFY(html.contains(QStringLiteral("七、曲线库（共 2 个）")));
     QVERIFY(html.contains(QStringLiteral("八、参考范围组库（共 2 个）")));
     QVERIFY(html.contains(QStringLiteral("正常范围")));
-    QVERIFY(html.contains(QStringLiteral("<td>偏高</td><td>否</td>")));
+    QVERIFY(html.contains(QStringLiteral("<td>偏高</td><td align=\"center\">否</td>")));
   }
 
   void missingReferencesAndEmptyGroups() {
@@ -132,5 +193,5 @@ private slots:
   }
 };
 
-QTEST_APPLESS_MAIN(ItemInfoHtmlRendererTest)
+QTEST_MAIN(ItemInfoHtmlRendererTest)
 #include "ItemInfoHtmlRendererTest.moc"

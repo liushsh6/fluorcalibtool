@@ -12,6 +12,7 @@
 #include <QScopedValueRollback>
 #include <QStringList>
 #include <QSerialPortInfo>
+#include <QTextDocument>
 #include <cstdint>
 #include <exception>
 #include <string>
@@ -34,6 +35,7 @@ ItemInfoHtmlRenderer::HtmlOptions htmlOptionsForTheme(ThemeMode theme) {
   if (theme == ThemeMode::VsDark) {
     opt.sectionBg = QStringLiteral("#2d2d30");
     opt.sectionTextColor = QStringLiteral("#d4d4d4");
+    opt.alternateRowBg = QStringLiteral("#252526");
     opt.bodyBg = QStringLiteral("#1e1e1e");
     opt.bodyTextColor = QStringLiteral("#d4d4d4");
     opt.tableBorderColor = QStringLiteral("#3f3f46");
@@ -116,6 +118,7 @@ void CardPageWgt::refreshPreviewHtml() {
   if (!ui || !ui->textBrowser_2)
     return;
 
+  ui->textBrowser_2->document()->setDocumentMargin(12);
   ui->textBrowser_2->setOpenExternalLinks(true);
   if (ItemEditSession::instance().hasItem()) {
     ui->textBrowser_2->setHtml(

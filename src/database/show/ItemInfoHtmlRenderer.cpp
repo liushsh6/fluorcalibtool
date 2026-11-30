@@ -5,6 +5,7 @@ ItemInfoHtmlRenderer::HtmlOptions::HtmlOptions()
       dateFmt(QStringLiteral("yyyy-MM-dd")), tableCellPadding(6),
       sectionBg(QStringLiteral("#eef3ff")),
       sectionTextColor(QStringLiteral("#1e1e1e")),
+      alternateRowBg(QStringLiteral("#f5f7fa")),
       bodyBg(QStringLiteral("#ffffff")),
       bodyTextColor(QStringLiteral("#1e1e1e")),
       tableBorderColor(QStringLiteral("#d0d0d0")),
@@ -15,14 +16,17 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
   QString h;
   h.reserve(64 * 1024);
   auto pad = [&](int p) { return QString("cellpadding=\"%1\"").arg(p); };
-  auto pct = [](int n) { return QString::number(n) + "%"; };
   auto esc = [](const QString &s) { return QString(s).toHtmlEscaped(); };
   auto num = [](double v, int dec = 3) {
     return QLocale::c().toString(v, 'f', qBound(0, dec, 9));
   };
-  auto kv = [&](QString k, QString v, int kw = 10, int vw = 15) {
-    return QString("<td width=\"%1\"><b>%2</b></td><td width=\"%3\">%4</td>")
-        .arg(pct(kw), esc(k), pct(vw), esc(v));
+  // Use the HTML 4 attributes supported by QTextDocument rather than
+  // browser-only layout features. Keep a common four-column parameter grid.
+  auto kv = [&](const QString &key, const QString &value, bool wide = false) {
+    return QString("<td width=\"20%\" bgcolor=\"%1\"><b>%2</b></td>")
+               .arg(opt.alternateRowBg, esc(key)) +
+           (wide ? QString("<td colspan=\"3\">%1</td>").arg(esc(value))
+                 : QString("<td width=\"30%\">%1</td>").arg(esc(value)));
   };
   auto displayName = [](const QString &name, const QString &fallback) {
     return name.trimmed().isEmpty() ? fallback : name;
@@ -30,7 +34,30 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
   auto link = [&](const QString &anchor, const QString &name) {
     return QString("<a href=\"#%1\">%2</a>").arg(anchor, esc(name));
   };
-  auto trrow = [](const QString &inner) { return "<tr>" + inner + "</tr>\n"; };
+  auto trrow = [&](const QString &inner, int row = 0) {
+    const QString start = row % 2
+        ? QString("<tr bgcolor=\"%1\">").arg(opt.alternateRowBg)
+        : QStringLiteral("<tr>");
+    return start + inner + "</tr>\n";
+  };
+  auto table = [&](const QString &attributes = QString()) {
+    return QString("<table%1 border=\"1\" width=\"100%\" cellspacing=\"0\" %2>\n")
+        .arg(attributes, pad(opt.tableCellPadding));
+  };
+  auto section = [&](const QString &name, int columns = 1) {
+    return trrow(QString("<td colspan=\"%1\" bgcolor=\"%2\" "
+                         "style=\"color:%3;\"><b>%4</b></td>")
+                     .arg(columns).arg(opt.sectionBg, opt.sectionTextColor, esc(name)));
+  };
+  auto headers = [&](const QStringList &names, bool leftAligned = false) {
+    QString row;
+    for (const auto &name : names)
+      row += QString("<th bgcolor=\"%1\" align=\"%2\">%3</th>")
+                 .arg(opt.alternateRowBg, leftAligned ? QStringLiteral("left")
+                                                    : QStringLiteral("center"),
+                      esc(name));
+    return trrow(row);
+  };
 
   h += "<!DOCTYPE html><html><head><meta charset=\"utf-8\">";
   h += "<title>" + esc(opt.title) + "</title>";
@@ -41,13 +68,14 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
        "table[border=\"1\"] td, table[border=\"1\"] th { border:1px solid " +
        opt.tableBorderColor +
        "; }"
+       "td, th { vertical-align: middle; }"
        "a { color: " +
        opt.linkColor +
        "; }"
        "table.peak-ranges th, table.peak-ranges td { text-align:left; }"
        "</style></head>\n";
   h += QString("<body style=\"font-family:Arial,Helvetica,'Microsoft "
-               "YaHei',sans-serif; font-size:12pt; background-color:%1; "
+               "YaHei',sans-serif; font-size:11pt; background-color:%1; "
                "color:%2;\">\n")
            .arg(opt.bodyBg, opt.bodyTextColor);
 
@@ -61,87 +89,59 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
   h += "</tr></table>\n<hr/>\n";
 
   // 一、基本参数
-  h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-           .arg(pad(opt.tableCellPadding));
-  h += trrow(
-      QString("<td colspan=\"8\" bgcolor=\"%1\" "
-              "style=\"color:%2;\"><b>%3</b></td>")
-          .arg(opt.sectionBg, opt.sectionTextColor, esc(tr("一、基本参数"))));
-  {
-    QString r1;
-    r1 += kv(tr("适用机型"),
-             EnumMappings::toText(DeviceType(document.deviceType)));
-    r1 += kv(tr("试剂批号"), document.batchNumber);
-    r1 += kv(tr("项目名称"), document.name);
-    r1 += kv(tr("项目代号"), document.code);
-    h += trrow(r1);
-
-    QString r2;
-    r2 += kv(tr("过期时间"), document.expiration.toString(opt.dateFmt));
-    r2 += kv(tr("试剂编号"), QString::number(document.serialNumber));
-    r2 += kv(tr("采样个数"), QString::number(document.collectingPoints));
-    r2 += "<td></td><td></td>";
-    h += trrow(r2);
-  }
+  h += table();
+  h += section(tr("一、基本参数"), 4);
+  h += trrow(kv(tr("适用机型"),
+                EnumMappings::toText(DeviceType(document.deviceType))) +
+             kv(tr("试剂批号"), document.batchNumber));
+  h += trrow(kv(tr("项目名称"), document.name) +
+             kv(tr("项目代号"), document.code));
+  h += trrow(kv(tr("过期时间"), document.expiration.toString(opt.dateFmt)) +
+             kv(tr("试剂编号"), QString::number(document.serialNumber)));
+  h += trrow(kv(tr("采样个数"), QString::number(document.collectingPoints), true));
   h += "</table>\n<br/>\n";
 
   // 二、测试参数
-  h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-           .arg(pad(opt.tableCellPadding));
-  h += trrow(
-      QString("<td colspan=\"8\" bgcolor=\"%1\" "
-              "style=\"color:%2;\"><b>%3</b></td>")
-          .arg(opt.sectionBg, opt.sectionTextColor, esc(tr("二、测试参数"))));
-  {
-    QString r;
-    r +=
-        kv(tr("峰值算法"), EnumMappings::toText(PeakAlgor(document.peakAlgor)));
-    r += kv(tr("判断冲顶"),
-            document.isToTop
-                ? QString("%1 · %2")
-                      .arg(EnumMappings::toText(PeakType(document.topPeakType)))
-                      .arg(document.topThreshold)
-                : "--");
-    r += kv(tr("判断加样"), document.isToBottom
-                                ? QString("%1 · %2")
-                                      .arg(EnumMappings::toText(
-                                          PeakType(document.bottomPeakType)))
-                                      .arg(document.bottomThreshold)
-                                : "--");
-    h += trrow(r);
-  }
+  h += table();
+  h += section(tr("二、测试参数"), 4);
+  h += trrow(kv(tr("峰值算法"),
+                EnumMappings::toText(PeakAlgor(document.peakAlgor))) +
+             kv(tr("孵育时间"), QStringLiteral("%1 s").arg(document.incubationTime)));
+  h += trrow(kv(tr("判断冲顶"),
+                document.isToTop
+                    ? QString("%1 · %2")
+                          .arg(EnumMappings::toText(PeakType(document.topPeakType)))
+                          .arg(document.topThreshold)
+                    : "--") +
+             kv(tr("判断加样"),
+                document.isToBottom
+                    ? QString("%1 · %2")
+                          .arg(EnumMappings::toText(PeakType(document.bottomPeakType)))
+                          .arg(document.bottomThreshold)
+                    : "--"));
   h += "</table>\n<br/>\n";
 
   // 三、峰值区间
   if (!document.peaks.isEmpty()) {
-    h += QString("<table class=\"peak-ranges\" border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
-             .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td colspan=\"4\" bgcolor=\"%1\" "
-                       "style=\"color:%2;\"><b>%3</b></td>")
-                   .arg(opt.sectionBg, opt.sectionTextColor,
-                        esc(tr("三、峰值区间（峰个数：%1)")
-                                .arg(document.peaks.size()))));
-    h += "<tr><th align=\"left\" width=\"15%\">" + esc(tr("峰")) +
-         "</th><th align=\"left\">" + esc(tr("起点")) +
-         "</th><th align=\"left\">" + esc(tr("终点")) +
-         "</th><th align=\"left\">" + esc(tr("取值")) + "</th></tr>\n";
+    h += table(QStringLiteral(" class=\"peak-ranges\""));
+    h += section(tr("三、峰值区间（峰个数：%1)").arg(document.peaks.size()), 4);
+    h += headers({tr("峰"), tr("起点"), tr("终点"), tr("取值")}, true);
+    int row = 0;
     for (const auto &pkPtr : document.peaks) {
       const QString name = EnumMappings::toText(PeakType(pkPtr.peakType));
       h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
                      .arg(name)
                      .arg(pkPtr.startPos)
                      .arg(pkPtr.endPos)
-                     .arg(pkPtr.number));
+                     .arg(pkPtr.number), row++);
     }
     h += "</table>\n<br/>\n";
   }
 
   // 四、样本类型
   if (!document.sampleTypes.isEmpty()) {
-    h += QString("<table border=\"1\" width=\"60%\" cellspacing=\"0\" %1>\n")
-             .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
-                   .arg(opt.sectionBg, opt.sectionTextColor, esc(tr("四、样本类型"))));
+    h += table();
+    h += section(tr("四、样本类型"));
     QStringList samples;
     for (const auto &sample : document.sampleTypes)
       samples << EnumMappings::toText(SampType(sample.sampleType));
@@ -151,15 +151,11 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
 
   // 五、项目 × 样本类型绑定
   if (!document.subItems.isEmpty() && !document.sampleTypes.isEmpty()) {
-    h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-             .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td colspan=\"4\" bgcolor=\"%1\" style=\"color:%2;\">"
-                       "<b>%3</b></td>")
-                   .arg(opt.sectionBg, opt.sectionTextColor,
-                        esc(tr("五、项目 × 样本类型绑定"))));
-    h += "<tr><th>" + esc(tr("检测项目")) + "</th><th>" +
-         esc(tr("样本类型")) + "</th><th>" + esc(tr("拟合曲线")) +
-         "</th><th>" + esc(tr("参考范围配置")) + "</th></tr>\n";
+    h += table();
+    h += section(tr("五、项目 × 样本类型绑定"), 4);
+    h += headers({tr("检测项目"), tr("样本类型"), tr("拟合曲线"),
+                  tr("参考范围配置")});
+    int row = 0;
     for (int projectIndex = 0; projectIndex < document.subItems.size(); ++projectIndex) {
       const auto &sub = document.subItems.at(projectIndex);
       const QString projectLink =
@@ -204,7 +200,7 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
         h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
                        .arg(projectLink,
                             esc(EnumMappings::toText(SampType(sample.sampleType))),
-                            curveText, rangeText));
+                            curveText, rangeText), row++);
       }
     }
     h += "</table>\n<br/>\n";
@@ -212,12 +208,8 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
 
   // 六、检测项目目录
   if (!document.subItems.isEmpty()) {
-    h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-             .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
-                   .arg(opt.sectionBg, opt.sectionTextColor,
-                        esc(tr("六、检测项目（共 %1 个）")
-                                .arg(document.subItems.size()))));
+    h += table();
+    h += section(tr("六、检测项目（共 %1 个）").arg(document.subItems.size()));
     QStringList links;
     for (int i = 0; i < document.subItems.size(); ++i)
       links << link(QString("project%1").arg(i + 1),
@@ -232,39 +224,31 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
     const auto &sub = document.subItems.at(i);
     const QString name = displayName(sub.name, tr("项目%1").arg(i + 1));
     h += QString("<a name=\"project%1\"></a>\n").arg(i + 1);
-    h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-             .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td colspan=\"8\" bgcolor=\"%1\"><b>%2</b></td>")
-                   .arg(opt.sectionBg, esc(name)));
-    QString r;
-    r += kv(tr("溶度数值"), sub.hideConcentration ? tr("隐藏") : tr("显示"), 10, 10);
-    r += kv(tr("单位"), sub.unit, 10, 10);
-    r += kv(tr("小数位数"), QString::number(sub.decimal), 10, 10);
+    h += table();
+    h += section(name, 4);
+    h += trrow(kv(tr("溶度数值"), sub.hideConcentration ? tr("隐藏") : tr("显示")) +
+               kv(tr("单位"), sub.unit));
     const QString ampText =
         QString("%1 | %2")
             .arg(EnumMappings::toText(FormulaType(sub.formulaType)))
             .arg(EnumMappings::peakMappingStr(
                 PeakType(sub.p1), PeakType(sub.p2), PeakType(sub.p3)));
-    r += kv(tr("幅值公式"), ampText, 10, 30);
-    h += trrow(r);
+    h += trrow(kv(tr("小数位数"), QString::number(sub.decimal)) +
+               kv(tr("幅值公式"), ampText));
     h += "</table>\n<br/>\n";
   }
 
   // 七、曲线库（每条曲线只存储一份系数）
   const auto &allFittingVect = document.curves;
   if (!allFittingVect.isEmpty()) {
-    h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-             .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
-                   .arg(opt.sectionBg, opt.sectionTextColor,
-                        esc(tr("七、曲线库（共 %1 个）")
-                                .arg(allFittingVect.size()))));
+    h += table();
+    h += section(tr("七、曲线库（共 %1 个）").arg(allFittingVect.size()));
     QStringList links;
     for (int i = 0; i < allFittingVect.size(); ++i) {
       const auto &fitPtr = allFittingVect.at(i);
       const QString name =
           displayName(fitPtr.name, tr("曲线%1").arg(i + 1));
-      links << QString("<a href=\"#C%1\">%2</a>").arg(i + 1).arg(esc(name));
+      links << link(QString("C%1").arg(i + 1), name);
     }
     h += trrow(QString("<td>%1</td>")
                    .arg(links.join(" | ")));
@@ -276,21 +260,12 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
       const QString name =
           displayName(fitPtr.name, tr("曲线%1").arg(i + 1));
       h += QString("<a name=\"C%1\"></a>\n").arg(i + 1);
-      h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-               .arg(pad(opt.tableCellPadding));
-      h += trrow(QString("<td colspan=\"4\" bgcolor=\"%1\" "
-                         "style=\"color:%2;\"><b>%3</b></td>")
-                     .arg(opt.sectionBg, opt.sectionTextColor,
-                          esc(name)));
-
-      QString info;
-      info += kv(tr("拟合算法"),
-                 EnumMappings::toText(calibfit::FittingAlgo(fitPtr.method)), 10,
-                 20);
-      info += kv(tr("模型"),
-                 EnumMappings::modelExpr(calibfit::FittingAlgo(fitPtr.method)),
-                 10, 20);
-      h += trrow(info);
+      h += table();
+      h += section(name, 4);
+      h += trrow(kv(tr("拟合算法"),
+                   EnumMappings::toText(calibfit::FittingAlgo(fitPtr.method))) +
+                 kv(tr("模型"),
+                   EnumMappings::modelExpr(calibfit::FittingAlgo(fitPtr.method))));
 
       QString paramsStr;
       if (fitPtr.coefficients) {
@@ -304,25 +279,22 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
       const QString paramRendered = paramsStr.isEmpty()
                                         ? esc(tr("无参数"))
                                         : esc(paramsStr).replace("\n", "<br/>");
-      h += trrow(QString("<td><b>%1</b></td><td colspan=\"3\">%2</td>")
-                     .arg(esc(tr("参数")), paramRendered));
+      h += trrow(QString("<td bgcolor=\"%1\"><b>%2</b></td>"
+                         "<td colspan=\"3\">%3</td>")
+                     .arg(opt.alternateRowBg, esc(tr("参数")), paramRendered));
       h += "</table>\n";
 
-      std::vector<double> xVect, yVect;
-      for (const auto &point : fitPtr.points) {
-        xVect.push_back(point.concentration);
-        yVect.push_back(point.response);
-      }
-      if (!xVect.empty() && xVect.size() == yVect.size()) {
-        h +=
-            QString("<table border=\"1\" width=\"40%\" cellspacing=\"0\" %1>\n")
-                .arg(pad(opt.tableCellPadding));
-        h += "<tr><th>" + esc(tr("序")) + "</th><th>" + esc(tr("浓度 (X)")) +
-             "</th><th>" + esc(tr("响应度 (Y)")) + "</th></tr>\n";
-        for (size_t k = 0; k < xVect.size(); ++k)
-          h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td>")
-                         .arg(QString::number(k + 1), num(xVect[k], 6),
-                              num(yVect[k], 6)));
+      if (!fitPtr.points.isEmpty()) {
+        h += "<br/>\n" + table();
+        h += headers({tr("序"), tr("浓度 (X)"), tr("响应度 (Y)")});
+        for (int k = 0; k < fitPtr.points.size(); ++k) {
+          const auto &point = fitPtr.points[k];
+          h += trrow(QString("<td align=\"center\">%1</td>"
+                             "<td align=\"right\">%2</td>"
+                             "<td align=\"right\">%3</td>")
+                         .arg(QString::number(k + 1), num(point.concentration, 6),
+                              num(point.response, 6)), k);
+        }
         h += "</table>\n";
       }
       h += "<br/>\n";
@@ -331,12 +303,8 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
 
   // 八、参考范围组库：目录以及每组独立的详情表
   if (!document.rangeProfiles.isEmpty()) {
-    h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-             .arg(pad(opt.tableCellPadding));
-    h += trrow(QString("<td bgcolor=\"%1\" style=\"color:%2;\"><b>%3</b></td>")
-                   .arg(opt.sectionBg, opt.sectionTextColor,
-                        esc(tr("八、参考范围组库（共 %1 个）")
-                                .arg(document.rangeProfiles.size()))));
+    h += table();
+    h += section(tr("八、参考范围组库（共 %1 个）").arg(document.rangeProfiles.size()));
     QStringList links;
     for (int i = 0; i < document.rangeProfiles.size(); ++i)
       links << link(QString("R%1").arg(i + 1),
@@ -350,22 +318,19 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
       const QString name =
           displayName(profile.name, tr("参考范围组%1").arg(i + 1));
       h += QString("<a name=\"R%1\"></a>\n").arg(i + 1);
-      h += QString("<table border=\"1\" width=\"100%\" cellspacing=\"0\" %1>\n")
-               .arg(pad(opt.tableCellPadding));
-      h += trrow(QString("<td colspan=\"4\" bgcolor=\"%1\" "
-                         "style=\"color:%2;\"><b>%3</b></td>")
-                     .arg(opt.sectionBg, opt.sectionTextColor, esc(name)));
-      h += "<tr><th>" + esc(tr("最小值")) + "</th><th>" +
-           esc(tr("最大值")) + "</th><th>" + esc(tr("标签")) +
-           "</th><th>" + esc(tr("正常范围")) + "</th></tr>\n";
+      h += table();
+      h += section(name, 4);
+      h += headers({tr("最小值"), tr("最大值"), tr("标签"), tr("正常范围")});
       if (profile.ranges.isEmpty())
         h += trrow(QString("<td colspan=\"4\">%1</td>")
                        .arg(esc(tr("无参考范围"))));
+      int row = 0;
       for (const auto &range : profile.ranges)
-        h += trrow(QString("<td>%1</td><td>%2</td><td>%3</td><td>%4</td>")
+        h += trrow(QString("<td align=\"right\">%1</td><td align=\"right\">%2</td>"
+                           "<td>%3</td><td align=\"center\">%4</td>")
                        .arg(num(range.minValue, 6), num(range.maxValue, 6),
                             esc(range.label).replace("\n", "<br/>"),
-                            esc(range.isNormal ? tr("是") : tr("否"))));
+                            esc(range.isNormal ? tr("是") : tr("否"))), row++);
       h += "</table>\n<br/>\n";
     }
   }

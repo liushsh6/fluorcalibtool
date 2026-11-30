@@ -19,6 +19,7 @@ public:
     int tableCellPadding;
     QString sectionBg;
     QString sectionTextColor;
+    QString alternateRowBg;
     QString bodyBg;
     QString bodyTextColor;
     QString tableBorderColor;
