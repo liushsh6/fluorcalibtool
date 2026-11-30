@@ -3718,16 +3718,20 @@ Warning: Deleting the database will remove existing projects and measurement dat
         <translation>No experimental data for fitting in the selected sample type.</translation>
     </message>
     <message>
-        <source>选择反应度对应的检测项目：</source>
-        <translation>Select the analyte for the response:</translation>
+        <source>检测项目：</source>
+        <translation>Analyte:</translation>
     </message>
     <message>
         <source>新增拟合曲线</source>
         <translation>New Calibration Curve</translation>
     </message>
     <message>
-        <source>选择目标曲线（有实验数据的对应行将被替换，其他行保留）：</source>
-        <translation>Select the target curve (rows with experimental data will be replaced; other rows are retained):</translation>
+        <source>目标曲线：</source>
+        <translation>Target curve:</translation>
+    </message>
+    <message>
+        <source>有实验数据的对应行将被替换，其他行保留。</source>
+        <translation>Rows with experimental data will be replaced; other rows are retained.</translation>
     </message>
 </context>
 <context>

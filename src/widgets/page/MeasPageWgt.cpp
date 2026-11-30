@@ -5,7 +5,12 @@
 #include <QDebug>
 #include <QFileDialog>
 #include <QHeaderView>
-#include <QInputDialog>
+#include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLabel>
+#include <QVBoxLayout>
 #include <QItemSelectionModel>
 #include <QMap>
 #include <QMessageBox>
@@ -622,44 +627,74 @@ void MeasPageWgt::on_commandLinkButton_clicked() {
     QMessageBox::warning(this, tr("提示"), tr("请先选择有效的样本类型和检测项目。"));
     return;
   }
-  QStringList projects;
-  for (int i = 0; i < item.subItems.size(); ++i)
-    projects << QString("%1. %2").arg(i + 1).arg(item.subItems[i].name);
-  bool ok = true;
-  const auto project = projects.size() == 1 ? projects.first() :
-      QInputDialog::getItem(this, tr("按溶液序号去拟合"),
-          tr("选择反应度对应的检测项目："), projects, 0, false, &ok);
-  if (!ok) return;
-  const int subRow = projects.indexOf(project);
+  int subRow = 0;
+  int curveRow = -1;
+  // With only one project and no existing curves there is nothing to choose.
+  if (item.subItems.size() > 1 || !item.curves.isEmpty()) {
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("按溶液序号去拟合"));
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *form = new QFormLayout;
+    layout->addLayout(form);
+
+    auto *projects = new QComboBox(&dialog);
+    projects->setObjectName(QStringLiteral("fittingProject"));
+    for (int i = 0; i < item.subItems.size(); ++i)
+      projects->addItem(QString("%1. %2").arg(i + 1).arg(item.subItems[i].name));
+    projects->setEnabled(projects->count() > 1);
+    form->addRow(tr("检测项目："), projects);
+
+    auto *curves = new QComboBox(&dialog);
+    curves->setObjectName(QStringLiteral("fittingTargetCurve"));
+    for (int i = 0; i < item.curves.size(); ++i)
+      curves->addItem(QString("%1. %2").arg(i + 1).arg(item.curves[i].name));
+    curves->addItem(tr("新增拟合曲线"));
+    curves->setEnabled(curves->count() > 1);
+    form->addRow(tr("目标曲线："), curves);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+
+    const auto sampleId = item.sampleTypes[sampleRow].id;
+    const auto selectBoundCurve = [&](int projectRow) {
+      const auto subId = item.subItems[projectRow].id;
+      int preferred = item.curves.size(); // New curve if no binding exists.
+      for (const auto &binding : item.bindings) {
+        if (binding.sampleTypeId != sampleId || binding.subItemId != subId)
+          continue;
+        for (int i = 0; i < item.curves.size(); ++i)
+          if (item.curves[i].id == binding.curveId) {
+            preferred = i;
+            break;
+          }
+        break;
+      }
+      curves->setCurrentIndex(preferred);
+    };
+    connect(projects, qOverload<int>(&QComboBox::currentIndexChanged),
+            &dialog, selectBoundCurve);
+    selectBoundCurve(projects->currentIndex());
+
+    auto *hint = new QLabel(tr("有实验数据的对应行将被替换，其他行保留。"), &dialog);
+    hint->setWordWrap(true);
+    layout->addWidget(hint);
+    auto *buttons = new QDialogButtonBox(
+        QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.setMinimumWidth(420);
+    if (dialog.exec() != QDialog::Accepted)
+      return;
+    subRow = projects->currentIndex();
+    if (curves->currentIndex() < item.curves.size())
+      curveRow = curves->currentIndex();
+  }
+
   QVector<double> means;
   QString error;
   if (!solutionMeanResponses(subRow, means, &error)) {
     QMessageBox::warning(this, tr("提示"), error);
     return;
   }
-
-  QStringList curves;
-  int preferred = 0;
-  const auto sampleId = item.sampleTypes[sampleRow].id;
-  const auto subId = item.subItems[subRow].id;
-  EntityId bound = 0;
-  for (const auto &binding : item.bindings)
-    if (binding.sampleTypeId == sampleId && binding.subItemId == subId)
-      bound = binding.curveId;
-  for (int i = 0; i < item.curves.size(); ++i) {
-    curves << QString("%1. %2").arg(i + 1).arg(item.curves[i].name);
-    if (bound && item.curves[i].id == bound) preferred = i;
-  }
-  if (!bound) preferred = curves.size();
-  curves << tr("新增拟合曲线");
-  const auto target = curves.size() == 1 ? curves.first() :
-      QInputDialog::getItem(this, tr("按溶液序号去拟合"),
-          tr("选择目标曲线（有实验数据的对应行将被替换，其他行保留）："),
-          curves, preferred, false, &ok);
-  if (!ok) return;
-  int curveRow = curves.indexOf(target);
-  if (curveRow < 0) return;
-  if (curveRow == item.curves.size()) curveRow = -1;
   // Persist measurements before leaving; a discard must never be followed
   // by transferring the discarded experimental results.
   if (session.isDirty() && !save()) return;
