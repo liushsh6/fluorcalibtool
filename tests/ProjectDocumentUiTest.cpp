@@ -161,16 +161,44 @@ private slots:
     QVERIFY(table);
     QCOMPARE(table->model()->index(0, 0).data().toInt(), 20);
   }
-  void invalidTableEditDoesNotCorruptWorking() {
+  void peakTableValidatesOnlyOnSave() {
+    QVERIFY(savedFixture());
     ItemPageWgt page;
     page.onEnter(EHome);
     auto *table = page.findChild<QTableView *>("tableView");
     QVERIFY(table);
-    const auto before = ItemEditSession::instance().current();
-    table->model()->setData(table->model()->index(0, 0), 200);
-    QVERIFY(ItemEditSession::instance().current() == before);
-    QCOMPARE(table->model()->index(0, 0).data().toInt(),
-             before.peaks[0].startPos);
+    auto &session = ItemEditSession::instance();
+    const auto before = session.current();
+    QSignalSpy changed(&session, &ItemEditSession::itemChanged);
+    QVERIFY(table->model()->setData(table->model()->index(0, 0), 510));
+    QCOMPARE(table->model()->index(0, 0).data().toInt(), 510);
+    QVERIFY(session.current() == before);
+    QVERIFY(page.isChangeData());
+    QStringList observed;
+    {
+      auto answers = answerPrompts({QMessageBox::Cancel}, observed);
+      QVERIFY(!page.save());
+    }
+    QCOMPARE(observed.size(), 1);
+    QCOMPARE(table->model()->index(0, 0).data().toInt(), 510);
+    QVERIFY(session.current() == before);
+    QVERIFY(table->model()->setData(table->model()->index(0, 1), 590));
+    QVERIFY(session.current() == before);
+    QCOMPARE(changed.count(), 0);
+    QVERIFY(page.save());
+    QCOMPARE(session.current().peaks[0].startPos, 510);
+    QCOMPARE(session.current().peaks[0].endPos, 590);
+    QVERIFY(!session.isDirty());
+    QVERIFY(!page.isChangeData());
+
+    QVERIFY(table->model()->setData(table->model()->index(0, 1), 100));
+    QCOMPARE(table->model()->index(0, 1).data().toInt(), 100);
+    QVERIFY(table->model()->setData(table->model()->index(0, 0), 20));
+    QCOMPARE(session.current().peaks[0].startPos, 510);
+    page.giveUp();
+    QCOMPARE(table->model()->index(0, 0).data().toInt(), 510);
+    QCOMPARE(table->model()->index(0, 1).data().toInt(), 590);
+    QVERIFY(!page.isChangeData());
   }
   void sampleTypeButtonsMoveSelectionAndPersistOrder() {
     QVERIFY(savedFixture());
@@ -296,25 +324,42 @@ private slots:
     count->setCurrentIndex(2);
     QVERIFY(!ItemEditSession::instance().hasItem());
   }
-  void negativePasteRollsBackPeakAndCountChangesKeepValues() {
+  void peakCountAndSamplingChangesKeepDraftValues() {
+    QVERIFY(savedFixture());
     ItemPageWgt page;
     page.onEnter(EHome);
     auto &session = ItemEditSession::instance();
     auto *table = page.findChild<QTableView *>("tableView");
+    auto *count = page.findChild<QComboBox *>("cbbPeakSize");
+    auto *sampling = page.findChild<QSpinBox *>("sbxColle");
     QVERIFY(table);
+    QVERIFY(count);
+    QVERIFY(sampling);
     const auto before = session.current();
     QVERIFY(table->model()->setData(table->model()->index(0, 0), -1));
     QVERIFY(session.current() == before);
-    QCOMPARE(table->model()->index(0, 0).data().toInt(),
-             before.peaks[0].startPos);
-    auto *count = page.findChild<QComboBox *>("cbbPeakSize");
-    QVERIFY(count);
+    QCOMPARE(table->model()->index(0, 0).data().toInt(), -1);
     count->setCurrentIndex(4);
-    QCOMPARE(session.current().peaks.size(), 6);
+    QVERIFY(!table->isRowHidden(5));
     count->setCurrentIndex(0);
-    QCOMPARE(session.current().peaks.size(), 2);
+    QVERIFY(table->isRowHidden(5));
     count->setCurrentIndex(4);
+    QVERIFY(!table->isRowHidden(5));
+    QCOMPARE(table->model()->index(0, 0).data().toInt(), -1);
+    sampling->setValue(800);
+    QVERIFY(session.current() == before);
+    auto *name = page.findChild<QLineEdit *>("letName");
+    QVERIFY(name);
+    QMetaObject::invokeMethod(name, "textEdited", Q_ARG(QString, name->text()));
+    QMetaObject::invokeMethod(name, "editingFinished");
+    QCOMPARE(table->model()->index(0, 0).data().toInt(), -1);
+    QVERIFY(table->model()->setData(table->model()->index(0, 0), 700));
+    QVERIFY(table->model()->setData(table->model()->index(0, 1), 790));
+    QVERIFY(page.save());
+    QCOMPARE(session.current().collectingPoints, 800);
     QCOMPARE(session.current().peaks.size(), 6);
+    QCOMPARE(session.current().peaks[0].startPos, 700);
+    QCOMPARE(session.current().peaks[0].endPos, 790);
     for (int i = 0; i < 6; ++i)
       QCOMPARE(int(session.current().peaks[i].peakType), i);
   }

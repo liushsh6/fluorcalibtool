@@ -36,13 +36,13 @@ private:
   void initUi();
   void initTable();
   void bindUiToItem();
-  void reload();
+  void reload(bool preservePeakEdits = false);
   void reloadSampleTypes(int selectedRow);
   void updateSampleRowActions();
   void moveSampleType(int offset);
   void refreshProjectTitles();
   bool publish(ItemPo next, bool reloadUi = false);
-  bool flushEditors(QString *error = nullptr);
+  bool flushEditors(QString *error, bool includePeaks = true);
   bool finishEditing(bool leaving);
   void focusInvalidInput();
   void removeOrphanReferences(ItemPo &document);
@@ -54,6 +54,7 @@ private:
   bool m_loading = false;
   bool m_publishing = false;
   bool m_pendingText = false;
+  bool m_pendingPeaks = false;
   bool m_unsavedSignalChanges = false;
   bool m_savedSignalChanges = false;
   QString m_invalidPath;

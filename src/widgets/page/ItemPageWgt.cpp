@@ -73,13 +73,15 @@ bool ItemPageWgt::finishEditing(bool leaving) {
   QString error;
   flushEditors(&error);
   const bool finished = finishModuleEditing(
-      this, error, session.isDirty() || m_pendingText, leaving);
+      this, error, session.isDirty() || m_pendingText || m_pendingPeaks,
+      leaving);
   if (!finished && !error.isEmpty())
     focusInvalidInput();
   return finished;
 }
 void ItemPageWgt::giveUp() {
   m_pendingText = false;
+  m_pendingPeaks = false;
   m_unsavedSignalChanges = false;
   ItemEditSession::instance().discard();
   reload();
@@ -103,10 +105,12 @@ bool ItemPageWgt::publish(ItemPo next, bool reloadUi) {
     refreshProjectTitles();
   }
   if (reloadUi)
-    reload();
+    reload(true);
+  setItemDirty(ItemEditSession::instance().isDirty() || m_pendingText ||
+               m_pendingPeaks);
   return accepted;
 }
-bool ItemPageWgt::flushEditors(QString *error) {
+bool ItemPageWgt::flushEditors(QString *error, bool includePeaks) {
   m_invalidPath.clear();
   if (error)
     error->clear();
@@ -117,6 +121,19 @@ bool ItemPageWgt::flushEditors(QString *error) {
   candidate.code = ui->letCode->text().trimmed();
   candidate.name = ui->letName->text().trimmed();
   candidate.batchNumber = ui->letBatch->text().trimmed();
+  const bool applyPeaks = includePeaks && m_pendingPeaks;
+  if (applyPeaks) {
+    candidate.collectingPoints = ui->sbxColle->value();
+    const int count = ui->cbbPeakSize->currentIndex() + 2;
+    candidate.peaks.resize(count);
+    for (int row = 0; row < count; ++row) {
+      auto &peak = candidate.peaks[row];
+      peak.peakType = qint64(PeakType(row));
+      peak.startPos = m_peakModel->index(row, 0).data(Qt::EditRole).toInt();
+      peak.endPos = m_peakModel->index(row, 1).data(Qt::EditRole).toInt();
+      peak.number = m_peakModel->index(row, 2).data(Qt::EditRole).toInt();
+    }
+  }
   const auto validation =
       validateModuleInputs(candidate, ValidationModule::Project);
   if (!validation) {
@@ -144,7 +161,11 @@ bool ItemPageWgt::flushEditors(QString *error) {
     return false;
   }
   m_pendingText = false;
-  setItemDirty(session.isDirty());
+  if (applyPeaks) {
+    m_pendingPeaks = false;
+    emit peakRangesChanged();
+  }
+  setItemDirty(session.isDirty() || m_pendingPeaks);
   return true;
 }
 void ItemPageWgt::focusInvalidInput() {
@@ -196,8 +217,15 @@ void ItemPageWgt::focusInvalidInput() {
 bool ItemPageWgt::setPeakRange(int index, int start, int end) {
   auto &session = ItemEditSession::instance();
   if (!session.hasItem() || index < 0 ||
-      index >= session.current().peaks.size())
+      index >= ui->cbbPeakSize->currentIndex() + 2)
     return false;
+  if (m_pendingPeaks) {
+    if (start < 0 || start >= end || end > ui->sbxColle->value())
+      return false;
+    m_peakModel->setData(m_peakModel->index(index, 0), start);
+    m_peakModel->setData(m_peakModel->index(index, 1), end);
+    return true;
+  }
   auto candidate = session.current();
   candidate.peaks[index].startPos = start;
   candidate.peaks[index].endPos = end;
@@ -212,43 +240,18 @@ bool ItemPageWgt::setPeakRange(int index, int start, int end) {
   return true;
 }
 void ItemPageWgt::onPeakItemChanged(QStandardItem *item) {
-  auto &session = ItemEditSession::instance();
-  if (m_loading || !item || !session.hasItem() ||
-      item->row() >= session.current().peaks.size())
+  if (m_loading || !item || !ItemEditSession::instance().hasItem() ||
+      ui->tableView->isRowHidden(item->row()))
     return;
-  auto candidate = session.current();
-  auto &peak = candidate.peaks[item->row()];
-  const int value = item->data(Qt::EditRole).toInt();
-  if (item->column() == 0)
-    peak.startPos = value;
-  else if (item->column() == 1)
-    peak.endPos = value;
-  else if (item->column() == 2)
-    peak.number = value;
-  if (!publish(std::move(candidate))) {
-    QScopedValueRollback<bool> loading(m_loading, true);
-    const auto &current = session.current().peaks[item->row()];
-    const int oldValue = item->column() == 0   ? current.startPos
-                         : item->column() == 1 ? current.endPos
-                                               : current.number;
-    item->setData(oldValue, Qt::EditRole);
-    return;
-  }
-  emit peakRangesChanged();
+  m_pendingPeaks = true;
+  setValueChange();
 }
 void ItemPageWgt::onCollectingPointsChanged(int count) {
-  auto &session = ItemEditSession::instance();
-  if (m_loading || !session.hasItem())
+  if (m_loading || !ItemEditSession::instance().hasItem())
     return;
-  auto candidate = session.current();
-  candidate.collectingPoints = count;
-  if (!publish(std::move(candidate))) {
-    QSignalBlocker blocker(ui->sbxColle);
-    ui->sbxColle->setValue(session.current().collectingPoints);
-    return;
-  }
   m_peakDelegate->setMaximum(count);
-  emit peakRangesChanged();
+  m_pendingPeaks = true;
+  setValueChange();
 }
 void ItemPageWgt::onSampTypeItemChanged(QStandardItem *item) {
   auto &session = ItemEditSession::instance();
@@ -276,7 +279,7 @@ void ItemPageWgt::bindUiToItem() {
       if (m_loading || !m_pendingText)
         return;
       QString error;
-      if (!flushEditors(&error)) {
+      if (!flushEditors(&error, false)) {
         emit readyMessage(error);
       }
     });
@@ -327,7 +330,7 @@ void ItemPageWgt::bindUiToItem() {
             auto next = session.current();
             next.peakAlgor = ui->cbbPeakType->itemData(value).toLongLong();
             if (!publish(std::move(next))) {
-              reload();
+              reload(true);
               return;
             }
           });
@@ -344,8 +347,10 @@ void ItemPageWgt::bindUiToItem() {
   connect(m_sampTypeModel, &QStandardItemModel::itemChanged, this,
           &ItemPageWgt::onSampTypeItemChanged);
 }
-void ItemPageWgt::reload() {
+void ItemPageWgt::reload(bool preservePeakEdits) {
   QScopedValueRollback<bool> loading(m_loading, true);
+  if (!preservePeakEdits)
+    m_pendingPeaks = false;
   auto &session = ItemEditSession::instance();
   setEnabled(session.hasItem());
   if (!session.hasItem())
@@ -363,7 +368,8 @@ void ItemPageWgt::reload() {
   ui->letBatch->setText(p.batchNumber);
   ui->sbxSerial->setValue(int(p.serialNumber));
   ui->detExpire->setDate(p.expiration);
-  ui->sbxColle->setValue(p.collectingPoints);
+  if (!m_pendingPeaks)
+    ui->sbxColle->setValue(p.collectingPoints);
   ui->cbbPeakType->setCurrentIndex(ui->cbbPeakType->findData(int(p.peakAlgor)));
   ui->sbxHatch->setValue(int(p.incubationTime));
   ui->cbxIsTop->setChecked(p.isToTop);
@@ -374,15 +380,17 @@ void ItemPageWgt::reload() {
   ui->cbbBottomType->setCurrentIndex(int(p.bottomPeakType));
   on_cbxIsTop_clicked(p.isToTop);
   on_cbxIsBootom_clicked(p.isToBottom);
-  m_peakDelegate->setMaximum(p.collectingPoints);
-  ui->cbbPeakSize->setCurrentIndex(p.peaks.size() - 2);
-  for (int row = 0; row < m_peakMax; ++row) {
-    ui->tableView->setRowHidden(row, row >= p.peaks.size());
-    if (row < p.peaks.size()) {
-      const auto &peak = p.peaks[row];
-      m_peakModel->setData(m_peakModel->index(row, 0), peak.startPos);
-      m_peakModel->setData(m_peakModel->index(row, 1), peak.endPos);
-      m_peakModel->setData(m_peakModel->index(row, 2), peak.number);
+  if (!m_pendingPeaks) {
+    m_peakDelegate->setMaximum(p.collectingPoints);
+    ui->cbbPeakSize->setCurrentIndex(p.peaks.size() - 2);
+    for (int row = 0; row < m_peakMax; ++row) {
+      ui->tableView->setRowHidden(row, row >= p.peaks.size());
+      if (row < p.peaks.size()) {
+        const auto &peak = p.peaks[row];
+        m_peakModel->setData(m_peakModel->index(row, 0), peak.startPos);
+        m_peakModel->setData(m_peakModel->index(row, 1), peak.endPos);
+        m_peakModel->setData(m_peakModel->index(row, 2), peak.number);
+      }
     }
   }
   reloadSampleTypes(ui->listViewSamp->currentIndex().row());
@@ -523,16 +531,22 @@ void ItemPageWgt::on_cbbSubItemSize_currentIndexChanged(int index) {
   publish(std::move(candidate), true);
 }
 void ItemPageWgt::on_cbbPeakSize_currentIndexChanged(int index) {
-  auto &session = ItemEditSession::instance();
-  if (m_loading || !session.hasItem())
+  if (m_loading || !ItemEditSession::instance().hasItem())
     return;
-  auto candidate = session.current();
   const int count = qBound(2, index + 2, m_peakMax);
-  while (candidate.peaks.size() < count)
-    candidate.peaks.append({PeakType(candidate.peaks.size()), 0, 100, 20});
-  candidate.peaks.resize(count);
-  if (publish(std::move(candidate), true))
-    emit peakRangesChanged();
+  {
+    QScopedValueRollback<bool> loading(m_loading, true);
+    for (int row = 0; row < m_peakMax; ++row) {
+      if (row < count && ui->tableView->isRowHidden(row)) {
+        m_peakModel->setData(m_peakModel->index(row, 0), 0);
+        m_peakModel->setData(m_peakModel->index(row, 1), 100);
+        m_peakModel->setData(m_peakModel->index(row, 2), 20);
+      }
+      ui->tableView->setRowHidden(row, row >= count);
+    }
+  }
+  m_pendingPeaks = true;
+  setValueChange();
 }
 void ItemPageWgt::on_cbxIsTop_clicked(bool checked) {
   ui->cbbTopType->setEnabled(checked);
