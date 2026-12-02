@@ -19,7 +19,9 @@ public:
               const QString &calibrationError = {}, QWidget *parent = nullptr);
   ~QrExportDlg() override;
 
-  static QString defaultText(const ItemPo &item);
+  enum class TextStyle { NameBatch, NameBatchTemperature, NameSampleBatch };
+  static QString defaultText(const ItemPo &item,
+                             TextStyle style = TextStyle::NameBatch);
   static QStringList fileNames(const ItemPo &item);
   static QImage renderLabel(const QImage &qr, const QString &text,
                             bool *textFits = nullptr);

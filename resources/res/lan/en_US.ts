@@ -4068,6 +4068,18 @@ Signal: %4</translation>
 <context>
     <name>QrExportDlg</name>
     <message>
+        <source>项目名称、批次号</source>
+        <translation>Project name, batch number</translation>
+    </message>
+    <message>
+        <source>项目名称、批次号、温度范围</source>
+        <translation>Project name, batch number, temperature range</translation>
+    </message>
+    <message>
+        <source>项目名称、样本类型、Batch No.</source>
+        <translation>Project name, sample type, Batch No.</translation>
+    </message>
+    <message>
         <source>二维码标签导出</source>
         <translation>Export QR labels</translation>
     </message>

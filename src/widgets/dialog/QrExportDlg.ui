@@ -119,11 +119,47 @@
     </layout>
    </item>
    <item>
-    <widget class="QLabel" name="lblText">
-     <property name="text">
-      <string>标曲码标签文字</string>
-     </property>
-    </widget>
+    <layout class="QHBoxLayout" name="textStyleLayout">
+     <item>
+      <widget class="QLabel" name="lblText">
+       <property name="text">
+        <string>标曲码标签文字</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="cmbTextStyle">
+       <item>
+        <property name="text">
+         <string>项目名称、批次号</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>项目名称、批次号、温度范围</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>项目名称、样本类型、Batch No.</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <spacer name="textStyleSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
    </item>
    <item>
     <widget class="QPlainTextEdit" name="editLabelText">

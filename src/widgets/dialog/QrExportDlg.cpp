@@ -1,6 +1,7 @@
 #include "QrExportDlg.h"
 #include "ui_QrExportDlg.h"
 
+#include <QComboBox>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -111,6 +112,11 @@ QrExportDlg::QrExportDlg(const ItemPo &item, const QImage &identification,
     }
   }
   ui->editLabelText->setPlainText(defaultText(m_item));
+  connect(ui->cmbTextStyle, qOverload<int>(&QComboBox::currentIndexChanged),
+          this, [this](int index) {
+            ui->editLabelText->setPlainText(
+                defaultText(m_item, static_cast<TextStyle>(index)));
+          });
   connect(ui->editLabelText, &QPlainTextEdit::textChanged, this,
           &QrExportDlg::refreshPreview);
   connect(ui->btnSaveIdentification, &QPushButton::clicked, this,
@@ -125,22 +131,25 @@ QrExportDlg::QrExportDlg(const ItemPo &item, const QImage &identification,
 
 QrExportDlg::~QrExportDlg() { delete ui; }
 
-QString QrExportDlg::defaultText(const ItemPo &item) {
-  QStringList units, samples;
-  for (const auto &sub : item.subItems)
-    if (!sub.unit.trimmed().isEmpty() && !units.contains(sub.unit))
-      units.append(sub.unit);
-  for (const auto &sample : item.sampleTypes) {
-    const auto name = EnumMappings::toText(static_cast<SampType>(sample.sampleType));
-    if (!name.isEmpty() && !samples.contains(name))
-      samples.append(name);
-  }
+QString QrExportDlg::defaultText(const ItemPo &item, TextStyle style) {
   QStringList lines{item.name};
-  if (!units.isEmpty())
-    lines[0] += QStringLiteral("(%1)").arg(units.join(QStringLiteral("/")));
-  if (!samples.isEmpty())
-    lines.append(QStringLiteral("-%1").arg(samples.join(QStringLiteral("/"))));
-  lines.append(QStringLiteral("Batch No.:%1").arg(item.batchNumber));
+  if (style == TextStyle::NameSampleBatch) {
+    QStringList samples;
+    for (const auto &sample : item.sampleTypes) {
+      const auto name = EnumMappings::toText(static_cast<SampType>(sample.sampleType));
+      if (!name.isEmpty() && !samples.contains(name))
+        samples.append(name);
+    }
+    if (!samples.isEmpty())
+      lines.append(QStringLiteral("-%1").arg(samples.join(QStringLiteral("/"))));
+    lines.append(QStringLiteral("Batch No.:%1").arg(item.batchNumber));
+  } else {
+    if (style == TextStyle::NameBatch)
+      lines.append(QString());
+    lines.append(item.batchNumber);
+    if (style == TextStyle::NameBatchTemperature)
+      lines.append(QStringLiteral("22±2°C"));
+  }
   return lines.join(QLatin1Char('\n'));
 }
 
@@ -160,16 +169,17 @@ QImage QrExportDlg::renderLabel(const QImage &qr, const QString &text,
   result.setDotsPerMeterX(dotsPerMeter);
   result.setDotsPerMeterY(dotsPerMeter);
   result.fill(Qt::white);
-  const auto code = labelQr(qr, px(38));
+  const auto code = labelQr(qr, px(35));
   if (code.isNull())
     return {};
   QPainter painter(&result);
-  painter.drawImage(QPoint(px(1) + (px(38) - code.width()) / 2,
+  painter.drawImage(QPoint((px(40) - code.width()) / 2,
                            (result.height() - code.height()) / 2), code);
 
-  const QRect textRect(px(40), px(2), px(38), px(36));
+  const QRect textRect(px(42.5), px(2.5), px(35), px(35));
   QFont font(QStringLiteral("Arial"));
-  font.setPixelSize(qRound(14.0 * kDpi / 72.0));
+  font.setPixelSize(qRound(11.0 * kDpi / 72.0));
+  font.setBold(true);
   QTextDocument document;
   document.setDocumentMargin(0);
   document.setDefaultFont(font);
