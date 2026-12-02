@@ -12,6 +12,7 @@
 #include <QComboBox>
 #include <QCheckBox>
 #include <QDoubleSpinBox>
+#include <QHBoxLayout>
 #include <QLineEdit>
 #include <QLabel>
 #include <QHeaderView>
@@ -510,9 +511,19 @@ private slots:
     auto *calcY = page.findChild<QPushButton *>("btnCalcY");
     auto *clear = page.findChild<QPushButton *>("btnClear");
     auto *calcX = page.findChild<QPushButton *>("btnCalcX");
-    QVERIFY(calcY && clear && calcX);
-    QTRY_VERIFY(clear->x() - (calcY->x() + calcY->width()) >= 8);
-    QTRY_VERIFY(calcX->x() - (clear->x() + clear->width()) >= 8);
+    auto *layout = page.findChild<QHBoxLayout *>("horizontalLayout_3");
+    QVERIFY(calcY && clear && calcX && layout);
+    const auto *calcYItem = layout->itemAt(layout->indexOf(calcY));
+    const auto *clearItem = layout->itemAt(layout->indexOf(clear));
+    const auto *calcXItem = layout->itemAt(layout->indexOf(calcX));
+    QVERIFY(calcYItem && clearItem && calcXItem);
+
+    // Native styles can extend a button's widget geometry past its layout item.
+    const auto gap = [](const QLayoutItem *left, const QLayoutItem *right) {
+      return right->geometry().left() - left->geometry().right() - 1;
+    };
+    QTRY_VERIFY(gap(calcYItem, clearItem) >= 8);
+    QTRY_VERIFY(gap(clearItem, calcXItem) >= 8);
     for (auto *button : {calcY, clear, calcX})
       QVERIFY(button->width() >= button->minimumSizeHint().width());
   }

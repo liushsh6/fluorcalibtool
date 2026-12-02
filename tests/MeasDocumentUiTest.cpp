@@ -31,6 +31,7 @@
 #include <QLineSeries>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QPalette>
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QScrollBar>
@@ -51,6 +52,13 @@ MeasurementTableModel *measurementModel(QTableView *view) {
 }
 int resultColumn(QTableView *view, int column) {
   return measurementModel(view)->resultColumn(column);
+}
+bool hasDarkLabelText(const QImage &label) {
+  for (int y = 0; y < label.height(); ++y)
+    for (int x = label.width() / 2; x < label.width(); ++x)
+      if (qGray(label.pixel(x, y)) < 128)
+        return true;
+  return false;
 }
 } // namespace
 
@@ -1140,6 +1148,7 @@ private slots:
     QCOMPARE(label.size(), QSize(1890, 945));
     QCOMPARE(label.dotsPerMeterX(), 23622);
     QCOMPARE(label.dotsPerMeterY(), 23622);
+    QVERIFY(hasDarkLabelText(label));
 
     const auto identity = QrCodeSrv::decodeQrImageFile(identityFile, &error);
     QVERIFY2(identity.has_value(), qPrintable(error));
@@ -1246,6 +1255,15 @@ private slots:
     const auto restoreDialogs = qScopeGuard([usedNative] {
       QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !usedNative);
     });
+    const auto originalPalette = QApplication::palette();
+    const auto restorePalette = qScopeGuard([originalPalette] {
+      QApplication::setPalette(originalPalette);
+    });
+    auto darkPalette = originalPalette;
+    darkPalette.setColor(QPalette::Base, Qt::black);
+    darkPalette.setColor(QPalette::Text, Qt::white);
+    QApplication::setPalette(darkPalette);
+
     const auto &item = ItemEditSession::instance().current();
     QByteArray payload;
     QString error;
@@ -1273,11 +1291,13 @@ private slots:
     const auto identityKey = identityPreview->pixmap(Qt::ReturnByValue).cacheKey();
     const auto calibrationKey = calibrationPreview->pixmap(Qt::ReturnByValue).cacheKey();
     const auto infoKey = infoPreview->pixmap(Qt::ReturnByValue).cacheKey();
+    QVERIFY(hasDarkLabelText(infoPreview->pixmap(Qt::ReturnByValue).toImage()));
 
     edit->setPlainText(QString("Too long\n").repeated(30));
     QVERIFY(saveIdentity->isEnabled() && saveCalibration->isEnabled());
     QVERIFY(!saveInfo->isEnabled());
-    edit->setPlainText("Custom");
+    const auto customText = QStringLiteral("自定义标签\nBatch B");
+    edit->setPlainText(customText);
     QVERIFY(saveInfo->isEnabled());
     QCOMPARE(identityPreview->pixmap(Qt::ReturnByValue).cacheKey(), identityKey);
     QCOMPARE(calibrationPreview->pixmap(Qt::ReturnByValue).cacheKey(), calibrationKey);
@@ -1319,8 +1339,9 @@ private slots:
       } else {
         QCOMPARE(image.size(), QSize(1890, 945));
         QCOMPARE(image.dotsPerMeterX(), 23622);
+        QVERIFY(hasDarkLabelText(image));
         QCOMPARE(image.convertToFormat(QImage::Format_RGB32),
-                 QrExportDlg::renderLabel(calibration, "Custom"));
+                 QrExportDlg::renderLabel(calibration, customText));
       }
       const auto decoded = QrCodeSrv::decodeQrImageFile(path, &error);
       QVERIFY2(decoded.has_value(), qPrintable(error));

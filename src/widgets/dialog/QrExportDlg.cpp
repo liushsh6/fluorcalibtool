@@ -25,7 +25,8 @@ int px(double mm) { return qRound(mm * kDpi / kMmPerInch); }
 QStringList qrGroupFileNames(const ItemPo &item) {
   const QString name = QString(item.name).replace('/', '_');
   const QString suffix = item.batchNumber + "-" + name + ".png";
-  return {QStringLiteral("Identification-") + suffix, QStringLiteral("reagents-") + suffix,
+  return {QStringLiteral("Identification-") + suffix,
+          QStringLiteral("reagents-") + suffix,
           QStringLiteral("reagents-with-info-") + suffix};
 }
 
@@ -38,7 +39,6 @@ bool validQrNamePart(const QString &value) {
       return false;
   return true;
 }
-
 
 // Reconstruct the symbol with integer-sized modules and a four-module quiet
 // zone. The original payload and error correction remain unchanged.
@@ -105,7 +105,7 @@ QrExportDlg::QrExportDlg(const ItemPo &item, const QImage &identification,
     buttons[i]->setEnabled(!m_qr[i].isNull());
     if (m_qr[i].isNull()) {
       previews[i]->setText(m_errors[i].isEmpty() ? tr("二维码生成失败")
-                                               : m_errors[i]);
+                                                 : m_errors[i]);
     } else {
       previews[i]->setPixmap(QPixmap::fromImage(m_qr[i]).scaled(
           QSize(200, 200), Qt::KeepAspectRatio, Qt::FastTransformation));
@@ -136,12 +136,14 @@ QString QrExportDlg::defaultText(const ItemPo &item, TextStyle style) {
   if (style == TextStyle::NameSampleBatch) {
     QStringList samples;
     for (const auto &sample : item.sampleTypes) {
-      const auto name = EnumMappings::toText(static_cast<SampType>(sample.sampleType));
+      const auto name =
+          EnumMappings::toText(static_cast<SampType>(sample.sampleType));
       if (!name.isEmpty() && !samples.contains(name))
         samples.append(name);
     }
     if (!samples.isEmpty())
-      lines.append(QStringLiteral("-%1").arg(samples.join(QStringLiteral("/"))));
+      lines.append(
+          QStringLiteral("-%1").arg(samples.join(QStringLiteral("/"))));
     lines.append(QStringLiteral("Batch No.:%1").arg(item.batchNumber));
   } else {
     if (style == TextStyle::NameBatch)
@@ -174,7 +176,8 @@ QImage QrExportDlg::renderLabel(const QImage &qr, const QString &text,
     return {};
   QPainter painter(&result);
   painter.drawImage(QPoint((px(40) - code.width()) / 2,
-                           (result.height() - code.height()) / 2), code);
+                           (result.height() - code.height()) / 2),
+                    code);
 
   const QRect textRect(px(42.5), px(2.5), px(35), px(35));
   QFont font(QStringLiteral("Arial"));
@@ -195,8 +198,12 @@ QImage QrExportDlg::renderLabel(const QImage &qr, const QString &text,
   painter.setRenderHint(QPainter::TextAntialiasing);
   painter.setClipRect(textRect);
   painter.translate(textRect.left(),
-                    textRect.top() + qMax(qreal(0), (textRect.height() - height) / 2));
-  document.drawContents(&painter);
+                    textRect.top() +
+                        qMax(qreal(0), (textRect.height() - height) / 2));
+  // The label has a white background even when the application palette is dark.
+  QAbstractTextDocumentLayout::PaintContext context;
+  context.palette.setColor(QPalette::Text, Qt::black);
+  document.documentLayout()->draw(&painter, context);
   painter.end();
   return result;
 }
@@ -206,26 +213,25 @@ void QrExportDlg::refreshPreview() {
   m_label = renderLabel(m_qr[1], ui->editLabelText->toPlainText(), &fits);
   ui->btnSaveCalibrationWithInfo->setEnabled(!m_label.isNull() && fits);
   if (m_label.isNull()) {
-    ui->lblCalibrationWithInfo->setText(m_errors[1].isEmpty()
-                                            ? tr("二维码生成失败")
-                                            : m_errors[1]);
+    ui->lblCalibrationWithInfo->setText(
+        m_errors[1].isEmpty() ? tr("二维码生成失败") : m_errors[1]);
     ui->lblStatus->clear();
   } else {
     ui->lblCalibrationWithInfo->setPixmap(QPixmap::fromImage(m_label).scaled(
         QSize(400, 200), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    ui->lblStatus->setText(fits ? QString() :
-        tr("标签文字超出可打印区域，请缩短文字。"));
+    ui->lblStatus->setText(fits ? QString()
+                                : tr("标签文字超出可打印区域，请缩短文字。"));
   }
 }
 
 void QrExportDlg::saveOne(ExportType type) {
   const int index = static_cast<int>(type);
-  const QImage &image = type == ExportType::CalibrationWithInfo
-                            ? m_label : m_qr[index];
+  const QImage &image =
+      type == ExportType::CalibrationWithInfo ? m_label : m_qr[index];
   const auto names = fileNames(m_item);
-  const QStringList fallbackNames{
-      QStringLiteral("Identification.png"), QStringLiteral("reagents.png"),
-      QStringLiteral("reagents-with-info.png")};
+  const QStringList fallbackNames{QStringLiteral("Identification.png"),
+                                  QStringLiteral("reagents.png"),
+                                  QStringLiteral("reagents-with-info.png")};
   const QStringList titles{tr("保存标识码"), tr("保存标曲码"),
                            tr("保存带信息标曲码")};
   QFileDialog picker(this, titles[index], QDir::homePath(),
@@ -238,20 +244,22 @@ void QrExportDlg::saveOne(ExportType type) {
     return;
   const QString path = picker.selectedFiles().first();
   QSaveFile file(path);
-  if (!file.open(QIODevice::WriteOnly) ||
-      !image.save(&file, "PNG") || !file.commit()) {
+  if (!file.open(QIODevice::WriteOnly) || !image.save(&file, "PNG") ||
+      !file.commit()) {
     LOG_WARN << "QR export failed:" << file.errorString();
     QMessageBox::warning(this, tr("保存失败"),
                          tr("无法保存二维码，请检查文件夹权限和剩余空间。"));
     return;
   }
   LOG_INFO << "QR exported";
-  ui->lblStatus->setText(tr("二维码已保存到：%1").arg(QDir::toNativeSeparators(path)));
+  ui->lblStatus->setText(
+      tr("二维码已保存到：%1").arg(QDir::toNativeSeparators(path)));
 }
 
 bool QrExportDlg::saveGroup(const QString &directory, const ItemPo &item,
-                            const QImage &identification, const QImage &calibration,
-                            bool overwrite, QString *error) {
+                            const QImage &identification,
+                            const QImage &calibration, bool overwrite,
+                            QString *error) {
   if (error)
     error->clear();
   if (fileNames(item).isEmpty()) {
@@ -311,4 +319,3 @@ bool QrExportDlg::saveGroup(const QString &directory, const ItemPo &item,
   }
   return true;
 }
-
