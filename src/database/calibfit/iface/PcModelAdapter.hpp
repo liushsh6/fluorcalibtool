@@ -24,7 +24,9 @@ public:
   void getDomain(double &low, double &high) const;
 
   double forward(double x) const { return m_engine.forward(x); }
-  double inverse(double y) const { return m_engine.inverse(y); }
+  double inverse(double y, double calibrationFactor = 1.0) const {
+    return m_engine.inverse(y, calibrationFactor);
+  }
   bool valid_on_domain(const Domain &domain) const {
     return m_engine.valid_on_domain(domain);
   }

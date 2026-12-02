@@ -1021,7 +1021,7 @@ void CalibPageWgt::calculateVerification(bool inverse, bool interactive) {
     if (ok && std::isfinite(value)) {
       // Verification concentration is the final concentration, after the
       // same multiplicative correction used by the instrument binding.
-      result = inverse ? model->inverse(value) * factor
+      result = inverse ? model->inverse(value, factor)
                        : model->forward(value / factor);
     }
     m_verifyModel->setData(target, std::isfinite(result) ? QVariant(result)

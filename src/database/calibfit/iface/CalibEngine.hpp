@@ -39,7 +39,8 @@ public:
 
   // NaN until a calibration has been fitted or loaded.
   double forward(double x) const;
-  double inverse(double y) const;
+  // Apply the positive calibration factor before the final linear-range clamp.
+  double inverse(double y, double calibrationFactor = 1.0) const;
 
   // Coefficient of determination: 1 - SSE/SST, skipping undefined samples.
   // Negative values are valid; fewer than two usable points or zero SST

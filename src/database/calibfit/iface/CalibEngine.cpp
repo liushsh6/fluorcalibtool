@@ -92,14 +92,32 @@ double CalibEngine::forward(double x) const {
   return ready() ? m_model->forward(coefficients(), x) : kNaN;
 }
 
-double CalibEngine::inverse(double y) const {
-  if (!ready() || !std::isfinite(y))
+double CalibEngine::inverse(double y, double calibrationFactor) const {
+  if (!ready() || !std::isfinite(y) || !std::isfinite(calibrationFactor) ||
+      calibrationFactor <= 0.0)
     return kNaN;
   if (m_domain.valid() && !m_model->valid_on_domain(coefficients(), m_domain))
     return kNaN;
   if (m_domain.valid() && m_domain.low == m_domain.high)
-    return std::isfinite(y) ? m_domain.low : kNaN;
-  return m_domain.clamp(m_model->inverse(coefficients(), y, m_domain));
+    return m_domain.low;
+
+  // Bounded solvers work in raw concentration units. Convert the final
+  // measuring range before inversion so they cannot clamp prematurely.
+  Domain rawDomain = m_domain;
+  if (m_domain.valid() && calibrationFactor != 1.0) {
+    rawDomain = Domain(m_domain.low / calibrationFactor,
+                       m_domain.high / calibrationFactor);
+    if (!rawDomain.valid() || rawDomain.low == rawDomain.high)
+      return kNaN;
+    // Keep the inverse on the same continuous monotone branch as the
+    // configured curve, even when the raw search range is disjoint.
+    const Domain branch(std::min(m_domain.low, rawDomain.low),
+                        std::max(m_domain.high, rawDomain.high));
+    if (!m_model->valid_on_domain(coefficients(), branch))
+      return kNaN;
+  }
+  const double raw = m_model->inverse(coefficients(), y, rawDomain);
+  return m_domain.clamp(raw * calibrationFactor);
 }
 
 bool CalibEngine::deviationR2(const double *x, const double *y, std::size_t n,

@@ -36,6 +36,44 @@ Coefficients turningPolynomial() {
   c.segments[0].coeffs[2] = 1;
   return c; // (x-1)^2
 }
+void calibrationFactorPrecedesLinearRangeClamp() {
+  CalibEngine e;
+  Coefficients c = {};
+  const double values[] = {2, 0};
+  set_scalars(c, values, 2);
+  e.setDomain(10, 100);
+  check(e.load(FittingAlgo::Linear, c), "linear calibration factor fixture");
+  check(e.inverse(12, 2) == 12, "factor rescues raw value below lower limit");
+  check(e.inverse(240, .5) == 60, "factor rescues raw value above upper limit");
+  check(e.inverse(30, .5) == 10, "corrected value clamps to lower limit");
+  check(e.inverse(160, 2) == 100, "corrected value clamps to upper limit");
+  check(e.inverse(240) == 100, "default factor retains original clamp");
+  check(std::isnan(e.inverse(20, 0)) && std::isnan(e.inverse(20, -1)) &&
+            std::isnan(e.inverse(20, std::numeric_limits<double>::infinity())),
+        "invalid calibration factors are rejected");
+
+  // A numerical inverse also needs the raw, factor-adjusted search bounds.
+  c = Coefficients();
+  c.segment_count = 1;
+  c.coeff_count = 3;
+  c.degree = 2;
+  c.segments[0].coeffs[2] = 1;
+  check(e.load(FittingAlgo::Poly, c), "quadratic calibration factor fixture");
+  check(std::abs(e.inverse(36, 2) - 12) < 1e-6,
+        "bounded solver recovers a raw value below the original domain");
+  check(std::abs(e.inverse(14400, .5) - 60) < 1e-6,
+        "bounded solver recovers a raw value above the original domain");
+  check(std::abs(e.inverse(6400, 2) - 100) < 1e-6,
+        "bounded solver clamps corrected value at the upper limit");
+  check(std::abs(e.inverse(225, .5) - 10) < 1e-6,
+        "bounded solver clamps corrected value at the lower limit");
+  check(e.domain().low == 10 && e.domain().high == 100,
+        "calibration factor does not mutate the configured domain");
+  e.setDomain(2, 3);
+  check(e.load(FittingAlgo::Poly, turningPolynomial()), "turning polynomial loads");
+  check(std::isnan(e.inverse(.4, 6)),
+        "factor must not switch to a different inverse branch");
+}
 void inverseRequiresOneContinuousBranch() {
   CalibEngine e;
   check(e.load(FittingAlgo::Poly, turningPolynomial()),
@@ -372,6 +410,7 @@ void cubicSplineSupportsOneAndMultipleSegments() {
 } // namespace
 int main() {
   cubicSplineSupportsOneAndMultipleSegments();
+  calibrationFactorPrecedesLinearRangeClamp();
   inverseRequiresOneContinuousBranch();
   declaredRangeDoesNotPreventDraftFitting();
   flatFitsDoNotReplaceUsefulCalibrations();
