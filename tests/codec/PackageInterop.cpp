@@ -12,7 +12,9 @@
 namespace {
 using item_io::ProtoMessage;
 using Bytes = std::vector<uint8_t>;
-constexpr size_t capacity = 65536;
+// Allow the entire bounded message plus worst-case frame/Base45 overhead.
+constexpr size_t capacity =
+    2 * calibfit::ItemLimits::max_package_proto_bytes + 64;
 #if defined(PB_PROTO_HEADER_VERSION)
 #define devicetype deviceType
 #define batchnumber batchNumber
@@ -62,8 +64,9 @@ ProtoMessage fixture(bool maximum) {
     maximumName += "\xf0\xa0\x80\x80";
   const auto maximumUnit =
       maximumName.substr(0, calibfit::ItemLimits::max_unit_bytes);
-  const auto maximumLabel =
-      maximumName.substr(0, calibfit::ItemLimits::max_range_label_bytes);
+  std::string maximumLabel;
+  for (size_t i = 0; i < calibfit::ItemLimits::max_range_label_chars; ++i)
+    maximumLabel += "\xf0\xa0\x80\x80";
 #if defined(PB_PROTO_HEADER_VERSION)
   p.has_item = true;
   auto &item = p.item;
@@ -225,7 +228,7 @@ int main(int argc, char **argv) {
   for (int variant = 0; variant < 2; ++variant) {
     const auto expected = fixture(variant != 0);
     const auto raw = serialize(expected);
-    if (raw.empty())
+    if (raw.empty() || (variant != 0 && raw.size() <= 65535))
       return 3;
     const std::string prefix = std::string(argv[2]) + std::to_string(variant);
     if (!checking && !write(prefix + ".raw", raw))

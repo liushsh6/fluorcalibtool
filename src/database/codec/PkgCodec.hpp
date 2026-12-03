@@ -387,10 +387,9 @@ private:
   }
 
   bool serializeGrow(const ProtoMessage &proto, std::vector<uint8_t> &out) {
-    size_t cap = 512;
-    for (int i = 0; i < 8; ++i) {
-      if (cap > calibfit::ItemLimits::max_package_proto_bytes)
-        cap = calibfit::ItemLimits::max_package_proto_bytes;
+    const size_t limit = calibfit::ItemLimits::max_package_proto_bytes;
+    size_t cap = limit < 512 ? limit : 512;
+    for (;;) {
       out.resize(cap);
       Buffer b{out.data(), 0u, out.size()};
       if (m_backend.serializeProto(proto, b)) {
@@ -399,11 +398,10 @@ private:
         out.resize(b.size);
         return true;
       }
-      if (cap == calibfit::ItemLimits::max_package_proto_bytes)
+      if (cap == limit)
         return false;
-      cap *= 2;
+      cap = cap > limit / 2 ? limit : cap * 2;
     }
-    return false;
   }
   bool compressGrow(const std::vector<uint8_t> &in, std::vector<uint8_t> &out) {
     // 经验：压缩上界可先按 raw*1.1 + 64 估，失败再倍增

@@ -102,14 +102,21 @@ tools/verify-calibfit.sh           # 全部 proto、完整包互操作、Cortex-
 以及 miniz CMake 配置生成的 `miniz_export.h`。CI 使用固定的 miniz 源码执行同一工具。
 
 无堆和栈预算门禁只覆盖可移植定标核心及系数适配器。完整试剂包的 miniz
-压缩后端使用堆；当前 Cortex-M7 编译报告中，nanopb 完整包对象约 20 KB，
-解帧函数的单函数栈帧约 20.6 KB。工具单独报告这部分，调用者缓冲区、调用链
-和设备线程的实际栈高水位还需实机测量。
+压缩后端使用堆。当前协议的 30 组参考范围、每组 6 个区间、每个标签最多
+480 字节，仅标签静态数组就超过 64 KiB。完整包对象必须由调用者分配，
+不要在测量任务栈上创建；RAW/CMP 工作区也应单独按容量配置。
+工具报告实际生成的 nanopb 对象大小、最大编码大小以及 Cortex-M7 单函数栈帧；
+调用链、工作区和设备线程的实际栈高水位仍需实机测量。
 
 ## 固件接入
 
 把 `core`、`solvers`、`models`、`iface`（不含 `PcModelAdapter`、`ModelText`）、`codec/ModelCodec.hpp`、
 `codec/ModelCodecNanopb.cpp` 和 `proto/` 带到固件，并让 `ItemPackage.cpp` 直接编码 `src.coefficients`。
+
+当前 Nanopb 0.4.x 接入必须在整个固件目标统一定义 `PB_FIELD_32BIT`
+（包括 pb_common.c、pb_encode.c、pb_decode.c、所有生成的 .pb.c 及引用 pb.h 的 C/C++ 源码），
+重新生成协议并全量重编译，不能混用旧的 16 位描述符对象。
+该宏只改变 Nanopb 内部结构 ABI，不改变 Protobuf 编码和试剂包版本。
 
 实机验收要测的项目（PC 上测不了）：
 

@@ -76,24 +76,28 @@ mkdir -p "$generated"
   PYTHONDONTWRITEBYTECODE=1 python3 "$nanopb/generator/nanopb_generator.py" \
     -q -D "$generated" fitting.proto item.proto package.proto signal.proto)
 
+# Large ItemPackage arrays require 32-bit nanopb descriptors. This is an ABI
+# setting, not a wire-format change: every translation unit including pb.h
+# (runtime, generated descriptors and C++ users) must agree.
+nanopb_flags=(-DPB_FIELD_32BIT)
 nanopb_c=("$nanopb/pb_common.c" "$nanopb/pb_decode.c" "$nanopb/pb_encode.c")
 for file in "${nanopb_c[@]}" "$generated"/*.pb.c; do
-  gcc -c -g -I"$nanopb" -I"$generated" "$file" \
+  gcc -c -g "${nanopb_flags[@]}" -I"$nanopb" -I"$generated" "$file" \
     -o "$generated/$(basename "$file").o"
 done
 nanopb_objects=("$generated"/*.c.o)
-g++ "${strict[@]}" -I"$src" -I"$nanopb" -isystem "$generated"   "$root/tests/nanopb/ItemLimitsCheck.cpp" -o "$work/item-limits"
+g++ "${strict[@]}" "${nanopb_flags[@]}" -I"$src" -I"$nanopb" -isystem "$generated"   "$root/tests/nanopb/ItemLimitsCheck.cpp" -o "$work/item-limits"
 "$work/item-limits"
 
 echo "=== Firmware adapter on nanopb ==="
-g++ "${strict[@]}" -O1 -fsanitize=address,undefined -I"$src" -I"$nanopb" \
+g++ "${strict[@]}" "${nanopb_flags[@]}" -O1 -fsanitize=address,undefined -I"$src" -I"$nanopb" \
   -isystem "$generated" "$root/tests/nanopb/McuCalibModelTest.cpp" \
   "$calibfit/iface/McuModelAdapter.cpp" "$calibfit/codec/ModelCodecNanopb.cpp" \
   "${portable[@]}" "${nanopb_objects[@]}" -o "$work/mcu"
 "$work/mcu"
 
 echo "=== PC and firmware encode the same bytes ==="
-g++ "${strict[@]}" -I"$src" -I"$nanopb" -isystem "$generated" \
+g++ "${strict[@]}" "${nanopb_flags[@]}" -I"$src" -I"$nanopb" -isystem "$generated" \
   "$root/tests/codec/CodecFingerprint.cpp" \
   "$calibfit/codec/ModelCodecNanopb.cpp" "${nanopb_objects[@]}" \
   -o "$work/codec-nanopb"
@@ -121,7 +125,7 @@ for file in miniz.c miniz_tdef.c miniz_tinfl.c; do
   miniz_objects+=("$work/$file.o")
 done
 gcc -c -I"$src/public/utils/base45" "$src/public/utils/base45/base45.c" -o "$work/base45.o"
-g++ "${strict[@]}" -O1 -I"$src" -I"$nanopb" -I"$miniz_source" -I"$src/public/utils/base45" -isystem "$generated" \
+g++ "${strict[@]}" "${nanopb_flags[@]}" -O1 -I"$src" -I"$nanopb" -I"$miniz_source" -I"$src/public/utils/base45" -isystem "$generated" \
   "$root/tests/codec/PackageInterop.cpp" "${nanopb_objects[@]}" "${miniz_objects[@]}" "$work/base45.o" -o "$work/package-nanopb"
 g++ -std=c++17 -O1 -w ${protobuf_flags[@]+"${protobuf_flags[@]}"} -I"$src" -I"$src/public/utils/base45" -I"$work/protobuf-generated" \
   "$root/tests/codec/PackageInterop.cpp" "$work/protobuf-generated/fitting.pb.cc" \
@@ -142,7 +146,7 @@ arm_flags=(-mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Os
 for file in "${portable[@]}" "$calibfit/iface/McuModelAdapter.cpp" \
     "$calibfit/codec/ModelCodecNanopb.cpp"; do
   arm-none-eabi-g++ -std=c++11 -pedantic-errors -fno-exceptions -fno-rtti \
-    "${arm_flags[@]}" -I"$src" -I"$nanopb" -isystem "$generated" \
+    "${arm_flags[@]}" "${nanopb_flags[@]}" -I"$src" -I"$nanopb" -isystem "$generated" \
     -c "$file" -o "$arm/$(basename "$file").o"
 done
 arm-none-eabi-size "$arm"/*.o
@@ -156,9 +160,14 @@ python3 -I "$root/tests/nanopb/check_stack.py" "$arm"
 echo "=== Complete package Cortex-M7 resource report (separate from core no-heap gate) ==="
 package_arm="$work/arm-package"
 mkdir -p "$package_arm"
-arm-none-eabi-g++ -std=c++11 -pedantic-errors -fno-exceptions -fno-rtti "${arm_flags[@]}" \
+arm-none-eabi-g++ -std=c++11 -pedantic-errors -fno-exceptions -fno-rtti "${arm_flags[@]}" "${nanopb_flags[@]}" \
   -I"$src" -I"$nanopb" -isystem "$miniz_source" -I"$src/public/utils/base45" -isystem "$generated" \
   -c "$root/tests/nanopb/PackageResourceProbe.cpp" -o "$package_arm/package.o"
+for file in "${nanopb_c[@]}" "$generated"/*.pb.c; do
+  arm-none-eabi-gcc "${arm_flags[@]}" "${nanopb_flags[@]}" \
+    -I"$nanopb" -I"$generated" -c "$file" \
+    -o "$package_arm/$(basename "$file").o"
+done
 for file in miniz.c miniz_tdef.c miniz_tinfl.c; do
   arm-none-eabi-gcc "${arm_flags[@]}" -DMINIZ_NO_ARCHIVE_APIS -I"$miniz_source" \
     -c "$miniz_source/$file" -o "$package_arm/$file.o"

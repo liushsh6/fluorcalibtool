@@ -868,7 +868,7 @@ bool CalibPageWgt::applyCoefficients(const calibfit::PcModelAdapter &model,
   auto *curve = findEntityById(next.curves, m_currentCurveId);
   if (!curve) return false;
   const auto domain = curve->domain();
-  const calibfit::Domain wireDomain(float(domain.low), float(domain.high));
+  const auto wireDomain = domain.wire();
   if (!domain.valid() || !wireDomain.valid() ||
       (domain.low < domain.high && !(wireDomain.low < wireDomain.high)) ||
       !model.valid_on_domain(domain) || !model.valid_on_domain(wireDomain)) {

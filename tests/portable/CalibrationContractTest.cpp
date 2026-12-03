@@ -74,6 +74,25 @@ void calibrationFactorPrecedesLinearRangeClamp() {
   check(std::isnan(e.inverse(.4, 6)),
         "factor must not switch to a different inverse branch");
 }
+void wireDomainRoundsBeforeCheckingInverseBranch() {
+  CalibEngine e;
+  Coefficients c{};
+  const double values[] = {1, -3, -.5, 0, 1};
+  set_scalars(c, values, 5);
+  check(e.load(FittingAlgo::Exp5P, c), "Exp5P wire domain fixture");
+  const double turning = std::exp(-3.0);
+  const Domain desktop(turning + 1e-10, .1);
+  const Domain wire = desktop.wire();
+  check(wire.low < turning && desktop.low > turning,
+        "binary32 transmission rounds across the turning point");
+  check(e.valid_on_domain(desktop) && !e.valid_on_domain(wire),
+        "rounded wire range must reject a reversing curve");
+  const Domain narrow(1.0, 1.0 + 1e-10);
+  check(narrow.wire().low == narrow.wire().high,
+        "collapsed wire intervals must remain detectable");
+  check(!Domain(0, std::numeric_limits<double>::max()).wire().valid(),
+        "out of range wire bounds are rejected before narrowing");
+}
 void inverseRequiresOneContinuousBranch() {
   CalibEngine e;
   check(e.load(FittingAlgo::Poly, turningPolynomial()),
@@ -411,6 +430,7 @@ void cubicSplineSupportsOneAndMultipleSegments() {
 int main() {
   cubicSplineSupportsOneAndMultipleSegments();
   calibrationFactorPrecedesLinearRangeClamp();
+  wireDomainRoundsBeforeCheckingInverseBranch();
   inverseRequiresOneContinuousBranch();
   declaredRangeDoesNotPreventDraftFitting();
   flatFitsDoNotReplaceUsefulCalibrations();

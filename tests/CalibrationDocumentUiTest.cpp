@@ -96,9 +96,11 @@ private slots:
     QVector<double> origins;
     for (int i = 0; i < 12; ++i) origins.append(i * 10.0);
     editor.setResult(A::Poly, std::nullopt, origins, 5, true, {});
-    editor.resize(1300, 240);
     editor.show();
-    QCoreApplication::processEvents();
+    // The offscreen platform may choose a different initial window geometry
+    // on show (notably macOS/Windows). Resize the visible widget explicitly.
+    editor.resize(1300, 240);
+    QTRY_COMPARE(editor.size(), QSize(1300, 240));
     auto *table = editor.findChild<QTableView *>("tableViewCoefficients");
     auto *toolbar = editor.findChild<QWidget *>("coefficientToolbar");
     auto *splitter = editor.findChild<QSplitter *>("coefficientSplitter");
@@ -110,9 +112,10 @@ private slots:
     QCOMPARE(table->horizontalHeader()->sectionResizeMode(0), QHeaderView::ResizeToContents);
     QVERIFY(!table->horizontalHeader()->stretchLastSection());
     const int originalWidth = table->columnWidth(1);
-    splitter->setSizes({480, 800});
-    QCoreApplication::processEvents();
-    QVERIFY(splitter->widget(0)->width() >= 400);
+    QTRY_VERIFY(splitter->width() >= editor.width() - 16);
+    splitter->setSizes({480, splitter->width() - splitter->handleWidth() - 480});
+    QTRY_VERIFY(splitter->widget(0)->width() >= 400);
+    QVERIFY(splitter->widget(0)->width() <= 480);
     edit->click();
     QVERIFY(TableViewClipboard::pasteText(table, "0.00000000000000123456789"));
     QTRY_VERIFY(table->columnWidth(1) > originalWidth);

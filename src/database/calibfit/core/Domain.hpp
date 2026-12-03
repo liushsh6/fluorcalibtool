@@ -13,6 +13,17 @@ inline double clamp_value(double value, double low, double high) {
   return value;
 }
 
+// Force an actual binary32 store before widening again. Some optimized
+// compilers can otherwise retain the double in a float-to-double round trip.
+// Reject values outside the finite wire range before narrowing.
+inline double wire_float(double value) {
+  if (!std::isfinite(value) ||
+      std::fabs(value) > double(std::numeric_limits<float>::max()))
+    return std::numeric_limits<double>::quiet_NaN();
+  volatile float stored = static_cast<float>(value);
+  return static_cast<double>(stored);
+}
+
 // The linear range. It limits inverse results only, and a range that is not a
 // finite low <= high leaves them unbounded so the curve stays usable.
 struct Domain {
@@ -27,6 +38,9 @@ struct Domain {
 
   bool valid() const {
     return std::isfinite(low) && std::isfinite(high) && low <= high;
+  }
+  Domain wire() const {
+    return Domain(wire_float(low), wire_float(high));
   }
   double clamp(double x) const {
     return std::isfinite(x) && valid() ? clamp_value(x, low, high) : x;

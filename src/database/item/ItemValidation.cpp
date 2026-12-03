@@ -187,8 +187,8 @@ public:
       wireFloat(curve.lineMin, path + ".lineMin", tr("线性范围下限"));
       wireFloat(curve.lineMax, path + ".lineMax", tr("线性范围上限"));
       if (protocolLimits && curve.lineMin < curve.lineMax)
-        require(static_cast<float>(curve.lineMin) <
-                    static_cast<float>(curve.lineMax),
+        require(calibfit::wire_float(curve.lineMin) <
+                    calibfit::wire_float(curve.lineMax),
                 path + ".lineMax", tr("线性范围精度过小。"));
       if (curve.coefficients) {
         const bool valid = model && model->valid(*curve.coefficients);
@@ -247,8 +247,7 @@ public:
       const auto *model = curveModel(curve);
       if (!curve.coefficients || !model || !model->valid(*curve.coefficients))
         continue; // Missing or invalid fitted state is checked by curves/bindings.
-      const calibfit::Domain transmitted(static_cast<float>(curve.lineMin),
-                                         static_cast<float>(curve.lineMax));
+      const auto transmitted = curve.domain().wire();
       require(model->valid_on_domain(*curve.coefficients, curve.domain()) &&
                   model->valid_on_domain(*curve.coefficients, transmitted),
               indexed("curves", i) + ".lineMin",
@@ -281,8 +280,8 @@ public:
         wireFloat(range.minValue, p + ".minValue", tr("参考范围下限"));
         wireFloat(range.maxValue, p + ".maxValue", tr("参考范围上限"));
         if (protocolLimits)
-          require(static_cast<float>(range.minValue) <
-                      static_cast<float>(range.maxValue),
+          require(calibfit::wire_float(range.minValue) <
+                      calibfit::wire_float(range.maxValue),
                   p, tr("参考范围精度过小。"));
         text(range.label, Limits::max_range_label_chars,
              Limits::max_range_label_bytes, p + ".label", tr("参考范围标签"));
@@ -330,9 +329,7 @@ public:
             binding.calibrationFactor > 0.0) {
           const auto *model = curveModel(*curve);
           if (model && model->valid(*curve->coefficients)) {
-            const calibfit::Domain transmitted(
-                static_cast<float>(curve->lineMin),
-                static_cast<float>(curve->lineMax));
+            const auto transmitted = curve->domain().wire();
             calibfit::Domain raw;
             require(model->inverse_domain(*curve->coefficients, curve->domain(),
                                           binding.calibrationFactor, raw) &&

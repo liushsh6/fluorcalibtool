@@ -184,8 +184,10 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   m_table->verticalHeader()->setDefaultSectionSize(
       qMax(25, m_table->fontMetrics().height() + 8));
   splitter->addWidget(m_table);
-  splitter->setStretchFactor(0, 2);
-  splitter->setStretchFactor(1, 3);
+  // QSplitter multiplies the stretch factor by each pane's initial size.
+  // Equal factors retain the user-selected width ratio when resized.
+  splitter->setStretchFactor(0, 1);
+  splitter->setStretchFactor(1, 1);
   splitter->setSizes({400, 660});
 
   m_edit->setObjectName("btnEditCoefficients");
