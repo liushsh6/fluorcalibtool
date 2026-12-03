@@ -20,6 +20,8 @@ public:
   static QString toText(PeakAlgor v);
   static QString toText(PeakType v);
   static QString toText(SampType v);
+  // Fixed English text for exported labels, independent of UI language.
+  static QString toEnglishText(SampType v);
   static QString toText(FormulaType v);
   static QString toText(calibfit::FittingAlgo v);
 

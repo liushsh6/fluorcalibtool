@@ -309,3 +309,59 @@ QVector<QPair<int, QString>> EnumMappings::allFittingAlgo() {
     << qMakePair((int)FittingAlgo::Hill, toText(FittingAlgo::Hill));
   return v;
 }
+
+QString EnumMappings::toEnglishText(SampType v) {
+  switch (v) {
+  case SampType::WholeBlood:
+    return QStringLiteral("Whole blood");
+  case SampType::Serum:
+    return QStringLiteral("Serum");
+  case SampType::Plasma:
+    return QStringLiteral("Plasma");
+  case SampType::Hair:
+    return QStringLiteral("Hair");
+  case SampType::Urine:
+    return QStringLiteral("Urine");
+  case SampType::Feces:
+    return QStringLiteral("Stool");
+  case SampType::CerebrospinalFluid:
+    return QStringLiteral("Cerebrospinal fluid");
+  case SampType::JointFluid:
+    return QStringLiteral("Synovial fluid");
+  case SampType::Tears:
+    return QStringLiteral("Tear fluid");
+  case SampType::Semen:
+    return QStringLiteral("Semen");
+  case SampType::ProstateFluid:
+    return QStringLiteral("Prostatic fluid");
+  case SampType::VaginalSecretions:
+    return QStringLiteral("Vaginal discharge");
+  case SampType::Sputum:
+    return QStringLiteral("Sputum");
+  case SampType::Saliva:
+    return QStringLiteral("Saliva");
+  case SampType::SerosalFluid:
+    return QStringLiteral("Serous effusion");
+  case SampType::Secretions:
+    return QStringLiteral("Secretions");
+  case SampType::PeripheralBlood:
+    return QStringLiteral("Peripheral blood");
+  case SampType::OropharyngealSwab:
+    return QStringLiteral("Oropharyngeal swab");
+  case SampType::NasopharyngealSwab:
+    return QStringLiteral("Nasal swab");
+  case SampType::EyeNasalOralSecretions:
+    return QStringLiteral("Eye, nasal and oral secretions");
+  case SampType::AsciticFluid:
+    return QStringLiteral("Ascitic fluid");
+  case SampType::Vomitus:
+    return QStringLiteral("Vomitus");
+  case SampType::TissueEluate:
+    return QStringLiteral("Tissue eluate");
+  case SampType::ConjunctivalSecretions:
+    return QStringLiteral("Conjunctival secretions");
+  case SampType::Other:
+    return QStringLiteral("Other");
+  }
+  return QString();
+}

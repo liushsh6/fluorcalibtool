@@ -13,6 +13,7 @@ class QrExportDlgTest : public QObject {
 
 private slots:
   void textStyles();
+  void englishSampleTypes();
   void labelLayout();
 };
 
@@ -41,12 +42,50 @@ void QrExportDlgTest::textStyles() {
   QVERIFY(save->isEnabled());
   styles->setCurrentIndex(2);
   QCOMPARE(edit->toPlainText(),
-           QStringLiteral("hs-CRP/CRP\n-%1/%2\nBatch No.:0012809")
-               .arg(EnumMappings::toText(SampType::PeripheralBlood),
-                    EnumMappings::toText(SampType::Serum)));
+           QStringLiteral("hs-CRP/CRP\n-Peripheral blood/Serum\nBatch No.:0012809"));
   QVERIFY(save->isEnabled());
   edit->setPlainText(QString(10000, QLatin1Char('X')));
   QVERIFY(!save->isEnabled());
+}
+
+void QrExportDlgTest::englishSampleTypes() {
+  const QList<QPair<SampType, QString>> expected{
+      {SampType::WholeBlood, QStringLiteral("Whole blood")},
+      {SampType::Serum, QStringLiteral("Serum")},
+      {SampType::Plasma, QStringLiteral("Plasma")},
+      {SampType::Hair, QStringLiteral("Hair")},
+      {SampType::Urine, QStringLiteral("Urine")},
+      {SampType::Feces, QStringLiteral("Stool")},
+      {SampType::CerebrospinalFluid, QStringLiteral("Cerebrospinal fluid")},
+      {SampType::JointFluid, QStringLiteral("Synovial fluid")},
+      {SampType::Tears, QStringLiteral("Tear fluid")},
+      {SampType::Semen, QStringLiteral("Semen")},
+      {SampType::ProstateFluid, QStringLiteral("Prostatic fluid")},
+      {SampType::VaginalSecretions, QStringLiteral("Vaginal discharge")},
+      {SampType::Sputum, QStringLiteral("Sputum")},
+      {SampType::Saliva, QStringLiteral("Saliva")},
+      {SampType::SerosalFluid, QStringLiteral("Serous effusion")},
+      {SampType::Secretions, QStringLiteral("Secretions")},
+      {SampType::PeripheralBlood, QStringLiteral("Peripheral blood")},
+      {SampType::OropharyngealSwab, QStringLiteral("Oropharyngeal swab")},
+      {SampType::NasopharyngealSwab, QStringLiteral("Nasal swab")},
+      {SampType::EyeNasalOralSecretions, QStringLiteral("Eye, nasal and oral secretions")},
+      {SampType::AsciticFluid, QStringLiteral("Ascitic fluid")},
+      {SampType::Vomitus, QStringLiteral("Vomitus")},
+      {SampType::TissueEluate, QStringLiteral("Tissue eluate")},
+      {SampType::ConjunctivalSecretions, QStringLiteral("Conjunctival secretions")},
+      {SampType::Other, QStringLiteral("Other")},
+  };
+  QCOMPARE(expected.size(), EnumMappings::allSampType().size());
+  for (const auto &entry : expected) {
+    ItemPo item;
+    item.name = QStringLiteral("Test");
+    item.batchNumber = QStringLiteral("B");
+    item.sampleTypes.append({1, entry.first});
+    item.sampleTypes.append({2, entry.first});
+    QCOMPARE(QrExportDlg::defaultText(item, QrExportDlg::TextStyle::NameSampleBatch),
+             QStringLiteral("Test\n-%1\nBatch No.:B").arg(entry.second));
+  }
 }
 
 void QrExportDlgTest::labelLayout() {

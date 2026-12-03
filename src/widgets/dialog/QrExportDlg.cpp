@@ -137,7 +137,7 @@ QString QrExportDlg::defaultText(const ItemPo &item, TextStyle style) {
     QStringList samples;
     for (const auto &sample : item.sampleTypes) {
       const auto name =
-          EnumMappings::toText(static_cast<SampType>(sample.sampleType));
+          EnumMappings::toEnglishText(static_cast<SampType>(sample.sampleType));
       if (!name.isEmpty() && !samples.contains(name))
         samples.append(name);
     }
