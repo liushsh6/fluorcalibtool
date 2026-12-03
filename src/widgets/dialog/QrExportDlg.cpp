@@ -111,12 +111,17 @@ QrExportDlg::QrExportDlg(const ItemPo &item, const QImage &identification,
           QSize(200, 200), Qt::KeepAspectRatio, Qt::FastTransformation));
     }
   }
-  ui->editLabelText->setPlainText(defaultText(m_item));
+  const auto updateLabelText = [this] {
+    const auto style = static_cast<TextStyle>(ui->cmbTextStyle->currentIndex());
+    ui->cmbTemperature->setEnabled(style == TextStyle::NameBatchTemperature);
+    ui->editLabelText->setPlainText(
+        defaultText(m_item, style, ui->cmbTemperature->currentText()));
+  };
   connect(ui->cmbTextStyle, qOverload<int>(&QComboBox::currentIndexChanged),
-          this, [this](int index) {
-            ui->editLabelText->setPlainText(
-                defaultText(m_item, static_cast<TextStyle>(index)));
-          });
+          this, updateLabelText);
+  connect(ui->cmbTemperature, qOverload<int>(&QComboBox::currentIndexChanged),
+          this, updateLabelText);
+  updateLabelText();
   connect(ui->editLabelText, &QPlainTextEdit::textChanged, this,
           &QrExportDlg::refreshPreview);
   connect(ui->btnSaveIdentification, &QPushButton::clicked, this,
@@ -131,7 +136,8 @@ QrExportDlg::QrExportDlg(const ItemPo &item, const QImage &identification,
 
 QrExportDlg::~QrExportDlg() { delete ui; }
 
-QString QrExportDlg::defaultText(const ItemPo &item, TextStyle style) {
+QString QrExportDlg::defaultText(const ItemPo &item, TextStyle style,
+                                 const QString &temperature) {
   QStringList lines{item.name};
   if (style == TextStyle::NameSampleBatch) {
     QStringList samples;
@@ -150,7 +156,7 @@ QString QrExportDlg::defaultText(const ItemPo &item, TextStyle style) {
       lines.append(QString());
     lines.append(item.batchNumber);
     if (style == TextStyle::NameBatchTemperature)
-      lines.append(QStringLiteral("22±2°C"));
+      lines.append(temperature);
   }
   return lines.join(QLatin1Char('\n'));
 }

@@ -20,8 +20,9 @@ public:
   ~QrExportDlg() override;
 
   enum class TextStyle { NameBatch, NameBatchTemperature, NameSampleBatch };
-  static QString defaultText(const ItemPo &item,
-                             TextStyle style = TextStyle::NameBatch);
+  static QString defaultText(
+      const ItemPo &item, TextStyle style = TextStyle::NameBatch,
+      const QString &temperature = QStringLiteral("22±2°C"));
   static QStringList fileNames(const ItemPo &item);
   static QImage renderLabel(const QImage &qr, const QString &text,
                             bool *textFits = nullptr);

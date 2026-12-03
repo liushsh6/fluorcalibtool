@@ -147,6 +147,35 @@
       </widget>
      </item>
      <item>
+      <widget class="QLabel" name="lblTemperature">
+       <property name="text">
+        <string>温度</string>
+       </property>
+       <property name="buddy">
+        <cstring>cmbTemperature</cstring>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="cmbTemperature">
+       <item>
+        <property name="text">
+         <string notr="true">22±2°C</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string notr="true">26±2°C</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string notr="true">30±2°C</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
       <spacer name="textStyleSpacer">
        <property name="orientation">
         <enum>Qt::Horizontal</enum>

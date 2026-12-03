@@ -4224,6 +4224,10 @@ Warning: Deleting the database will remove existing projects and measurement dat
 <context>
     <name>QrExportDlg</name>
     <message>
+        <source>温度</source>
+        <translation>Temperature</translation>
+    </message>
+    <message>
         <location filename="../../../src/widgets/dialog/QrExportDlg.ui" line="+134"/>
         <source>项目名称、批次号</source>
         <translation>Project name, batch number</translation>
