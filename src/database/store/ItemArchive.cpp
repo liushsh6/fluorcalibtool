@@ -15,7 +15,6 @@
 namespace {
 constexpr int ProjectId = 0x4650524A; // FPRJ
 constexpr int BackupId = 0x46424B50;  // FBKP
-QString tr(const char *s) { return QCoreApplication::translate("ItemArchive", s); }
 bool fail(QString *error, const QString &message) {
   if (error) *error = message;
   return false;
@@ -50,7 +49,7 @@ bool checkKind(QSqlDatabase db, int kind, QString *error) {
   QSqlQuery query(db);
   if (!query.exec("PRAGMA application_id") || !query.next() ||
       query.value(0).toInt() != kind)
-    return fail(error, tr("文件类型不匹配。"));
+    return fail(error, QCoreApplication::translate("ItemArchive", "文件类型不匹配。"));
   return DatabaseInitializer::prepareArchive(db, false, error);
 }
 bool atomicCopy(const QString &source, const QString &target, QString *error) {
@@ -61,7 +60,7 @@ bool atomicCopy(const QString &source, const QString &target, QString *error) {
   while (!in.atEnd()) {
     auto block = in.read(1024 * 1024);
     if (block.isEmpty() || out.write(block) != block.size())
-      return fail(error, tr("文件读写失败。"));
+      return fail(error, QCoreApplication::translate("ItemArchive", "文件读写失败。"));
   }
   return out.commit() || fail(error, out.errorString());
 }
@@ -117,7 +116,7 @@ const QStringList tables = {"t_item", "t_sub_item", "t_samp_type", "d_peak",
 bool ItemRepository::exportProject(EntityId id, const QString &path, QString *error) const {
   if (error) error->clear();
   if (sameFile(path, database.databaseName()))
-    return fail(error, tr("不能覆盖正在使用的数据库。"));
+    return fail(error, QCoreApplication::translate("ItemArchive", "不能覆盖正在使用的数据库。"));
   ItemPo doc;
   if (!load(id, doc, error) || !detached(*this, doc, error)) return false;
   QTemporaryDir temp;
@@ -141,11 +140,11 @@ bool ItemRepository::importProject(const QString &path, ItemPo &out, QString *er
   if (!open(archive, error) || !checkKind(archive.db, ProjectId, error)) return false;
   ItemRepository source(archive.db);
   if (source.count(error) != 1)
-    return fail(error, tr("项目包必须包含一个试剂项目。"));
+    return fail(error, QCoreApplication::translate("ItemArchive", "项目包必须包含一个试剂项目。"));
   const auto rows = source.summaries(0, 1, error);
   ItemPo doc;
   if (rows.size() != 1)
-    return fail(error, tr("项目包必须包含一个试剂项目。"));
+    return fail(error, QCoreApplication::translate("ItemArchive", "项目包必须包含一个试剂项目。"));
   if (!source.load(rows.first().id, doc, error) ||
       !detached(source, doc, error)) return false;
   out = std::move(doc);
@@ -155,7 +154,7 @@ bool ItemRepository::importProject(const QString &path, ItemPo &out, QString *er
 bool ItemRepository::backupDatabase(const QString &path, QString *error) const {
   if (error) error->clear();
   if (sameFile(path, database.databaseName()))
-    return fail(error, tr("不能覆盖正在使用的数据库。"));
+    return fail(error, QCoreApplication::translate("ItemArchive", "不能覆盖正在使用的数据库。"));
   QTemporaryDir temp;
   if (!temp.isValid()) return fail(error, temp.errorString());
   const auto file = temp.filePath("backup.sqlite");
@@ -177,11 +176,12 @@ bool ItemRepository::backupDatabase(const QString &path, QString *error) const {
 bool ItemRepository::restoreDatabase(const QString &path, QString *error) {
   if (error) error->clear();
   if (sameFile(path, database.databaseName()))
-    return fail(error, tr("不能覆盖正在使用的数据库。"));
+    return fail(error, QCoreApplication::translate("ItemArchive", "不能覆盖正在使用的数据库。"));
   QTemporaryDir temp;
   if (!temp.isValid()) return fail(error, temp.errorString());
   const auto file = temp.filePath("restore.sqlite");
-  if (!QFile::copy(path, file)) return fail(error, tr("文件读写失败。"));
+  if (!QFile::copy(path, file))
+    return fail(error, QCoreApplication::translate("ItemArchive", "文件读写失败。"));
   {
     ArchiveConnection archive(file, true);
     if (!open(archive, error) || !checkKind(archive.db, BackupId, error)) return false;
@@ -191,7 +191,7 @@ bool ItemRepository::restoreDatabase(const QString &path, QString *error) {
     for (qint64 offset = 0; offset < count; offset += 100) {
       const auto rows = source.summaries(int(offset), 100, error);
       if (rows.size() != qMin<qint64>(100, count - offset))
-        return fail(error, tr("数据库完整性检查失败。"));
+        return fail(error, QCoreApplication::translate("ItemArchive", "数据库完整性检查失败。"));
       for (const auto &row : rows) {
         ItemPo item;
         if (!source.load(row.id, item, error)) return false;

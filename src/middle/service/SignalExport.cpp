@@ -38,9 +38,6 @@ QString decimal(double value) {
   return std::isfinite(value) ? QString::number(value, 'f', 5)
                               : QStringLiteral("N/A");
 }
-QString tr(const char *text) {
-  return QCoreApplication::translate("SignalExport", text);
-}
 } // namespace
 
 void row(QTextStream &stream, const QStringList &cells) {
@@ -60,7 +57,7 @@ void signalTable(QTextStream &stream, const QString &title,
   int points = 0;
   for (const auto &record : records)
     points = std::max(points, int(record.raw.size()));
-  QStringList header{tr("测次\\点位")};
+  QStringList header{QCoreApplication::translate("SignalExport", "测次\\点位")};
   for (int i = 0; i < points; ++i)
     header << QString::number(i);
   row(stream, header);
@@ -86,9 +83,13 @@ void peakTraceTable(QTextStream &stream, const QVector<SignalAnalysis> &records)
   if (std::none_of(records.cbegin(), records.cend(), hasTrace))
     return;
 
-  row(stream, {tr("各峰计算轨迹")});
-  row(stream, {tr("测次"), tr("算法编号"), tr("峰"), tr("计算顺序"),
-               tr("采样位置"), tr("计算采样值")});
+  row(stream, {QCoreApplication::translate("SignalExport", "各峰计算轨迹")});
+  row(stream, {QCoreApplication::translate("SignalExport", "测次"),
+               QCoreApplication::translate("SignalExport", "算法编号"),
+               QCoreApplication::translate("SignalExport", "峰"),
+               QCoreApplication::translate("SignalExport", "计算顺序"),
+               QCoreApplication::translate("SignalExport", "采样位置"),
+               QCoreApplication::translate("SignalExport", "计算采样值")});
   for (int recordIndex = 0; recordIndex < records.size(); ++recordIndex) {
     const auto &record = records[recordIndex];
     const auto method = QString::number(uint32_t(record.algorithm));
@@ -109,7 +110,7 @@ void peakTraceTable(QTextStream &stream, const QVector<SignalAnalysis> &records)
 void results(QTextStream &stream, const QString &title,
              const QStringList &labels, const Rows &values) {
   row(stream, {title});
-  row(stream, QStringList{tr("测次")} + labels);
+  row(stream, QStringList{QCoreApplication::translate("SignalExport", "测次")} + labels);
   for (int i = 0; i < values.size(); ++i) {
     QStringList cells{QString::number(i + 1)};
     for (double value : values[i])
@@ -120,8 +121,11 @@ void results(QTextStream &stream, const QString &title,
 }
 
 void algorithmTable(QTextStream &stream,const QVector<SignalAnalysis> &records) {
-  row(stream,{tr("算法信息")});
-  row(stream,{tr("测次"),tr("算法编号"),tr("峰值算法"),tr("状态")});
+  row(stream,{QCoreApplication::translate("SignalExport", "算法信息")});
+  row(stream, {QCoreApplication::translate("SignalExport", "测次"),
+               QCoreApplication::translate("SignalExport", "算法编号"),
+               QCoreApplication::translate("SignalExport", "峰值算法"),
+               QCoreApplication::translate("SignalExport", "状态")});
   for (int i=0;i<records.size();++i) {
     const auto &record=records[i];
     row(stream,{QString::number(i+1),QString::number(uint32_t(record.algorithm)),
@@ -133,8 +137,11 @@ void algorithmTable(QTextStream &stream,const QVector<SignalAnalysis> &records) 
 
 void statisticsTable(QTextStream &stream, const QStringList &labels,
                      const Rows &values, int columnOffset) {
-  row(stream, {tr("统计结果")});
-  row(stream, {tr("项目"), tr("平均值"), tr("标准差"), tr("变异系数")});
+  row(stream, {QCoreApplication::translate("SignalExport", "统计结果")});
+  row(stream, {QCoreApplication::translate("SignalExport", "项目"),
+               QCoreApplication::translate("SignalExport", "平均值"),
+               QCoreApplication::translate("SignalExport", "标准差"),
+               QCoreApplication::translate("SignalExport", "变异系数")});
   for (int column = 0; column < labels.size(); ++column) {
     std::vector<double> samples;
     for (const auto &valuesRow : values)
@@ -162,7 +169,7 @@ bool save(const QString &path, const std::function<void(QTextStream &)> &write,
   stream.flush();
   if (stream.status() != QTextStream::Ok) {
     if (error)
-      *error = tr("写入 CSV 失败");
+      *error = QCoreApplication::translate("SignalExport", "写入 CSV 失败");
     return false;
   }
   if (!file.commit()) {
