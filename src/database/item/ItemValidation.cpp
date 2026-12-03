@@ -325,6 +325,23 @@ public:
       if (complete) {
         require(curve && curve->coefficients.has_value(), path + ".curveId",
                 tr("导出绑定必须配置有效拟合曲线。"));
+        if (curve && curve->coefficients &&
+            std::isfinite(binding.calibrationFactor) &&
+            binding.calibrationFactor > 0.0) {
+          const auto *model = curveModel(*curve);
+          if (model && model->valid(*curve->coefficients)) {
+            const calibfit::Domain transmitted(
+                static_cast<float>(curve->lineMin),
+                static_cast<float>(curve->lineMax));
+            calibfit::Domain raw;
+            require(model->inverse_domain(*curve->coefficients, curve->domain(),
+                                          binding.calibrationFactor, raw) &&
+                        model->inverse_domain(*curve->coefficients, transmitted,
+                                              binding.calibrationFactor, raw),
+                    path + ".calibrationFactor",
+                    tr("拟合曲线在范围内不可唯一反算。"));
+          }
+        }
         require(binding.rangeProfileId != 0, path + ".rangeProfileId",
                 tr("导出绑定必须配置参考范围。"));
       }

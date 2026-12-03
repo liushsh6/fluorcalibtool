@@ -388,6 +388,10 @@ private slots:
     for (int sample = 0; sample < 2; ++sample) {
       samplesList->setCurrentRow(sample);
       solutions->setCurrentRow(sample + 1);
+      // An idle/late waveform must not create a record for the new selection.
+      sendScan(9);
+      QTest::qWait(50);
+      QCOMPARE(session.current().measurements.size(), sample);
       QTest::mouseClick(measure, Qt::LeftButton);
       QVERIFY(request().has_signal_acq());
       sendScan(sample);
@@ -507,6 +511,8 @@ private slots:
       QVERIFY(!server.isAcquiring());
       QCOMPARE(data->model()->rowCount(), 1);
       QVERIFY(row.isValid());
+      QVERIFY(server.clients().isEmpty());
+      connectInstrument();
     }
     page->findChild<QSpinBox *>("sbxCount")->setValue(2);
     QTest::mouseClick(measure, Qt::LeftButton);

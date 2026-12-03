@@ -86,6 +86,7 @@ private:
   bool tryParseOneFrame(const QHostAddress &address, QTcpSocket *socket);
   bool sendPayload(QTcpSocket *socket, const QByteArray &payload);
   void finishAcquisition();
+  void abortAcquisition();
   void failAcquisition(QTcpSocket *socket, DeviceError error);
   void sendUdpPayload(const QByteArray &payload, const QHostAddress &address,
                       quint16 port);

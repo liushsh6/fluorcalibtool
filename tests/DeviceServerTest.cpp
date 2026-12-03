@@ -393,10 +393,52 @@ private slots:
     QCOMPARE(m_errors.first(), DeviceServer::DeviceError::FrameError);
     QCOMPARE(frames.count(), 0);
     QVERIFY(!m_server.isAcquiring());
+    QVERIFY(m_server.clients().isEmpty());
+    QTRY_COMPARE_WITH_TIMEOUT(device.state(), QAbstractSocket::UnconnectedState,
+                              1000);
+    QVERIFY(!m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    QVERIFY(discover(probe, "invalid-frame"));
+    QTcpSocket fresh;
+    QVERIFY(connectDevice(fresh, QHostAddress::LocalHost));
     QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
-    QVERIFY(sendScan(device));
+    QVERIFY(sendScan(fresh));
     QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
     QVERIFY(!m_server.isAcquiring());
+  }
+
+  void unsolicitedAndLateFramesCannotEnterAnotherAcquisition() {
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress(QHostAddress::LocalHost), quint16(0)));
+    QVERIFY(discover(probe, "late-frame"));
+    QTcpSocket device;
+    QVERIFY(connectDevice(device, QHostAddress::LocalHost));
+    QSignalSpy frames(&m_server, &DeviceServer::signalAcqReceivedFromDevice);
+    QVERIFY(sendScan(device));
+    QTest::qWait(50);
+    QCOMPARE(frames.count(), 0);
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 2, 0));
+    QVERIFY(sendScan(device));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
+    // Queue the old response, then time out before readyRead processes it.
+    QVERIFY(sendScan(device));
+    device.flush();
+    QVERIFY(QMetaObject::invokeMethod(&m_server, "onRequestTimeout"));
+    QVERIFY(!m_server.isAcquiring());
+    QVERIFY(m_server.clients().isEmpty());
+    QVERIFY(!m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    QTRY_COMPARE_WITH_TIMEOUT(device.state(), QAbstractSocket::UnconnectedState,
+                              1000);
+    QCOMPARE(frames.count(), 1);
+    QVERIFY(discover(probe, "late-frame"));
+    QTcpSocket fresh;
+    QVERIFY(connectDevice(fresh, QHostAddress::LocalHost));
+    QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 1, 0));
+    QVERIFY(sendScan(fresh));
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 2, 1000);
+    QVERIFY(!m_server.isAcquiring());
+    QVERIFY(sendScan(fresh));
+    QTest::qWait(50);
+    QCOMPARE(frames.count(), 2);
   }
 
   void unrelatedInstrumentCannotConsumePendingFrames() {
@@ -418,15 +460,15 @@ private slots:
     acknowledgement.set_status(fluor::ok);
     QVERIFY(sendMessage(other, acknowledgement));
     QVERIFY(sendScan(other));
-    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
-    QCOMPARE(frames.first().at(3).toString(), QString("other"));
+    QTest::qWait(50);
+    QCOMPARE(frames.count(), 0);
     QVERIFY(m_server.isAcquiring());
     QCOMPARE(states.count(), 1);
     m_server.cancelAcquisition("other");
     QVERIFY(m_server.isAcquiring());
     QCOMPARE(states.count(), 1);
     QVERIFY(sendScan(target));
-    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 2, 1000);
+    QTRY_COMPARE_WITH_TIMEOUT(frames.count(), 1, 1000);
     QCOMPARE(frames.last().at(3).toString(), QString("target"));
     QVERIFY(!m_server.isAcquiring());
     QCOMPARE(states.count(), 2);
@@ -442,6 +484,7 @@ private slots:
     QVERIFY(m_server.sendSignalAcq(QHostAddress::LocalHost, 600, 2, 0));
     m_server.cancelAcquisition("rejected");
     QVERIFY(!m_server.isAcquiring());
+    QVERIFY(m_server.clients().isEmpty());
     QCOMPARE(states.count(), 2);
     m_server.cancelAcquisition("rejected");
     QCOMPARE(states.count(), 2);

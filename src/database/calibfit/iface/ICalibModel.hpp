@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 
 #include "../core/Coefficients.hpp"
@@ -53,6 +54,22 @@ public:
     const double low = forward(c, d.low), high = forward(c, d.high);
     return std::isfinite(low) && std::isfinite(high) &&
            (d.low == d.high || low != high);
+  }
+
+  // Validate the same continuous inverse branch for both runtime and export.
+  // The configured measuring range applies after multiplicative correction.
+  bool inverse_domain(const Coefficients &c, const Domain &d, double factor,
+                      Domain &raw) const {
+    if (!std::isfinite(factor) || factor <= 0.0 || !valid_on_domain(c, d))
+      return false;
+    raw = d;
+    if (factor == 1.0 || d.low == d.high)
+      return true;
+    raw = Domain(d.low / factor, d.high / factor);
+    if (!raw.valid() || raw.low == raw.high)
+      return false;
+    const Domain branch(std::min(d.low, raw.low), std::max(d.high, raw.high));
+    return valid_on_domain(c, branch);
   }
 
 protected:

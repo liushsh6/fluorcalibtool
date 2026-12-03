@@ -277,6 +277,36 @@ private slots:
     d.curves[0].lineMax = 1;
     QVERIFY(validateItem(d, ValidationMode::Export));
   }
+  void exportRejectsCalibrationFactorThatCrossesInverseBranch() {
+    auto d = completeFixture();
+    auto &curve = d.curves[0];
+    curve.method = qint64(calibfit::FittingAlgo::Poly);
+    curve.lineMin = 2;
+    curve.lineMax = 3;
+    calibfit::Coefficients c{};
+    c.degree = 2;
+    c.segment_count = 1;
+    c.coeff_count = 3;
+    c.segments[0].coeffs[0] = 1;
+    c.segments[0].coeffs[1] = -2;
+    c.segments[0].coeffs[2] = 1; // (x-1)^2
+    curve.coefficients = c;
+    auto &binding = d.bindings[0];
+    binding.calibrationFactor = 0.5;
+    QVERIFY(validateItem(d, ValidationMode::Export).isValid());
+    binding.calibrationFactor = 6;
+    QVERIFY(validateItem(d, ValidationMode::Draft).isValid());
+    QVERIFY(hasPath(validateItem(d, ValidationMode::Export),
+                    "bindings[0].calibrationFactor"));
+    QByteArray bytes = "unchanged";
+    QString error;
+    QVERIFY(!ItemPackageCodec::encodeQr(d, bytes, &error));
+    QCOMPARE(bytes, QByteArray("unchanged"));
+    QVERIFY(!ItemPackageCodec::encodeCard(d, 4000, bytes, &error));
+    QCOMPARE(bytes, QByteArray("unchanged"));
+    binding.calibrationFactor = 1;
+    QVERIFY(validateItem(d, ValidationMode::Export).isValid());
+  }
   void fittedPolynomialUsesDeclaredDomain_data() {
     QTest::addColumn<double>("low");
     QTest::addColumn<double>("high");

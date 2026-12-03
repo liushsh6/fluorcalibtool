@@ -134,8 +134,17 @@ bool DeviceServer::sendSignalAcq(QHostAddress client, uint32_t pointCount,
     return false;
   }
 
-  if (!sendPayload(it.value().m_socket, payload))
+  const QPointer<QTcpSocket> socket(it->m_socket);
+  if (!sendPayload(socket.data(), payload)) {
+    // A partial write may have started an acquisition on the instrument.
+    const auto current = m_deviceByAddr.constFind(client);
+    if (socket && current != m_deviceByAddr.cend() &&
+        current->m_socket == socket.data()) {
+      removeDevice(client);
+      emit clientsChanged();
+    }
     return false;
+  }
 
   const auto timeout = int(std::min<quint64>(quint64(intervalMs) + 10 * 1000,
                                              std::numeric_limits<int>::max()));
@@ -298,7 +307,7 @@ void DeviceServer::onNewConnection() {
 void DeviceServer::onRequestTimeout() {
   if (!m_acquisition)
     return;
-  finishAcquisition();
+  abortAcquisition();
   LOG_WARN << "Device acquisition request timed out";
   emit deviceError(DeviceError::Timeout);
 }
@@ -311,14 +320,30 @@ void DeviceServer::finishAcquisition() {
     emit acquisitionStateChanged(false);
 }
 
+void DeviceServer::abortAcquisition() {
+  if (!m_acquisition)
+    return;
+  // Protocol v1 has no request ID. Never reuse a failed request's TCP stream:
+  // late responses would otherwise be indistinguishable from a new request.
+  const auto address = m_acquisition->socket->peerAddress();
+  const auto it = m_deviceByAddr.constFind(address);
+  const bool retire = it != m_deviceByAddr.cend() &&
+                      it->m_socket == m_acquisition->socket;
+  if (retire)
+    removeDevice(address);
+  finishAcquisition();
+  if (retire)
+    emit clientsChanged();
+}
+
 void DeviceServer::cancelAcquisition(const QString &serialNumber) {
   if (m_acquisition && m_acquisition->serialNumber == serialNumber)
-    finishAcquisition();
+    abortAcquisition();
 }
 
 void DeviceServer::failAcquisition(QTcpSocket *socket, DeviceError error) {
   if (m_acquisition && m_acquisition->socket == socket)
-    finishAcquisition();
+    abortAcquisition();
   emit deviceError(error);
 }
 
@@ -414,6 +439,10 @@ bool DeviceServer::tryParseOneFrame(const QHostAddress &address,
 
   switch (msg.body_case()) {
   case fluor::Client::Msg::kSignalAcq: {
+    // Only the active request may deliver samples to the calibration pages.
+    if (!m_acquisition || m_acquisition->socket != socket ||
+        m_acquisition->remaining == 0)
+      return true;
     const fluor::Client::SignalAcq &acq = msg.signal_acq();
     if (acq.compressed()) {
       failAcquisition(socket, DeviceError::FrameError);
@@ -422,21 +451,25 @@ bool DeviceServer::tryParseOneFrame(const QHostAddress &address,
 
     const std::string &raw = acq.data_le();
     if (raw.size() != quint64(acq.sample_count()) * sizeof(uint16_t) ||
-        (m_acquisition && m_acquisition->socket == socket &&
-         acq.sample_count() != m_acquisition->pointCount)) {
+        acq.sample_count() != m_acquisition->pointCount) {
       failAcquisition(socket, DeviceError::FrameError);
       return true;
     }
     const QByteArray rawData(raw.data(), static_cast<int>(raw.size()));
     const auto serialNumber = info.m_client.serialNumber;
-    if (m_acquisition && m_acquisition->socket == socket) {
-      if (--m_acquisition->remaining == 0)
-        finishAcquisition();
-      else
-        m_requestTimer.start(m_acquisition->nextFrameTimeoutMs);
-    }
+    const QPointer<QTcpSocket> source(socket);
+    const bool last = --m_acquisition->remaining == 0;
+    if (last)
+      m_requestTimer.stop();
+    else
+      m_requestTimer.start(m_acquisition->nextFrameTimeoutMs);
+    // Keep the main window locked until the final sample is stored.
     emit signalAcqReceivedFromDevice(rawData, acq.sample_count(),
                                      acq.compressed(), serialNumber);
+    if (last && source && m_acquisition &&
+        m_acquisition->socket == source.data() &&
+        m_acquisition->remaining == 0)
+      finishAcquisition();
     break;
   }
   case fluor::Client::Msg::kStatus: {
