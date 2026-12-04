@@ -140,6 +140,14 @@ QString QrExportDlg::defaultText(const ItemPo &item, TextStyle style,
                                  const QString &temperature) {
   QStringList lines{item.name};
   if (style == TextStyle::NameSampleBatch) {
+    QStringList units;
+    for (const auto &subItem : item.subItems) {
+      const QString unit = subItem.unit.trimmed();
+      if (!unit.isEmpty() && !units.contains(unit))
+        units.append(unit);
+    }
+    if (!units.isEmpty())
+      lines[0] += QStringLiteral("(%1)").arg(units.join(QLatin1Char('/')));
     QStringList samples;
     for (const auto &sample : item.sampleTypes) {
       const auto name =

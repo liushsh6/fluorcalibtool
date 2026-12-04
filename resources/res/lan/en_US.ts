@@ -4255,8 +4255,8 @@ Warning: Deleting the database will remove existing projects and measurement dat
     </message>
     <message>
         <location line="+5"/>
-        <source>项目名称、样本类型、Batch No.</source>
-        <translation>Project name, sample type, Batch No.</translation>
+        <source>项目名称(单位)、样本类型、Batch No.</source>
+        <translation>Project name (unit), sample type, Batch No.</translation>
     </message>
     <message>
         <location line="-138"/>

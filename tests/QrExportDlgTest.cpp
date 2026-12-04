@@ -14,12 +14,15 @@ class QrExportDlgTest : public QObject {
 private slots:
   void textStyles();
   void englishSampleTypes();
+  void sampleStyleUnits();
   void labelLayout();
 };
 
 void QrExportDlgTest::textStyles() {
   ItemPo item;
   item.name = QStringLiteral("hs-CRP/CRP");
+  item.subItems.append({1, QStringLiteral("hs-CRP"), QStringLiteral("mg/L")});
+  item.subItems.append({2, QStringLiteral("CRP"), QStringLiteral("mg/L")});
   item.batchNumber = QStringLiteral("0012809");
   item.sampleTypes.append({1, SampType::PeripheralBlood});
   item.sampleTypes.append({2, SampType::Serum});
@@ -57,7 +60,7 @@ void QrExportDlgTest::textStyles() {
   styles->setCurrentIndex(2);
   QVERIFY(!temperatures->isEnabled());
   QCOMPARE(edit->toPlainText(),
-           QStringLiteral("hs-CRP/CRP\n-Peripheral blood/Serum\nBatch No.:0012809"));
+           QStringLiteral("hs-CRP/CRP(mg/L)\n-Peripheral blood/Serum\nBatch No.:0012809"));
   QVERIFY(save->isEnabled());
   styles->setCurrentIndex(0);
   QVERIFY(!temperatures->isEnabled());
@@ -108,6 +111,23 @@ void QrExportDlgTest::englishSampleTypes() {
     QCOMPARE(QrExportDlg::defaultText(item, QrExportDlg::TextStyle::NameSampleBatch),
              QStringLiteral("Test\n-%1\nBatch No.:B").arg(entry.second));
   }
+}
+
+void QrExportDlgTest::sampleStyleUnits() {
+  ItemPo item;
+  item.name = QStringLiteral("Test");
+  item.batchNumber = QStringLiteral("B");
+  item.sampleTypes.append({1, SampType::Serum});
+  item.subItems.append({1, QStringLiteral("A"), QStringLiteral("mg/L")});
+  item.subItems.append({2, QStringLiteral("B"), QStringLiteral("ng/mL")});
+  item.subItems.append({3, QStringLiteral("C"), QStringLiteral("mg/L")});
+  item.subItems.append({4, QStringLiteral("D"), QString()});
+  using Style = QrExportDlg::TextStyle;
+  QCOMPARE(QrExportDlg::defaultText(item, Style::NameSampleBatch),
+           QStringLiteral("Test(mg/L/ng/mL)\n-Serum\nBatch No.:B"));
+  item.subItems.clear();
+  QCOMPARE(QrExportDlg::defaultText(item, Style::NameSampleBatch),
+           QStringLiteral("Test\n-Serum\nBatch No.:B"));
 }
 
 void QrExportDlgTest::labelLayout() {
