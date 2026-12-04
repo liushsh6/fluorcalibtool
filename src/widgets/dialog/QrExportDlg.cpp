@@ -10,6 +10,7 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QSaveFile>
+#include <QSet>
 #include <QTextDocument>
 #include <QTextOption>
 #include <QtMath>
@@ -162,6 +163,23 @@ QString QrExportDlg::defaultText(const ItemPo &item, TextStyle style,
     if (!samples.isEmpty())
       lines.append(
           QStringLiteral("-%1").arg(samples.join(QStringLiteral("/"))));
+    // Only reference ranges exported with the reagent contribute labels.
+    QSet<EntityId> usedProfiles;
+    for (const auto &binding : item.bindings)
+      if (binding.rangeProfileId != 0)
+        usedProfiles.insert(binding.rangeProfileId);
+    QStringList tags;
+    for (const auto &profile : item.rangeProfiles) {
+      if (!usedProfiles.contains(profile.id))
+        continue;
+      for (const auto &range : profile.ranges) {
+        const auto tag = range.tag.trimmed();
+        if (!tag.isEmpty() && !tags.contains(tag))
+          tags.append(tag);
+      }
+    }
+    if (!tags.isEmpty())
+      lines.append(tags.join(QStringLiteral(" / ")));
     lines.append(QStringLiteral("Batch No.:%1").arg(item.batchNumber));
   } else {
     if (style == TextStyle::NameBatch)
