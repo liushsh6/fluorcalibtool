@@ -3,6 +3,7 @@ name: Calibration firmware checks
 # Pull requests are reviewed without automatic CI; run this workflow manually when needed.
 on:
   push:
+    branches: ['**']
     paths:
       - "src/database/calibfit/**"
       - "src/database/codec/**"

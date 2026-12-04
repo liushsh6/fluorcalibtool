@@ -1,6 +1,7 @@
 name: Hill native QR-LM portable regression
 on:
   push:
+    branches: ['**']
     paths:
       - "src/database/calibfit/**"
       - "tests/portable/**"
