@@ -141,7 +141,7 @@
        </item>
        <item>
         <property name="text">
-         <string>项目名称(单位)、样本类型、标签、Batch No.</string>
+         <string>项目名称(单位)、样本类型、Batch No.</string>
         </property>
        </item>
       </widget>

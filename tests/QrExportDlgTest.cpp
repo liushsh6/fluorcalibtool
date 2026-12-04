@@ -15,7 +15,6 @@ private slots:
   void textStyles();
   void englishSampleTypes();
   void sampleStyleUnits();
-  void sampleStyleTags();
   void labelLayout();
   void fixedQrFootprint();
 };
@@ -130,38 +129,6 @@ void QrExportDlgTest::sampleStyleUnits() {
   item.subItems.clear();
   QCOMPARE(QrExportDlg::defaultText(item, Style::NameSampleBatch),
            QStringLiteral("Test\n-Serum\nBatch No.:B"));
-}
-
-void QrExportDlgTest::sampleStyleTags() {
-  ItemPo item;
-  item.name = QStringLiteral("CRP");
-  item.batchNumber = QStringLiteral("B");
-  item.subItems.append({1, QStringLiteral("CRP"), QStringLiteral("mg/L")});
-  item.sampleTypes.append({1, SampType::Serum});
-  RangeProfilePo first;
-  first.id = -1;
-  first.ranges = {{0, 10, QStringLiteral("Normal"), true, QStringLiteral("Adult")},
-                  {10, 20, QStringLiteral("High"), false, QStringLiteral("Adult")},
-                  {20, 30, QStringLiteral("High"), false, QString()}};
-  RangeProfilePo second;
-  second.id = -2;
-  second.ranges = {{0, 10, QStringLiteral("Normal"), true, QStringLiteral("Child")}};
-  RangeProfilePo unused;
-  unused.id = -3;
-  unused.ranges = {{0, 10, QStringLiteral("Normal"), true, QStringLiteral("Unused")}};
-  item.rangeProfiles = {first, second, unused};
-  item.bindings.append({1, 1, 1, -1});
-  item.bindings.append({1, 2, 1, -2});
-  using Style = QrExportDlg::TextStyle;
-  QCOMPARE(QrExportDlg::defaultText(item, Style::NameSampleBatch),
-           QStringLiteral("CRP(mg/L)\n-Serum\nAdult / Child\nBatch No.:B"));
-  QCOMPARE(QrExportDlg::defaultText(item, Style::NameBatch),
-           QStringLiteral("CRP\n\nB"));
-  QCOMPARE(QrExportDlg::defaultText(item, Style::NameBatchTemperature),
-           QStringLiteral("CRP\nB\n22±2°C"));
-  item.bindings.clear();
-  QCOMPARE(QrExportDlg::defaultText(item, Style::NameSampleBatch),
-           QStringLiteral("CRP(mg/L)\n-Serum\nBatch No.:B"));
 }
 
 void QrExportDlgTest::labelLayout() {
