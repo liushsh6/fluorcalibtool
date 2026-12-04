@@ -16,6 +16,7 @@ private slots:
   void englishSampleTypes();
   void sampleStyleUnits();
   void labelLayout();
+  void fixedQrFootprint();
 };
 
 void QrExportDlgTest::textStyles() {
@@ -166,6 +167,62 @@ void QrExportDlgTest::labelLayout() {
     const auto decoded = QrCodeSrv::decodeQrImageFile(path);
     QVERIFY(decoded.has_value());
     QCOMPARE(QString::fromStdString(*decoded), QStringLiteral("label layout payload"));
+  }
+}
+
+void QrExportDlgTest::fixedQrFootprint() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const int side = qRound(35.0 * 600 / 25.4);
+  const int inset = qRound(2.5 * 600 / 25.4);
+  for (int length : {20, 100, 500, 1000, 2000}) {
+    const std::string payload(size_t(length), 'a');
+    std::string error;
+    const auto qr = QrCodeSrv::generateQrCode(payload, error);
+    QVERIFY2(!qr.isNull(), error.c_str());
+    const auto image = QrExportDlg::renderLabel(qr, QString());
+    QVERIFY(!image.isNull());
+    // Recover the source module count from the first finder pattern.
+    int top = 0;
+    while (top < qr.height()) {
+      bool black = false;
+      for (int x = 0; x < qr.width(); ++x)
+        if (qGray(qr.pixel(x, top)) < 128) { black = true; break; }
+      if (black) break;
+      ++top;
+    }
+    QVERIFY(top < qr.height());
+    int left = 0;
+    while (left < qr.width() && qGray(qr.pixel(left, top)) >= 128)
+      ++left;
+    int run = 0;
+    while (left + run < qr.width() && qGray(qr.pixel(left + run, top)) < 128)
+      ++run;
+    QVERIFY(run > 0 && run % 7 == 0);
+    const int module = run / 7;
+    // Find the source symbol width across all rows (top-right finder
+    // guarantees the rightmost module is black on the first row).
+    int right = qr.width() - 1;
+    while (right > left && qGray(qr.pixel(right, top)) >= 128)
+      --right;
+    const int modules = (right - left + 1) / module;
+    QVERIFY(modules >= 21);
+    const auto edge = [side, modules](int i) {
+      return qRound(double(i) * side / (modules + 8));
+    };
+    // The four-module quiet zone and finder boundaries must be calculated
+    // from the exact 827-pixel footprint, not a truncated integer scale.
+    const int first = inset + edge(4);
+    const int last = inset + edge(modules + 4) - 1;
+    QCOMPARE(image.pixel(first, first), qRgb(0, 0, 0));
+    QCOMPARE(image.pixel(first - 1, first), qRgb(255, 255, 255));
+    QCOMPARE(image.pixel(last, first), qRgb(0, 0, 0));
+    QCOMPARE(image.pixel(last + 1, first), qRgb(255, 255, 255));
+    const auto path = dir.filePath(QStringLiteral("fixed.png"));
+    QVERIFY(image.save(path, "PNG"));
+    const auto decoded = QrCodeSrv::decodeQrImageFile(path);
+    QVERIFY(decoded.has_value());
+    QCOMPARE(QString::fromStdString(*decoded), QString::fromStdString(payload));
   }
 }
 

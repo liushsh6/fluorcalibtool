@@ -40,8 +40,8 @@ bool validQrNamePart(const QString &value) {
   return true;
 }
 
-// Reconstruct the symbol with integer-sized modules and a four-module quiet
-// zone. The original payload and error correction remain unchanged.
+// Reconstruct into the exact physical QR footprint, including the four-module
+// quiet zone. Round module boundaries, not the overall scale, to whole pixels.
 QImage labelQr(const QImage &source, int available) {
   if (source.isNull())
     return {};
@@ -71,11 +71,13 @@ QImage labelQr(const QImage &source, int available) {
   if (module <= 0 || run % 7 || width != height || width % module)
     return {};
   const int modules = width / module;
-  const int scale = available / (modules + 8);
-  if (scale < 1)
+  const int totalModules = modules + 8;
+  if (available < totalModules)
     return {};
-  QImage result((modules + 8) * scale, (modules + 8) * scale,
-                QImage::Format_RGB32);
+  const auto edge = [available, totalModules](int index) {
+    return qRound(double(index) * available / totalModules);
+  };
+  QImage result(available, available, QImage::Format_RGB32);
   result.fill(Qt::white);
   QPainter painter(&result);
   painter.setPen(Qt::NoPen);
@@ -83,8 +85,10 @@ QImage labelQr(const QImage &source, int available) {
   for (int y = 0; y < modules; ++y) {
     const auto *row = qr.constScanLine(top + y * module + module / 2);
     for (int x = 0; x < modules; ++x)
-      if (row[left + x * module + module / 2] < 128)
-        painter.drawRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+      if (row[left + x * module + module / 2] < 128) {
+        const int x0 = edge(x + 4), y0 = edge(y + 4);
+        painter.drawRect(x0, y0, edge(x + 5) - x0, edge(y + 5) - y0);
+      }
   }
   painter.end();
   return result;
@@ -189,9 +193,7 @@ QImage QrExportDlg::renderLabel(const QImage &qr, const QString &text,
   if (code.isNull())
     return {};
   QPainter painter(&result);
-  painter.drawImage(QPoint((px(40) - code.width()) / 2,
-                           (result.height() - code.height()) / 2),
-                    code);
+  painter.drawImage(QPoint(px(2.5), px(2.5)), code);
 
   const QRect textRect(px(42.5), px(2.5), px(35), px(35));
   QFont font(QStringLiteral("Arial"));
