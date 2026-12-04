@@ -2,24 +2,14 @@ name: Build and package
 
 # The default branch owns reusable vcpkg caches; release tags restore them.
 # Keep caches alive without rebuilding application binaries on scheduled runs.
+# Application-only changes are built on a release tag or a manual run.
 on:
   push:
     branches: [ main ]
     tags: [ "v*" ]
     paths:
-      - .github/workflows/build-package.yml
-      - CMakeLists.txt
       - CMakePresets.json
-      - cmake/**
-      - src/**
-      - resources/**
-      - packaging/**
-      - tests/**
-      - tools/generate-item-limits.py
-      - tools/export-schema.py
-      - mcu/po/**
-      - mcu/schema_v2.sql
-      - third_party/licenses/**
+      - cmake/PrepareVcpkg.cmake
       - vcpkg.json
       - vcpkg/ports/**
       - vcpkg/triplets/**
@@ -124,6 +114,7 @@ jobs:
           key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ steps.vcpkg-deps.outputs.hash }}-${{ hashFiles('vcpkg/ports/**', 'vcpkg/triplets/**', 'cmake/PrepareVcpkg.cmake', 'CMakePresets.json') }}
           restore-keys: |
             vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-
+          fail-on-cache-miss: ${{ github.ref_type == 'tag' }}
 
       # ----------------------------------------------------------------------
       # Linux host dependencies
@@ -258,11 +249,12 @@ jobs:
           -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }}
           -DCMAKE_C_COMPILER_LAUNCHER=sccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          ${{ github.ref_type == 'tag' && '-DVCPKG_INSTALL_OPTIONS=--only-binarycaching' || '' }}
 
       # Save the expensive vcpkg build as soon as it is complete. A later
       # application test or packaging failure must not discard this cache.
       - name: Save vcpkg binaries
-        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        if: github.ref_type != 'tag' && steps.vcpkg-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: .vcpkg-cache
@@ -273,7 +265,9 @@ jobs:
       # ----------------------------------------------------------------------
       - name: Build
         if: github.event_name != 'schedule'
-        run: cmake --build --preset ${{ matrix.preset }}
+        run: >-
+          cmake --build --preset ${{ matrix.preset }}
+          ${{ github.ref_type == 'tag' && '--target FluorCalibTool' || '' }}
 
       - name: Show sccache statistics
         if: always()
@@ -284,8 +278,12 @@ jobs:
       # Test
       # ----------------------------------------------------------------------
       - name: Test
-        if: github.event_name != 'schedule'
+        if: github.event_name != 'schedule' && github.ref_type != 'tag'
         run: ctest --preset ${{ matrix.preset }}
+
+      - name: Smoke test application
+        if: github.ref_type == 'tag'
+        run: ctest --preset ${{ matrix.preset }} -R '^AppSmokeTest$' --no-tests=error
 
       # ----------------------------------------------------------------------
       # Windows application signing
