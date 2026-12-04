@@ -101,6 +101,7 @@ bool ItemProtoMapper::toProto(const ItemPo &d, fluor::ItemPackage &out,
       u->set_minvalue(float(s.minValue));
       u->set_maxvalue(float(s.maxValue));
       u->set_label(utf8(s.label));
+      u->set_tag(utf8(s.tag));
       u->set_isnormal(s.isNormal);
     }
   }
@@ -205,7 +206,8 @@ bool ItemProtoMapper::fromProto(const fluor::ItemPackage &p, ItemPo &out,
     r.name = QStringLiteral("导入范围 %1").arg(d.rangeProfiles.size() + 1);
     for (const auto &t : s.ranges())
       r.ranges.append(
-          {t.minvalue(), t.maxvalue(), text(t.label()), t.isnormal()});
+          {t.minvalue(), t.maxvalue(), text(t.label()), t.isnormal(),
+           text(t.tag())});
     d.rangeProfiles.append(r);
   }
   for (const auto &b : p.bindings()) {

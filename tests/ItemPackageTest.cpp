@@ -196,7 +196,7 @@ private slots:
                                       "绝经期: 7.7～58.5mIU/mL");
     const QString nt = QStringLiteral("<75岁: <300 pg/mL\n≥75岁: <450 pg/mL");
     for (const auto &label : {lh, nt}) {
-      d.rangeProfiles[0].ranges = {{1.4, 8.6, label, true},
+      d.rangeProfiles[0].ranges = {{1.4, 8.6, label, true, QStringLiteral("成人")},
                                    {2.4, 12.6, QStringLiteral("参考"), true}};
       QByteArray encoded;
       QString error;
@@ -206,6 +206,7 @@ private slots:
       QVERIFY2(ItemPackageCodec::decodeQr(encoded, decoded, &error), qPrintable(error));
       QCOMPARE(decoded.rangeProfiles[0].ranges.size(), 2);
       QCOMPARE(decoded.rangeProfiles[0].ranges[0].label, label);
+      QCOMPARE(decoded.rangeProfiles[0].ranges[0].tag, QStringLiteral("成人"));
       QVERIFY(decoded.rangeProfiles[0].ranges[1].minValue <
               decoded.rangeProfiles[0].ranges[0].maxValue);
     }

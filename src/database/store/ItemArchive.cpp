@@ -136,7 +136,11 @@ bool ItemRepository::exportProject(EntityId id, const QString &path, QString *er
 
 bool ItemRepository::importProject(const QString &path, ItemPo &out, QString *error) {
   if (error) error->clear();
-  ArchiveConnection archive(path, true);
+  QTemporaryDir temp;
+  if (!temp.isValid()) return fail(error, temp.errorString());
+  const auto file = temp.filePath("import.sqlite");
+  if (!atomicCopy(path, file, error)) return false;
+  ArchiveConnection archive(file, false);
   if (!open(archive, error) || !checkKind(archive.db, ProjectId, error)) return false;
   ItemRepository source(archive.db);
   if (source.count(error) != 1)
@@ -180,10 +184,9 @@ bool ItemRepository::restoreDatabase(const QString &path, QString *error) {
   QTemporaryDir temp;
   if (!temp.isValid()) return fail(error, temp.errorString());
   const auto file = temp.filePath("restore.sqlite");
-  if (!QFile::copy(path, file))
-    return fail(error, QCoreApplication::translate("ItemArchive", "文件读写失败。"));
+  if (!atomicCopy(path, file, error)) return false;
   {
-    ArchiveConnection archive(file, true);
+    ArchiveConnection archive(file, false);
     if (!open(archive, error) || !checkKind(archive.db, BackupId, error)) return false;
     ItemRepository source(archive.db);
     const auto count = source.count(error);

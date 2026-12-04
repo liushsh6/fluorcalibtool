@@ -107,8 +107,8 @@ bool operator==(const FittingPo &a, const FittingPo &b) {
           equalCoefficients(*a.coefficients, *b.coefficients));
 }
 bool operator==(const RangePo &a, const RangePo &b) {
-  return std::tie(a.minValue, a.maxValue, a.label, a.isNormal) ==
-         std::tie(b.minValue, b.maxValue, b.label, b.isNormal);
+  return std::tie(a.minValue, a.maxValue, a.label, a.isNormal, a.tag) ==
+         std::tie(b.minValue, b.maxValue, b.label, b.isNormal, b.tag);
 }
 bool operator==(const RangeProfilePo &a, const RangeProfilePo &b) {
   return std::tie(a.id, a.name, a.ranges) == std::tie(b.id, b.name, b.ranges);

@@ -284,7 +284,9 @@ public:
                       calibfit::wire_float(range.maxValue),
                   p, tr("参考范围精度过小。"));
         text(range.label, Limits::max_range_label_chars,
-             Limits::max_range_label_bytes, p + ".label", tr("参考范围标签"));
+             Limits::max_range_label_bytes, p + ".label", tr("参考范围结论"));
+        text(range.tag, Limits::max_range_tag_chars,
+             Limits::max_range_tag_bytes, p + ".tag", tr("参考范围标签"));
         normal |= range.isNormal;
       }
       require(normal, path + ".ranges",

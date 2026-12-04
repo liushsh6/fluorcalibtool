@@ -625,6 +625,14 @@
         <source>参考范围标签</source>
         <translation>Reference range label</translation>
     </message>
+    <message>
+        <source>结论</source>
+        <translation>Conclusion</translation>
+    </message>
+    <message>
+        <source>参考范围结论</source>
+        <translation>Reference range conclusion</translation>
+    </message>
 </context>
 <context>
     <name>CardPageWgt</name>
@@ -2595,6 +2603,10 @@ This will replace the existing reagent and measurement data.</translation>
         <source>无参考范围</source>
         <translation>No reference ranges</translation>
     </message>
+    <message>
+        <source>结论</source>
+        <translation>Conclusion</translation>
+    </message>
 </context>
 <context>
     <name>ItemModel</name>
@@ -3259,6 +3271,10 @@ This will replace the existing reagent and measurement data.</translation>
         <location line="+2"/>
         <source>已有测量正文不可变更。</source>
         <translation>Existing measurement data cannot be changed.</translation>
+    </message>
+    <message>
+        <source>参考范围结论</source>
+        <translation>Reference range conclusion</translation>
     </message>
 </context>
 <context>

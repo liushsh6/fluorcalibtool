@@ -147,6 +147,11 @@ QTableWidget#rangeRows::indicator:checked {
            </property>
            <column>
             <property name="text">
+             <string>标签</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
              <string>最小值</string>
             </property>
            </column>
@@ -157,7 +162,7 @@ QTableWidget#rangeRows::indicator:checked {
            </column>
            <column>
             <property name="text">
-             <string>标签</string>
+             <string>结论</string>
             </property>
            </column>
            <column>

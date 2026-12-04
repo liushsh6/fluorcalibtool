@@ -12,6 +12,7 @@ OPTIONS = {
         ("Item.code", "max_length", "max_code_bytes"),
         ("Item.batchNumber", "max_length", "max_batch_number_bytes"),
         ("Range.label", "max_length", "max_range_label_bytes"),
+        ("Range.tag", "max_length", "max_range_tag_bytes"),
         ("SubItem.name", "max_length", "max_sub_item_name_bytes"),
         ("SubItem.unit", "max_length", "max_unit_bytes"),
         ("Item.peaks", "max_count", "max_peaks"),
@@ -60,7 +61,7 @@ struct ItemLimits {
   static constexpr std::size_t max_fitting_proto_bytes =
       3 * 12 + 7 + max_coefficients_proto_bytes;
   static constexpr std::size_t max_range_proto_bytes =
-      3 * 12 + 7 + max_range_label_bytes;
+      3 * 12 + 2 * 7 + max_range_label_bytes + max_range_tag_bytes;
   static constexpr std::size_t max_item_proto_bytes =
       24 * 12 + 3 * 7 + max_name_bytes + max_code_bytes +
       max_batch_number_bytes + max_sample_types * 12 +

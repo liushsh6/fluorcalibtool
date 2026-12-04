@@ -15,7 +15,7 @@ CREATE TABLE d_raw_data (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, item_id 
 
 CREATE TABLE t_item (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, code TEXT, name TEXT, batch_number TEXT, expiration DATE, device_type INTEGER, serial_number INTEGER, collecting_points INTEGER, is_remove_base SMALLINT, incubation_time INTEGER, peak_calc_method INTEGER, is_to_top SMALLINT, top_threshold INTEGER, top_peak_type INTEGER, is_to_bottom SMALLINT, bottom_threshold INTEGER, bottom_peak_type INTEGER);
 
-CREATE TABLE t_range (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, range_profile_id INTEGER, min_value FLOAT, max_value FLOAT, label TEXT, is_normal SMALLINT);
+CREATE TABLE t_range (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, range_profile_id INTEGER, min_value FLOAT, max_value FLOAT, label TEXT, is_normal SMALLINT, tag TEXT);
 
 CREATE TABLE t_samp_type (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, item_id INTEGER, samp_type INTEGER);
 

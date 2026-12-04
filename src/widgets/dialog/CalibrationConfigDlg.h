@@ -29,6 +29,7 @@ private:
     QString min, max, label;
     bool normal = false;
     EntityId id = 0; // Database identity of a persisted range row.
+    QString tag;
   };
   struct ProfileDraft {
     EntityId id;

@@ -322,16 +322,16 @@ QString ItemInfoHtmlRenderer::buildHtml(const ItemPo &document,
           displayName(profile.name, tr("参考范围组%1").arg(i + 1));
       h += QString("<a name=\"R%1\"></a>\n").arg(i + 1);
       h += table();
-      h += section(name, 4);
-      h += headers({tr("最小值"), tr("最大值"), tr("标签"), tr("正常范围")});
+      h += section(name, 5);
+      h += headers({tr("标签"), tr("最小值"), tr("最大值"), tr("结论"), tr("正常范围")});
       if (profile.ranges.isEmpty())
-        h += trrow(QString("<td colspan=\"4\">%1</td>")
+        h += trrow(QString("<td colspan=\"5\">%1</td>")
                        .arg(esc(tr("无参考范围"))));
       int row = 0;
       for (const auto &range : profile.ranges)
-        h += trrow(QString("<td align=\"right\">%1</td><td align=\"right\">%2</td>"
-                           "<td>%3</td><td align=\"center\">%4</td>")
-                       .arg(num(range.minValue, 6), num(range.maxValue, 6),
+        h += trrow(QString("<td>%1</td><td align=\"right\">%2</td><td align=\"right\">%3</td>"
+                           "<td>%4</td><td align=\"center\">%5</td>")
+                       .arg(esc(range.tag), num(range.minValue, 6), num(range.maxValue, 6),
                             esc(range.label).replace("\n", "<br/>"),
                             esc(range.isNormal ? tr("是") : tr("否"))), row++);
       h += "</table>\n<br/>\n";

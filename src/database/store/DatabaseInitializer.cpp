@@ -59,6 +59,35 @@ bool sameSchema(QSqlDatabase &database, QSqlDatabase &reference,
   QStringList actual, expected;
   if (!schema(database, actual, error) || !schema(reference, expected, error))
     return false;
+  // Only upgrade the exact previous V2 schema; reject unrelated differences.
+  if (actual != expected) {
+    QStringList legacy = expected;
+    for (auto &entry : legacy) {
+      if (entry.startsWith("table:t_range:t_range:") &&
+          entry.endsWith(", tag TEXT)")) {
+        entry.chop(QStringLiteral(", tag TEXT)").size());
+        entry += ')';
+      }
+    }
+    if (actual == legacy) {
+      query.finish();
+      if (!database.transaction())
+        return fail(error, database.lastError().text());
+      QStringList upgraded;
+      if (!query.exec("ALTER TABLE t_range ADD COLUMN tag TEXT") ||
+          !schema(database, upgraded, error) || upgraded != expected ||
+          !database.commit()) {
+        const QString reason = query.lastError().isValid()
+                                   ? query.lastError().text()
+                                   : database.lastError().text();
+        database.rollback();
+        return fail(error, reason.isEmpty()
+                               ? QStringLiteral("Reference range schema upgrade failed")
+                               : reason);
+      }
+      return true;
+    }
+  }
   if (actual != expected) {
     QStringList differences;
     for (const auto &entry : actual)
@@ -128,7 +157,6 @@ bool DatabaseInitializer::createTables(const QString &file, QString *error) {
       if (existing) {
         auto inspection =
             QSqlDatabase::addDatabase("QSQLITE", inspectionConnection);
-        inspection.setConnectOptions("QSQLITE_OPEN_READONLY");
         inspection.setDatabaseName(file);
         valid = inspection.open() ? sameSchema(inspection, reference, error)
                                   : fail(error, inspection.lastError().text());

@@ -13,9 +13,10 @@ package fluor;
 message Range {
   float minValue = 1; /** 最小值 **/
   float maxValue = 2; /** 最大值 **/
-  string label = 3;   /** 标签 **/
+  string label = 3;   /** 结论（旧字段号保持不变） **/
   bool isNormal = 4;  /** 该范围配置的正常区间 **/
   reserved 5, 6;      // Sort order and former conclusion category are removed.
+  string tag = 7;     /** 标签 **/
 }
 
 // ====== 子项目 ======

@@ -153,6 +153,7 @@ ProtoMessage fixture(bool maximum) {
       SET(range, minvalue, float(j) * 10);
       SET(range, maxvalue, float(j) * 10 + 5);
       TEXT(range, label, maximum ? maximumLabel.c_str() : "0123456789");
+      TEXT(range, tag, maximum ? maximumName.c_str() : "adult");
       SET(range, isnormal, j == 2);
     }
   }

@@ -14,6 +14,8 @@ struct ItemLimits {
   static constexpr std::size_t max_unit_bytes = 40;
   static constexpr std::size_t max_range_label_chars = 120;
   static constexpr std::size_t max_range_label_bytes = 480;
+  static constexpr std::size_t max_range_tag_chars = 30;
+  static constexpr std::size_t max_range_tag_bytes = 120;
   static constexpr std::size_t max_sub_items = 5;
   static constexpr std::size_t max_sample_types = 6;
   static constexpr std::size_t max_peaks = 6;
@@ -40,7 +42,7 @@ struct ItemLimits {
   static constexpr std::size_t max_fitting_proto_bytes =
       3 * 12 + 7 + max_coefficients_proto_bytes;
   static constexpr std::size_t max_range_proto_bytes =
-      3 * 12 + 7 + max_range_label_bytes;
+      3 * 12 + 2 * 7 + max_range_label_bytes + max_range_tag_bytes;
   static constexpr std::size_t max_item_proto_bytes =
       24 * 12 + 3 * 7 + max_name_bytes + max_code_bytes +
       max_batch_number_bytes + max_sample_types * 12 +

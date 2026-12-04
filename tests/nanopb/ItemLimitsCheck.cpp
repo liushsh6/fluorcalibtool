@@ -32,6 +32,8 @@ static_assert(calibfit::ItemLimits::max_range_label_chars == 120 &&
                   sizeof(fluor_Range().label) ==
                       4 * calibfit::ItemLimits::max_range_label_chars + 1,
               "nanopb labels hold 120 four-byte Unicode scalars");
+static_assert(sizeof(fluor_Range().tag) == calibfit::ItemLimits::max_range_tag_bytes + 1,
+              "nanopb tag capacity");
 int main() {
   std::printf("nanopb object=%zu B maximum package=%u shared decode budget=%u signal=%u\n",
               sizeof(fluor_ItemPackage), unsigned(fluor_ItemPackage_size),

@@ -78,8 +78,9 @@ struct RangePo {
   std::int64_t range_profile_id = 0; /** 范围方案 **/
   float min_value = 0;               /** 最小值 **/
   float max_value = 0;               /** 最大值 **/
-  char label[calibfit::ItemLimits::max_range_label_bytes + 1] = {}; /** 标签 **/
+  char label[calibfit::ItemLimits::max_range_label_bytes + 1] = {}; /** 结论 **/
   bool is_normal = false; /** 是否正常区间 **/
+  char tag[calibfit::ItemLimits::max_range_tag_bytes + 1] = {}; /** 标签 **/
 };
 struct BindingPo {
   std::int64_t id = 0;               /** 主键 **/

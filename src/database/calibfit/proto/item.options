@@ -3,6 +3,7 @@ fluor.Item.name max_length:120
 fluor.Item.code max_length:10
 fluor.Item.batchNumber max_length:20
 fluor.Range.label max_length:480
+fluor.Range.tag max_length:120
 fluor.SubItem.name max_length:120
 fluor.SubItem.unit max_length:40
 fluor.Item.peaks max_count:6

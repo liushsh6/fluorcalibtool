@@ -13,5 +13,6 @@ template <> void register_class(QxClass<RangePo> &t) {
   t.data(&RangePo::maxValue, "max_value");
   t.data(&RangePo::label, "label");
   t.data(&RangePo::isNormal, "is_normal");
+  t.data(&RangePo::tag, "tag");
 }
 } // namespace qx

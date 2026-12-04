@@ -44,11 +44,11 @@ CalibrationConfigDlg::CalibrationConfigDlg(const ItemPo &document,
           &CalibrationConfigDlg::onRangeCellChanged);
   connect(ui->rangeRows, &QTableWidget::itemActivated, this,
           [this](QTableWidgetItem *item) {
-            if (!item || item->column() != 2)
+            if (!item || item->column() != 3)
               return;
             bool accepted = false;
             const QString text = QInputDialog::getMultiLineText(
-                this, tr("标签"), tr("参考范围标签"), item->text(), &accepted);
+                this, tr("结论"), tr("参考范围结论"), item->text(), &accepted);
             if (accepted)
               item->setText(text);
           });
@@ -72,7 +72,7 @@ void CalibrationConfigDlg::loadDrafts() {
     for (const auto &range : source.ranges)
       draft.ranges.append({QString::number(range.minValue, 'g', 17),
                            QString::number(range.maxValue, 'g', 17),
-                           range.label, range.isNormal, range.id});
+                           range.label, range.isNormal, range.id, range.tag});
     m_profiles.append(draft);
   }
   if (m_profiles.isEmpty())
@@ -178,16 +178,17 @@ void CalibrationConfigDlg::showProfile() {
     for (const auto &range : selected->ranges) {
       const int row = ui->rangeRows->rowCount();
       ui->rangeRows->insertRow(row);
-      ui->rangeRows->setItem(row, 0, new QTableWidgetItem(range.min));
-      ui->rangeRows->setItem(row, 1, new QTableWidgetItem(range.max));
+      ui->rangeRows->setItem(row, 0, new QTableWidgetItem(range.tag));
+      ui->rangeRows->setItem(row, 1, new QTableWidgetItem(range.min));
+      ui->rangeRows->setItem(row, 2, new QTableWidgetItem(range.max));
       auto *label = new QTableWidgetItem(range.label);
       label->setFlags(label->flags() & ~Qt::ItemIsEditable);
-      ui->rangeRows->setItem(row, 2, label);
+      ui->rangeRows->setItem(row, 3, label);
       auto *normal = new QTableWidgetItem;
       normal->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable |
                        Qt::ItemIsUserCheckable);
       normal->setCheckState(range.normal ? Qt::Checked : Qt::Unchecked);
-      ui->rangeRows->setItem(row, 3, normal);
+      ui->rangeRows->setItem(row, 4, normal);
     }
   if (ui->rangeRows->rowCount())
     ui->rangeRows->selectRow(0);
@@ -228,15 +229,18 @@ void CalibrationConfigDlg::onRangeCellChanged(QTableWidgetItem *cell) {
   auto &range = draft->ranges[cell->row()];
   switch (cell->column()) {
   case 0:
-    range.min = cell->text();
+    range.tag = cell->text();
     break;
   case 1:
-    range.max = cell->text();
+    range.min = cell->text();
     break;
   case 2:
-    range.label = cell->text();
+    range.max = cell->text();
     break;
   case 3:
+    range.label = cell->text();
+    break;
+  case 4:
     range.normal = cell->checkState() == Qt::Checked;
     break;
   }
@@ -356,6 +360,7 @@ bool CalibrationConfigDlg::buildDocument(ItemPo &candidate, QString &error,
       value.minValue = low;
       value.maxValue = high;
       value.label = entry.label;
+      value.tag = entry.tag;
       value.isNormal = entry.normal;
       result.ranges.append(value);
     }
@@ -402,10 +407,11 @@ void CalibrationConfigDlg::focusValidationError(const QString &path) {
         editor = ui->btnRenameProfile;
       } else if (!match.captured(2).isEmpty()) {
         const int row = match.captured(2).toInt();
-        const int column = path.endsWith(".maxValue")   ? 1
-                           : path.endsWith(".label")    ? 2
-                           : path.endsWith(".isNormal") ? 3
-                                                        : 0;
+        const int column = path.endsWith(".tag")       ? 0
+                           : path.endsWith(".maxValue") ? 2
+                           : path.endsWith(".label")    ? 3
+                           : path.endsWith(".isNormal") ? 4
+                                                        : 1;
         ui->rangeRows->setCurrentCell(row, column);
         ui->rangeRows->scrollToItem(ui->rangeRows->item(row, column));
         editor = ui->rangeRows;

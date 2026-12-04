@@ -17,6 +17,7 @@ private slots:
     ItemRepository repo;
     auto doc = makeDefaultItemPo();
     doc.code = "Archive"; doc.name = "Archive"; doc.batchNumber = "B";
+    doc.rangeProfiles[0].ranges[0].tag = QStringLiteral("成人");
     TemporaryIdAllocator ids(doc);
     FittingPo curve;
     curve.id = ids.next(); curve.name = "Draft curve"; curve.points = {{1, 2}, {2, 3}};
@@ -34,6 +35,7 @@ private slots:
     QVERIFY2(ItemRepository::importProject(project, imported, &error), qPrintable(error));
     QVERIFY(imported.id < 0);
     QCOMPARE(imported.curves[0].points.size(), 2);
+    QCOMPARE(imported.rangeProfiles[0].ranges[0].tag, QStringLiteral("成人"));
     QCOMPARE(imported.measurements[0].newPayload, QByteArray("wave"));
     QCOMPARE(imported.bindings[0].curveId, imported.curves[0].id);
     QCOMPARE(imported.bindings[0].sampleTypeId, imported.sampleTypes[0].id);
