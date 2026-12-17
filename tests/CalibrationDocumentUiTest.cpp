@@ -18,6 +18,7 @@
 #include <QHeaderView>
 #include <QStringList>
 #include <QInputDialog>
+#include <QItemSelection>
 #include <QImage>
 #include <QPainter>
 #include <QStyleOptionViewItem>
@@ -833,6 +834,44 @@ private slots:
     QVERIFY(session.current() == expected);
     QCOMPARE(changed.count(), validX ? 1 : 0);
   }
+  void switchingCurvesNotifiesPointViewWithoutPublishingEdits() {
+    auto input = fixture();
+    input.curves[0].points = {{1, 11}, {2, 21}, {3, 31}};
+    FittingPo second;
+    second.id = TemporaryIdAllocator(input).next();
+    second.name = QStringLiteral("Second");
+    second.points = {{1, 22}, {2, 42}};
+    input.curves.append(second);
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
+    QItemSelection notified;
+    CalibPageWgt page;
+    page.onEnter(EItem);
+    auto *list = page.findChild<QListWidget *>("listSubItem");
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    QVERIFY(list && table);
+    auto *model = table->model();
+    QSignalSpy published(&session, &ItemEditSession::itemChanged);
+    // Reading the model alone misses stale cells when the view isn't notified.
+    connect(model, &QAbstractItemModel::dataChanged, table,
+            [&notified](const QModelIndex &first, const QModelIndex &last) {
+              notified.select(first, last);
+            });
+    list->setCurrentRow(1);
+    QCOMPARE(model->index(0, 1).data().toDouble(), 22.0);
+    QVERIFY(notified.contains(model->index(0, 1)));
+    for (int col = 0; col < 2; ++col) {
+      QVERIFY(!model->index(2, col).data().isValid());
+      QVERIFY(notified.contains(model->index(2, col)));
+    }
+    notified.clear();
+    list->setCurrentRow(0);
+    QCOMPARE(model->index(0, 1).data().toDouble(), 11.0);
+    QCOMPARE(model->index(2, 1).data().toDouble(), 31.0);
+    QVERIFY(notified.contains(model->index(0, 1)));
+    QVERIFY(notified.contains(model->index(2, 1)));
+    QCOMPARE(published.count(), 0);
+  }
   void clearingPointsPublishesValueListAndKeepsLastFit() {
     auto input = fixture();
     auto &curve = input.curves[0];
@@ -840,13 +879,20 @@ private slots:
     calibfit::PcModelAdapter model;
     QVERIFY(model.fit(calibfit::FittingAlgo::Linear, {1, 2, 3}, {3, 5, 7}));
     curve.coefficients = model.coefficients();
-    ItemEditSession::instance().create(input);
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
     QToolButton button;
     CalibPageWgt page;
     page.bindButton(QStringLiteral("Calib"), &button);
     page.onEnter(EItem);
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    QVERIFY(table);
+    QSignalSpy notified(table->model(), &QAbstractItemModel::dataChanged);
+    QSignalSpy published(&session, &ItemEditSession::itemChanged);
     page.findChild<QPushButton *>("btnClearFP")->click();
-    const auto &result = ItemEditSession::instance().current().curves.first();
+    QVERIFY(!notified.isEmpty());
+    QCOMPARE(published.count(), 1);
+    const auto &result = session.current().curves.first();
     QVERIFY(result.points.isEmpty());
     QVERIFY(result.coefficients.has_value());
     QCOMPARE(result.coefficients->scalars[0], model.coefficients().scalars[0]);
@@ -854,14 +900,20 @@ private slots:
   void autoSortPublishesOrderedPointValues() {
     auto input = fixture();
     input.curves[0].points = {{3, 7}, {1, 3}, {2, 5}};
-    ItemEditSession::instance().create(input);
+    auto &session = ItemEditSession::instance();
+    QVERIFY(session.create(input));
     QToolButton button;
     CalibPageWgt page;
     page.bindButton(QStringLiteral("Calib"), &button);
     page.onEnter(EItem);
+    auto *table = page.findChild<QTableView *>("tableViewCalib");
+    QVERIFY(table);
+    QSignalSpy notified(table->model(), &QAbstractItemModel::dataChanged);
+    QSignalSpy published(&session, &ItemEditSession::itemChanged);
     page.findChild<QPushButton *>("btnAutoSort")->click();
-    const auto &points =
-        ItemEditSession::instance().current().curves.first().points;
+    QVERIFY(!notified.isEmpty());
+    QCOMPARE(published.count(), 1);
+    const auto &points = session.current().curves.first().points;
     QCOMPARE(points.size(), 3);
     QCOMPARE(points[0].concentration.toDouble(), 1.0);
     QCOMPARE(points[0].response.toDouble(), 3.0);
@@ -1262,12 +1314,13 @@ private slots:
             unchecked.pixelColor(x, y).lightness() > 200)
           blackCheck = true;
     QVERIFY(blackCheck);
-    table->item(1, 3)->setCheckState(Qt::Checked);
+    constexpr int normalColumn = 4;
+    table->item(1, normalColumn)->setCheckState(Qt::Checked);
     table->selectRow(0);
     table->selectRow(1);
-    QVERIFY(table->item(1, 3)->flags().testFlag(Qt::ItemIsEnabled));
-    QCOMPARE(table->item(0, 3)->checkState(), Qt::Checked);
-    QCOMPARE(table->item(1, 3)->checkState(), Qt::Checked);
+    QVERIFY(table->item(1, normalColumn)->flags().testFlag(Qt::ItemIsEnabled));
+    QCOMPARE(table->item(0, normalColumn)->checkState(), Qt::Checked);
+    QCOMPARE(table->item(1, normalColumn)->checkState(), Qt::Checked);
     dialog.accept();
     QCOMPARE(dialog.result(), int(QDialog::Accepted));
     QVERIFY(dialog.document().rangeProfiles.first().ranges[0].isNormal);
@@ -1377,6 +1430,7 @@ private slots:
     QFETCH(bool, accepted);
     CalibrationConfigDlg dialog(fixture());
     auto *table = dialog.findChild<QTableWidget *>("rangeRows");
+    constexpr int labelColumn = 3;
     bool edited = false;
     {
       QTimer timer;
@@ -1396,7 +1450,7 @@ private slots:
         modal->reject();
       });
       timer.start(0);
-      table->itemActivated(table->item(2, 2));
+      table->itemActivated(table->item(2, labelColumn));
     }
     QVERIFY(edited);
     QString error;
@@ -1413,9 +1467,9 @@ private slots:
           dialog.findChild<QTabWidget *>("tabs")->currentWidget()->objectName(),
           QStringLiteral("tabRanges"));
       QCOMPARE(table->currentRow(), 2);
-      QCOMPARE(table->currentColumn(), 2);
+      QCOMPARE(table->currentColumn(), labelColumn);
     }
-    QCOMPARE(table->item(2, 2)->text(), label);
+    QCOMPARE(table->item(2, labelColumn)->text(), label);
   }
   void configurationAcceptCommitsActiveRangeEditor() {
     CalibrationConfigDlg dialog(fixture());
@@ -1425,8 +1479,9 @@ private slots:
     auto *tabs = dialog.findChild<QTabWidget *>("tabs");
     tabs->setCurrentWidget(dialog.findChild<QWidget *>("tabRanges"));
     auto *table = dialog.findChild<QTableWidget *>("rangeRows");
-    table->setCurrentCell(0, 0);
-    table->editItem(table->item(0, 0));
+    constexpr int minColumn = 1;
+    table->setCurrentCell(0, minColumn);
+    table->editItem(table->item(0, minColumn));
     auto *editor = table->findChild<QLineEdit *>();
     QVERIFY(editor);
     editor->setFocus();

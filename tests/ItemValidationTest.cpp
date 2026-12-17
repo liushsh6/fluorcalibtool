@@ -742,17 +742,17 @@ private slots:
     QTest::newRow("label-ascii")
         << QString("rangeProfiles[0].ranges[0].label")
         << int(ValidationModule::Calibration) << QString(120, QLatin1Char('L'))
-        << QStringLiteral("参考范围标签超出1个字符。");
+        << QStringLiteral("参考范围结论超出1个字符。");
     QTest::newRow("label-chinese")
         << QString("rangeProfiles[0].ranges[0].label")
         << int(ValidationModule::Calibration)
         << QStringLiteral("中").repeated(120)
-        << QStringLiteral("参考范围标签超出1个字符。");
+        << QStringLiteral("参考范围结论超出1个字符。");
     QTest::newRow("label-supplementary")
         << QString("rangeProfiles[0].ranges[0].label")
         << int(ValidationModule::Calibration)
         << QStringLiteral("𠀀").repeated(120)
-        << QStringLiteral("参考范围标签超出1个字符。");
+        << QStringLiteral("参考范围结论超出1个字符。");
   }
   void textCharacterBoundaries() {
     QFETCH(QString, field);

@@ -7,6 +7,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScopedValueRollback>
 #include <QSignalBlocker>
 #include <QSet>
 #include <algorithm>
@@ -523,7 +524,6 @@ void CalibPageWgt::initAlgo(DeviceType dev) {
 }
 
 void CalibPageWgt::displayFittingPointData(const FittingPo *fitPtr) {
-  const QSignalBlocker tableBlocker(m_calibModel);
   const calibfit::FittingAlgo targetAlgo =
       fitPtr ? calibfit::FittingAlgo(fitPtr->method)
              : calibfit::FittingAlgo::Linear;
@@ -540,6 +540,8 @@ void CalibPageWgt::displayFittingPointData(const FittingPo *fitPtr) {
 
   syncLineRangeControls(fitPtr);
 
+  // Keep dataChanged visible to the table, but skip per-cell edits and refits.
+  QScopedValueRollback<bool> updating(m_updating, true);
   const int pointCount = fitPtr ? fitPtr->points.size() : 0;
   m_calibModel->setRowCount(std::max(kMaxCalibrationPoints, pointCount));
   for (int row = 0; row < m_calibModel->rowCount(); ++row) {
@@ -760,7 +762,7 @@ void CalibPageWgt::on_btnClear_clicked() {
 
 void CalibPageWgt::on_btnClearFP_clicked() {
   {
-    const QSignalBlocker blocker(m_calibModel);
+    QScopedValueRollback<bool> updating(m_updating, true);
     for (int row = 0; row < m_calibModel->rowCount(); ++row)
       for (int col = 0; col < 2; ++col)
         m_calibModel->setData(m_calibModel->index(row, col), QVariant());
@@ -1048,17 +1050,18 @@ void CalibPageWgt::on_btnAutoSort_clicked() {
   std::sort(xy.begin(), xy.end(),
             [](auto &a, auto &b) { return a.first < b.first; });
 
-  QSignalBlocker blocker(m_calibModel);
-  for (int i = 0; i < m_calibModel->rowCount(); i++) {
-    if (static_cast<size_t>(i) < xy.size()) {
-      m_calibModel->setData(m_calibModel->index(i, 0), xy[i].first);
-      m_calibModel->setData(m_calibModel->index(i, 1), xy[i].second);
-    } else {
-      m_calibModel->setData(m_calibModel->index(i, 0), QVariant());
-      m_calibModel->setData(m_calibModel->index(i, 1), QVariant());
+  {
+    QScopedValueRollback<bool> updating(m_updating, true);
+    for (int i = 0; i < m_calibModel->rowCount(); i++) {
+      if (static_cast<size_t>(i) < xy.size()) {
+        m_calibModel->setData(m_calibModel->index(i, 0), xy[i].first);
+        m_calibModel->setData(m_calibModel->index(i, 1), xy[i].second);
+      } else {
+        m_calibModel->setData(m_calibModel->index(i, 0), QVariant());
+        m_calibModel->setData(m_calibModel->index(i, 1), QVariant());
+      }
     }
   }
-  blocker.unblock();
   syncCalibrationPoints();
   updateSegmentControls();
   if (isSegmented())

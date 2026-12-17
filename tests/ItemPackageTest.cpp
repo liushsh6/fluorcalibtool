@@ -56,7 +56,7 @@ private slots:
     document = complete();
     document.rangeProfiles[0].ranges[0].label = QString(121, QChar(0x6807));
     QVERIFY(!ItemPackageCodec::encodeCard(document, 4000, bytes, &error));
-    QCOMPARE(error, QString::fromUtf8("参考范围标签超出1个字符。"));
+    QCOMPARE(error, QString::fromUtf8("参考范围结论超出1个字符。"));
     QCOMPARE(bytes, QByteArray("unchanged"));
   }
   void thirtyCharacterNamesRoundTrip_data() {

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(FluorCalibTool VERSION 4.5 LANGUAGES C CXX)
+project(FluorCalibTool VERSION 4.5.1 LANGUAGES C CXX)
 
 # A two-part display version still needs a numeric patch macro in version.hpp.
 if(PROJECT_VERSION_PATCH STREQUAL "")
