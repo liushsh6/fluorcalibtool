@@ -30,6 +30,7 @@
 #include <QPersistentModelIndex>
 #include <QPointer>
 #include <QPushButton>
+#include <QScopedValueRollback>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTableView>
@@ -42,10 +43,16 @@
 #include <QtTest>
 #include <QxDao/QxSqlDatabase.h>
 #include <array>
-#include <memory>
 
 class MeasurementWorkflowTest : public QObject {
   Q_OBJECT
+
+public:
+  static void initMain() {
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+  }
+
+private:
   QTemporaryDir directory;
   DeviceServer &server = DeviceServer::instance();
   QUdpSocket *listener = nullptr;
@@ -53,6 +60,7 @@ class MeasurementWorkflowTest : public QObject {
   QUdpSocket discovery;
   QTcpSocket device;
   QByteArray received;
+  QMessageBox::StandardButton expectedAnswer = QMessageBox::NoButton;
 
   static QByteArray frame(const google::protobuf::Message &message) {
     const auto payload = message.SerializeAsString();
@@ -84,7 +92,12 @@ class MeasurementWorkflowTest : public QObject {
     discovery.receiveDatagram();
     device.setProxy(QNetworkProxy::NoProxy);
     device.connectToHost(QHostAddress::LocalHost, acceptor->serverPort());
+    // The server can accept before the client processes its connected event.
+    // The idle-frame test writes immediately, without waiting for a request.
+    QTRY_COMPARE_WITH_TIMEOUT(device.state(), QAbstractSocket::ConnectedState,
+                              1000);
     QTRY_COMPARE_WITH_TIMEOUT(server.clients().size(), 1, 1000);
+    QCOMPARE(server.clients().first().sendPort, device.localPort());
     QCOMPARE(server.clients().first().serialNumber,
              QStringLiteral("workflow-device"));
   }
@@ -138,8 +151,8 @@ class MeasurementWorkflowTest : public QObject {
     scan->set_compressed(compressed);
     scan->set_data_le(payload.constData(), payload.size());
     const auto bytes = frame(response);
+    QCOMPARE(device.state(), QAbstractSocket::ConnectedState);
     QCOMPARE(device.write(bytes), qint64(bytes.size()));
-    device.flush();
   }
   static ItemPo fixture(int algorithm = 0) {
     auto item = makeDefaultItemPo();
@@ -176,22 +189,31 @@ class MeasurementWorkflowTest : public QObject {
           result.append(line);
     return result;
   }
-  std::unique_ptr<QTimer>
-  answerPrompts(QVector<QMessageBox::StandardButton> answers) {
-    auto timer = std::make_unique<QTimer>();
-    connect(timer.get(), &QTimer::timeout, this, [answers]() mutable {
-      if (answers.isEmpty())
-        return;
-      for (auto *widget : QApplication::topLevelWidgets())
-        if (auto *box = qobject_cast<QMessageBox *>(widget))
-          if (box->isVisible()) {
-            if (auto *button = box->button(answers.takeFirst()))
-              button->click();
+  auto answerPrompt(QMessageBox::StandardButton answer) {
+    return QScopedValueRollback<QMessageBox::StandardButton>(expectedAnswer,
+                                                            answer);
+  }
+  bool eventFilter(QObject *object, QEvent *event) override {
+    if (event->type() == QEvent::Show) {
+      if (auto *box = qobject_cast<QMessageBox *>(object)) {
+        // A modal warning runs its own event loop. Report its text instead of
+        // leaving an unattended runner blocked until the CTest timeout.
+        QTimer::singleShot(0, box, [this, box] {
+          if (!box->isVisible())
             return;
+          auto *button = box->button(expectedAnswer);
+          expectedAnswer = QMessageBox::NoButton;
+          if (button) {
+            button->click();
+          } else {
+            QTest::qFail(qPrintable("Unexpected dialog: " + box->text()),
+                         __FILE__, __LINE__);
+            box->reject();
           }
-    });
-    timer->start(0);
-    return timer;
+        });
+      }
+    }
+    return QObject::eventFilter(object, event);
   }
   static QStringList csvCells(const QString &line) {
     QStringList cells;
@@ -226,6 +248,7 @@ private slots:
     cfg::App::instance().createSettings<LogCfg>("log");
     cfg::App::instance().createSettings<SysCfg>("sys");
     TableViewClipboard::install(qApp);
+    qApp->installEventFilter(this);
     qx::QxSqlDatabase::getSingleton()->setTraceSqlQuery(false);
     listener = server.findChild<QUdpSocket *>();
     acceptor = server.findChild<QTcpServer *>();
@@ -391,6 +414,8 @@ private slots:
       // An idle/late waveform must not create a record for the new selection.
       sendScan(9);
       QTest::qWait(50);
+      QCOMPARE(device.state(), QAbstractSocket::ConnectedState);
+      QCOMPARE(server.clients().size(), 1);
       QCOMPARE(session.current().measurements.size(), sample);
       QTest::mouseClick(measure, Qt::LeftButton);
       QVERIFY(request().has_signal_acq());
@@ -407,7 +432,7 @@ private slots:
     QCOMPARE(data->model()->rowCount(), 1);
     data->selectRow(0);
     {
-      auto answer = answerPrompts({QMessageBox::Cancel});
+      auto answer = answerPrompt(QMessageBox::Cancel);
       QVERIFY(!page.onLeave(EHome));
     }
     QCOMPARE(samplesList->currentRow(), 0);
@@ -419,7 +444,7 @@ private slots:
     QTRY_COMPARE_WITH_TIMEOUT(data->model()->rowCount(), 2, 1000);
     QCOMPARE(session.current().measurements.size(), 3);
     {
-      auto answer = answerPrompts({QMessageBox::Yes});
+      auto answer = answerPrompt(QMessageBox::Yes);
       QTest::mouseClick(page.findChild<QPushButton *>("btnDelRows"),
                         Qt::LeftButton);
     }
@@ -429,14 +454,14 @@ private slots:
     solutions->setCurrentRow(0);
     QCOMPARE(data->model()->rowCount(), 1);
     {
-      auto answer = answerPrompts({QMessageBox::Yes});
+      auto answer = answerPrompt(QMessageBox::Yes);
       QTest::mouseClick(page.findChild<QPushButton *>("btnClearAll"),
                         Qt::LeftButton);
     }
     QCOMPARE(data->model()->rowCount(), 0);
     QCOMPARE(session.current().measurements.size(), 1);
     {
-      auto answer = answerPrompts({QMessageBox::Save});
+      auto answer = answerPrompt(QMessageBox::Save);
       QVERIFY(page.onLeave(EHome));
     }
     const auto count = session.current().measurements.size();
@@ -505,7 +530,7 @@ private slots:
       QTest::mouseClick(measure, Qt::LeftButton);
       QVERIFY(request().has_signal_acq());
       QVERIFY(!window.isEnabled());
-      auto answer = answerPrompts({QMessageBox::Ok});
+      auto answer = answerPrompt(QMessageBox::Ok);
       sendScan(0, invalidFrame == 0 ? 601 : 600, invalidFrame == 1);
       QTRY_VERIFY_WITH_TIMEOUT(window.isEnabled(), 1000);
       QVERIFY(!server.isAcquiring());
@@ -521,20 +546,20 @@ private slots:
     QTRY_COMPARE_WITH_TIMEOUT(data->model()->rowCount(), 2, 1000);
     QVERIFY(!window.isEnabled());
     {
-      auto answer = answerPrompts({QMessageBox::Ok});
+      auto answer = answerPrompt(QMessageBox::Ok);
       device.abort();
       QTRY_VERIFY_WITH_TIMEOUT(window.isEnabled(), 1000);
     }
     QVERIFY(!server.isAcquiring());
     QCOMPARE(data->model()->rowCount(), 2);
     {
-      auto answer = answerPrompts({QMessageBox::Yes});
+      auto answer = answerPrompt(QMessageBox::Yes);
       QTest::mouseClick(page->findChild<QPushButton *>("btnDelRows"),
                         Qt::LeftButton);
     }
     QCOMPARE(data->model()->rowCount(), 1);
     {
-      auto answer = answerPrompts({QMessageBox::Yes});
+      auto answer = answerPrompt(QMessageBox::Yes);
       QTest::mouseClick(page->findChild<QPushButton *>("btnClearAll"),
                         Qt::LeftButton);
     }

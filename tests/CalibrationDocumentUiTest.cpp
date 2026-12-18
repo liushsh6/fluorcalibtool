@@ -9,6 +9,7 @@
 #include "widgets/widget/SubItemWgt.h"
 #include "widgets/widget/CoefficientEditorWgt.h"
 #include "widgets/widget/TableViewClipboard.h"
+#include <QApplication>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QDoubleSpinBox>
@@ -42,6 +43,13 @@
 
 class CalibrationDocumentUiTest : public QObject {
   Q_OBJECT
+
+public:
+  static void initMain() {
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+  }
+
+private:
   QTemporaryDir m_directory;
   static ItemPo fixture() {
     auto doc = makeDefaultItemPo();
@@ -84,6 +92,11 @@ class CalibrationDocumentUiTest : public QObject {
   }
 private slots:
   void initTestCase() {
+    // Match the application's layout metrics instead of the runner's defaults.
+    QApplication::setStyle(QStringLiteral("Fusion"));
+    auto font = QApplication::font();
+    font.setPointSize(10);
+    QApplication::setFont(font);
     QString error;
     QVERIFY2(DatabaseInitializer::createTables(m_directory.filePath("ui.db"),
                                                &error),
@@ -92,14 +105,16 @@ private slots:
   }
   void cleanup() { ItemEditSession::instance().clear(); }
   void coefficientWorkspaceResizesWithoutLosingDraft() {
-    CoefficientEditorWgt editor;
+    // In CalibPageWgt the editor is a child. A top-level window would be
+    // constrained by the desktop geometry and the native minimum window size.
+    QWidget host;
+    CoefficientEditorWgt editor(&host);
     using A = calibfit::FittingAlgo;
     QVector<double> origins;
     for (int i = 0; i < 12; ++i) origins.append(i * 10.0);
     editor.setResult(A::Poly, std::nullopt, origins, 5, true, {});
-    editor.show();
-    // The offscreen platform may choose a different initial window geometry
-    // on show (notably macOS/Windows). Resize the visible widget explicitly.
+    host.resize(1600, 300);
+    host.show();
     editor.resize(1300, 240);
     QTRY_COMPARE(editor.size(), QSize(1300, 240));
     auto *table = editor.findChild<QTableView *>("tableViewCoefficients");

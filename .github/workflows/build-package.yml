@@ -243,6 +243,7 @@ jobs:
       # Configure
       # ----------------------------------------------------------------------
       - name: Configure
+        id: configure
         run: >-
           cmake --preset ${{ matrix.preset }}
           -DVCPKG_HOST_TRIPLET=${{ matrix.triplet }}
@@ -250,6 +251,20 @@ jobs:
           -DCMAKE_C_COMPILER_LAUNCHER=sccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
           ${{ github.ref_type == 'tag' && '-DVCPKG_INSTALL_OPTIONS=--only-binarycaching' || '' }}
+
+      # A toolchain error can leave Ninja and both compilers unset in CMake.
+      # Surface the original vcpkg failure even in a long cold-build log.
+      - name: Show vcpkg configuration errors
+        if: failure() && steps.configure.outcome == 'failure'
+        shell: bash
+        run: |
+          log="build/${{ matrix.preset }}/vcpkg-manifest-install.log"
+          if [[ -s "$log" ]]; then
+            grep -iE -m 3 -B 3 -A 15 'error:|CMake Error|BUILD_FAILED|failed to download|no space left' "$log" || tail -n 35 "$log"
+          fi
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            df -h .
+          fi
 
       # Save the expensive vcpkg build as soon as it is complete. A later
       # application test or packaging failure must not discard this cache.
@@ -278,8 +293,21 @@ jobs:
       # Test
       # ----------------------------------------------------------------------
       - name: Test
+        id: tests
         if: github.event_name != 'schedule' && github.ref_type != 'tag'
         run: ctest --preset ${{ matrix.preset }}
+
+      - name: Show failed Qt assertions
+        if: failure() && steps.tests.outcome == 'failure'
+        shell: bash
+        run: |
+          logs="build/${{ matrix.preset }}/Testing/Temporary"
+          if [[ -s "$logs/LastTestsFailed.log" ]]; then
+            cat "$logs/LastTestsFailed.log"
+          fi
+          if [[ -s "$logs/LastTest.log" ]]; then
+            grep -aE -A 5 '^(FAIL!|QFATAL)' "$logs/LastTest.log" || true
+          fi
 
       - name: Smoke test application
         if: github.ref_type == 'tag'
