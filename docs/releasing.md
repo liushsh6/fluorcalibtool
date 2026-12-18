@@ -14,9 +14,9 @@
 
 工作流每周一、周四在默认分支运行缓存保活：仅配置和恢复 vcpkg 依赖，不执行应用编译、测试和打包。GitHub 计划任务可能延迟；建议将仓库 `Settings → Actions → General → Cache settings` 中的缓存保留期限调整为 30 天或更长（根据账户权限和套餐可用性）。
 
-## 手动检查与发布（以 v4.5 为例）
+## 手动检查与发布（以 v4.5.1 为例）
 
-1. 同步 `main`，确认版本提交已推送。需要完整验证时，可以在 GitHub `Actions → Build and package` 中点击 `Run workflow` 并选择 `main`。
+1. 同步 `main`，确认版本提交已推送。需要完整验证时，在 GitHub `Actions → Build and package` 中点击 `Run workflow`，选择 `main` 并留空 `release_tag`。此时三个平台都会运行，忽略 `platform` 选项。
 
    ```bash
    git switch main
@@ -26,12 +26,20 @@
 2. 创建并推送与应用版本相符的**新**标签：
 
    ```bash
-   git tag -a v4.5 -m "Release v4.5"
-   git push origin v4.5
+   git tag -a v4.5.1 -m "Release v4.5.1"
+   git push origin v4.5.1
    ```
 
-3. 打开 `Actions → Build and package`，等待该标签的 Linux、Windows、macOS 三个任务全部成功。标签构建复用预编译 vcpkg 库，只编译主程序并运行启动冒烟测试，再将 `.deb`、Windows 安装 `.exe` 和 macOS `.dmg` 上传到 **Draft release**。
+3. 打开 `Actions → Build and package`，等待该标签的 Linux、Windows、macOS 三个任务全部成功。发布时优先复用缓存，缺失的依赖由 vcpkg 补建。应用只编译主程序并运行启动冒烟测试，再将 `.deb`、Windows 安装 `.exe` 和 macOS `.dmg` 上传到 **Draft release**。
 4. 打开 `Releases → Drafts`，核对三个安装包及版本号后点击 **Publish release**。
+
+## 已有标签缺少某个平台的安装包
+
+例如 `v4.5.1` 缺少 Windows 安装包，保留原标签和已上传的资产。
+
+1. 确认包含补包入口的工作流已推送至 `main`。在 `Actions → Build and package → Run workflow` 中选择 **main**，填写 `release_tag` 为 `v4.5.1`，选择 `platform` 为 `windows-release`。其他平台可选 `linux-release` 或 `macos-release`。
+2. 检查 `Check out the original release commit` 显示的提交。工作流使用 `main` 的构建步骤，检出原标签源码，要求该提交在 `main` 历史中且版本匹配。直接重跑旧标签的失败记录仍然使用旧工作流。
+3. 启动测试和打包成功后，在 `Releases` 中查看对应草稿。若没有草稿，工作流会创建草稿。已有同名文件、标签在构建期间变化或版本已正式发布时，上传会停止。补包不会自动发布。
 
 ## 以后发布版本
 
@@ -43,6 +51,6 @@
 - macOS 本地打包可运行 VS Code 的 `Pipeline(Release)`，也可在已准备依赖的 Mac 上运行 `cmake --preset macos-release && cmake --build --preset macos-release && ctest --preset macos-release && cpack --preset macos-release`。测试失败会阻止生成安装包，首个失败步骤会显示具体错误。
 - `Configure` 中的 `Restored N package(s)` 表示 vcpkg 恢复二进制包，不等于是否命中 Actions 缓存；同时查看 `Restore vcpkg binaries` 的 `Cache restored from key`。
 - `sccache --show-stats` 统计的是应用编译器调用结果，和 vcpkg 的包级二进制缓存不同。
-- 默认分支的定期运行会刷新缓存访问时间。标签构建在缺少兼容二进制缓存时直接失败。缓存被淘汰或依赖 ABI 变化后，需要先在 `main` 上准备兼容缓存。如果 ABI 已变化而缓存键仍然命中，需要先移除该平台的旧缓存，再手动运行 `main`，使新二进制包能够保存。
-- 手动运行工作流只验证打包，不生成 Actions Artifacts；正式安装包通过版本标签上传至 GitHub Release，避免 Actions Artifact 配额耗尽导致失败。
+- 即使 Actions 成功恢复缓存，vcpkg 仍可能因编译器或工具版本变化找不到匹配的包。新工作流会补建缺失的依赖。旧标签若使用 `--only-binarycaching`，应从 `main` 使用上述补包入口。只有同一平台反复补建且命中旧缓存键时，才考虑清理该平台的旧缓存并手动运行一次常规 `main` 验证。
+- 留空 `release_tag` 的手动运行只验证打包。正式安装包直接上传到 GitHub Release 草稿，不生成 Actions Artifacts。
 - 本地 macOS 打包会对 `.app` 进行临时签名（ad hoc）并校验资源完整性。可通过 Actions secrets 配置 Developer ID 签名和 Apple 公证。Windows 安装程序在没有签名凭据时以未签名版本生成。
