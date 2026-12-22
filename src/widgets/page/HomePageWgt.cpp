@@ -294,7 +294,7 @@ void HomePageWgt::importInstrumentReagentFile() {
     QMessageBox::warning(this, tr("导入失败"), tr("无法打开试剂文件。"));
     return;
   }
-  const QByteArray bytes = file.readAll();
+  const QByteArray bytes = file.read(ItemPackageCodec::MaxReagentFileBytes + 1);
   if (file.error() != QFile::NoError || bytes.isEmpty()) {
     qWarning() << "Reagent package read failed, bytes:" << bytes.size()
                << "error:" << int(file.error());
@@ -303,7 +303,7 @@ void HomePageWgt::importInstrumentReagentFile() {
   }
   ItemPo imported;
   QString error;
-  if (!ItemPackageCodec::decodeQr(bytes, imported, &error)) {
+  if (!ItemPackageCodec::decodeReagentFile(bytes, imported, &error)) {
     qWarning() << "Reagent package decoding failed:" << error;
     QMessageBox::warning(this, tr("导入失败"),
                          tr("试剂文件无效或内容不完整。"));

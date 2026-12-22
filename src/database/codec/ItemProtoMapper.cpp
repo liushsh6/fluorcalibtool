@@ -90,11 +90,23 @@ bool ItemProtoMapper::toProto(const ItemPo &d, fluor::ItemPackage &out,
     model.setDomain(c.lineMin, c.lineMax);
     if (!model.toProto(*p.add_fittings()))
       return fail(error, "Cannot serialize calibration");
+    auto *details = p.mutable_details()->add_curves();
+    details->set_name(utf8(c.name));
+    for (const auto &point : c.points) {
+      auto *row = details->add_points();
+      if (point.empty()) {
+        row->set_empty(true);
+      } else {
+        row->set_concentration(point.concentration.toDouble());
+        row->set_response(point.response.toDouble());
+      }
+    }
   }
   for (const auto &r : d.rangeProfiles) {
     if (!usedProfiles.contains(r.id))
       continue;
     profileIndices.insert(r.id, p.rangeprofiles_size());
+    p.mutable_details()->add_rangeprofilenames(utf8(r.name));
     auto *t = p.add_rangeprofiles();
     for (const auto &s : r.ranges) {
       auto *u = t->add_ranges();
@@ -132,6 +144,10 @@ bool ItemProtoMapper::fromProto(const fluor::ItemPackage &p, ItemPo &out,
       p.rangeprofiles_size() > int(L::max_range_profiles) ||
       p.bindings_size() > int(L::max_bindings))
     return fail(error, "ItemPackage exceeds protocol capacities");
+  if (p.has_details() &&
+      (p.details().curves_size() != p.fittings_size() ||
+       p.details().rangeprofilenames_size() != p.rangeprofiles_size()))
+    return fail(error, "Calibration details do not match package libraries");
   for (const auto &r : p.rangeprofiles())
     if (r.ranges_size() > int(L::max_ranges))
       return fail(error, "RangeProfilePo exceeds protocol capacity");
@@ -190,7 +206,21 @@ bool ItemProtoMapper::fromProto(const fluor::ItemPackage &p, ItemPo &out,
       return fail(error, "Invalid fitting payload");
     FittingPo c;
     c.id = ids.next();
-    c.name = QStringLiteral("导入曲线 %1").arg(d.curves.size() + 1);
+    if (p.has_details()) {
+      const auto &details = p.details().curves(d.curves.size());
+      if (details.points_size() > int(L::max_points))
+        return fail(error, "Too many fitting points");
+      c.name = text(details.name());
+      for (const auto &row : details.points()) {
+        if (row.empty() && (row.concentration() != 0 || row.response() != 0))
+          return fail(error, "Unexpected values in empty fitting row");
+        c.points.append(row.empty()
+                            ? FittPointPo()
+                            : FittPointPo(row.concentration(), row.response()));
+      }
+    } else {
+      c.name = QStringLiteral("导入曲线 %1").arg(d.curves.size() + 1);
+    }
     c.method = qint64(model.algo());
     model.getDomain(c.lineMin, c.lineMax);
     c.coefficients = model.coefficients();
@@ -203,7 +233,10 @@ bool ItemProtoMapper::fromProto(const fluor::ItemPackage &p, ItemPo &out,
   for (const auto &s : p.rangeprofiles()) {
     RangeProfilePo r;
     r.id = ids.next();
-    r.name = QStringLiteral("导入范围 %1").arg(d.rangeProfiles.size() + 1);
+    r.name =
+        p.has_details()
+            ? text(p.details().rangeprofilenames(d.rangeProfiles.size()))
+            : QStringLiteral("导入范围 %1").arg(d.rangeProfiles.size() + 1);
     for (const auto &t : s.ranges())
       r.ranges.append(
           {t.minvalue(), t.maxvalue(), text(t.label()), t.isnormal(),

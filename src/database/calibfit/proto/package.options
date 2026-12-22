@@ -3,3 +3,4 @@ fluor.ItemPackage.fittings max_count:30
 fluor.ItemPackage.bindings max_count:30
 fluor.ItemPackage.rangeProfiles max_count:30
 fluor.RangeProfile.ranges max_count:6
+fluor.ItemPackage.details type:FT_IGNORE

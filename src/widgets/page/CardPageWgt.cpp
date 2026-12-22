@@ -539,7 +539,7 @@ void CardPageWgt::on_cbbQrType_currentIndexChanged(int index) {
 }
 
 bool CardPageWgt::generateQrImage(int category, QImage &out,
-                                  QString &error) const {
+                                  QString &error) {
   const auto &session = ItemEditSession::instance();
   if (!session.hasItem()) {
     error = tr("请先选择试剂。");
@@ -547,11 +547,12 @@ bool CardPageWgt::generateQrImage(int category, QImage &out,
   }
   const auto &item = session.current();
   QByteArray payload;
+  bool usedFallback = false;
   if (category == 0) {
     payload = QString("%1 %2").arg(item.code, item.batchNumber).toUtf8();
   } else if (category == 1) {
     QString detail;
-    if (!ItemPackageCodec::encodeQr(item, payload, &detail)) {
+    if (!ItemPackageCodec::encodeQr(item, payload, &detail, &usedFallback)) {
       LOG_WARN << "Generate calibration QR failed:" << detail;
       error = detail;
       return false;
@@ -572,6 +573,12 @@ bool CardPageWgt::generateQrImage(int category, QImage &out,
     error = tr("二维码生成失败，请检查试剂内容。");
     return false;
   }
+  if (usedFallback) {
+    QMessageBox::warning(
+        this, tr("提示"),
+        tr("完整标曲码超出容量限制（二维码上限为 2 KB），已生成精简版标曲码。\n"
+           "精简版不包含拟合点、曲线名称和参考范围名称。如需保留这些信息，请导出试剂文件。"));
+  }
   error.clear();
   return true;
 }
@@ -588,7 +595,7 @@ void CardPageWgt::on_btnGenerateQRcode_clicked() {
 }
 
 bool CardPageWgt::exportQrGroup(const QString &directory, bool overwrite,
-                                QString *error) const {
+                                QString *error) {
   const auto &session = ItemEditSession::instance();
   if (!session.hasItem()) {
     if (error)
@@ -649,7 +656,7 @@ void CardPageWgt::on_btnExportReagent_clicked() {
   QByteArray payloadBytes;
   try {
     QString error;
-    if (!ItemPackageCodec::encodeQr(*ptr, payloadBytes, &error))
+    if (!ItemPackageCodec::encodeReagentFile(*ptr, payloadBytes, &error))
       throw std::runtime_error(error.toStdString());
   } catch (const std::exception &ex) {
     const QString error =

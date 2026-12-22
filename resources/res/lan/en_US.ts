@@ -947,6 +947,13 @@
         <translation>Failed to generate the QR code. Check the reagent data.</translation>
     </message>
     <message>
+        <location line="+6"/>
+        <source>完整标曲码超出容量限制（二维码上限为 2 KB），已生成精简版标曲码。
+精简版不包含拟合点、曲线名称和参考范围名称。如需保留这些信息，请导出试剂文件。</source>
+        <translation>The full calibration data exceeds capacity (QR limit of 2 KB). A compact code was generated.
+It omits the fitting points, curve names, and reference range names. Export the reagent file to keep this information.</translation>
+    </message>
+    <message>
         <location line="+12"/>
         <source>生成失败</source>
         <translation>Generation failed</translation>

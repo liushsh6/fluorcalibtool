@@ -33,6 +33,7 @@
 #include <QMessageBox>
 #include <QPalette>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QScopeGuard>
 #include <QScrollBar>
 #include <QSpinBox>
@@ -1109,6 +1110,9 @@ private slots:
     auto &session = ItemEditSession::instance();
     auto document = session.current();
     document.name = name;
+    document.curves[0].name = QStringLiteral("第一条曲线");
+    document.curves[0].points = {{0, 0}, {}, {2.5, 5.25}};
+    document.rangeProfiles[0].name = QStringLiteral("成人参考范围");
     QVERIFY(session.replaceWorking(document));
     CardPageWgt page;
     page.onEnter(EGenerate);
@@ -1167,7 +1171,83 @@ private slots:
                                         decoded, &error),
              qPrintable(error));
     QCOMPARE(decoded.name, name);
+    QCOMPARE(decoded.curves[0].name, document.curves[0].name);
+    QVERIFY(decoded.curves[0].points == document.curves[0].points);
+    QCOMPARE(decoded.rangeProfiles[0].name, document.rangeProfiles[0].name);
     QCOMPARE(session.current().name, name);
+    discardAndLeave(page);
+  }
+  void oversizedCalibrationQrWarnsAndReagentFileKeepsDetails() {
+    auto &session = ItemEditSession::instance();
+    auto document = session.current();
+    // Distinct measurements keep the compressed full payload above 2 KB.
+    QRandomGenerator random(12345);
+    for (auto &curve : document.curves)
+      for (int i = 0; i < 20; ++i)
+        curve.points.append(
+            {i + random.generateDouble(), i + random.generateDouble()});
+    QVERIFY(session.replaceWorking(document));
+    QTemporaryDir output;
+    QVERIFY(output.isValid());
+    CardPageWgt page;
+    QStringList warnings;
+    bool exportDialogOpened = false;
+    QTimer dialogs;
+    connect(&dialogs, &QTimer::timeout, &page, [&] {
+      auto *active = QApplication::activeModalWidget();
+      if (auto *box = qobject_cast<QMessageBox *>(active)) {
+        warnings.append(box->text());
+        box->accept();
+      } else if (auto *preview = qobject_cast<QrExportDlg *>(active)) {
+        exportDialogOpened = true;
+        preview->reject();
+      } else if (auto *picker = qobject_cast<QFileDialog *>(active)) {
+        picker->setDirectory(output.path());
+        QMetaObject::invokeMethod(picker, "accept", Qt::DirectConnection);
+      }
+    });
+    dialogs.start(0);
+    page.onEnter(EGenerate);
+    QVERIFY(warnings.isEmpty()); // Identification codes have no calibration data.
+    auto *category = page.findChild<QComboBox *>("cbbQrType");
+    QVERIFY(category);
+    category->setCurrentIndex(1);
+    QCOMPARE(warnings.size(), 1);
+    for (const auto *term : {"2 KB", "拟合点", "曲线名称", "参考范围名称", "试剂文件"})
+      QVERIFY(warnings.first().contains(QString::fromUtf8(term)));
+    page.on_btnSaveQRGroup_clicked();
+    QVERIFY(exportDialogOpened);
+    QCOMPARE(warnings.size(), 2);
+    QString error;
+    QVERIFY2(page.exportQrGroup(output.path(), false, &error), qPrintable(error));
+    QCOMPARE(warnings.size(), 3);
+    const auto payload = QrCodeSrv::decodeQrImageFile(
+        output.filePath(QrExportDlg::fileNames(document).at(2)), &error);
+    QVERIFY2(payload.has_value(), qPrintable(error));
+    ItemPo compact;
+    QVERIFY2(ItemPackageCodec::decodeQr(QByteArray::fromStdString(*payload),
+                                        compact, &error), qPrintable(error));
+    QVERIFY(compact.curves.first().points.isEmpty());
+    QVERIFY(compact.curves.first().name != document.curves.first().name);
+    QVERIFY(compact.rangeProfiles.first().name !=
+            document.rangeProfiles.first().name);
+
+    page.on_btnExportReagent_clicked();
+    dialogs.stop();
+    QCOMPARE(warnings.size(), 3);
+    QFile file(output.filePath("FluorReagent"));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QVERIFY(file.size() > 2048);
+    ItemPo full;
+    QVERIFY2(ItemPackageCodec::decodeReagentFile(file.readAll(), full, &error),
+             qPrintable(error));
+    QCOMPARE(full.curves.size(), document.curves.size());
+    for (int i = 0; i < full.curves.size(); ++i) {
+      QCOMPARE(full.curves[i].name, document.curves[i].name);
+      QVERIFY(full.curves[i].points == document.curves[i].points);
+    }
+    QCOMPARE(full.rangeProfiles.first().name,
+             document.rangeProfiles.first().name);
     discardAndLeave(page);
   }
   void qrGroupExportRequiresExplicitOverwrite_data() {

@@ -26,7 +26,7 @@ public:
   void giveUp() override;
   void applyTheme(ThemeMode theme) override;
   bool exportQrGroup(const QString &directory, bool overwrite = false,
-                     QString *error = nullptr) const;
+                     QString *error = nullptr);
 
 public slots:
   void on_btnSaveQRGroup_clicked();
@@ -70,7 +70,7 @@ private:
   void updateQrDisplay();
   void applyPreviewPalette();
   void refreshPreviewHtml();
-  bool generateQrImage(int category, QImage &out, QString &error) const;
+  bool generateQrImage(int category, QImage &out, QString &error);
 
 private:
   Ui::CardPageWgt *ui;

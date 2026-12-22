@@ -4,7 +4,9 @@
 #include "database/codec/ItemProtoMapper.h"
 #include "database/codec/PkgCodec.hpp"
 #include "database/item/ItemValidation.h"
+#include <QRandomGenerator>
 #include <QtTest>
+#include <limits>
 class ItemPackageTest : public QObject {
   Q_OBJECT
   static ItemPo complete() {
@@ -291,6 +293,7 @@ private slots:
     auto second = d.curves[1];
     second.id = ids.next();
     second.name = "second";
+    second.points = {{0, 0}, {}, {1.2345678901234567, 3.25}};
     second.coefficients->scalars[0] = 2;
     d.curves.append(second);
     auto unusedRange = d.rangeProfiles[0];
@@ -332,6 +335,18 @@ private slots:
       QCOMPARE(out.curves.size(), 2);
       QCOMPARE(out.rangeProfiles.size(), 2);
       QCOMPARE(out.bindings.size(), 30);
+      if (card) {
+        QCOMPARE(out.curves[1].name, QStringLiteral("导入曲线 2"));
+        QCOMPARE(out.rangeProfiles[1].name, QStringLiteral("导入范围 2"));
+        QVERIFY(out.curves[1].points.isEmpty());
+      } else {
+        QCOMPARE(out.curves[0].name, d.curves[1].name);
+        QCOMPARE(out.curves[1].name, second.name);
+        QVERIFY(out.curves[0].points.isEmpty());
+        QVERIFY(out.curves[1].points == second.points);
+        QCOMPARE(out.rangeProfiles[0].name, d.rangeProfiles[1].name);
+        QCOMPARE(out.rangeProfiles[1].name, secondRange.name);
+      }
       for (int i = 0; i < 30; ++i) {
         const int used = i % 2 == 0 ? 1 : 0;
         QCOMPARE(out.bindings[i].curveId, out.curves[used].id);
@@ -438,6 +453,83 @@ private slots:
     d.batchNumber += 'b';
     QVERIFY(!ItemPackageCodec::encodeQr(d, b, &e));
   }
+  void qrLimitAppliesToBase45AndFallbackMatchesLegacyBytes() {
+    auto d = complete();
+    d.curves[0].points = {{0, 0}, {}, {1.25, 2.5}};
+    d.rangeProfiles[0].name = QStringLiteral("成人参考范围");
+    QByteArray qr, file;
+    QString error;
+    bool fallback = true;
+    // A large, repetitive name compresses well. Raw protobuf size alone
+    // must not trigger the fallback.
+    d.curves[0].name = QString(3000, 'x');
+    QVERIFY2(ItemPackageCodec::encodeQr(d, qr, &error, &fallback),
+             qPrintable(error));
+    QVERIFY(!fallback);
+    QVERIFY(ItemPackageCodec::encodeReagentFile(d, file, &error));
+    QCOMPARE(qr, file);
+
+    QRandomGenerator random(45);
+    for (auto &ch : d.curves[0].name)
+      ch = QChar(random.bounded(33, 127));
+    QVERIFY2(ItemPackageCodec::encodeReagentFile(d, file, &error),
+             qPrintable(error));
+    QVERIFY(file.size() > int(calibfit::ItemLimits::max_qr_chars));
+    ItemPo decoded;
+    QVERIFY(!ItemPackageCodec::decodeQr(file, decoded, &error));
+    QVERIFY2(ItemPackageCodec::decodeReagentFile(file, decoded, &error),
+             qPrintable(error));
+    QCOMPARE(decoded.curves[0].name, d.curves[0].name);
+    QVERIFY(decoded.curves[0].points == d.curves[0].points);
+    QCOMPARE(decoded.rangeProfiles[0].name, d.rangeProfiles[0].name);
+
+    fluor::ItemPackage legacy;
+    QVERIFY(ItemProtoMapper::toProto(d, legacy));
+    legacy.clear_details();
+    item_io::PcBackend backend;
+    item_io::pkg::PkgCodec codec(backend);
+    QVERIFY2(ItemPackageCodec::encodeQr(d, qr, &error, &fallback),
+             qPrintable(error));
+    QVERIFY(fallback);
+    QCOMPARE(qr, QByteArray::fromStdString(codec.protoToQr(legacy)));
+    QVERIFY(ItemPackageCodec::decodeQr(qr, decoded, &error));
+    QCOMPARE(decoded.curves[0].name, QStringLiteral("导入曲线 1"));
+    QVERIFY(decoded.curves[0].points.isEmpty());
+    QCOMPARE(decoded.rangeProfiles[0].name, QStringLiteral("导入范围 1"));
+    QVERIFY(ItemPackageCodec::decodeReagentFile(qr, decoded, &error));
+
+    d.curves[0].name =
+        QString(int(calibfit::ItemLimits::max_package_proto_bytes), 'x');
+    QByteArray unchanged("original");
+    QVERIFY(!ItemPackageCodec::encodeReagentFile(d, unchanged, &error));
+    QCOMPARE(unchanged, QByteArray("original"));
+    QVERIFY(ItemPackageCodec::encodeQr(d, unchanged, &error, &fallback));
+    QVERIFY(fallback);
+    QCOMPARE(unchanged, qr);
+  }
+  void malformedDetailsDoNotReplaceTheCurrentItem() {
+    const auto d = complete();
+    ItemPo out = d;
+    fluor::ItemPackage p;
+    QVERIFY(ItemProtoMapper::toProto(d, p));
+    p.mutable_details()->clear_rangeprofilenames();
+    QVERIFY(!ItemProtoMapper::fromProto(p, out));
+    QVERIFY(out == d);
+    QVERIFY(ItemProtoMapper::toProto(d, p));
+    auto *curve = p.mutable_details()->mutable_curves(0);
+    auto *row = curve->add_points();
+    row->set_empty(true);
+    row->set_response(1);
+    QVERIFY(!ItemProtoMapper::fromProto(p, out));
+    row->clear_empty();
+    row->set_response(std::numeric_limits<double>::infinity());
+    QVERIFY(!ItemProtoMapper::fromProto(p, out));
+    row->set_response(0);
+    for (size_t i = 0; i < calibfit::ItemLimits::max_points; ++i)
+      curve->add_points();
+    QVERIFY(!ItemProtoMapper::fromProto(p, out));
+    QVERIFY(out == d);
+  }
   void cardCapacity() {
     auto d = complete();
     QByteArray b;
@@ -532,8 +624,13 @@ private slots:
     }
     QByteArray out = "sentinel";
     QString e;
-    QVERIFY(!ItemPackageCodec::encodeQr(d, out, &e));
+    bool fallback = true;
+    QVERIFY(!ItemPackageCodec::encodeQr(d, out, &e, &fallback));
+    QVERIFY(!fallback);
     QCOMPARE(out, QByteArray("sentinel"));
+    QByteArray file;
+    QVERIFY2(ItemPackageCodec::encodeReagentFile(d, file, &e), qPrintable(e));
+    QVERIFY(file.size() > int(calibfit::ItemLimits::max_qr_chars));
     QVERIFY2(ItemPackageCodec::encodeCard(d, 3720, out, &e), qPrintable(e));
     ItemPo decoded;
     QVERIFY2(ItemPackageCodec::decodeCard(out, decoded, &e), qPrintable(e));

@@ -887,7 +887,7 @@ private slots:
     QVERIFY(validateItem(d).isValid());
     QVERIFY(!validateItem(d, ValidationMode::Export).isValid());
   }
-  void pcOnlyLibraryNamesDoNotConsumeWireTextCapacity() {
+  void libraryNamesAreIndependentOfItemNameCapacity() {
     auto d = fixture();
     d.bindings = {{-2, -3, -4, -5}};
     d.curves[0].name = QString::fromUtf8("很长的本地曲线名称");

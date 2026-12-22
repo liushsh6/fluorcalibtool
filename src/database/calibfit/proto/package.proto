@@ -3,8 +3,26 @@ package fluor;
 import "item.proto";
 import "fitting.proto";
 
-// Reusable reference ranges. Names are PC-only and are not transmitted.
+// Reusable reference ranges.
 message RangeProfile { repeated Range ranges = 1; }
+
+message FittingPoint {
+  double concentration = 1;
+  double response = 2;
+  bool empty = 3; // An unused solution row is distinct from (0, 0).
+}
+
+message CurveDetails {
+  string name = 1;
+  repeated FittingPoint points = 2;
+}
+
+// Present as a unit on full V2 QR codes and reagent files. Each list follows
+// the order of its corresponding library in ItemPackage, including shared entries.
+message CalibrationDetails {
+  repeated CurveDetails curves = 1;
+  repeated string rangeProfileNames = 2;
+}
 
 // One row per sub-item x sample-type combination.
 // All indices are 0-based and reference arrays in ItemPackage.
@@ -22,4 +40,5 @@ message ItemPackage {
   repeated Fitting fittings = 2;
   repeated Binding bindings = 3;
   repeated RangeProfile rangeProfiles = 4;
+  CalibrationDetails details = 5;
 }
