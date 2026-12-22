@@ -1486,8 +1486,37 @@ private slots:
     }
     QCOMPARE(table->item(2, labelColumn)->text(), label);
   }
+  void referenceRangeDecimalsRoundTripWithoutExtraDigits() {
+    auto input = fixture();
+    input.rangeProfiles.first().ranges = {
+        {1e-8, 0.111}, {1.1, 2.3}, {2.3, 12.345678901234567}};
+    CalibrationConfigDlg dialog(input);
+    auto *table = dialog.findChild<QTableWidget *>("rangeRows");
+    QVERIFY(table);
+    QCOMPARE(table->item(0, 2)->text(), QStringLiteral("0.111"));
+    QCOMPARE(table->item(1, 1)->text(), QStringLiteral("1.1"));
+    QCOMPARE(table->item(1, 2)->text(), QStringLiteral("2.3"));
+
+    dialog.accept();
+    QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    QVERIFY(dialog.document().rangeProfiles == input.rangeProfiles);
+  }
+  void addedReferenceRangeKeepsDecimalBounds() {
+    auto input = fixture();
+    input.rangeProfiles.first().ranges = {{0.111, 1.12}};
+    CalibrationConfigDlg dialog(input);
+    auto *table = dialog.findChild<QTableWidget *>("rangeRows");
+    auto *add = dialog.findChild<QPushButton *>("btnAddRow");
+    QVERIFY(table && add);
+    add->click();
+    QCOMPARE(table->rowCount(), 2);
+    QCOMPARE(table->item(1, 1)->text(), QStringLiteral("1.12"));
+    QCOMPARE(table->item(1, 2)->text(), QStringLiteral("11.12"));
+  }
   void configurationAcceptCommitsActiveRangeEditor() {
-    CalibrationConfigDlg dialog(fixture());
+    auto input = fixture();
+    input.rangeProfiles.first().ranges.first().minValue = 1.1;
+    CalibrationConfigDlg dialog(input);
     dialog.show();
     dialog.activateWindow();
     QCoreApplication::processEvents();
@@ -1499,6 +1528,7 @@ private slots:
     table->editItem(table->item(0, minColumn));
     auto *editor = table->findChild<QLineEdit *>();
     QVERIFY(editor);
+    QCOMPARE(editor->text(), QStringLiteral("1.1"));
     editor->setFocus();
     QTRY_VERIFY(editor->hasFocus());
     editor->setText(QStringLiteral("-1.25"));

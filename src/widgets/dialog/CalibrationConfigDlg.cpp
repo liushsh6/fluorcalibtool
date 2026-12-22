@@ -8,6 +8,7 @@
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMessageBox>
 #include <QRegularExpression>
 #include <QSignalBlocker>
@@ -17,6 +18,16 @@
 
 namespace {
 constexpr int kCalibrationFactorColumn = 4;
+
+QString rangeBoundText(double value) {
+  // Unedited bounds are parsed back from this text when the dialog is saved.
+  return QString::number(value, 'f', QLocale::FloatingPointShortest);
+}
+
+int decimalPlaces(const QString &text) {
+  const int point = text.indexOf(QLatin1Char('.'));
+  return point < 0 ? 0 : text.size() - point - 1;
+}
 }
 
 CalibrationConfigDlg::CalibrationConfigDlg(const ItemPo &document,
@@ -70,8 +81,8 @@ void CalibrationConfigDlg::loadDrafts() {
   for (const auto &source : m_document.rangeProfiles) {
     ProfileDraft draft{source.id, source.name, {}};
     for (const auto &range : source.ranges)
-      draft.ranges.append({QString::number(range.minValue, 'g', 17),
-                           QString::number(range.maxValue, 'g', 17),
+      draft.ranges.append({rangeBoundText(range.minValue),
+                           rangeBoundText(range.maxValue),
                            range.label, range.isNormal, range.id, range.tag});
     m_profiles.append(draft);
   }
@@ -304,13 +315,18 @@ void CalibrationConfigDlg::on_btnAddRow_clicked() {
   if (!draft || draft->ranges.size() >= 6)
     return;
   bool ok = false;
-  const double low =
+  double low =
       draft->ranges.isEmpty() ? 0 : draft->ranges.last().max.toDouble(&ok);
+  if (!ok)
+    low = 0;
+  const QString minText = rangeBoundText(low);
+  QString maxText = rangeBoundText(low + 10);
+  // Adding an integer should not introduce extra decimal places (1.12 + 10).
+  const int decimals = decimalPlaces(minText);
+  if (decimalPlaces(maxText) > decimals)
+    maxText = QString::number(low + 10, 'f', decimals);
   const int row = draft->ranges.size();
-  draft->ranges.append({QString::number(ok ? low : 0, 'g', 17),
-                        QString::number(ok ? low + 10 : 10, 'g', 17),
-                        {},
-                        row == 0});
+  draft->ranges.append({minText, maxText, {}, row == 0});
   showProfile();
   ui->rangeRows->selectRow(row);
 }
