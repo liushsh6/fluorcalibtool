@@ -27,11 +27,10 @@ ItemPageWgt::ItemPageWgt(QWidget *parent)
   initTable();
   bindUiToItem();
   auto &session = ItemEditSession::instance();
-  connect(&session, &ItemEditSession::itemChanged, this,
-          [this] {
-            if (!m_publishing)
-              reload();
-          });
+  connect(&session, &ItemEditSession::itemChanged, this, [this] {
+    if (!m_publishing)
+      reload();
+  });
   connect(&session, &ItemEditSession::signalDefinitionChanged, this,
           [this] { m_unsavedSignalChanges = true; });
   connect(&session, &ItemEditSession::committed, this, [this] {
@@ -412,7 +411,15 @@ void ItemPageWgt::initUi() {
   const QRegularExpression unicode(QStringLiteral("^[\\p{L}\\p{N}_/-]+$"));
   ui->letBatch->setValidator(new QRegularExpressionValidator(ascii, this));
   ui->letCode->setValidator(new QRegularExpressionValidator(ascii, this));
-  ui->letName->setValidator(new QRegularExpressionValidator(unicode, this));
+  // ui->letName->setValidator(new QRegularExpressionValidator(unicode, this));
+
+  QRegularExpression re_with_cn_empty(
+      QStringLiteral("^[\\p{L}\\p{N}_/-](?:[\\p{L}\\p{N}_/"
+                     "\\x{0020}\\x{3000}-]*[\\p{L}\\p{N}_/-])?$"),
+      QRegularExpression::UseUnicodePropertiesOption);
+  ui->letName->setValidator(
+      new QRegularExpressionValidator(re_with_cn_empty, this));
+
   for (int i = 4; i < m_peakMax; ++i) {
     const auto name = EnumMappings::toText(PeakType(i));
     ui->cbbTopType->addItem(name);
@@ -472,8 +479,8 @@ void ItemPageWgt::reloadSampleTypes(int selectedRow) {
                                int(samples[row].sampleType));
   }
   if (!samples.isEmpty())
-    ui->listViewSamp->setCurrentIndex(m_sampTypeModel->index(
-        qBound(0, selectedRow, samples.size() - 1), 0));
+    ui->listViewSamp->setCurrentIndex(
+        m_sampTypeModel->index(qBound(0, selectedRow, samples.size() - 1), 0));
   updateSampleRowActions();
 }
 void ItemPageWgt::updateSampleRowActions() {

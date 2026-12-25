@@ -18,7 +18,14 @@ NewItemDlg::NewItemDlg(QWidget *parent)
                                 QRegularExpression::UseUnicodePropertiesOption);
   ui->letBatch->setValidator(new QRegularExpressionValidator(re, this));
   ui->letCode->setValidator(new QRegularExpressionValidator(re, this));
-  ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
+  // ui->letName->setValidator(new QRegularExpressionValidator(re_with_cn, this));
+
+  QRegularExpression re_with_cn_empty(
+      QStringLiteral("^[\\p{L}\\p{N}_/-](?:[\\p{L}\\p{N}_/"
+                     "\\x{0020}\\x{3000}-]*[\\p{L}\\p{N}_/-])?$"),
+      QRegularExpression::UseUnicodePropertiesOption);
+  ui->letName->setValidator(
+      new QRegularExpressionValidator(re_with_cn_empty, this));
 
   ui->detExpire->setDate(QDate::currentDate().addYears(2));
   ui->letBatch->setText(QDate::currentDate().toString("yyyyMMdd"));

@@ -23,14 +23,21 @@ void SubItemWgt::setDetectionItem(const SubItemPo &item) {
 void SubItemWgt::initUi() {
   ui->cbbConcentrationVisibility->setItemData(0, false);
   ui->cbbConcentrationVisibility->setItemData(1, true);
-  QRegularExpression namePattern(
-      QStringLiteral("^[\\p{L}\\p{N}_/-]+$"),
-      QRegularExpression::UseUnicodePropertiesOption);
-  ui->letName->setValidator(new QRegularExpressionValidator(namePattern, this));
+  //QRegularExpression namePattern(
+  //    QStringLiteral("^[\\p{L}\\p{N}_/-]+$"),
+  //    QRegularExpression::UseUnicodePropertiesOption);
+  //ui->letName->setValidator(new QRegularExpressionValidator(namePattern, this));
   QRegularExpression unitPattern(
       QStringLiteral("^[-\\p{L}\\p{N}_+=%*/><]+$"),
       QRegularExpression::UseUnicodePropertiesOption);
   ui->letUnit->setValidator(new QRegularExpressionValidator(unitPattern, this));
+
+  QRegularExpression re_with_cn_empty(
+      QStringLiteral("^[\\p{L}\\p{N}_/-](?:[\\p{L}\\p{N}_/"
+                     "\\x{0020}\\x{3000}-]*[\\p{L}\\p{N}_/-])?$"),
+      QRegularExpression::UseUnicodePropertiesOption);
+  ui->letName->setValidator(
+      new QRegularExpressionValidator(re_with_cn_empty, this));
 }
 
 void SubItemWgt::loadData() {
@@ -54,7 +61,7 @@ void SubItemWgt::createLiveBindings() {
             [this, member](const QString &value) {
               if (m_blockSignal)
                 return;
-              m_item.*member = value;
+              m_item.*member = value.trimmed();
               emit valueChange();
             });
   };
