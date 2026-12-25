@@ -108,6 +108,8 @@ target_link_libraries(HelpSupportTest PRIVATE Qt5::Core Qt5::Test ZLIB::ZLIB)
 add_test(NAME HelpSupportTest COMMAND HelpSupportTest)
 
 add_core_test(GuideControllerTest GuideControllerTest.cpp)
+add_core_test(EditionUiTest EditionUiTest.cpp)
+set_tests_properties(EditionUiTest PROPERTIES TIMEOUT 45)
 add_core_test(PeakFormulaTest PeakFormulaTest.cpp)
 add_core_test(RawDataChartViewTest RawDataChartViewTest.cpp)
 add_core_test(StripRangeWgtTest StripRangeWgtTest.cpp)

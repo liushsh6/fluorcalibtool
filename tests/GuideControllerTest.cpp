@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "widgets/guide/GuideController.h"
 #include "widgets/dialog/NewItemDlg.h"
 #include "widgets/widget/IPageWidget.h"
@@ -20,7 +21,7 @@ private slots:
     for (int i = EHome; i <= EGenerate; ++i) {
       auto *page = new QWidget;
       auto *target = new QPushButton("Target", page);
-      target->setObjectName(i == EHome ? "btnAdd" : "groupBox");
+      target->setObjectName(i == EHome ? (FLUORCALIBTOOL_LITE ? "btnImportQr" : "btnAdd") : "groupBox");
       target->setGeometry(20, 20, 120, 35);
       pages->addWidget(page);
     }
@@ -71,7 +72,7 @@ private slots:
     QCOMPARE(pages->currentIndex(), int(EHome));
     allowNavigation = true;
     next->click();
-    QCOMPARE(pages->currentIndex(), int(EItem));
+    QCOMPARE(pages->currentIndex(), int(FLUORCALIBTOOL_LITE ? ETest : EItem));
     previous->click();
     QCOMPARE(pages->currentIndex(), int(EHome));
     exit->click();

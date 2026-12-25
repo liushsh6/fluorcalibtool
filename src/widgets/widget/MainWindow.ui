@@ -473,7 +473,7 @@
   </action>
   <action name="actionAbout">
    <property name="text">
-    <string>关于 FluorCalibTool</string>
+    <string>关于</string>
    </property>
    <property name="menuRole">
     <enum>QAction::NoRole</enum>

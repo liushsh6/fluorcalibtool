@@ -18,7 +18,8 @@
         "VCPKG_OVERLAY_PORTS": "${sourceDir}/vcpkg/ports",
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/vcpkg/triplets",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "BUILD_TESTING": "ON"
+        "BUILD_TESTING": "ON",
+        "FLUORCALIBTOOL_LITE": "OFF"
       }
     },
     {
@@ -118,6 +119,30 @@
         "CMAKE_OSX_SYSROOT": "macosx",
         "VCPKG_TARGET_TRIPLET": "arm64-osx"
       }
+    },
+    {
+      "name": "linux-release-lite",
+      "displayName": "Linux x64 Release Lite",
+      "inherits": "linux-release",
+      "cacheVariables": {
+        "FLUORCALIBTOOL_LITE": "ON"
+      }
+    },
+    {
+      "name": "windows-release-lite",
+      "displayName": "Windows x64 Release Lite",
+      "inherits": "windows-release",
+      "cacheVariables": {
+        "FLUORCALIBTOOL_LITE": "ON"
+      }
+    },
+    {
+      "name": "macos-release-lite",
+      "displayName": "macOS Apple Silicon Release Lite",
+      "inherits": "macos-release",
+      "cacheVariables": {
+        "FLUORCALIBTOOL_LITE": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -126,7 +151,10 @@
     { "name": "windows-debug", "configurePreset": "windows-debug" },
     { "name": "windows-release", "configurePreset": "windows-release" },
     { "name": "macos-debug", "configurePreset": "macos-debug" },
-    { "name": "macos-release", "configurePreset": "macos-release" }
+    { "name": "macos-release", "configurePreset": "macos-release" },
+    { "name": "linux-release-lite", "configurePreset": "linux-release-lite" },
+    { "name": "windows-release-lite", "configurePreset": "windows-release-lite" },
+    { "name": "macos-release-lite", "configurePreset": "macos-release-lite" }
   ],
   "testPresets": [
     { "name": "linux-debug", "configurePreset": "linux-debug", "output": { "outputOnFailure": true } },
@@ -134,11 +162,17 @@
     { "name": "windows-debug", "configurePreset": "windows-debug", "output": { "outputOnFailure": true } },
     { "name": "windows-release", "configurePreset": "windows-release", "output": { "outputOnFailure": true } },
     { "name": "macos-debug", "configurePreset": "macos-debug", "output": { "outputOnFailure": true } },
-    { "name": "macos-release", "configurePreset": "macos-release", "output": { "outputOnFailure": true } }
+    { "name": "macos-release", "configurePreset": "macos-release", "output": { "outputOnFailure": true } },
+    { "name": "linux-release-lite", "configurePreset": "linux-release-lite", "output": { "outputOnFailure": true } },
+    { "name": "windows-release-lite", "configurePreset": "windows-release-lite", "output": { "outputOnFailure": true } },
+    { "name": "macos-release-lite", "configurePreset": "macos-release-lite", "output": { "outputOnFailure": true } }
   ],
   "packagePresets": [
     { "name": "linux-release", "configurePreset": "linux-release" },
     { "name": "windows-release", "configurePreset": "windows-release" },
-    { "name": "macos-release", "configurePreset": "macos-release" }
+    { "name": "macos-release", "configurePreset": "macos-release" },
+    { "name": "linux-release-lite", "configurePreset": "linux-release-lite" },
+    { "name": "windows-release-lite", "configurePreset": "windows-release-lite" },
+    { "name": "macos-release-lite", "configurePreset": "macos-release-lite" }
   ]
 }

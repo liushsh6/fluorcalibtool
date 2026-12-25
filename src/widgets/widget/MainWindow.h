@@ -48,6 +48,7 @@ private:
   void createSet();
   void createDb(const QString &dataDirectory);
   void createPages();
+  void applyEditionUi();
   void refreshStrip();
   void initStatusBar();
   void setupThemeMenu();

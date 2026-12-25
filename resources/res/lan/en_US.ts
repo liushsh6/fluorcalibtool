@@ -1842,6 +1842,18 @@ Resp. Y    %2</translation>
 <context>
     <name>GuideController</name>
     <message>
+        <source>导入仪器试剂二维码</source>
+        <translation>Import Instrument Reagent QR Code</translation>
+    </message>
+    <message>
+        <source>导入仪器试剂二维码，或在主页选择已导入的项目。</source>
+        <translation>Import an instrument reagent QR code or select an imported project on the home page.</translation>
+    </message>
+    <message>
+        <source>按需生成二维码或试剂文件。练习数据不得用于实际检测。</source>
+        <translation>Generate a QR code or reagent file as needed. Do not use practice data for actual testing.</translation>
+    </message>
+    <message>
         <location filename="../../../src/widgets/guide/GuideController.cpp" line="+155"/>
         <source>填写适用机型、试剂批号、项目名称和代号，确认过期日期与采样个数，再点击确定。建议使用练习项目；创建成功后返回引导，点击下一步。</source>
         <translation>Enter the instrument type, reagent batch, project name and code. Check the expiration date and sample count, then click OK. Use a practice project; after creation, return to the tour and click Next.</translation>
@@ -3332,8 +3344,8 @@ This will replace the existing reagent and measurement data.</translation>
     <name>MainWindow</name>
     <message>
         <location filename="../../../src/widgets/widget/MainWindow.ui" line="+476"/>
-        <source>关于 FluorCalibTool</source>
-        <translation>About FluorCalibTool</translation>
+        <source>关于</source>
+        <translation>About</translation>
     </message>
     <message>
         <location line="+64"/>

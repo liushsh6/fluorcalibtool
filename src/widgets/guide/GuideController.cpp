@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "GuideController.h"
 
 #include "widgets/dialog/NewItemDlg.h"
@@ -60,10 +61,14 @@ GuideController::GuideController(QWidget *host, QStackedWidget *pages,
       m_timer(new QTimer(this)),
       m_escape(new QShortcut(QKeySequence(Qt::Key_Escape), host)) {
   m_steps = {
+#if FLUORCALIBTOOL_LITE
+    {EHome, "btnImportQr", tr("导入仪器试剂二维码"), tr("导入仪器试剂二维码，或在主页选择已导入的项目。")},
+#else
     {EHome, "btnAdd", tr("创建或选择试剂项目"), tr("点击新增试剂项目，或在主页选择已有项目。建议使用专门的练习项目，避免修改生产数据。")},
     {EItem, "groupBox", tr("基本参数"), tr("核对项目名称、代号、批号、适用机型和采样个数。")},
     {EItem, "cbbPeakType", tr("测试参数"), tr("选择经过验证的峰值算法，核对孵育时间和其他测试参数。")},
     {EItem, "groupBox_3", tr("峰区间"), tr("根据实际检测卡设置峰区间；确认检测项目公式和样本类型后保存。")},
+#endif
     {ETest, "groupBox_8", tr("实验选项"), tr("选择样本类型及溶液序号。已有定标数据时可直接进入拟合页。")},
     {ETest, "btnMeasure", tr("采集与统计"), tr("连接仪器后设置重复次数和间隔，按实际实验要求测试。没有仪器可以跳过此操作。")},
     {ETest, "commandLinkButton", tr("转入拟合"), tr("按溶液序号汇总反应度并转入拟合。没有测量记录时，可下一步手动录入定标点。")},
@@ -71,7 +76,11 @@ GuideController::GuideController(QWidget *host, QStackedWidget *pages,
     {EFitting, "btnFitting", tr("拟合曲线"), tr("执行拟合，查看曲线与偏差。拟合失败时先修正定标数据或算法配置。")},
     {EFitting, "tableViewVerify", tr("计算验证"), tr("使用已知反应度反算浓度，检查偏差和适用范围。决定系数 R² 不能单独证明定标准确性。")},
     {EFitting, "btnCalibrationConfig", tr("绑定与参考范围"), tr("为检测项目和样本类型配置曲线、参考范围及校准系数，确认完整后保存。")},
+#if FLUORCALIBTOOL_LITE
+    {EGenerate, "btnGenerateQRcode", tr("生成试剂数据"), tr("按需生成二维码或试剂文件。练习数据不得用于实际检测。")},
+#else
     {EGenerate, "btnGenerateQRcode", tr("生成试剂数据"), tr("检查数据预览，按需生成二维码或试剂文件。练习数据不得用于实际检测或写卡。")},
+#endif
   };
   m_overlay->setObjectName("guideOverlay");
   m_card->setObjectName("guideCard");

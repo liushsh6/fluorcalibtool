@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include <QApplication>
 #include <QFontDatabase>
 #include <QFile>
@@ -33,7 +34,7 @@ int main(int argc, char *argv[]) {
   }
   QCoreApplication::setOrganizationName("Fluor");
   QCoreApplication::setOrganizationDomain("fluor.local");
-  QCoreApplication::setApplicationName("FluorCalibTool");
+  QCoreApplication::setApplicationName(APP_PRODUCT_NAME);
   QCoreApplication::setApplicationVersion(APP_VERSION_STR);
   TableViewClipboard::install(&app);
 

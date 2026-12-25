@@ -23,6 +23,7 @@ signals:
   void newItemDialogPrepared(NewItemDlg *dialog);
   void importProjectRequested();
   void exportProjectRequested();
+  void importQrRequested();
 private slots:
   void onSelectionChanged(const QItemSelection &selected,
                           const QItemSelection &deselected);
@@ -31,6 +32,7 @@ private slots:
 
 private:
   void initTable();
+  void applyEditionUi();
   void updateProjectActions();
   Ui::HomePageWgt *ui;
   ItemModel *m_model;

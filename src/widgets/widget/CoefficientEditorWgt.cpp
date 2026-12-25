@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "CoefficientEditorWgt.h"
 #include "ModuleEditGuard.h"
 #include "database/calibfit/iface/ModelText.hpp"
@@ -148,6 +149,7 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   outer->addWidget(splitter, 1);
 
   auto *formulaPane = new QWidget(splitter);
+  formulaPane->setObjectName("formulaPane");
   formulaPane->setMinimumWidth(110);
   formulaPane->setMaximumWidth(480);
   auto *formulaLayout = new QVBoxLayout(formulaPane);
@@ -189,6 +191,10 @@ CoefficientEditorWgt::CoefficientEditorWgt(QWidget *parent)
   splitter->setStretchFactor(0, 1);
   splitter->setStretchFactor(1, 1);
   splitter->setSizes({400, 660});
+#if FLUORCALIBTOOL_LITE
+  formulaPane->hide();
+  m_title->hide();
+#endif
 
   m_edit->setObjectName("btnEditCoefficients");
   m_apply->setObjectName("btnApplyCoefficients");

@@ -1,0 +1,5 @@
+#pragma once
+
+// CMake-generated compile-time edition switch (0 = full, 1 = lite).
+#cmakedefine01 FLUORCALIBTOOL_LITE
+#define APP_PRODUCT_NAME "@APP_PRODUCT_NAME@"

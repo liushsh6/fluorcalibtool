@@ -1,6 +1,6 @@
 set(_install_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
 if(APPLE)
-    set(_app "${_install_root}/FluorCalibTool.app")
+    set(_app "${_install_root}/@APP_PRODUCT_NAME@.app")
 endif()
 
 if(@QT_IS_STATIC@)
@@ -10,7 +10,7 @@ elseif(WIN32)
     # =========================================================================
     # Windows
     #
-    # 1. Packaging.cmake 已经安装 FluorCalibTool.exe
+    # 1. Packaging.cmake 已经安装 @APP_PRODUCT_NAME@.exe
     #
     # 2. vcpkg 自己的 windeployqt（不复制 MSVC compiler runtime）：
     #       Qt5Core.dll
@@ -40,7 +40,7 @@ elseif(WIN32)
     set(_bin_dir "${_install_root}/@CMAKE_INSTALL_BINDIR@")
 
     set(_app
-        "${_bin_dir}/FluorCalibTool.exe"
+        "${_bin_dir}/@APP_PRODUCT_NAME@.exe"
     )
 
     set(
@@ -406,7 +406,7 @@ elseif(APPLE)
         RESULT_VARIABLE _deploy_result
     )
 else()
-    set(_runtime_dir "$ENV{DESTDIR}/opt/FluorCalibTool")
+    set(_runtime_dir "$ENV{DESTDIR}/opt/@APP_PRODUCT_NAME@")
     set(_bin_dir "${_runtime_dir}/bin")
     set(_lib_dir "${_runtime_dir}/lib")
     set(_plugin_dir "${_runtime_dir}/plugins")
@@ -432,7 +432,7 @@ else()
 
     file(GLOB_RECURSE _plugin_libraries "${_plugin_dir}/*.so")
     file(GET_RUNTIME_DEPENDENCIES
-        EXECUTABLES "${_bin_dir}/FluorCalibTool"
+        EXECUTABLES "${_bin_dir}/@APP_PRODUCT_NAME@"
         LIBRARIES ${_plugin_libraries}
         DIRECTORIES "@VCPKG_INSTALLED_DIR@/@VCPKG_TARGET_TRIPLET@/lib"
         RESOLVED_DEPENDENCIES_VAR _resolved
@@ -452,7 +452,7 @@ else()
 
     if("@CMAKE_BUILD_TYPE@" STREQUAL "Release")
         file(GLOB_RECURSE _runtime_binaries
-            "${_bin_dir}/FluorCalibTool"
+            "${_bin_dir}/@APP_PRODUCT_NAME@"
             "${_lib_dir}/*.so*"
             "${_plugin_dir}/*.so")
         foreach(_runtime_binary IN LISTS _runtime_binaries)

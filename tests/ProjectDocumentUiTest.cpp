@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "database/store/DatabaseInitializer.hpp"
 #include "database/store/ItemRepository.h"
 #include "middle/model/ItemModel.h"
@@ -130,6 +131,23 @@ private slots:
     QVERIFY(!page.findChild<QPushButton *>("btnImportReagent"));
     QVERIFY(!exportButton->isEnabled());
     QVERIFY(!remove->isEnabled());
+    if (FLUORCALIBTOOL_LITE) {
+      QVERIFY(add->isHidden() && import->isHidden() && exportButton->isHidden());
+      auto *qr = page.findChild<QPushButton *>("btnImportQr");
+      QVERIFY(qr && !qr->isHidden());
+      QSignalSpy qrRequested(&page, &HomePageWgt::importQrRequested);
+      qr->click();
+      QCOMPARE(qrRequested.count(), 1);
+      QVERIFY(page.selectItem(id));
+      QVERIFY(remove->isEnabled());
+      QVERIFY(!exportButton->isEnabled());
+      auto *table = page.findChild<QTableView *>("tableView");
+      QVERIFY(table->isColumnHidden(3) && table->isColumnHidden(5));
+      table->clearSelection();
+      QVERIFY(!remove->isEnabled());
+      return;
+    }
+    QVERIFY(!page.findChild<QPushButton *>("btnImportQr"));
     QVERIFY(import->isEnabled());
     QSignalSpy importRequested(&page, &HomePageWgt::importProjectRequested);
     QSignalSpy exportRequested(&page, &HomePageWgt::exportProjectRequested);
@@ -401,7 +419,7 @@ private slots:
     QStringList observed;
     auto answers = answerPrompts({QMessageBox::Ok}, observed);
     QVERIFY(QMetaObject::invokeMethod(&page, "on_btnAsNewReagent_clicked"));
-    QCOMPARE(observed.size(), 1);
+    QCOMPARE(observed.size(), FLUORCALIBTOOL_LITE ? 0 : 1);
     QVERIFY(created.isEmpty());
     QVERIFY(session.current() == before);
   }
@@ -455,6 +473,14 @@ private slots:
     QVERIFY(content.contains(QString::fromUtf8("原始数据")));
     QVERIFY(content.contains("\"1000\""));
     QSignalSpy created(&page, &DebugPageWgt::reagentCreated);
+    if (FLUORCALIBTOOL_LITE) {
+      QVERIFY(page.findChild<QPushButton *>("btnAsNewReagent")->isHidden());
+      QVERIFY(QMetaObject::invokeMethod(&page, "on_btnAsNewReagent_clicked"));
+      QVERIFY(created.isEmpty());
+      QVERIFY(ItemEditSession::instance().current() == before);
+      QVERIFY(page.onLeave(EHome));
+      return;
+    }
     QTimer::singleShot(0, this, [] {
       for (auto *widget : QApplication::topLevelWidgets()) {
         auto *dialog = qobject_cast<NewItemDlg *>(widget);
@@ -482,10 +508,10 @@ private slots:
   void moduleNavigationCancelDiscardAndSave_data() {
     QTest::addColumn<int>("source");
     QTest::addColumn<int>("target");
-    QTest::newRow("project") << int(EItem) << int(ETest);
+    if (!FLUORCALIBTOOL_LITE) QTest::newRow("project") << int(EItem) << int(ETest);
     QTest::newRow("measurement") << int(ETest) << int(EFitting);
     QTest::newRow("calibration") << int(EFitting) << int(EGenerate);
-    QTest::newRow("generation") << int(EGenerate) << int(EItem);
+    QTest::newRow("generation") << int(EGenerate) << int(FLUORCALIBTOOL_LITE ? ETest : EItem);
   }
   void moduleNavigationCancelDiscardAndSave() {
     QFETCH(int, source);
@@ -580,6 +606,7 @@ private slots:
     QTest::newRow("save-before-switch") << false << true;
   }
   void changedMethodWarnsOnSuccessfulLeave() {
+    if (FLUORCALIBTOOL_LITE) QSKIP("Project page is unavailable in the lite edition.");
     QFETCH(bool, closeWindow);
     QFETCH(bool, saveFromToolbar);
     MainWindow window(nullptr, databaseDirectory.path());
@@ -646,6 +673,7 @@ private slots:
     }
   }
   void discardingChangedMethodSkipsRecalibrationWarning() {
+    if (FLUORCALIBTOOL_LITE) QSKIP("Project page is unavailable in the lite edition.");
     MainWindow window(nullptr, databaseDirectory.path());
     // These tests inject document frames; live instruments belong to the loopback workflow tests.
     DeviceServer::instance().stop();
@@ -822,6 +850,7 @@ private slots:
     QCOMPARE(session.current().measurements[0].solutionIndex, 3);
   }
   void invalidTextCanContinueOrDiscardInItsModule() {
+    if (FLUORCALIBTOOL_LITE) QSKIP("Project page is unavailable in the lite edition.");
     MainWindow window(nullptr, databaseDirectory.path());
     // These tests inject document frames; live instruments belong to the loopback workflow tests.
     DeviceServer::instance().stop();
@@ -864,6 +893,7 @@ private slots:
     QVERIFY(!ItemEditSession::instance().isDirty());
   }
   void sameModuleClickPreservesPendingTextWithoutPrompt() {
+    if (FLUORCALIBTOOL_LITE) QSKIP("Project page is unavailable in the lite edition.");
     MainWindow window(nullptr, databaseDirectory.path());
     // These tests inject document frames; live instruments belong to the loopback workflow tests.
     DeviceServer::instance().stop();
@@ -880,6 +910,7 @@ private slots:
     QVERIFY(name->text().isEmpty());
   }
   void discardedNewItemReturnsHomeInsteadOfEmptyDocumentPage() {
+    if (FLUORCALIBTOOL_LITE) QSKIP("Project page is unavailable in the lite edition.");
     MainWindow window(nullptr, databaseDirectory.path());
     // These tests inject document frames; live instruments belong to the loopback workflow tests.
     DeviceServer::instance().stop();
@@ -894,6 +925,7 @@ private slots:
     QVERIFY(!ItemEditSession::instance().hasItem());
   }
   void toolbarProjectSaveValidatesWithoutLeavePrompt() {
+    if (FLUORCALIBTOOL_LITE) QSKIP("Project page is unavailable in the lite edition.");
     MainWindow window(nullptr, databaseDirectory.path());
     // These tests inject document frames; live instruments belong to the loopback workflow tests.
     DeviceServer::instance().stop();

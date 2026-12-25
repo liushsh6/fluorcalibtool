@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "MeasPageWgt.h"
 #include "database/calibfit/fluor/SignalSamples.hpp"
 
@@ -55,9 +56,29 @@ MeasPageWgt::MeasPageWgt(QWidget *parent)
 
   initUi();
   initModel();
+  applyEditionUi();
   connect(
       &ItemEditSession::instance(), &ItemEditSession::committed, this,
       [this](const IdMap &ids) { m_measurementModel->remapRecordIds(ids); });
+}
+
+void MeasPageWgt::applyEditionUi() {
+#if FLUORCALIBTOOL_LITE
+  ui->groupBox_7->hide();
+  auto *layout = ui->gridLayout_5;
+  for (auto *box : {ui->groupBox_7, ui->groupBox_8, ui->groupBoxDataCollect,
+                    ui->groupBoxReagentCard_2, ui->groupBoxReagentCard})
+    layout->removeWidget(box);
+  layout->addWidget(ui->groupBox_8, 0, 0);
+  layout->addWidget(ui->groupBoxDataCollect, 0, 1);
+  layout->addWidget(ui->groupBoxReagentCard_2, 1, 0);
+  layout->addWidget(ui->groupBoxReagentCard, 1, 1);
+  layout->setColumnStretch(0, 2);
+  layout->setColumnStretch(1, 1);
+  layout->setColumnStretch(2, 0);
+  layout->setRowStretch(0, 1);
+  layout->setRowStretch(1, 2);
+#endif
 }
 
 MeasPageWgt::~MeasPageWgt() { delete ui; }

@@ -58,6 +58,7 @@ private slots:
 
 private:
   void initUi();
+  void applyEditionUi();
   void initModel();
   void resumeSampling();
   bool finishEditing(bool leaving);

@@ -8,6 +8,7 @@ on:
     branches: [ main ]
     tags: [ "v*" ]
     paths:
+      - .github/workflows/build-package.yml
       - CMakePresets.json
       - cmake/PrepareVcpkg.cmake
       - vcpkg.json
@@ -16,17 +17,20 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "补打已有标签（如 v4.5.1），留空执行常规三平台验证"
+        description: "补打已有标签（如 v4.5.1），留空执行三平台完整版与 Lite 版验证"
         type: string
         required: false
       platform:
-        description: "仅在补打标签时使用"
+        description: "仅在补打标签时使用（选择平台及版本）"
         type: choice
         default: windows-release
         options:
           - windows-release
           - linux-release
           - macos-release
+          - windows-release-lite
+          - linux-release-lite
+          - macos-release-lite
   schedule:
     - cron: '17 3 * * 1,4'
 
@@ -45,7 +49,8 @@ env:
   SCCACHE_GHA_ENABLED: "true"
 
 jobs:
-  # Select one runner for a repair, or the full matrix for normal builds.
+  # Select one platform/edition for a repair, three cache warmers on
+  # schedule, or all six platform/edition combinations for normal builds.
   plan:
     runs-on: ubuntu-latest
     permissions:
@@ -66,18 +71,31 @@ jobs:
               dict(os='windows-2022', preset='windows-release', triplet='x64-windows-release', package_extension='exe'),
               dict(os='macos-15', preset='macos-release', triplet='arm64-osx-release', package_extension='dmg'),
           ]
+          # Both editions use identical vcpkg triplets; vary only the
+          # application preset and product name.
+          targets = [
+              dict(t, preset=t['preset'] + suffix, edition=edition, product=product)
+              for t in targets
+              for suffix, edition, product in [
+                  ('', 'full', 'FluorCalibTool'),
+                  ('-lite', 'lite', 'FluorCalibToolLite'),
+              ]
+          ]
           tag = os.getenv('REPAIR_TAG')
           if tag:
               if os.environ['GITHUB_REF'] != 'refs/heads/main' or not re.fullmatch(r'v[0-9]+[.][0-9]+(?:[.][0-9]+)?', tag):
                   raise SystemExit("Select main and enter an existing tag such as v4.5.1")
               targets = [t for t in targets if t['preset'] == os.environ['PLATFORM']]
               if len(targets) != 1:
-                  raise SystemExit("Select one release platform")
+                  raise SystemExit("Select one release platform and edition")
+          elif os.environ['GITHUB_EVENT_NAME'] == 'schedule':
+              targets = [t for t in targets if t['edition'] == 'full']
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('targets=' + json.dumps(targets), file=output)
           PY
 
   build:
+    name: Build and package (${{ matrix.preset }})
     needs: plan
     strategy:
       fail-fast: false
@@ -104,6 +122,15 @@ jobs:
           }
           git checkout --detach "$commit"
           echo "Rebuilding $RELEASE_TAG from $commit"
+
+      - name: Check Lite preset exists in the original tag
+        if: inputs.release_tag != '' && matrix.edition == 'lite'
+        shell: bash
+        run: |
+          if ! grep -Eq '"name"[[:space:]]*:[[:space:]]*"${{ matrix.preset }}"' CMakePresets.json; then
+            echo "::error::Tag $RELEASE_TAG predates the selected Lite preset; select the original full edition."
+            exit 1
+          fi
 
       # Qt 5 is built from source by vcpkg and needs considerably more space
       # than the default hosted runner leaves available. These SDKs are not
@@ -326,8 +353,9 @@ jobs:
 
       # Save the expensive vcpkg build as soon as it is complete. A later
       # application test or packaging failure must not discard this cache.
+      # Only the full job saves the shared platform cache to avoid duplicate writes.
       - name: Save vcpkg binaries
-        if: env.RELEASE_TAG == '' && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        if: env.RELEASE_TAG == '' && matrix.edition == 'full' && steps.vcpkg-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: .vcpkg-cache
@@ -395,11 +423,15 @@ jobs:
             )
           )
 
-          Get-ChildItem `
-            "build/windows-release" `
+          $applications = @(Get-ChildItem `
+            "build/${{ matrix.preset }}" `
             -Recurse `
-            -Filter "FluorCalibTool.exe" |
-          ForEach-Object {
+            -File `
+            -Filter "${{ matrix.product }}.exe")
+          if ($applications.Count -ne 1) {
+            throw "Expected one ${{ matrix.product }}.exe, found $($applications.Count)"
+          }
+          $applications | ForEach-Object {
             & signtool sign `
               /fd SHA256 `
               /td SHA256 `
@@ -407,6 +439,7 @@ jobs:
               /f $certificate `
               /p $env:WINDOWS_CERTIFICATE_PASSWORD `
               $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Application signing failed" }
           }
 
       # ----------------------------------------------------------------------
@@ -469,8 +502,11 @@ jobs:
             )
           )
 
-          Get-ChildItem "build/windows-release/*.exe" |
-          ForEach-Object {
+          $installers = @(Get-ChildItem "build/${{ matrix.preset }}/*.exe" -File)
+          if ($installers.Count -ne 1) {
+            throw "Expected one installer, found $($installers.Count)"
+          }
+          $installers | ForEach-Object {
             & signtool sign `
               /fd SHA256 `
               /td SHA256 `
@@ -478,6 +514,7 @@ jobs:
               /f $certificate `
               /p $env:WINDOWS_CERTIFICATE_PASSWORD `
               $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Installer signing failed" }
 
             if ($_.Name.Contains("-unsigned")) {
               Rename-Item `
@@ -531,7 +568,7 @@ jobs:
             "$KEYCHAIN"
 
           UNSIGNED_DMG=$(
-            find build/macos-release \
+            find "build/${{ matrix.preset }}" \
               -maxdepth 1 \
               -name '*.dmg' \
               -print \
@@ -553,8 +590,8 @@ jobs:
             -mountpoint "$MOUNT"
 
           ditto \
-            "$MOUNT/FluorCalibTool.app" \
-            "$SIGNED_ROOT/FluorCalibTool.app"
+            "$MOUNT/${{ matrix.product }}.app" \
+            "$SIGNED_ROOT/${{ matrix.product }}.app"
 
           hdiutil detach "$MOUNT"
 
@@ -564,12 +601,12 @@ jobs:
             --options runtime \
             --timestamp \
             --sign "$APPLE_SIGNING_IDENTITY" \
-            "$SIGNED_ROOT/FluorCalibTool.app"
+            "$SIGNED_ROOT/${{ matrix.product }}.app"
 
           SIGNED_DMG="$RUNNER_TEMP/$(basename "$UNSIGNED_DMG")"
 
           hdiutil create \
-            -volname FluorCalibTool \
+            -volname "${{ matrix.product }}" \
             -srcfolder "$SIGNED_ROOT" \
             -ov \
             -format UDZO \
@@ -584,6 +621,27 @@ jobs:
 
           xcrun stapler staple "$SIGNED_DMG"
           mv -f "$SIGNED_DMG" "$UNSIGNED_DMG"
+
+      - name: Verify installer output
+        if: github.event_name != 'schedule'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(build/${{ matrix.preset }}/*.${{ matrix.package_extension }})
+          if (( ${#files[@]} != 1 )) || [[ ! -s "${files[0]}" ]]; then
+            echo "::error::Expected exactly one nonempty installer for ${{ matrix.preset }}"
+            exit 1
+          fi
+          # Linux DEB filenames use the lowercase package name. Require a
+          # separator after the product name so Full never accepts a Lite asset.
+          name=$(basename "${files[0]}")
+          product="${{ matrix.product }}"
+          shopt -s nocasematch
+          if [[ "$name" != "$product"_* && "$name" != "$product"-* ]]; then
+            echo "::error::Unexpected installer name for ${{ matrix.preset }}: $name"
+            exit 1
+          fi
+          echo "Verified installer: $name"
 
       # GitHub Actions artifacts are not needed for a tagged release.
       # Upload release assets directly to a draft GitHub Release instead;

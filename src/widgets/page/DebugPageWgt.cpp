@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "DebugPageWgt.h"
 
 #include <QDateTime>
@@ -63,6 +64,10 @@ DebugPageWgt::DebugPageWgt(QWidget *parent)
   initPeak();
   initModel();
   initFormula();
+#if FLUORCALIBTOOL_LITE
+  ui->btnAsNewReagent->hide();
+  ui->btnAsNewReagent->setEnabled(false);
+#endif
 }
 
 DebugPageWgt::~DebugPageWgt() { delete ui; }
@@ -774,6 +779,9 @@ void DebugPageWgt::on_cbbPeak_currentIndexChanged(int index) {
 void DebugPageWgt::on_btnCalcResult_clicked() { recomputeStatistics(); }
 
 void DebugPageWgt::on_btnAsNewReagent_clicked() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   const auto formulas = currentFormulaList();
   if (formulas.size() > kMaxSubItems) {
     QMessageBox::warning(

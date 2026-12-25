@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "database/calibfit/fluor/SignalAnalyzer.h"
 #include "database/store/DatabaseInitializer.hpp"
 #include "database/store/ItemRepository.h"
@@ -470,6 +471,7 @@ private slots:
     QCOMPARE(session.current().measurements.size(), count);
   }
   void mainWindowDragAfterMeasurementAndDisconnectRecovery() {
+    if (FLUORCALIBTOOL_LITE) QSKIP("Debug page is unavailable in the lite edition.");
     MainWindow window(nullptr, directory.path());
     connectInstrument();
     QVERIFY(QMetaObject::invokeMethod(&window, "switchPage",

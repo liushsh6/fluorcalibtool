@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=FluorCalibTool
+Name=@APP_PRODUCT_NAME@
 Comment=Fluorescence calibration tool
-Exec=FluorCalibTool
-Icon=fluorcalibtool
+Exec=@APP_PRODUCT_NAME@
+Icon=@APP_DESKTOP_ID@
 Terminal=false
 Categories=Science;Utility;

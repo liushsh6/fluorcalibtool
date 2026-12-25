@@ -166,7 +166,20 @@ Windows 日志保存到 `%LOCALAPPDATA%/Fluor/FluorCalibTool/logs/now.log`，
 
 ## CI 与签名
 
-GitHub Actions 在 Ubuntu 22.04、Windows Server 2022 和 Apple Silicon macOS 上构建、测试并打包。标签 `v*` 会发布安装包到 GitHub Release。
+**正式发布操作请参照 [GitHub Actions 构建与发布操作指南（以 v4.6.1 为例）](docs/releasing.md)**，其中包含版本修改、Git 提交、main 验证、Tag 推送、六包验收及补打流程。
+
+GitHub Actions 在 Ubuntu 22.04、Windows Server 2022 和 Apple Silicon macOS 上并行构建完整版与 Lite 版（3 个平台 × 2 个版本，共 6 个安装包）。
+
+| 平台 | 完整版 | Lite 版 |
+| --- | --- | --- |
+| Windows x64 | `FluorCalibTool_V4.6_setup.exe` | `FluorCalibToolLite_V4.6_setup.exe` |
+| Linux x64 | `fluorcalibtool_4.6_amd64.deb` | `fluorcalibtoollite_4.6_amd64.deb` |
+| macOS arm64 | `FluorCalibTool-4.6-macOS-arm64.dmg` | `FluorCalibToolLite-4.6-macOS-arm64.dmg` |
+
+- 推送与 CMake 项目版本一致、尚未使用的新标签（例如项目版本升为 4.6.1 后推送 `v4.6.1`）触发六个构建任务，将安装包直接上传到同一个 GitHub Release 草稿；确认六个任务均成功、六个安装包齐全后，再手动发布。
+- Actions → Build and package → Run workflow：`release_tag` 留空，执行六个构建、测试及打包任务（不上传安装包，避免占用 Actions artifact 配额）。
+- 补打已有标签时，从 main 手动运行，填写 `release_tag`，在 `platform` 中选择对应的完整版或 Lite preset；只构建并补传缺失的单个安装包至草稿。旧标签不含 Lite preset 时只能补打原版。
+- 定时任务仍只在三个平台预热共享 vcpkg 依赖缓存，不生成安装包；两版按相同平台和 triplet 复用缓存。
 
 可选签名 secrets：
 
@@ -213,3 +226,18 @@ GitHub Actions 在 Ubuntu 22.04、Windows Server 2022 和 Apple Silicon macOS �
 系数 Tab 使用可调整宽度的左右布局（公式与系数表格），顶部工具栏横跨整个系数区域，左侧为紧凑可调宽度公式区，右侧表格可视区域随窗口伸缩，所有算法的列宽统一按该列最宽的表头或数值自适应（最小72px），行高固定，不自动填充剩余空间。普通函数采用参数/数值纵向表格，分段函数采用矩阵表格，末列显示每段 R²（只读，保留六位小数；有效点不足或反应度无变化时显示 N/A），尺寸不足时表格内部滚动。复制系数不包含 R²，编辑成功后重新计算。编辑时只高亮可编辑系数，参数名及起始浓度保持只读并使用主题默认文字颜色。系数显示、编辑和复制采用普通十进制数值，采用按有效位数确定小数位数的固定十进制格式，保留 float 往返精度；输入有效科学计数法时自动转换为普通小数，自动拟合和手动系数统一校验模型、校准区间、线性范围及仪器编码容量，成功后同步更新曲线、偏差、R² 和计算验证。分段起始浓度由现有分段配置确定，不在系数表重复编辑。取消不会修改项目；再次拟合仍会重新计算系数。无新增数据模型字段。
 
 全局及分段拟合优度统一显示决定系数 R² = 1 - SSE/SST，直接使用实际值，不取平方根、不截断负值。分段以该段实测反应度均值为基准；少于两个有效点或反应度无变化时显示 N/A。R² 不替代浓度偏差验证。
+
+
+## 完整版与精简版构建
+
+默认 `FLUORCALIBTOOL_LITE=OFF`，现有 release/debug preset 生成完整版。
+精简版使用独立 Release preset（Windows/macOS 同理）：
+
+```bash
+cmake --preset linux-release-lite
+cmake --build --preset linux-release-lite
+ctest --preset linux-release-lite
+cpack --preset linux-release-lite
+```
+
+精简版生成 `FluorCalibToolLite`，与完整版使用不同的安装标识和用户数据目录；数据库结构及二维码、试剂文件协议一致。需要在两版之间迁移试剂时，通过允许的文件/二维码流程导入，不自动复制或覆盖已有数据库。精简版更新服务独立配置 `APP_LITE_UPDATE_FEED_URL`。若需要完整试剂配置编辑和数据库管理，使用完整版。详见 [精简版变更说明](docs/changes/2026-12-25-lite-edition.md)。

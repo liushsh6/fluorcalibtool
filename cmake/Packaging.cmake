@@ -13,15 +13,15 @@ if(APPLE)
     )
 elseif(UNIX)
     install(TARGETS ${TARGET_NAME}
-        RUNTIME DESTINATION "/opt/FluorCalibTool/bin"
+        RUNTIME DESTINATION "/opt/${APP_PRODUCT_NAME}/bin"
     )
-    install(CODE [[
-        file(MAKE_DIRECTORY "$ENV{DESTDIR}/usr/bin")
+    install(CODE "
+        file(MAKE_DIRECTORY \"\$ENV{DESTDIR}/usr/bin\")
         file(CREATE_LINK
-            "/opt/FluorCalibTool/bin/FluorCalibTool"
-            "$ENV{DESTDIR}/usr/bin/FluorCalibTool"
+            \"/opt/${APP_PRODUCT_NAME}/bin/${APP_PRODUCT_NAME}\"
+            \"\$ENV{DESTDIR}/usr/bin/${APP_PRODUCT_NAME}\"
             SYMBOLIC)
-    ]])
+    ")
 else()
     install(TARGETS ${TARGET_NAME}
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
@@ -29,9 +29,9 @@ else()
 endif()
 
 if(APPLE)
-    set(_dmath_notices "FluorCalibTool.app/Contents/Resources/licenses")
+    set(_dmath_notices "${APP_PRODUCT_NAME}.app/Contents/Resources/licenses")
 elseif(UNIX)
-    set(_dmath_notices "/opt/FluorCalibTool/licenses")
+    set(_dmath_notices "/opt/${APP_PRODUCT_NAME}/licenses")
 else()
     set(_dmath_notices "licenses")
 endif()
@@ -44,14 +44,14 @@ install(FILES
 if(UNIX AND NOT APPLE)
     configure_file(
         "${PROJECT_SOURCE_DIR}/packaging/fluorcalibtool.desktop.in"
-        "${PROJECT_BINARY_DIR}/fluorcalibtool.desktop"
+        "${PROJECT_BINARY_DIR}/${APP_DESKTOP_ID}.desktop"
         @ONLY
     )
-    install(FILES "${PROJECT_BINARY_DIR}/fluorcalibtool.desktop"
+    install(FILES "${PROJECT_BINARY_DIR}/${APP_DESKTOP_ID}.desktop"
         DESTINATION "/usr/share/applications")
     install(FILES "${PROJECT_SOURCE_DIR}/resources/res/app_icon.png"
         DESTINATION "/usr/share/icons/hicolor/256x256/apps"
-        RENAME fluorcalibtool.png)
+        RENAME "${APP_DESKTOP_ID}.png")
 endif()
 
 get_target_property(_qt_qmake Qt5::qmake IMPORTED_LOCATION)
@@ -116,11 +116,11 @@ configure_file(
 )
 install(SCRIPT "${PROJECT_BINARY_DIR}/DeployQt.cmake")
 
-set(CPACK_PACKAGE_NAME "FluorCalibTool")
+set(CPACK_PACKAGE_NAME "${APP_PRODUCT_NAME}")
 set(CPACK_PACKAGE_VENDOR "Fluor")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Fluorescence calibration tool")
-set(CPACK_PACKAGE_INSTALL_DIRECTORY "FluorCalibTool")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "${APP_PRODUCT_NAME}")
 set(CPACK_PACKAGE_FILE_NAME
     "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 
@@ -158,9 +158,9 @@ if(WIN32)
     # machine-specific paths. CPack supplies version, staging paths and files
     # from the project's install() rules.
     set(CPACK_PACKAGE_VENDOR "zxsw")
-    set(CPACK_PACKAGE_INSTALL_DIRECTORY "FluorCalibTool")
+    set(CPACK_PACKAGE_INSTALL_DIRECTORY "${APP_PRODUCT_NAME}")
     set(CPACK_PACKAGE_FILE_NAME
-        "FluorCalibTool_V${PROJECT_VERSION}_setup")
+        "${APP_PRODUCT_NAME}_V${PROJECT_VERSION}_setup")
 
     set(CPACK_INNOSETUP_ARCHITECTURE "x64")
     set(CPACK_INNOSETUP_INSTALL_ROOT "{autopf}")
@@ -173,8 +173,13 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/resources/res/app_icon.ico")
 
     # Inno Setup [Setup] directives retained from the old installer.
-    set(CPACK_INNOSETUP_SETUP_AppId
-        "{{8760574B-BD1E-4552-AD0B-9539B253FE3F}")
+    if(FLUORCALIBTOOL_LITE)
+        set(CPACK_INNOSETUP_SETUP_AppId
+            "{{C5D3E6F4-08F5-48A9-86C3-9BC2BF558CA1}")
+    else()
+        set(CPACK_INNOSETUP_SETUP_AppId
+            "{{8760574B-BD1E-4552-AD0B-9539B253FE3F}")
+    endif()
     set(CPACK_INNOSETUP_SETUP_AppPublisher "zxsw")
     set(CPACK_INNOSETUP_SETUP_ArchitecturesAllowed "x64compatible")
     set(CPACK_INNOSETUP_SETUP_ArchitecturesInstallIn64BitMode "x64compatible")
@@ -187,13 +192,18 @@ if(WIN32)
     # File association, optional desktop shortcut and post-install launch.
     # This script contains only Inno constants such as {app}; it has no local
     # absolute paths and works both locally and on GitHub-hosted runners.
-    set(CPACK_INNOSETUP_EXTRA_SCRIPTS
-        "${PROJECT_SOURCE_DIR}/packaging/windows/FluorCalibToolExtra.iss")
+    if(FLUORCALIBTOOL_LITE)
+        set(CPACK_INNOSETUP_EXTRA_SCRIPTS
+            "${PROJECT_SOURCE_DIR}/packaging/windows/FluorCalibToolLiteExtra.iss")
+    else()
+        set(CPACK_INNOSETUP_EXTRA_SCRIPTS
+            "${PROJECT_SOURCE_DIR}/packaging/windows/FluorCalibToolExtra.iss")
+    endif()
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop")
     # Install resources and notices before sealing the app bundle.
     set(CPACK_MONOLITHIC_INSTALL ON)
-    set(CPACK_DMG_VOLUME_NAME "FluorCalibTool")
+    set(CPACK_DMG_VOLUME_NAME "${APP_PRODUCT_NAME}")
     set(CPACK_PACKAGE_FILE_NAME
         "${CPACK_PACKAGE_NAME}-${PROJECT_VERSION}-macOS-${CMAKE_SYSTEM_PROCESSOR}")
 else()

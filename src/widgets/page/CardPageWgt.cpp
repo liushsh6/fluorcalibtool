@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "CardPageWgt.h"
 
 #include <QSignalBlocker>
@@ -57,6 +58,29 @@ CardPageWgt::CardPageWgt(QWidget *parent)
     : IPageWidget(parent), ui(new Ui::CardPageWgt) {
   ui->setupUi(this);
   initCardReader();
+  applyEditionUi();
+}
+
+void CardPageWgt::applyEditionUi() {
+#if FLUORCALIBTOOL_LITE
+  ui->groupBoxCard->hide();
+  ui->groupBoxCard->setEnabled(false);
+  ui->groupBox->hide();
+  auto *layout = ui->gridLayout_2;
+  for (auto *box : {ui->groupBoxCard, ui->groupBox, ui->groupBoxCode,
+                    ui->groupBoxCode_2})
+    layout->removeWidget(box);
+  ui->groupBoxCode->setMaximumWidth(480);
+  ui->groupBoxCode_2->setMaximumWidth(QWIDGETSIZE_MAX);
+  ui->groupBoxCode_2->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+  layout->addWidget(ui->groupBoxCode, 0, 0, Qt::AlignTop);
+  layout->addWidget(ui->groupBoxCode_2, 0, 1);
+  layout->setColumnStretch(0, 0);
+  layout->setColumnStretch(1, 1);
+  layout->setRowStretch(0, 1);
+  layout->setRowStretch(1, 0);
+  layout->setRowStretch(2, 0);
+#endif
 }
 
 CardPageWgt::~CardPageWgt() { delete ui; }
@@ -131,7 +155,7 @@ void CardPageWgt::refreshPreviewHtml() {
 }
 
 void CardPageWgt::onEnter(EPageModel) {
-  if (ui->btnOpenSerial->text() == tr("打开"))
+  if (!FLUORCALIBTOOL_LITE && ui->btnOpenSerial->text() == tr("打开"))
     on_tbtnRefreshPort_clicked();
 
   const auto *item = ItemEditSession::instance().hasItem()
@@ -200,6 +224,9 @@ void CardPageWgt::stopContinuousIo() {
 
 void CardPageWgt::initCardReader() {
   m_cardTimer = new QTimer(this);
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   connect(m_cardTimer, &QTimer::timeout, this, &CardPageWgt::testCard);
 
   connect(&CardReader::instance(), &CardReader::cardStatus, this,
@@ -489,6 +516,9 @@ void CardPageWgt::appendMsg(QString msg) {
 }
 
 void CardPageWgt::on_tbtnRefreshPort_clicked() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   ui->cbbPort->clear();
   for (auto info : QSerialPortInfo::availablePorts()) {
     ui->cbbPort->addItem(info.portName());
@@ -496,6 +526,9 @@ void CardPageWgt::on_tbtnRefreshPort_clicked() {
 }
 
 void CardPageWgt::on_btnOpenSerial_clicked() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (ui->btnOpenSerial->text() == tr("关闭")) {
     this->serialClose();
   } else {
@@ -504,6 +537,9 @@ void CardPageWgt::on_btnOpenSerial_clicked() {
 }
 
 void CardPageWgt::on_btnWriteCard_clicked() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (ui->btnWriteCard->text() == tr("开始连续写卡")) {
     this->writeOpen();
     ui->btnReadCard->setEnabled(false);
@@ -517,6 +553,9 @@ void CardPageWgt::on_btnWriteCard_clicked() {
 }
 
 void CardPageWgt::on_btnReadCard_clicked() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (ui->btnReadCard->text() == tr("开始连续验卡")) {
     this->readOpen();
     // ui->btnSave->setEnabled(false);

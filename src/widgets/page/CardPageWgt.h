@@ -52,6 +52,7 @@ private slots:
 
 private:
   void initCardReader();
+  void applyEditionUi();
   bool finishEditing(bool leaving);
 
   void serialOpen();

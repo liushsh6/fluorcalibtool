@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "MainWindow.h"
 
 #include <cstdlib>
@@ -147,6 +148,7 @@ MainWindow::MainWindow(QWidget *parent, const QString &dataDirectory)
   this->createSet();
   this->createDb(dataDirectory);
   this->createPages();
+  this->applyEditionUi();
   this->initStatusBar();
   m_guide = new GuideController(centralWidget(), ui->stackedWidget,
       [this](int page) {
@@ -168,6 +170,9 @@ void MainWindow::createUi() {
   // resize(1480, 920);
   setMinimumSize(1480, 850);
   setWindowTitle(QString("%1(%2)").arg(windowTitle()).arg(APP_VERSION_STR));
+#if FLUORCALIBTOOL_LITE
+  setWindowTitle(windowTitle() + QStringLiteral(" - Lite"));
+#endif
 
 #ifdef Q_OS_WIN
   if (!g_titlebarFilter) {
@@ -245,13 +250,13 @@ void MainWindow::createPages() {
         page->setItemDirty(page == ui->stackedWidget->currentWidget() &&
                            session.isDirty());
     }
-    ui->tbtnItem->setEnabled(enabled);
+    ui->tbtnItem->setEnabled(enabled && !FLUORCALIBTOOL_LITE);
     ui->tbtnTest->setEnabled(enabled);
     ui->tbtnFitting->setEnabled(enabled);
     ui->tbtnGenerate->setEnabled(enabled);
-    ui->actionExportProject->setEnabled(enabled);
-    ui->actionExportReagent->setEnabled(enabled);
-    ui->actionExportQr->setEnabled(enabled);
+    ui->actionExportProject->setEnabled(enabled && !FLUORCALIBTOOL_LITE);
+    ui->actionExportReagent->setEnabled(enabled && !FLUORCALIBTOOL_LITE);
+    ui->actionExportQr->setEnabled(enabled && !FLUORCALIBTOOL_LITE);
     refreshStrip();
   };
   connect(&ItemEditSession::instance(), &ItemEditSession::itemChanged, this,
@@ -271,6 +276,8 @@ void MainWindow::createPages() {
           &MainWindow::on_actionImportProject_triggered);
   connect(homePage, &HomePageWgt::exportProjectRequested, this,
           &MainWindow::on_actionExportProject_triggered);
+  connect(homePage, &HomePageWgt::importQrRequested, this,
+          &MainWindow::on_actionImportQr_triggered);
   connect(itemPage, &ItemPageWgt::peakRangesChanged, this,
           &MainWindow::refreshStrip);
   connect(debugPage, &DebugPageWgt::peakRangesChanged, this,
@@ -314,6 +321,28 @@ void MainWindow::createPages() {
 
   notifyThemeChanged(m_currentTheme);
   refreshStrip();
+}
+
+void MainWindow::applyEditionUi() {
+#if FLUORCALIBTOOL_LITE
+  ui->menuFile->menuAction()->setVisible(false);
+  ui->tbtnItem->hide();
+  ui->tbtnItem->setEnabled(false);
+  ui->tbtnDebug->hide();
+  ui->tbtnDebug->setEnabled(false);
+  // Keep Ctrl+S available outside the hidden file menu.
+  ui->menuFile->removeAction(ui->actionSave);
+  addAction(ui->actionSave);
+  for (auto *action : {ui->actionImportProject, ui->actionExportProject,
+                       ui->actionImportReagent, ui->actionImportQr,
+                       ui->actionExportReagent, ui->actionExportQr,
+                       ui->actionBackupDatabase, ui->actionRestoreDatabase,
+                       ui->actionExit}) {
+    action->setVisible(false);
+    action->setEnabled(false);
+  }
+  refreshStrip();
+#endif
 }
 
 void MainWindow::setupThemeMenu() {
@@ -510,6 +539,10 @@ void MainWindow::refreshStrip() {
   const int page = ui->stackedWidget->currentIndex();
   const bool projectEdit = page == EItem;
   const bool debugEdit = page == EDebug;
+#if FLUORCALIBTOOL_LITE
+  // Neither project editing nor debug is accessible in the lite edition.
+  ui->stripBar->hide();
+#endif
 
   if (debugEdit) {
     auto *debug =
@@ -535,6 +568,10 @@ void MainWindow::refreshStrip() {
 void MainWindow::switchPage(int pageId) {
   if (pageId < EHome || pageId > EDebug)
     return;
+#if FLUORCALIBTOOL_LITE
+  if (pageId == EItem || pageId == EDebug)
+    return;
+#endif
   if (isDocumentPage(pageId) && !ItemEditSession::instance().hasItem())
     return;
   auto next = static_cast<EPageModel>(pageId);
@@ -594,6 +631,9 @@ bool MainWindow::saveForExport() {
   return !ItemEditSession::instance().isDirty();
 }
 void MainWindow::on_actionImportProject_triggered() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (!goHomeForData()) return;
   const auto path = QFileDialog::getOpenFileName(this, tr("导入试剂项目"), QDir::homePath(),
                                                 tr("试剂项目包 (*.fprj)"));
@@ -609,6 +649,9 @@ void MainWindow::on_actionImportProject_triggered() {
     ui->statusBar->showMessage(tr("试剂项目已导入"), 5000);
 }
 void MainWindow::on_actionExportProject_triggered() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (!saveForExport()) return;
   const auto &item = ItemEditSession::instance().current();
   const auto path = saveArchivePath(this, tr("导出试剂项目"),
@@ -623,6 +666,9 @@ void MainWindow::on_actionExportProject_triggered() {
   ui->statusBar->showMessage(tr("试剂项目已导出"), 5000);
 }
 void MainWindow::on_actionImportReagent_triggered() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (goHomeForData())
     qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->importInstrumentReagentFile();
 }
@@ -631,18 +677,27 @@ void MainWindow::on_actionImportQr_triggered() {
     qobject_cast<HomePageWgt *>(ui->stackedWidget->widget(EHome))->importInstrumentReagentQr();
 }
 void MainWindow::on_actionExportReagent_triggered() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (!saveForExport()) return;
   switchPage(EGenerate);
   if (ui->stackedWidget->currentIndex() == EGenerate)
     qobject_cast<CardPageWgt *>(ui->stackedWidget->widget(EGenerate))->on_btnExportReagent_clicked();
 }
 void MainWindow::on_actionExportQr_triggered() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (!saveForExport()) return;
   switchPage(EGenerate);
   if (ui->stackedWidget->currentIndex() == EGenerate)
     qobject_cast<CardPageWgt *>(ui->stackedWidget->widget(EGenerate))->on_btnSaveQRGroup_clicked();
 }
 void MainWindow::on_actionBackupDatabase_triggered() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (!goHomeForData()) return;
   const auto path = saveArchivePath(this, tr("备份数据库"),
       QDir::home().filePath("Fluor-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss") + ".fbak"),
@@ -656,6 +711,9 @@ void MainWindow::on_actionBackupDatabase_triggered() {
   ui->statusBar->showMessage(tr("数据库备份成功"), 5000);
 }
 void MainWindow::on_actionRestoreDatabase_triggered() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (!goHomeForData()) return;
   const auto path = QFileDialog::getOpenFileName(this, tr("恢复数据库"),
       QDir::homePath(), tr("数据库备份 (*.fbak)"));

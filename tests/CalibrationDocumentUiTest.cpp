@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "database/calibfit/core/ItemLimits.hpp"
 #include "database/codec/ItemPackageCodec.h"
 #include "database/po/ItemPo.h"
@@ -129,9 +130,14 @@ private slots:
     QVERIFY(!table->horizontalHeader()->stretchLastSection());
     const int originalWidth = table->columnWidth(1);
     QTRY_VERIFY(splitter->width() >= editor.width() - 16);
-    splitter->setSizes({480, splitter->width() - splitter->handleWidth() - 480});
-    QTRY_VERIFY(splitter->widget(0)->width() >= 400);
-    QVERIFY(splitter->widget(0)->width() <= 480);
+    if (FLUORCALIBTOOL_LITE) {
+      QVERIFY(splitter->widget(0)->isHidden());
+      QTRY_VERIFY(table->width() >= splitter->width() - 10);
+    } else {
+      splitter->setSizes({480, splitter->width() - splitter->handleWidth() - 480});
+      QTRY_VERIFY(splitter->widget(0)->width() >= 400);
+      QVERIFY(splitter->widget(0)->width() <= 480);
+    }
     edit->click();
     QVERIFY(TableViewClipboard::pasteText(table, "0.00000000000000123456789"));
     QTRY_VERIFY(table->columnWidth(1) > originalWidth);
@@ -145,7 +151,7 @@ private slots:
       QVERIFY(toolbar->width() >= editor.width() - 16);
       QVERIFY(splitter->width() >= editor.width() - 16);
       QVERIFY(toolbar->geometry().bottom() < splitter->geometry().top());
-      QVERIFY(splitter->widget(0)->width() <= 480);
+      if (!FLUORCALIBTOOL_LITE) QVERIFY(splitter->widget(0)->width() <= 480);
       QVERIFY(table->width() > 100 && table->height() > 30);
       QVERIFY(table->verticalScrollBar()->maximum() > 0);
       QCOMPARE(table->columnWidth(0), originWidth);

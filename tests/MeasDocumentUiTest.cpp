@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "database/codec/ItemPackageCodec.h"
 #include "database/show/ItemInfoHtmlRenderer.h"
 #include "database/store/DatabaseInitializer.hpp"
@@ -812,6 +813,7 @@ private slots:
   }
   void cancelledCardLeaveStopsContinuousIo() {
     QFETCH(bool, writing);
+    if (FLUORCALIBTOOL_LITE) QSKIP("Card reader controls are unavailable in the lite edition.");
     auto &session = ItemEditSession::instance();
     auto doc = session.current();
     doc.name = doc.code = writing ? "CardLoopW" : "CardLoopR";
@@ -958,6 +960,23 @@ private slots:
     auto *qrArea = page.findChild<QGroupBox *>("groupBoxCode");
     auto *right = page.findChild<QGroupBox *>("groupBox");
     QVERIFY(preview && card && messages && qrArea && right);
+    if (FLUORCALIBTOOL_LITE) {
+      QVERIFY(card->isHidden() && right->isHidden());
+      QVERIFY(qrArea->isVisible() && messages->isVisible());
+      QCOMPARE(preview->size(), QSize(300, 300));
+      QVERIFY(!preview->pixmap(Qt::ReturnByValue).isNull());
+      QVERIFY(messages->width() > qrArea->width());
+      auto *timer = page.findChild<QTimer *>();
+      QVERIFY(timer && !timer->isActive());
+      QVERIFY(QMetaObject::invokeMethod(&page, "on_btnWriteCard_clicked"));
+      QVERIFY(!timer->isActive());
+      const auto saved = directory.filePath("lite-qrcode-group");
+      QVERIFY(QDir().mkpath(saved));
+      QString error;
+      QVERIFY2(page.exportQrGroup(saved, false, &error), qPrintable(error));
+      discardAndLeave(page);
+      return;
+    }
     QCOMPARE(card->sizePolicy().verticalPolicy(), QSizePolicy::Fixed);
     QVERIFY2(card->height() <= card->sizeHint().height() + 8,
              "Card reader controls should not be separated by extra vertical "

@@ -1,3 +1,4 @@
+#include "edition.hpp"
 #include "HomePageWgt.h"
 #include "database/codec/ItemPackageCodec.h"
 #include "database/store/ItemRepository.h"
@@ -29,6 +30,7 @@ HomePageWgt::HomePageWgt(QWidget *parent)
           &HomePageWgt::importProjectRequested);
   connect(ui->btnExportProject, &QPushButton::clicked, this,
           &HomePageWgt::exportProjectRequested);
+  applyEditionUi();
 }
 HomePageWgt::~HomePageWgt() { delete ui; }
 bool HomePageWgt::selectItem(EntityId id) {
@@ -134,13 +136,32 @@ void HomePageWgt::initTable() {
   connect(ui->tbtnJump, &QPushButton::clicked, this,
           [this] { m_model->goToPage(ui->sbxPageNum->value() - 1); });
 }
+void HomePageWgt::applyEditionUi() {
+#if FLUORCALIBTOOL_LITE
+  for (auto *button : {ui->btnAdd, ui->btnImportProject, ui->btnExportProject}) {
+    button->setEnabled(false);
+    button->hide();
+  }
+  auto *importQr = new QPushButton(tr("导入仪器试剂二维码"), ui->widget);
+  importQr->setObjectName("btnImportQr");
+  ui->gridLayout->addWidget(importQr, 0, 0);
+  connect(importQr, &QPushButton::clicked, this, &HomePageWgt::importQrRequested);
+  // Hide view columns only; ItemModel continues to supply all stored fields.
+  ui->tableView->setColumnHidden(3, true);
+  ui->tableView->setColumnHidden(5, true);
+  auto *header = ui->tableView->horizontalHeader();
+  header->setSectionResizeMode(2, QHeaderView::Stretch);
+  header->setSectionResizeMode(4, QHeaderView::Stretch);
+#endif
+}
+
 void HomePageWgt::updateProjectActions() {
   const auto rows = ui->tableView->selectionModel()->selectedRows();
   const auto *summary = rows.isEmpty() ? nullptr
                                       : m_model->summaryAt(rows.first().row());
   const auto &session = ItemEditSession::instance();
   ui->btnDel->setEnabled(summary != nullptr);
-  ui->btnExportProject->setEnabled(summary && session.hasItem() &&
+  ui->btnExportProject->setEnabled(!FLUORCALIBTOOL_LITE && summary && session.hasItem() &&
                                    session.current().id == summary->id);
 }
 void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
@@ -166,6 +187,9 @@ void HomePageWgt::onSelectionChanged(const QItemSelection &selected,
   emit hasSelectRow(row);
 }
 void HomePageWgt::on_btnAdd_clicked() {
+#if FLUORCALIBTOOL_LITE
+  return;
+#endif
   if (ItemEditSession::instance().isDirty()) {
     QMessageBox::warning(this, tr("未保存修改"),
                          tr("请先保存或放弃当前试剂的修改。"));
