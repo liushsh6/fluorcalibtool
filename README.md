@@ -117,6 +117,8 @@ Windows 和 macOS 分别使用 `windows-release`、`macos-release`。Windows 本
 
 安装阶段会收集 Qt 插件、SQLite 驱动、QxOrm、ZXing 及其他运行库。GitHub Actions 使用已配置的签名凭据签署 Windows 和 macOS 安装包。
 
+Windows 完整版和 Lite 安装向导提供仪器网络访问选项：专用网络默认允许，公用网络可选；规则仅适用于本版本程序、本地子网和 UDP 10089/TCP 10087。卸载时清理本安装器规则。网线直连及排查见[仪器连接指南](docs/instrument_connect.md)。
+
 ## 应用数据
 
 配置和数据库存放在 Qt 的标准用户数据目录：

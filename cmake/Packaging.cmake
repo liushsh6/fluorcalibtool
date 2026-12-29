@@ -186,6 +186,7 @@ if(WIN32)
     set(CPACK_INNOSETUP_SETUP_ChangesAssociations ON)
     set(CPACK_INNOSETUP_SETUP_DisableProgramGroupPage ON)
     set(CPACK_INNOSETUP_SETUP_PrivilegesRequired "admin")
+    set(CPACK_INNOSETUP_SETUP_SetupLogging ON)
     set(CPACK_INNOSETUP_SETUP_Compression "lzma")
     set(CPACK_INNOSETUP_SETUP_SolidCompression ON)
 
@@ -199,6 +200,13 @@ if(WIN32)
         set(CPACK_INNOSETUP_EXTRA_SCRIPTS
             "${PROJECT_SOURCE_DIR}/packaging/windows/FluorCalibToolExtra.iss")
     endif()
+    # Shared firewall tasks and Pascal code; the product name identifies both
+    # the installed EXE and installer-owned rules (Full and Lite stay isolated).
+    list(APPEND CPACK_INNOSETUP_EXTRA_SCRIPTS
+        "${PROJECT_SOURCE_DIR}/packaging/windows/InstrumentFirewallTasks.iss")
+    set(CPACK_INNOSETUP_DEFINE_FluorFirewallEdition "${APP_PRODUCT_NAME}")
+    set(CPACK_INNOSETUP_CODE_FILES
+        "${PROJECT_SOURCE_DIR}/packaging/windows/InstrumentFirewall.pas")
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop")
     # Install resources and notices before sealing the app bundle.
