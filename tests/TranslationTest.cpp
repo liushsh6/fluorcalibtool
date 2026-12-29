@@ -1,3 +1,6 @@
+#include "database/codec/ItemPackageCodec.h"
+#include "database/codec/ItemProtoMapper.h"
+#include "database/codec/Package.hpp"
 #include "database/item/ItemValidation.h"
 #include <QApplication>
 #include <QDialogButtonBox>
@@ -113,6 +116,91 @@ int main(int argc, char **argv) {
       return 14;
     }
   }
+  // Use the actual compiled translation catalog and real package decoder.
+  // The selected application language, not the system locale, controls defaults.
+  auto reagent = makeDefaultItemPo();
+  reagent.name = QStringLiteral("Test");
+  reagent.code = QStringLiteral("T");
+  reagent.batchNumber = QStringLiteral("B");
+  reagent.subItems.clear();
+  reagent.sampleTypes.clear();
+  reagent.rangeProfiles.clear();
+  TemporaryIdAllocator ids(reagent);
+  reagent.sampleTypes.append({ids.next(), static_cast<SampType>(0)});
+  for (int i = 0; i < 2; ++i) {
+    SubItemPo sub;
+    sub.id = ids.next();
+    sub.name = QStringLiteral("S%1").arg(i);
+    reagent.subItems.append(sub);
+    FittingPo curve;
+    curve.id = ids.next();
+    curve.name = i == 0 ? QStringLiteral("自定义曲线")
+                        : QStringLiteral("Custom curve");
+    curve.coefficients = calibfit::Coefficients{};
+    curve.coefficients->scalar_count = 2;
+    curve.coefficients->scalars[0] = 1;
+    curve.coefficients->scalars[1] = 0;
+    reagent.curves.append(curve);
+    RangeProfilePo range;
+    range.id = ids.next();
+    range.name = i == 0 ? QStringLiteral("自定义范围")
+                        : QStringLiteral("Custom range");
+    range.ranges.append({0, 100, "normal", true});
+    reagent.rangeProfiles.append(range);
+    reagent.bindings.append({sub.id, reagent.sampleTypes[0].id, curve.id,
+                             range.id});
+  }
+  QString error;
+  fluor::ItemPackage legacy;
+  if (!ItemProtoMapper::toProto(reagent, legacy, &error)) {
+    std::fprintf(stderr, "Test package creation failed: %s\n",
+                 qPrintable(error));
+    return 15;
+  }
+  legacy.clear_details();
+  item_io::PcBackend backend;
+  item_io::pkg::PkgCodec codec(backend);
+  const auto legacyQr = QByteArray::fromStdString(codec.protoToQr(legacy));
+  QByteArray card, fullQr, fullFile;
+  bool fallback = true;
+  if (legacyQr.isEmpty() ||
+      !ItemPackageCodec::encodeCard(reagent, 3720, card, &error) ||
+      !ItemPackageCodec::encodeQr(reagent, fullQr, &error, &fallback) ||
+      fallback ||
+      !ItemPackageCodec::encodeReagentFile(reagent, fullFile, &error))
+    return 16;
+  for (int format = 0; format < 5; ++format) {
+    ItemPo decoded;
+    bool ok = false;
+    switch (format) {
+    case 0: ok = ItemPackageCodec::decodeQr(legacyQr, decoded, &error); break;
+    case 1: ok = ItemPackageCodec::decodeReagentFile(legacyQr, decoded, &error); break;
+    case 2: ok = ItemPackageCodec::decodeCard(card, decoded, &error); break;
+    case 3: ok = ItemPackageCodec::decodeQr(fullQr, decoded, &error); break;
+    case 4: ok = ItemPackageCodec::decodeReagentFile(fullFile, decoded, &error); break;
+    }
+    if (!ok || decoded.curves.size() != 2 || decoded.rangeProfiles.size() != 2) {
+      std::fprintf(stderr, "Import format %d failed: %s\n", format,
+                   qPrintable(error));
+      return 17;
+    }
+    for (int i = 0; i < 2; ++i) {
+      const auto expectedCurve = format < 3
+          ? QString::fromUtf8(english ? "Imported Curve %1" : "导入曲线 %1").arg(i + 1)
+          : reagent.curves[i].name;
+      const auto expectedRange = format < 3
+          ? QString::fromUtf8(english ? "Imported Range %1" : "导入范围 %1").arg(i + 1)
+          : reagent.rangeProfiles[i].name;
+      if (decoded.curves[i].name != expectedCurve ||
+          decoded.rangeProfiles[i].name != expectedRange) {
+        std::fprintf(stderr, "Import format %d, index %d: unexpected names %s / %s\n",
+                     format, i, qPrintable(decoded.curves[i].name),
+                     qPrintable(decoded.rangeProfiles[i].name));
+        return 18;
+      }
+    }
+  }
+
   QFileDialog dialog;
   dialog.setAcceptMode(QFileDialog::AcceptSave);
   auto *fileButtons = dialog.findChild<QDialogButtonBox *>();

@@ -2875,6 +2875,17 @@ This will replace the existing reagent and measurement data.</translation>
     </message>
 </context>
 <context>
+    <name>ItemProtoMapper</name>
+    <message>
+        <source>导入曲线 %1</source>
+        <translation>Imported Curve %1</translation>
+    </message>
+    <message>
+        <source>导入范围 %1</source>
+        <translation>Imported Range %1</translation>
+    </message>
+</context>
+<context>
     <name>ItemValidation</name>
     <message>
         <location filename="../../../src/database/item/ItemValidation.cpp" line="+94"/>

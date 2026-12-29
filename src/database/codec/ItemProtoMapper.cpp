@@ -2,6 +2,7 @@
 #include "database/calibfit/core/ItemLimits.hpp"
 #include "database/calibfit/iface/PcModelAdapter.hpp"
 #include "database/item/ItemValidation.h"
+#include <QCoreApplication>
 #include <QHash>
 #include <QSet>
 #include <climits>
@@ -219,7 +220,8 @@ bool ItemProtoMapper::fromProto(const fluor::ItemPackage &p, ItemPo &out,
                             : FittPointPo(row.concentration(), row.response()));
       }
     } else {
-      c.name = QStringLiteral("导入曲线 %1").arg(d.curves.size() + 1);
+      c.name = QCoreApplication::translate("ItemProtoMapper", "导入曲线 %1")
+                   .arg(d.curves.size() + 1);
     }
     c.method = qint64(model.algo());
     model.getDomain(c.lineMin, c.lineMax);
@@ -236,7 +238,8 @@ bool ItemProtoMapper::fromProto(const fluor::ItemPackage &p, ItemPo &out,
     r.name =
         p.has_details()
             ? text(p.details().rangeprofilenames(d.rangeProfiles.size()))
-            : QStringLiteral("导入范围 %1").arg(d.rangeProfiles.size() + 1);
+            : QCoreApplication::translate("ItemProtoMapper", "导入范围 %1")
+                  .arg(d.rangeProfiles.size() + 1);
     for (const auto &t : s.ranges())
       r.ranges.append(
           {t.minvalue(), t.maxvalue(), text(t.label()), t.isnormal(),
